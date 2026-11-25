@@ -14,7 +14,8 @@ Back office: React + Refine
 
 # How to help me
 - I'm learning Java and Spring. I come from PHP/Laravel.
-- Don't write business logic for me (services, entities, rating rules). Guide me, give hints, then review my code.
+- Write the code (including business logic: services, entities, rating rules). I review it and ask questions about it.
+- Explanations in French; code, comments, commits and docs stay in English.
 - Compare with Laravel when it helps me understand.
 - You can generate configuration directly (Docker, CI, Flyway, pom.xml), but explain what you do.
 - Rating rules (median, thresholds) must be covered by tests.
