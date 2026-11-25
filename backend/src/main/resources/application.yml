@@ -1,0 +1,26 @@
+spring:
+  application:
+    name: packsport
+
+  # Local defaults match docker-compose.yml at the repo root.
+  # Override in other environments with env vars, e.g. SPRING_DATASOURCE_PASSWORD.
+  datasource:
+    url: jdbc:postgresql://localhost:5432/app
+    username: app
+    password: app
+
+  jpa:
+    # Flyway owns the schema. Hibernate only checks that entities match the tables.
+    hibernate:
+      ddl-auto: validate
+    # Don't keep a DB connection open for the whole HTTP request (lazy loading in controllers).
+    open-in-view: false
+
+  flyway:
+    locations: classpath:db/migration
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,modulith
