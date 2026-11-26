@@ -1,6 +1,7 @@
-package com.packsport.player.internal;
+package com.packsport.player.internal.repository;
 
 import com.packsport.TestcontainersConfiguration;
+import com.packsport.player.internal.model.Player;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
@@ -16,7 +17,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 @DataJpaTest
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @Import(TestcontainersConfiguration.class)
-class PlayerRepositoryTests {
+class PlayerRepositoryTest {
 
     @Autowired
     private PlayerRepository players;

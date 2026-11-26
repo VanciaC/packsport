@@ -1,4 +1,4 @@
-package com.packsport.player.internal;
+package com.packsport.player.internal.model;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -9,7 +9,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 
 /** Plain unit tests: no Spring, no database. */
-class PlayerTests {
+class PlayerTest {
 
     @Test
     void trimsDisplayName() {

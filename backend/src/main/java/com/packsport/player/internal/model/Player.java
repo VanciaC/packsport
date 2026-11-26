@@ -1,4 +1,4 @@
-package com.packsport.player.internal;
+package com.packsport.player.internal.model;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -12,9 +12,9 @@ import java.util.UUID;
 
 @Entity
 @Table(name = "player")
-class Player {
+public class Player {
 
-    static final int DISPLAY_NAME_MAX_LENGTH = 50;
+    public static final int DISPLAY_NAME_MAX_LENGTH = 50;
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -30,24 +30,24 @@ class Player {
     protected Player() {
     }
 
-    Player(String displayName) {
+    public Player(String displayName) {
         this.displayName = normalizeDisplayName(displayName);
         this.createdAt = Instant.now();
     }
 
-    void rename(String newDisplayName) {
+    public void rename(String newDisplayName) {
         this.displayName = normalizeDisplayName(newDisplayName);
     }
 
-    UUID getId() {
+    public UUID getId() {
         return id;
     }
 
-    String getDisplayName() {
+    public String getDisplayName() {
         return displayName;
     }
 
-    Instant getCreatedAt() {
+    public Instant getCreatedAt() {
         return createdAt;
     }
 

@@ -8,6 +8,12 @@ Backend: Java 25, Spring Boot 4, Spring Modulith, PostgreSQL, Flyway, Maven
 Player app: Expo (React Native + TypeScript), web target first
 Back office: React + Refine
 
+# Backend structure
+- Base package: com.packsport. Each direct sub-package is a Spring Modulith module.
+- Module root = public API (facade, events). Everything else goes in internal/.
+- Inside internal/: model/, repository/, service/, web/ (controllers + request/response records).
+- Tests mirror the package of the class under test, with the Test suffix.
+
 # Conventions
 - Everything in English: code, comments, commits, issues, docs.
 - Commits follow Conventional Commits (feat:, fix:, test:, refactor:, docs:, chore:).
