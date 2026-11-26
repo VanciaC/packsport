@@ -19,6 +19,11 @@ spring:
   flyway:
     locations: classpath:db/migration
 
+  # Return errors (validation, 404, ...) as RFC 9457 "application/problem+json".
+  mvc:
+    problemdetails:
+      enabled: true
+
 management:
   endpoints:
     web:
