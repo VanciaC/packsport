@@ -1,0 +1,20 @@
+#!/bin/sh
+# Refuses any direct push to main: every change goes through a pull request.
+# GitHub Free cannot protect branches of a private repository, so this guards it locally.
+#
+# One-time setup in each clone:  git config core.hooksPath .githooks
+# Emergency bypass (avoid):      git push --no-verify
+
+protected="refs/heads/main"
+
+# Git sends one line per ref being pushed: <local ref> <local sha> <remote ref> <remote sha>
+while read -r local_ref local_sha remote_ref remote_sha; do
+    if [ "$remote_ref" = "$protected" ]; then
+        echo "pre-push: direct push to main is blocked." >&2
+        echo "Push a branch and open a pull request instead:" >&2
+        echo "  git switch -c <type>/<issue>-<slug> && git push -u origin HEAD" >&2
+        exit 1
+    fi
+done
+
+exit 0
