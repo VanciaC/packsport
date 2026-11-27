@@ -93,7 +93,7 @@ Errors are returned as RFC 9457 `application/problem+json`.
 
 1. Pick an issue from the project board and create a branch from `main`: `<type>/<issue>-<slug>` (e.g. `feat/16-multisport-model`).
 2. Commit, push, and open a pull request with `Closes #<issue>` in its description.
-3. [CI](.github/workflows/ci.yml) runs `./mvnw verify` on every pull request and every push to `main`. It must be green.
+3. [CI](.github/workflows/ci.yml) runs `./mvnw verify` on every pull request and every push to `main`. It must be green. Test results appear in the run summary and as a "Test results" check, with failing tests annotated on the pull request.
 4. Review, then squash merge. The branch is deleted and the issue closes automatically.
 
 ## Conventions
