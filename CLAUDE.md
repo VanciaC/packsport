@@ -18,6 +18,16 @@ Back office: React + Refine
 - Everything in English: code, comments, commits, issues, docs.
 - Commits follow Conventional Commits (feat:, fix:, test:, refactor:, docs:, chore:).
 
+# Workflow
+- Backlog: GitHub Project "PackSport" (https://github.com/users/VanciaC/projects/1). One issue per user story (US-xx) or technical ticket, grouped under theme parent issues.
+- Status columns: Backlog -> Todo -> In Progress (branch open) -> In Review (PR open) -> Done (merged).
+- One branch per issue, created from main: `<type>/<issue>-<slug>`, e.g. `feat/16-multisport-model`.
+- Commits reference the issue, e.g. `feat(match): add match entity (#16)`.
+- Open a pull request whose description contains `Closes #<issue>`. CI (`mvn verify`) must be green.
+- The user reviews and merges (squash merge). Never merge a pull request yourself.
+- Update README.md in the same pull request when the change makes it outdated.
+- Ask before creating, moving or closing issues and project cards.
+
 # How to help me
 - I'm learning Java and Spring. I come from PHP/Laravel.
 - Write the code (including business logic: services, entities, rating rules). I review it and ask questions about it.
