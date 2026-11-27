@@ -10,7 +10,7 @@ Early development. The web version comes first, mobile after V1.
 
 | Part | State |
 |---|---|
-| Backend | Spring Boot scaffold, `player` module with REST API |
+| Backend | Spring Boot scaffold, `player` module with REST API, `sport` module (multisport configuration, football scoring rules) |
 | Player app (`app/`) | Not started |
 | Back office (`backoffice/`) | Not started |
 
@@ -43,6 +43,7 @@ The backend is a modular monolith. Each direct sub-package of `com.packsport` is
 | Module | Responsibility |
 |---|---|
 | `player` | Players and their profile |
+| `sport` | Sports and their configuration (rating categories, stats) stored as data; scoring rules per sport behind `SportRules` |
 
 ## Getting started
 
