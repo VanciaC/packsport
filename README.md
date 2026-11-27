@@ -48,6 +48,12 @@ The backend is a modular monolith. Each direct sub-package of `com.packsport` is
 
 Prerequisites: JDK 25 and Docker.
 
+Enable the versioned Git hooks once per clone. The `pre-push` hook refuses direct pushes to `main`, since every change goes through a pull request:
+
+```bash
+git config core.hooksPath .githooks
+```
+
 Start the PostgreSQL database:
 
 ```bash
