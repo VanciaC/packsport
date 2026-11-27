@@ -1,14 +1,52 @@
 # PackSport
 
-A multi-sport performance tracking app where players rate each other after matches and each get a card with a radar chart (5-a-side football for the MVP).
+> Play. Debrief. Progress.
+
+A multi-sport performance tracking app. After each match, players rate each other by category, and every player gets a card with a radar chart that compares how others see them with how they see themselves. The MVP covers 5-a-side football; the data model is multisport from the start.
+
+## Status
+
+Early development. The web version comes first, mobile after V1.
+
+| Part | State |
+|---|---|
+| Backend | Spring Boot scaffold, `player` module with REST API |
+| Player app (`app/`) | Not started |
+| Back office (`backoffice/`) | Not started |
+
+The backlog, by theme and version (MVP, V1.1, V1.2, V2), lives in the [PackSport GitHub Project](https://github.com/users/VanciaC/projects/1). Each user story from the specification is an issue (`US-xx · ...`).
 
 ## Stack
 
-- **Backend:** Java 25, Spring Boot 4, Spring Modulith, PostgreSQL, Flyway, Maven (`backend/`)
+- **Backend:** Java 25, Spring Boot 4, Spring Modulith, Spring Data JPA, PostgreSQL, Flyway, Maven (`backend/`)
+- **Tests:** JUnit 5, AssertJ, Testcontainers (real PostgreSQL in Docker)
 - **Player app:** Expo (React Native + TypeScript), web target first (`app/`)
 - **Back office:** React + Refine (`backoffice/`)
 
+## Repository layout
+
+```
+backend/     Spring Boot API (modular monolith)
+app/         Expo player app (placeholder)
+backoffice/  Refine back office (placeholder)
+docker-compose.yml  Local PostgreSQL
+```
+
+### Backend modules
+
+The backend is a modular monolith. Each direct sub-package of `com.packsport` is a Spring Modulith module:
+
+- The module root holds its public API (facades, events).
+- Everything else goes in `internal/`: `model/`, `repository/`, `service/`, `web/`.
+- `ModularityTest` fails the build if a module reaches into another module's `internal` package.
+
+| Module | Responsibility |
+|---|---|
+| `player` | Players and their profile |
+
 ## Getting started
+
+Prerequisites: JDK 25 and Docker.
 
 Start the PostgreSQL database:
 
@@ -16,6 +54,43 @@ Start the PostgreSQL database:
 docker compose up -d
 ```
 
-It listens on `localhost:5432` (database `app`, user `app`, password `app`).
+It listens on `localhost:5432` (database `app`, user `app`, password `app`). Stop it with `docker compose down` (add `-v` to also delete the data volume).
 
-Stop it with `docker compose down` (add `-v` to also delete the data volume).
+Run the backend (Flyway applies the migrations at startup):
+
+```bash
+cd backend
+./mvnw spring-boot:run
+```
+
+The API is served on `http://localhost:8080`. Health check: `GET /actuator/health`.
+
+Run the tests (Docker must be running for Testcontainers):
+
+```bash
+cd backend
+./mvnw verify
+```
+
+## API
+
+| Method | Path | Description |
+|---|---|---|
+| `POST` | `/api/players` | Create a player |
+| `GET` | `/api/players` | List players |
+| `GET` | `/api/players/{id}` | Get one player |
+
+Errors are returned as RFC 9457 `application/problem+json`.
+
+## Workflow
+
+1. Pick an issue from the project board and create a branch from `main`: `<type>/<issue>-<slug>` (e.g. `feat/16-multisport-model`).
+2. Commit, push, and open a pull request with `Closes #<issue>` in its description.
+3. [CI](.github/workflows/ci.yml) runs `./mvnw verify` on every pull request and every push to `main`. It must be green.
+4. Review, then squash merge. The branch is deleted and the issue closes automatically.
+
+## Conventions
+
+- Everything in English: code, comments, commits, issues, docs.
+- Commits follow [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `test:`, `refactor:`, `docs:`, `chore:`), scoped by module when relevant (`feat(player): ...`).
+- Rating rules (median, thresholds) must be covered by tests.
