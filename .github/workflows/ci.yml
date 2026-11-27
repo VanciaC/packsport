@@ -14,6 +14,8 @@ concurrency:
 
 permissions:
   contents: read
+  # Lets the test report step publish a "Test results" check with annotations.
+  checks: write
 
 jobs:
   build:
@@ -35,3 +37,23 @@ jobs:
       # Docker is preinstalled on ubuntu-latest, so Testcontainers can start PostgreSQL.
       - name: Build and test
         run: ./mvnw --batch-mode --no-transfer-progress verify
+
+      # The steps below run even when the build fails: that is when the report matters most.
+      # Surefire already writes one JUnit XML file per test class.
+      - name: Publish test report
+        if: ${{ !cancelled() }}
+        uses: mikepenz/action-junit-report@v5
+        with:
+          report_paths: backend/target/surefire-reports/TEST-*.xml
+          check_name: Test results
+          detailed_summary: true
+          include_passed: true
+          require_tests: true
+
+      - name: Upload raw test reports
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: surefire-reports
+          path: backend/target/surefire-reports/
+          retention-days: 7
