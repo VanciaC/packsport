@@ -10,6 +10,7 @@ public record SportConfig(
         String code,
         String name,
         int playersPerSide,
+        int maxSubstitutes,
         List<Category> ratingCategories,
         List<Stat> stats) {
 

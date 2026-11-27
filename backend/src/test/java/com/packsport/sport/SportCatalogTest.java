@@ -26,6 +26,7 @@ class SportCatalogTest {
 
         assertThat(football.name()).isEqualTo("Football");
         assertThat(football.playersPerSide()).isEqualTo(5);
+        assertThat(football.maxSubstitutes()).isEqualTo(5);
         assertThat(football.ratingCategories())
                 .extracting(SportConfig.Category::code)
                 .containsExactly("SPEED", "TECHNIQUE", "PASSING", "SHOOTING", "DEFENDING", "TEAMWORK", "FAIR_PLAY");

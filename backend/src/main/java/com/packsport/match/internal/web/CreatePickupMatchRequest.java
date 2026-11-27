@@ -1,0 +1,44 @@
+package com.packsport.match.internal.web;
+
+import com.packsport.match.internal.model.Lineup;
+import com.packsport.match.internal.model.Match;
+import com.packsport.match.internal.service.CreatePickupMatch;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.PositiveOrZero;
+import jakarta.validation.constraints.Size;
+
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * Request body for POST /api/matches. {@code playersPerSide} and {@code maxSubstitutes}
+ * are optional and default to the sport's configuration.
+ */
+record CreatePickupMatchRequest(
+        @NotBlank String sportCode,
+        @NotNull Instant playedAt,
+        @Size(max = Match.LOCATION_MAX_LENGTH) String location,
+        @Positive Integer playersPerSide,
+        @PositiveOrZero Integer maxSubstitutes,
+        @NotNull @Valid SideRequest sideA,
+        @NotNull @Valid SideRequest sideB) {
+
+    record SideRequest(
+            @Size(max = Match.SIDE_NAME_MAX_LENGTH) String name,
+            @NotEmpty List<@NotNull UUID> playerIds) {
+
+        Lineup toLineup() {
+            return new Lineup(name, playerIds);
+        }
+    }
+
+    CreatePickupMatch toCommand() {
+        return new CreatePickupMatch(sportCode, playedAt, location, playersPerSide, maxSubstitutes,
+                sideA.toLineup(), sideB.toLineup());
+    }
+}
