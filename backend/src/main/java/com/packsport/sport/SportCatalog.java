@@ -1,0 +1,83 @@
+package com.packsport.sport;
+
+import com.packsport.sport.internal.model.RatingCategory;
+import com.packsport.sport.internal.model.Sport;
+import com.packsport.sport.internal.model.StatDefinition;
+import com.packsport.sport.internal.repository.RatingCategoryRepository;
+import com.packsport.sport.internal.repository.SportRepository;
+import com.packsport.sport.internal.repository.StatDefinitionRepository;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+
+/**
+ * Public entry point of the sport module: other modules get a sport's
+ * configuration and scoring rules from here, never from the internal package.
+ */
+@Service
+@Transactional(readOnly = true)
+public class SportCatalog {
+
+    private final Map<String, SportRules> rulesBySportCode;
+    private final SportRepository sports;
+    private final RatingCategoryRepository ratingCategories;
+    private final StatDefinitionRepository statDefinitions;
+
+    public SportCatalog(
+            List<SportRules> rules,
+            SportRepository sports,
+            RatingCategoryRepository ratingCategories,
+            StatDefinitionRepository statDefinitions) {
+        // toMap throws at startup if two implementations claim the same sport code.
+        this.rulesBySportCode = rules.stream()
+                .collect(Collectors.toUnmodifiableMap(SportRules::sportCode, Function.identity()));
+        this.sports = sports;
+        this.ratingCategories = ratingCategories;
+        this.statDefinitions = statDefinitions;
+    }
+
+    /**
+     * @throws UnknownSportException if no rules exist for this sport code
+     */
+    public SportRules rulesFor(String sportCode) {
+        SportRules rules = rulesBySportCode.get(sportCode);
+        if (rules == null) {
+            throw new UnknownSportException(sportCode);
+        }
+        return rules;
+    }
+
+    /** Configuration of an active sport, with its active categories and stats in display order. */
+    public Optional<SportConfig> findActive(String sportCode) {
+        return sports.findByCodeAndActiveTrue(sportCode).map(this::toConfig);
+    }
+
+    public List<SportConfig> findAllActive() {
+        return sports.findByActiveTrueOrderByName().stream().map(this::toConfig).toList();
+    }
+
+    private SportConfig toConfig(Sport sport) {
+        List<SportConfig.Category> categories = ratingCategories
+                .findBySportAndActiveTrueOrderByDisplayOrder(sport).stream()
+                .map(SportCatalog::toCategory)
+                .toList();
+        List<SportConfig.Stat> stats = statDefinitions
+                .findBySportAndActiveTrueOrderByDisplayOrder(sport).stream()
+                .map(SportCatalog::toStat)
+                .toList();
+        return new SportConfig(sport.getCode(), sport.getName(), sport.getPlayersPerSide(), categories, stats);
+    }
+
+    private static SportConfig.Category toCategory(RatingCategory category) {
+        return new SportConfig.Category(category.getCode(), category.getName(), category.isInRadar());
+    }
+
+    private static SportConfig.Stat toStat(StatDefinition stat) {
+        return new SportConfig.Stat(stat.getCode(), stat.getName());
+    }
+}
