@@ -60,17 +60,24 @@ class MatchTest {
     }
 
     @Test
-    void acceptsFewerPlayersThanTheFormat() {
-        Match match = match(5, 0, new Lineup(null, players(4)), new Lineup(null, players(1)));
+    void rejectsSideShorterThanTheFormat() {
+        assertThatThrownBy(() -> match(5, 0, new Lineup(null, players(5)), new Lineup(null, players(4))))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("Side B has 4 players, at least 5 needed");
+    }
 
-        assertThat(match.playerIds(Side.B)).hasSize(1);
+    @Test
+    void minimumFollowsTheFormatOfTheMatch() {
+        assertThatThrownBy(() -> match(7, 0, new Lineup(null, players(6)), new Lineup(null, players(7))))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("at least 7 needed");
     }
 
     @Test
     void rejectsEmptySide() {
         assertThatThrownBy(() -> match(5, 0, new Lineup(null, players(5)), new Lineup(null, List.of())))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("Side B needs at least one player");
+                .hasMessageContaining("Side B has 0 players");
     }
 
     @Test
@@ -108,14 +115,14 @@ class MatchTest {
     void rejectsPlayerTwiceOnTheSameSide() {
         UUID twice = UUID.randomUUID();
 
-        assertThatThrownBy(() -> match(5, 0, new Lineup(null, List.of(twice, twice)), new Lineup(null, players(2))))
+        assertThatThrownBy(() -> match(2, 0, new Lineup(null, List.of(twice, twice)), new Lineup(null, players(2))))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("more than once");
     }
 
     @Test
     void blankLocationIsNotSet() {
-        Match match = new Match("FOOTBALL", PLAYED_AT, "   ", 5, 0,
+        Match match = new Match("FOOTBALL", PLAYED_AT, "   ", 1, 0,
                 new Lineup(null, players(1)), new Lineup(null, players(1)));
 
         assertThat(match.getLocation()).isNull();

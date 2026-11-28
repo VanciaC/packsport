@@ -20,8 +20,9 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * A match between two sides. The entity checks its own rules (sizes of the sides,
- * a player present only once), so an invalid match can never be saved.
+ * A match between two sides. The entity checks its own rules (each side has between
+ * {@code playersPerSide} and {@code playersPerSide + maxSubstitutes} players, a player
+ * present only once), so an invalid match can never be saved.
  */
 @Entity
 @Table(name = "match")
@@ -156,8 +157,11 @@ public class Match {
     }
 
     private void addSide(Side side, List<UUID> playerIds) {
-        if (playerIds == null || playerIds.isEmpty()) {
-            throw new IllegalArgumentException("Side " + side + " needs at least one player");
+        int size = playerIds == null ? 0 : playerIds.size();
+        // Players without the app join as guests (US-12), so a side is always complete.
+        if (size < playersPerSide) {
+            throw new IllegalArgumentException("Side " + side + " has " + size
+                    + " players, at least " + playersPerSide + " needed, guests included");
         }
         if (playerIds.size() > maxPlayersPerSide()) {
             throw new IllegalArgumentException("Side " + side + " has " + playerIds.size()

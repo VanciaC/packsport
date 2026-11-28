@@ -1,7 +1,5 @@
 package com.packsport.match.internal.service;
 
-import com.packsport.match.internal.model.Lineup;
-
 import java.time.Instant;
 
 /**
@@ -16,6 +14,6 @@ public record CreatePickupMatch(
         String location,
         Integer playersPerSide,
         Integer maxSubstitutes,
-        Lineup sideA,
-        Lineup sideB) {
+        SideEntry sideA,
+        SideEntry sideB) {
 }

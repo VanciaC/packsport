@@ -1,6 +1,7 @@
 package com.packsport.match.internal.web;
 
 import com.packsport.TestcontainersConfiguration;
+import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -16,6 +17,7 @@ import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -35,7 +37,7 @@ class MatchApiIntegrationTest {
     @Test
     void createsPickupMatchWithTheSportDefaults() {
         List<String> sideA = createPlayers(5);
-        List<String> sideB = createPlayers(4);
+        List<String> sideB = createPlayers(5);
 
         MvcTestResult created = createMatch("""
                 {
@@ -97,6 +99,85 @@ class MatchApiIntegrationTest {
         assertThat(result).hasStatus(HttpStatus.BAD_REQUEST)
                 .hasContentType(MediaType.APPLICATION_PROBLEM_JSON);
         assertThat(result).bodyJson().extractingPath("$.detail").asString().contains("at most 6 allowed");
+    }
+
+    @Test
+    void createsGuestsNamedOnASide() throws Exception {
+        List<String> regulars = createPlayers(3);
+
+        MvcTestResult created = createMatch("""
+                {
+                  "sportCode": "FOOTBALL",
+                  "playedAt": "2026-11-26T19:00:00Z",
+                  "sideA": {"playerIds": %s},
+                  "sideB": {"playerIds": %s, "guestNames": ["Karim", "Max"]}
+                }
+                """.formatted(json(createPlayers(5)), json(regulars)));
+
+        assertThat(created).hasStatus(HttpStatus.CREATED);
+        List<String> guests = guestIds(created, regulars);
+        assertThat(guests).hasSize(2);
+        for (String guestId : guests) {
+            MvcTestResult guest = mvc.get().uri("/api/players/" + guestId).exchange();
+            assertThat(guest).bodyJson().extractingPath("$.guest").isEqualTo(true);
+            assertThat(guest).bodyJson().extractingPath("$.displayName").asString().isIn("Karim", "Max");
+        }
+    }
+
+    @Test
+    void guestsComeBackByIdInALaterMatch() throws Exception {
+        List<String> regulars = createPlayers(4);
+        MvcTestResult first = createMatch("""
+                {
+                  "sportCode": "FOOTBALL",
+                  "playedAt": "2026-11-19T19:00:00Z",
+                  "sideA": {"playerIds": %s},
+                  "sideB": {"playerIds": %s, "guestNames": ["Karim"]}
+                }
+                """.formatted(json(createPlayers(5)), json(regulars)));
+        String karim = guestIds(first, regulars).getFirst();
+
+        MvcTestResult second = createMatch("""
+                {
+                  "sportCode": "FOOTBALL",
+                  "playedAt": "2026-11-26T19:00:00Z",
+                  "sideA": {"playerIds": %s},
+                  "sideB": {"playerIds": %s}
+                }
+                """.formatted(json(createPlayers(5)), json(withId(createPlayers(4), karim))));
+
+        assertThat(second).hasStatus(HttpStatus.CREATED);
+        assertThat(second).bodyJson().extractingPath("$.sideB.playerIds").asArray().contains(karim);
+    }
+
+    @Test
+    void rejectsSideShorterThanTheFormat() {
+        MvcTestResult result = createMatch("""
+                {
+                  "sportCode": "FOOTBALL",
+                  "playedAt": "2026-11-26T19:00:00Z",
+                  "sideA": {"playerIds": %s},
+                  "sideB": {"playerIds": %s}
+                }
+                """.formatted(json(createPlayers(5)), json(createPlayers(2))));
+
+        assertThat(result).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(result).bodyJson().extractingPath("$.detail").asString()
+                .contains("at least 5 needed, guests included");
+    }
+
+    @Test
+    void rejectsBlankGuestName() {
+        MvcTestResult result = createMatch("""
+                {
+                  "sportCode": "FOOTBALL",
+                  "playedAt": "2026-11-26T19:00:00Z",
+                  "sideA": {"playerIds": %s},
+                  "sideB": {"playerIds": %s, "guestNames": ["  "]}
+                }
+                """.formatted(json(createPlayers(5)), json(createPlayers(4))));
+
+        assertThat(result).hasStatus(HttpStatus.BAD_REQUEST);
     }
 
     @Test
@@ -162,6 +243,16 @@ class MatchApiIntegrationTest {
                     return location.substring(location.lastIndexOf('/') + 1);
                 })
                 .toList();
+    }
+
+    /** Ids on side B that were not sent as existing players: the guests created by the match. */
+    private static List<String> guestIds(MvcTestResult created, List<String> regulars) throws Exception {
+        List<String> sideB = JsonPath.read(created.getResponse().getContentAsString(), "$.sideB.playerIds");
+        return sideB.stream().filter(id -> !regulars.contains(id)).toList();
+    }
+
+    private static List<String> withId(List<String> ids, String id) {
+        return Stream.concat(ids.stream(), Stream.of(id)).toList();
     }
 
     private static String json(List<String> ids) {

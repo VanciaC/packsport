@@ -42,7 +42,7 @@ The backend is a modular monolith. Each direct sub-package of `com.packsport` is
 
 | Module | Responsibility |
 |---|---|
-| `player` | Players and their profile |
+| `player` | Players and their profile, including guests (players without an account) |
 | `sport` | Sports and their configuration (rating categories, stats) stored as data; scoring rules per sport behind `SportRules` |
 | `match` | Matches: format, sides and the players present on each side |
 
@@ -71,9 +71,13 @@ PostgreSQL listens on `localhost:5432` (database `app`, user `app`, password `ap
 
 ### Demo data
 
-`make api` and `make api-fresh` run the API with the Spring profile `dev`. At startup, dev-only seeders (`internal/dev/` in each module) fill an empty database with 12 players and 3 past 5v5 football matches. They go through the domain services, so the demo data follows the same rules as the API. Each seeder does nothing if its data already exists; if you created players by hand, `make db-reset` gives you a clean demo. Tests and production never activate the `dev` profile.
+`make api` and `make api-fresh` run the API with the Spring profile `dev`. At startup, dev-only seeders (`internal/dev/` in each module) fill an empty database with 12 players and 3 past 5v5 football matches, one of them completed by 2 guests. They go through the domain services, so the demo data follows the same rules as the API. Each seeder does nothing if its data already exists; if you created players by hand, `make db-reset` gives you a clean demo. Tests and production never activate the `dev` profile.
 
 Each target is a plain command you can also run by hand, e.g. `docker compose up -d --wait postgres`, then `cd backend && ./mvnw spring-boot:run -Dspring-boot.run.profiles=dev` (drop the flag for an API without demo data).
+
+### Database schema
+
+Flyway migrations in `backend/src/main/resources/db/migration` are the source of truth. An entity-relationship diagram of the current tables, grouped by module, is kept up to date here: [PackSport database schema](https://claude.ai/artifact/8zJt4ZVqBWfFvBrnLrEqBH) (private page, ask the owner for access).
 
 ## API
 
@@ -82,8 +86,10 @@ Each target is a plain command you can also run by hand, e.g. `docker compose up
 | `POST` | `/api/players` | Create a player |
 | `GET` | `/api/players` | List players |
 | `GET` | `/api/players/{id}` | Get one player |
-| `POST` | `/api/matches` | Create a pickup match (players chosen directly, no team) |
+| `POST` | `/api/matches` | Create a pickup match (players chosen directly, no team). Each side lists existing `playerIds` and can add `guestNames` |
 | `GET` | `/api/matches/{id}` | Get one match |
+
+Each side needs at least the format's number of players (5 in 5v5) and at most that number plus the substitutes. Players who don't use the app join as **guests**: a guest is a player without an account (`"guest": true`), created from `guestNames` and reused by id in later matches. A guest can be rated but cannot rate.
 
 Errors are returned as RFC 9457 `application/problem+json`.
 

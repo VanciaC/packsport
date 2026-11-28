@@ -1,5 +1,6 @@
 package com.packsport.player;
 
+import com.packsport.player.internal.model.Player;
 import com.packsport.player.internal.repository.PlayerRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -32,6 +33,18 @@ public class PlayerDirectory {
         Set<UUID> missing = new LinkedHashSet<>(ids);
         missing.removeAll(players.findExistingIds(ids));
         return missing;
+    }
+
+    /**
+     * Registers a guest: a player without an account, added by a match creator (US-12).
+     * Joins the caller's transaction, so the guest disappears if the match is rejected.
+     *
+     * @return the new player's id
+     * @throws IllegalArgumentException if the name is blank or too long
+     */
+    @Transactional
+    public UUID registerGuest(String displayName) {
+        return players.save(Player.guest(displayName)).getId();
     }
 
     /** Returns the ids of all players, oldest first. */
