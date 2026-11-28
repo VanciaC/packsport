@@ -55,29 +55,20 @@ Enable the versioned Git hooks once per clone. The `pre-push` hook refuses direc
 git config core.hooksPath .githooks
 ```
 
-Start the PostgreSQL database:
+Common commands are in the root `Makefile` (run `make` to list them):
 
-```bash
-docker compose up -d
-```
+| Command | What it does |
+|---|---|
+| `make api` | Starts PostgreSQL, waits until it is healthy, then runs the API on `http://localhost:8080` |
+| `make api-fresh` | Runs the API on a throwaway database (Testcontainers), without docker compose |
+| `make test` | Builds and runs all tests (`./mvnw verify`, like the CI). Docker must be running |
+| `make db` / `make stop` | Starts / stops PostgreSQL (data is kept) |
+| `make db-reset` | Deletes the database volume and starts again from an empty database |
+| `make psql` | Opens a SQL shell in the database container |
 
-It listens on `localhost:5432` (database `app`, user `app`, password `app`). Stop it with `docker compose down` (add `-v` to also delete the data volume).
+PostgreSQL listens on `localhost:5432` (database `app`, user `app`, password `app`). Flyway applies the migrations when the API starts. Health check: `GET /actuator/health`.
 
-Run the backend (Flyway applies the migrations at startup):
-
-```bash
-cd backend
-./mvnw spring-boot:run
-```
-
-The API is served on `http://localhost:8080`. Health check: `GET /actuator/health`.
-
-Run the tests (Docker must be running for Testcontainers):
-
-```bash
-cd backend
-./mvnw verify
-```
+Each target is a plain command you can also run by hand, e.g. `docker compose up -d --wait postgres`, then `cd backend && ./mvnw spring-boot:run`.
 
 ## API
 
