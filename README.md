@@ -75,6 +75,10 @@ PostgreSQL listens on `localhost:5432` (database `app`, user `app`, password `ap
 
 Each target is a plain command you can also run by hand, e.g. `docker compose up -d --wait postgres`, then `cd backend && ./mvnw spring-boot:run -Dspring-boot.run.profiles=dev` (drop the flag for an API without demo data).
 
+### Database schema
+
+Flyway migrations in `backend/src/main/resources/db/migration` are the source of truth. An entity-relationship diagram of the current tables, grouped by module, is kept up to date here: [PackSport database schema](https://claude.ai/artifact/8zJt4ZVqBWfFvBrnLrEqBH) (private page, ask the owner for access).
+
 ## API
 
 | Method | Path | Description |
