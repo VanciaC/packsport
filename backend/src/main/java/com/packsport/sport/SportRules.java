@@ -1,5 +1,6 @@
 package com.packsport.sport;
 
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -26,4 +27,22 @@ public interface SportRules {
      * @throws InvalidScoreException if the score is not valid for this sport
      */
     Optional<Side> winner(Score score);
+
+    /**
+     * Checks the stats one player entered for one match (US-17), e.g. which stats are
+     * required. Stat codes and negative values are checked before, by the caller.
+     *
+     * @param stats value per stat code
+     * @throws InvalidStatsException if a required stat is missing
+     */
+    void validatePlayerStats(Map<String, Integer> stats);
+
+    /**
+     * Checks that the stats of each side are possible with this score, e.g. a football
+     * side cannot have more goals than its score.
+     *
+     * @param totalsBySide sum of each stat over the players of a side; a side without stats may be absent
+     * @throws InvalidStatsException if the totals don't fit the score
+     */
+    void validateStatTotals(Score score, Map<Side, Map<String, Integer>> totalsBySide);
 }

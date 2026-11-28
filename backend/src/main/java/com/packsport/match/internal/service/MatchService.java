@@ -5,8 +5,10 @@ import com.packsport.match.internal.model.Match;
 import com.packsport.match.internal.repository.MatchRepository;
 import com.packsport.player.PlayerDirectory;
 import com.packsport.sport.InvalidScoreException;
+import com.packsport.sport.InvalidStatsException;
 import com.packsport.sport.SportCatalog;
 import com.packsport.sport.SportConfig;
+import com.packsport.sport.SportRules;
 import com.packsport.sport.UnknownSportException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -41,8 +43,8 @@ public class MatchService {
      * Guests named on each side are created as players without an account (US-12).
      *
      * @throws UnknownSportException    if the sport is not active
-     * @throws UnknownPlayersException  if a player id matches no player
-     * @throws IllegalArgumentException if a match rule is broken
+     * @throws UnknownPlayersException  if a player id, the creator included, matches no player
+     * @throws IllegalArgumentException if a match rule is broken, or the creator or a referent is a guest
      */
     @Transactional
     public Match createPickup(CreatePickupMatch command) {
@@ -52,10 +54,24 @@ public class MatchService {
         Set<UUID> existingIds = Stream.of(command.sideA(), command.sideB())
                 .flatMap(side -> side.playerIds().stream())
                 .collect(Collectors.toCollection(LinkedHashSet::new));
+        if (command.createdBy() != null) {
+            existingIds.add(command.createdBy());
+        }
         Set<UUID> missing = players.findMissing(existingIds);
         if (!missing.isEmpty()) {
             throw new UnknownPlayersException(missing);
         }
+        // Guests don't use the app (US-12): they can't manage a match.
+        if (command.createdBy() != null && players.isGuest(command.createdBy())) {
+            throw new IllegalArgumentException("A guest cannot create a match");
+        }
+        Stream.of(command.sideA(), command.sideB())
+                .map(SideEntry::referentId)
+                .filter(referentId -> referentId != null && players.isGuest(referentId))
+                .findAny()
+                .ifPresent(referentId -> {
+                    throw new IllegalArgumentException("A guest cannot be a side referent");
+                });
 
         // Guests are saved in this transaction: if the match breaks a rule below,
         // the exception rolls them back with it.
@@ -65,6 +81,7 @@ public class MatchService {
                 command.location(),
                 Optional.ofNullable(command.playersPerSide()).orElse(sport.playersPerSide()),
                 Optional.ofNullable(command.maxSubstitutes()).orElse(sport.maxSubstitutes()),
+                command.createdBy(),
                 toLineup(command.sideA()),
                 toLineup(command.sideB()));
         return matches.save(match);
@@ -73,26 +90,57 @@ public class MatchService {
     private Lineup toLineup(SideEntry side) {
         List<UUID> playerIds = new ArrayList<>(side.playerIds());
         side.guestNames().forEach(name -> playerIds.add(players.registerGuest(name)));
-        return new Lineup(side.name(), playerIds);
+        return new Lineup(side.name(), playerIds, side.referentId());
     }
 
     /**
-     * Enters or replaces the final score of a match (US-15).
+     * Enters or replaces the final score of a match (US-15). Only a side's manager
+     * (its referent, or the creator) can do it.
      *
      * @return the updated match, or empty if no match has this id
      * @throws InvalidScoreException    if the score is not possible in the match's sport
-     * @throws IllegalArgumentException if the player is a guest, did not attend, or the match is not played yet
+     * @throws InvalidStatsException    if stats already entered don't fit the new score (fix them first)
+     * @throws IllegalArgumentException if the player manages no side or the match is not played yet
      */
     @Transactional
     public Optional<Match> recordScore(UUID matchId, RecordScore command) {
         return matches.findById(matchId).map(match -> {
-            sports.rulesFor(match.getSportCode()).validate(command.score());
-            // Guests don't use the app (US-12): the score comes from a player with an account.
-            if (players.isGuest(command.enteredBy())) {
-                throw new IllegalArgumentException("A guest cannot enter the score");
-            }
+            SportRules rules = sports.rulesFor(match.getSportCode());
+            rules.validate(command.score());
+            rules.validateStatTotals(command.score(), match.statTotals());
             // No save() needed: the match is managed, Hibernate writes the changes at commit.
             match.recordScore(command.score(), command.enteredBy(), Instant.now());
+            return match;
+        });
+    }
+
+    /**
+     * Enters or replaces the stats of one player (US-17), after the score. Only the
+     * manager of the player's side (its referent, or the creator) can do it.
+     *
+     * @return the updated match, or empty if no match has this id
+     * @throws InvalidStatsException    if a stat is unknown for the sport, a required one is missing,
+     *                                  or the side's totals exceed what the score allows
+     * @throws IllegalArgumentException if the player did not attend, the author does not manage
+     *                                  the player's side, the score is missing or a value is negative
+     */
+    @Transactional
+    public Optional<Match> recordPlayerStats(UUID matchId, UUID playerId, RecordPlayerStats command) {
+        return matches.findById(matchId).map(match -> {
+            SportConfig sport = sports.findActive(match.getSportCode())
+                    .orElseThrow(() -> new UnknownSportException(match.getSportCode()));
+            Set<String> knownCodes = sport.stats().stream().map(SportConfig.Stat::code).collect(Collectors.toSet());
+            Set<String> unknownCodes = new LinkedHashSet<>(command.stats().keySet());
+            unknownCodes.removeAll(knownCodes);
+            if (!unknownCodes.isEmpty()) {
+                throw new InvalidStatsException("Unknown stats for " + sport.code() + ": " + unknownCodes);
+            }
+
+            SportRules rules = sports.rulesFor(match.getSportCode());
+            rules.validatePlayerStats(command.stats());
+            // The match checks the totals with the sport's rule before changing anything.
+            match.recordPlayerStats(playerId, command.stats(), command.enteredBy(), Instant.now(),
+                    rules::validateStatTotals);
             return match;
         });
     }

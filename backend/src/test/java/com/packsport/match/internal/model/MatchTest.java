@@ -1,21 +1,30 @@
 package com.packsport.match.internal.model;
 
 import com.packsport.sport.Score;
+import com.packsport.sport.InvalidStatsException;
 import com.packsport.sport.Side;
 import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.BiConsumer;
 import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 
 class MatchTest {
 
     private static final Instant PLAYED_AT = Instant.parse("2026-11-26T19:00:00Z");
+    private static final Instant AFTER = PLAYED_AT.plusSeconds(3600);
+    private static final UUID CREATOR = UUID.randomUUID();
+    private static final BiConsumer<Score, Map<Side, Map<String, Integer>>> ANY_TOTALS = (score, totals) -> {
+    };
 
     @Test
     void createsMatchWithBothSides() {
@@ -123,7 +132,7 @@ class MatchTest {
 
     @Test
     void blankLocationIsNotSet() {
-        Match match = new Match("FOOTBALL", PLAYED_AT, "   ", 1, 0,
+        Match match = new Match("FOOTBALL", PLAYED_AT, "   ", 1, 0, CREATOR,
                 new Lineup(null, players(1)), new Lineup(null, players(1)));
 
         assertThat(match.getLocation()).isNull();
@@ -139,7 +148,7 @@ class MatchTest {
 
     @Test
     void rejectsMissingDate() {
-        assertThatThrownBy(() -> new Match("FOOTBALL", null, null, 5, 0,
+        assertThatThrownBy(() -> new Match("FOOTBALL", null, null, 5, 0, CREATOR,
                 new Lineup(null, players(1)), new Lineup(null, players(1))))
                 .isInstanceOf(IllegalArgumentException.class);
     }
@@ -153,52 +162,259 @@ class MatchTest {
     }
 
     @Test
-    void recordsTheScoreEnteredByAnAttendingPlayer() {
-        List<UUID> sideB = players(5);
-        Match match = match(5, 0, new Lineup(null, players(5)), new Lineup(null, sideB));
-        Instant now = PLAYED_AT.plusSeconds(3600);
+    void rejectsMissingCreator() {
+        assertThatThrownBy(() -> new Match("FOOTBALL", PLAYED_AT, null, 1, 0, null,
+                new Lineup(null, players(1)), new Lineup(null, players(1))))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("creator");
+    }
 
-        match.recordScore(Score.of(4, 2), sideB.getFirst(), now);
+    @Test
+    void creatorManagesSidesWithoutReferent() {
+        Match match = match(new Lineup(null, players(5)), new Lineup(null, players(5)));
+
+        assertThat(match.manager(Side.A)).isEqualTo(CREATOR);
+        assertThat(match.manager(Side.B)).isEqualTo(CREATOR);
+        assertThat(match.referentId(Side.A)).isNull();
+    }
+
+    @Test
+    void referentManagesTheirSideOnly() {
+        List<UUID> sideB = players(5);
+        Match match = match(new Lineup(null, players(5)), new Lineup(null, sideB, sideB.getFirst()));
+
+        assertThat(match.manager(Side.B)).isEqualTo(sideB.getFirst());
+        assertThat(match.manages(CREATOR, Side.B)).isFalse();
+        assertThat(match.manager(Side.A)).isEqualTo(CREATOR);
+    }
+
+    @Test
+    void rejectsReferentFromTheOtherSide() {
+        List<UUID> sideA = players(5);
+
+        assertThatThrownBy(() -> match(new Lineup(null, sideA), new Lineup(null, players(5), sideA.getFirst())))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("referent of side B must play on that side");
+    }
+
+    @Test
+    void rejectsReferentWhoDoesNotPlay() {
+        assertThatThrownBy(() -> match(new Lineup(null, players(5), UUID.randomUUID()), new Lineup(null, players(5))))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("referent of side A");
+    }
+
+    @Test
+    void creatorEntersTheScore() {
+        Match match = match(new Lineup(null, players(5)), new Lineup(null, players(5)));
+
+        match.recordScore(Score.of(4, 2), CREATOR, AFTER);
 
         assertThat(match.score()).contains(Score.of(4, 2));
+        assertThat(match.getScoreEnteredBy()).isEqualTo(CREATOR);
+        assertThat(match.getScoreEnteredAt()).isEqualTo(AFTER);
+    }
+
+    @Test
+    void referentEntersTheScore() {
+        List<UUID> sideB = players(5);
+        Match match = match(new Lineup(null, players(5)), new Lineup(null, sideB, sideB.getFirst()));
+
+        match.recordScore(Score.of(1, 3), sideB.getFirst(), AFTER);
+
         assertThat(match.getScoreEnteredBy()).isEqualTo(sideB.getFirst());
-        assertThat(match.getScoreEnteredAt()).isEqualTo(now);
     }
 
     @Test
     void aNewScoreReplacesThePreviousOne() {
         List<UUID> sideA = players(5);
-        Match match = match(5, 0, new Lineup(null, sideA), new Lineup(null, players(5)));
+        Match match = match(new Lineup(null, sideA, sideA.getFirst()), new Lineup(null, players(5)));
 
-        match.recordScore(Score.of(4, 2), sideA.getFirst(), PLAYED_AT.plusSeconds(3600));
-        match.recordScore(Score.of(4, 3), sideA.get(1), PLAYED_AT.plusSeconds(7200));
+        match.recordScore(Score.of(4, 2), CREATOR, AFTER);
+        match.recordScore(Score.of(4, 3), sideA.getFirst(), AFTER.plusSeconds(3600));
 
         assertThat(match.score()).contains(Score.of(4, 3));
-        assertThat(match.getScoreEnteredBy()).isEqualTo(sideA.get(1));
+        assertThat(match.getScoreEnteredBy()).isEqualTo(sideA.getFirst());
     }
 
     @Test
-    void rejectsScoreFromSomebodyWhoDidNotAttend() {
-        Match match = match(5, 0, new Lineup(null, players(5)), new Lineup(null, players(5)));
+    void playerWhoManagesNoSideCannotEnterTheScore() {
+        List<UUID> sideA = players(5);
+        Match match = match(new Lineup(null, sideA), new Lineup(null, players(5)));
 
-        assertThatThrownBy(() -> match.recordScore(Score.of(1, 0), UUID.randomUUID(), PLAYED_AT.plusSeconds(3600)))
+        assertThatThrownBy(() -> match.recordScore(Score.of(1, 0), sideA.get(1), AFTER))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("did not attend");
+                .hasMessageContaining("Only a side referent");
         assertThat(match.score()).isEmpty();
     }
 
     @Test
-    void rejectsScoreBeforeTheMatchIsPlayed() {
+    void creatorCannotEnterTheScoreWhenBothSidesHaveAReferent() {
         List<UUID> sideA = players(5);
-        Match match = match(5, 0, new Lineup(null, sideA), new Lineup(null, players(5)));
+        List<UUID> sideB = players(5);
+        Match match = match(new Lineup(null, sideA, sideA.getFirst()), new Lineup(null, sideB, sideB.getFirst()));
 
-        assertThatThrownBy(() -> match.recordScore(Score.of(1, 0), sideA.getFirst(), PLAYED_AT.minusSeconds(60)))
+        assertThatThrownBy(() -> match.recordScore(Score.of(1, 0), CREATOR, AFTER))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void rejectsScoreBeforeTheMatchIsPlayed() {
+        Match match = match(new Lineup(null, players(5)), new Lineup(null, players(5)));
+
+        assertThatThrownBy(() -> match.recordScore(Score.of(1, 0), CREATOR, PLAYED_AT.minusSeconds(60)))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("before the match is played");
     }
 
+    @Test
+    void managerEntersAPlayersStats() {
+        List<UUID> sideA = players(5);
+        Match match = scoredMatch(sideA, players(5));
+
+        match.recordPlayerStats(sideA.getFirst(), Map.of("GOALS", 2, "ASSISTS", 1), CREATOR, AFTER, ANY_TOTALS);
+
+        assertThat(match.getStats())
+                .extracting(PlayerStat::getStatCode, PlayerStat::getValue, PlayerStat::getEnteredBy)
+                .containsExactlyInAnyOrder(
+                        tuple("GOALS", 2, CREATOR),
+                        tuple("ASSISTS", 1, CREATOR));
+    }
+
+    @Test
+    void newStatsReplaceThePreviousOnesOfThatPlayerOnly() {
+        List<UUID> sideA = players(5);
+        Match match = scoredMatch(sideA, players(5));
+        match.recordPlayerStats(sideA.get(0), Map.of("GOALS", 2, "ASSISTS", 1), CREATOR, AFTER, ANY_TOTALS);
+        match.recordPlayerStats(sideA.get(1), Map.of("GOALS", 1), CREATOR, AFTER, ANY_TOTALS);
+
+        // ASSISTS left out: removed.
+        match.recordPlayerStats(sideA.get(0), Map.of("GOALS", 3), CREATOR, AFTER, ANY_TOTALS);
+
+        assertThat(match.statTotals()).isEqualTo(Map.of(Side.A, Map.of("GOALS", 4)));
+    }
+
+    @Test
+    void totalsAreSummedPerSide() {
+        List<UUID> sideA = players(5);
+        List<UUID> sideB = players(5);
+        Match match = scoredMatch(sideA, sideB);
+        match.recordPlayerStats(sideA.get(0), Map.of("GOALS", 2, "ASSISTS", 1), CREATOR, AFTER, ANY_TOTALS);
+        match.recordPlayerStats(sideA.get(1), Map.of("GOALS", 1, "ASSISTS", 1), CREATOR, AFTER, ANY_TOTALS);
+        match.recordPlayerStats(sideB.get(0), Map.of("GOALS", 2), CREATOR, AFTER, ANY_TOTALS);
+
+        assertThat(match.statTotals()).isEqualTo(Map.of(
+                Side.A, Map.of("GOALS", 3, "ASSISTS", 2),
+                Side.B, Map.of("GOALS", 2)));
+    }
+
+    @Test
+    void sportRuleSeesTheTotalsWithTheNewStats() {
+        List<UUID> sideA = players(5);
+        Match match = scoredMatch(sideA, players(5));
+        match.recordPlayerStats(sideA.get(0), Map.of("GOALS", 2), CREATOR, AFTER, ANY_TOTALS);
+        AtomicReference<Map<Side, Map<String, Integer>>> seen = new AtomicReference<>();
+
+        match.recordPlayerStats(sideA.get(0), Map.of("GOALS", 3), CREATOR, AFTER, (score, totals) -> seen.set(totals));
+
+        // 3, not 2 + 3: the player's previous goals are replaced.
+        assertThat(seen.get()).isEqualTo(Map.of(Side.A, Map.of("GOALS", 3)));
+    }
+
+    @Test
+    void statsRefusedByTheSportRuleAreNotRecorded() {
+        List<UUID> sideA = players(5);
+        Match match = scoredMatch(sideA, players(5));
+
+        assertThatThrownBy(() -> match.recordPlayerStats(sideA.getFirst(), Map.of("GOALS", 9), CREATOR, AFTER,
+                (score, totals) -> {
+                    throw new InvalidStatsException("too many goals");
+                }))
+                .isInstanceOf(InvalidStatsException.class);
+        assertThat(match.getStats()).isEmpty();
+    }
+
+    @Test
+    void referentOfTheOtherSideCannotEnterStats() {
+        List<UUID> sideA = players(5);
+        List<UUID> sideB = players(5);
+        Match match = match(new Lineup(null, sideA), new Lineup(null, sideB, sideB.getFirst()));
+        match.recordScore(Score.of(1, 0), CREATOR, AFTER);
+
+        assertThatThrownBy(() -> match.recordPlayerStats(sideA.getFirst(), Map.of("GOALS", 1), sideB.getFirst(), AFTER,
+                ANY_TOTALS))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("Only the referent of side A");
+    }
+
+    @Test
+    void creatorCannotEnterStatsOfASideWithAReferent() {
+        List<UUID> sideB = players(5);
+        Match match = match(new Lineup(null, players(5)), new Lineup(null, sideB, sideB.getFirst()));
+        match.recordScore(Score.of(1, 0), CREATOR, AFTER);
+
+        assertThatThrownBy(() -> match.recordPlayerStats(sideB.get(1), Map.of("GOALS", 0), CREATOR, AFTER, ANY_TOTALS))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("Only the referent of side B");
+    }
+
+    @Test
+    void playerCannotEnterTheirOwnStatsWithoutManagingTheSide() {
+        List<UUID> sideA = players(5);
+        Match match = scoredMatch(sideA, players(5));
+
+        assertThatThrownBy(() -> match.recordPlayerStats(sideA.get(1), Map.of("GOALS", 1), sideA.get(1), AFTER,
+                ANY_TOTALS))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void statsNeedTheScoreFirst() {
+        List<UUID> sideA = players(5);
+        Match match = match(new Lineup(null, sideA), new Lineup(null, players(5)));
+
+        assertThatThrownBy(() -> match.recordPlayerStats(sideA.getFirst(), Map.of("GOALS", 1), CREATOR, AFTER,
+                ANY_TOTALS))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("Enter the score before");
+    }
+
+    @Test
+    void rejectsStatsOfAPlayerWhoDidNotAttend() {
+        Match match = scoredMatch(players(5), players(5));
+
+        assertThatThrownBy(() -> match.recordPlayerStats(UUID.randomUUID(), Map.of("GOALS", 1), CREATOR, AFTER,
+                ANY_TOTALS))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("did not attend");
+    }
+
+    @Test
+    void rejectsNegativeStats() {
+        List<UUID> sideA = players(5);
+        Match match = scoredMatch(sideA, players(5));
+
+        assertThatThrownBy(() -> match.recordPlayerStats(sideA.getFirst(), Map.of("GOALS", -1), CREATOR, AFTER,
+                ANY_TOTALS))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("zero or more");
+        assertThat(match.getStats()).isEmpty();
+    }
+
+    /** A 5v5 match managed by the creator, with a 3-1 score. */
+    private static Match scoredMatch(List<UUID> sideA, List<UUID> sideB) {
+        Match match = match(new Lineup(null, sideA), new Lineup(null, sideB));
+        match.recordScore(Score.of(3, 1), CREATOR, AFTER);
+        return match;
+    }
+
+    private static Match match(Lineup sideA, Lineup sideB) {
+        return match(5, 0, sideA, sideB);
+    }
+
     private static Match match(int playersPerSide, int maxSubstitutes, Lineup sideA, Lineup sideB) {
-        return new Match("FOOTBALL", PLAYED_AT, "Le Five Paris 13", playersPerSide, maxSubstitutes, sideA, sideB);
+        return new Match("FOOTBALL", PLAYED_AT, "Le Five Paris 13", playersPerSide, maxSubstitutes, CREATOR,
+                sideA, sideB);
     }
 
     private static List<UUID> players(int count) {
