@@ -22,11 +22,12 @@ psql: ## Open a SQL shell in the database container
 
 # `clean` first: after a branch switch, backend/target/ may still hold classes and
 # Flyway migrations from the other branch.
-api: db ## Start PostgreSQL, then run the API on http://localhost:8080
-	cd backend && ./mvnw clean spring-boot:run
+# Both run with the `dev` profile, which seeds demo data into an empty database.
+api: db ## Start PostgreSQL, then run the API on http://localhost:8080 (with demo data)
+	cd backend && ./mvnw clean spring-boot:run -Dspring-boot.run.profiles=dev
 
 api-fresh: ## Run the API on a throwaway database (Testcontainers), without docker compose
-	cd backend && ./mvnw clean spring-boot:test-run
+	cd backend && ./mvnw clean spring-boot:test-run -Dspring-boot.run.profiles=dev
 
 test: ## Build and run all tests, like the CI
 	cd backend && ./mvnw verify

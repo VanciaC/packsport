@@ -45,4 +45,12 @@ class PlayerDirectoryTest {
     void acceptsEmptyInput() {
         assertThat(directory.findMissing(List.of())).isEmpty();
     }
+
+    @Test
+    void listsAllIdsOldestFirst() {
+        UUID first = players.save(new Player("Zizou")).getId();
+        UUID second = players.save(new Player("Ronnie")).getId();
+
+        assertThat(directory.findAllIds()).containsExactly(first, second);
+    }
 }

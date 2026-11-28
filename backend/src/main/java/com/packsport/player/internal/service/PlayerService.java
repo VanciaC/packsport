@@ -36,4 +36,8 @@ public class PlayerService {
     public Optional<Player> findById(UUID id) {
         return players.findById(id);
     }
+
+    public long count() {
+        return players.count();
+    }
 }

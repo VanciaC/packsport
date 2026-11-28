@@ -11,7 +11,7 @@ Back office: React + Refine
 # Backend structure
 - Base package: com.packsport. Each direct sub-package is a Spring Modulith module.
 - Module root = public API (facade, events). Everything else goes in internal/.
-- Inside internal/: model/, repository/, service/, web/ (controllers + request/response records).
+- Inside internal/: model/, repository/, service/, web/ (controllers + request/response records), dev/ (seeders for the `dev` profile).
 - Tests mirror the package of the class under test, with the Test suffix.
 
 # Conventions
