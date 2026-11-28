@@ -1,10 +1,17 @@
 package com.packsport.sport.internal.model;
 
+import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
+import jakarta.persistence.ElementCollection;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.JoinColumn;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -33,6 +40,12 @@ public class Sport {
     @Column(nullable = false)
     private boolean active;
 
+    // Allowed players per side (US-13). A few numbers, always needed with the sport.
+    @ElementCollection(fetch = FetchType.EAGER)
+    @CollectionTable(name = "sport_format", joinColumns = @JoinColumn(name = "sport_id"))
+    @Column(name = "players_per_side", nullable = false)
+    private Set<Integer> formats = new HashSet<>();
+
     /** Required by JPA. Not meant to be called by application code. */
     protected Sport() {
     }
@@ -59,5 +72,10 @@ public class Sport {
 
     public boolean isActive() {
         return active;
+    }
+
+    /** Allowed players per side, smallest first. */
+    public List<Integer> getFormats() {
+        return formats.stream().sorted().toList();
     }
 }

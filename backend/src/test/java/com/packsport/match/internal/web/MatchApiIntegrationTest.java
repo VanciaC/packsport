@@ -99,6 +99,39 @@ class MatchApiIntegrationTest {
     }
 
     @Test
+    void elevenASideIsAFootballFormat() {
+        MvcTestResult created = createMatch("""
+                {
+                  "sportCode": "FOOTBALL",
+                  "playedAt": "2026-11-26T19:00:00Z",
+                  "playersPerSide": 11,
+                  "sideA": {"playerIds": %s},
+                  "sideB": {"playerIds": %s}
+                }
+                """.formatted(json(createPlayers(11)), json(createPlayers(11))));
+
+        assertThat(created).hasStatus(HttpStatus.CREATED);
+        assertThat(created).bodyJson().extractingPath("$.playersPerSide").isEqualTo(11);
+    }
+
+    @Test
+    void rejectsFormatTheSportDoesNotAllow() {
+        MvcTestResult result = createMatch("""
+                {
+                  "sportCode": "FOOTBALL",
+                  "playedAt": "2026-11-26T19:00:00Z",
+                  "playersPerSide": 6,
+                  "sideA": {"playerIds": %s},
+                  "sideB": {"playerIds": %s}
+                }
+                """.formatted(json(createPlayers(6)), json(createPlayers(6))));
+
+        assertThat(result).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(result).bodyJson().extractingPath("$.detail").asString()
+                .contains("6 players per side is not a format of FOOTBALL, choose one of [5, 7, 8, 11]");
+    }
+
+    @Test
     void rejectsSideLargerThanStartersPlusSubstitutes() {
         MvcTestResult result = createMatch("""
                 {

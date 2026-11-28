@@ -39,17 +39,25 @@ public class MatchService {
 
     /**
      * Creates a match between players chosen directly, without teams (US-19).
-     * The format defaults to the sport's configuration and is copied into the match.
+     * The format defaults to the sport's configuration, must be one the sport allows
+     * (US-13), and is copied into the match.
      * Guests named on each side are created as players without an account (US-12).
      *
      * @throws UnknownSportException    if the sport is not active
      * @throws UnknownPlayersException  if a player id, the creator included, matches no player
-     * @throws IllegalArgumentException if a match rule is broken, or the creator or a referent is a guest
+     * @throws IllegalArgumentException if the format is not allowed, a match rule is broken,
+     *                                  or the creator or a referent is a guest
      */
     @Transactional
     public Match createPickup(CreatePickupMatch command) {
         SportConfig sport = sports.findActive(command.sportCode())
                 .orElseThrow(() -> new UnknownSportException(command.sportCode()));
+
+        int playersPerSide = Optional.ofNullable(command.playersPerSide()).orElse(sport.playersPerSide());
+        if (!sport.allowsFormat(playersPerSide)) {
+            throw new IllegalArgumentException(playersPerSide + " players per side is not a format of "
+                    + sport.code() + ", choose one of " + sport.formats());
+        }
 
         Set<UUID> existingIds = Stream.of(command.sideA(), command.sideB())
                 .flatMap(side -> side.playerIds().stream())
@@ -79,7 +87,7 @@ public class MatchService {
                 sport.code(),
                 command.playedAt(),
                 command.location(),
-                Optional.ofNullable(command.playersPerSide()).orElse(sport.playersPerSide()),
+                playersPerSide,
                 Optional.ofNullable(command.maxSubstitutes()).orElse(sport.maxSubstitutes()),
                 command.createdBy(),
                 toLineup(command.sideA()),

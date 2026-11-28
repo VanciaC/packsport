@@ -27,6 +27,7 @@ class SportCatalogTest {
         assertThat(football.name()).isEqualTo("Football");
         assertThat(football.playersPerSide()).isEqualTo(5);
         assertThat(football.maxSubstitutes()).isEqualTo(5);
+        assertThat(football.formats()).containsExactly(5, 7, 8, 11);
         assertThat(football.ratingCategories())
                 .extracting(SportConfig.Category::code)
                 .containsExactly("SPEED", "TECHNIQUE", "PASSING", "SHOOTING", "DEFENDING", "TEAMWORK", "FAIR_PLAY");
@@ -43,6 +44,17 @@ class SportCatalogTest {
                 .hasSize(6)
                 .extracting(SportConfig.Category::code)
                 .doesNotContain("FAIR_PLAY");
+    }
+
+    @Test
+    void everyActiveSportAllowsItsDefaultFormat() {
+        assertThat(catalog.findAllActive()).isNotEmpty().allSatisfy(sport ->
+                assertThat(sport.allowsFormat(sport.playersPerSide())).isTrue());
+    }
+
+    @Test
+    void footballDoesNotAllowSixASide() {
+        assertThat(catalog.findActive("FOOTBALL").orElseThrow().allowsFormat(6)).isFalse();
     }
 
     @Test

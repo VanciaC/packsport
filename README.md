@@ -91,7 +91,7 @@ Flyway migrations in `backend/src/main/resources/db/migration` are the source of
 | `PUT` | `/api/matches/{id}/score` | Enter or replace the final score, as periods (one in football). `enteredBy` must manage a side |
 | `PUT` | `/api/matches/{id}/players/{playerId}/stats` | Enter or replace one player's stats, e.g. `{"GOALS": 2, "ASSISTS": 1}`, after the score. `enteredBy` must manage the player's side |
 
-Each side needs at least the format's number of players (5 in 5v5) and at most that number plus the substitutes. Players who don't use the app join as **guests**: a guest is a player without an account (`"guest": true`), created from `guestNames` and reused by id in later matches. A guest can be rated but cannot rate, enter the score or be a referent.
+The format (`playersPerSide`) must be one the sport allows: 5 (default), 7, 8 or 11 in football. Each side needs at least the format's number of players (5 in 5v5) and at most that number plus the substitutes. Players who don't use the app join as **guests**: a guest is a player without an account (`"guest": true`), created from `guestNames` and reused by id in later matches. A guest can be rated but cannot rate, enter the score or be a referent.
 
 Each side is **managed** by its referent, a player of that side chosen at creation, or by the match creator when it has none. Only managers enter the score and the stats, to limit cheating. In football, goals are required (zero is fine) and assists optional; a side's goals cannot exceed its score, so the score is entered first and cannot later drop below the goals already entered. Until authentication exists (#15), `createdBy` and `enteredBy` are sent in the request body.
 
