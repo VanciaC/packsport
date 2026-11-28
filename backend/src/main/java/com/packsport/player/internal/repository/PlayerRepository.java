@@ -5,6 +5,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 
 import java.util.Collection;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
@@ -13,4 +14,8 @@ public interface PlayerRepository extends JpaRepository<Player, UUID> {
     /** Returns the ids that match a player, without loading the entities. */
     @Query("select p.id from Player p where p.id in :ids")
     Set<UUID> findExistingIds(Collection<UUID> ids);
+
+    /** Returns the ids of all players, oldest first, without loading the entities. */
+    @Query("select p.id from Player p order by p.createdAt, p.id")
+    List<UUID> findAllIdsOldestFirst();
 }

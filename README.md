@@ -37,7 +37,7 @@ docker-compose.yml  Local PostgreSQL
 The backend is a modular monolith. Each direct sub-package of `com.packsport` is a Spring Modulith module:
 
 - The module root holds its public API (facades, events).
-- Everything else goes in `internal/`: `model/`, `repository/`, `service/`, `web/`.
+- Everything else goes in `internal/`: `model/`, `repository/`, `service/`, `web/`, and `dev/` for dev-only demo data seeders.
 - `ModularityTest` fails the build if a module reaches into another module's `internal` package.
 
 | Module | Responsibility |
@@ -60,7 +60,7 @@ Common commands are in the root `Makefile` (run `make` to list them):
 
 | Command | What it does |
 |---|---|
-| `make api` | Starts PostgreSQL, waits until it is healthy, then runs the API on `http://localhost:8080` |
+| `make api` | Starts PostgreSQL, waits until it is healthy, then runs the API on `http://localhost:8080` with demo data |
 | `make api-fresh` | Runs the API on a throwaway database (Testcontainers), without docker compose |
 | `make test` | Builds and runs all tests (`./mvnw verify`, like the CI). Docker must be running |
 | `make db` / `make stop` | Starts / stops PostgreSQL (data is kept) |
@@ -69,7 +69,11 @@ Common commands are in the root `Makefile` (run `make` to list them):
 
 PostgreSQL listens on `localhost:5432` (database `app`, user `app`, password `app`). Flyway applies the migrations when the API starts. Health check: `GET /actuator/health`.
 
-Each target is a plain command you can also run by hand, e.g. `docker compose up -d --wait postgres`, then `cd backend && ./mvnw spring-boot:run`.
+### Demo data
+
+`make api` and `make api-fresh` run the API with the Spring profile `dev`. At startup, dev-only seeders (`internal/dev/` in each module) fill an empty database with 12 players and 3 past 5v5 football matches. They go through the domain services, so the demo data follows the same rules as the API. Each seeder does nothing if its data already exists; if you created players by hand, `make db-reset` gives you a clean demo. Tests and production never activate the `dev` profile.
+
+Each target is a plain command you can also run by hand, e.g. `docker compose up -d --wait postgres`, then `cd backend && ./mvnw spring-boot:run -Dspring-boot.run.profiles=dev` (drop the flag for an API without demo data).
 
 ## API
 

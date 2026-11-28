@@ -66,4 +66,8 @@ public class MatchService {
     public Optional<Match> findById(UUID id) {
         return matches.findById(id);
     }
+
+    public long count() {
+        return matches.count();
+    }
 }

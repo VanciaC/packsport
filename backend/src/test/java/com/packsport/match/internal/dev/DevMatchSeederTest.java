@@ -1,0 +1,55 @@
+package com.packsport.match.internal.dev;
+
+import com.packsport.TestcontainersConfiguration;
+import com.packsport.match.internal.model.Match;
+import com.packsport.match.internal.repository.MatchRepository;
+import com.packsport.match.internal.service.MatchService;
+import com.packsport.sport.Side;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.DefaultApplicationArguments;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.test.context.ActiveProfiles;
+
+import java.time.Instant;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+/** The {@code dev} profile runs the seeders when the context starts, on its own database. */
+@SpringBootTest
+@ActiveProfiles("dev")
+@Import(TestcontainersConfiguration.class)
+class DevMatchSeederTest {
+
+    @Autowired
+    private DevMatchSeeder seeder;
+
+    @Autowired
+    private MatchService matchService;
+
+    @Autowired
+    private MatchRepository matches;
+
+    @Test
+    void seedsPastFootballMatchesInTheDefaultFormat() {
+        assertThat(matches.findAll())
+                .hasSize(3)
+                .allSatisfy(match -> {
+                    assertThat(match.getSportCode()).isEqualTo("FOOTBALL");
+                    assertThat(match.getPlayersPerSide()).isEqualTo(5);
+                    assertThat(match.getPlayedAt()).isBefore(Instant.now());
+                    assertThat(match.playerIds(Side.A)).hasSizeBetween(5, 6);
+                    assertThat(match.playerIds(Side.B)).hasSizeBetween(5, 6);
+                })
+                .extracting(Match::getLocation)
+                .containsExactlyInAnyOrder("Le Five Paris 13", "UrbanSoccer Lyon", null);
+    }
+
+    @Test
+    void doesNothingWhenMatchesExist() {
+        seeder.run(new DefaultApplicationArguments());
+
+        assertThat(matchService.count()).isEqualTo(3);
+    }
+}

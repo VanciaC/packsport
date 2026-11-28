@@ -6,6 +6,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Collection;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
@@ -31,5 +32,10 @@ public class PlayerDirectory {
         Set<UUID> missing = new LinkedHashSet<>(ids);
         missing.removeAll(players.findExistingIds(ids));
         return missing;
+    }
+
+    /** Returns the ids of all players, oldest first. */
+    public List<UUID> findAllIds() {
+        return players.findAllIdsOldestFirst();
     }
 }
