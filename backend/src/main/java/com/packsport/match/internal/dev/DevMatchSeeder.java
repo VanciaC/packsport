@@ -2,8 +2,10 @@ package com.packsport.match.internal.dev;
 
 import com.packsport.match.internal.service.CreatePickupMatch;
 import com.packsport.match.internal.service.MatchService;
+import com.packsport.match.internal.service.RecordScore;
 import com.packsport.match.internal.service.SideEntry;
 import com.packsport.player.PlayerDirectory;
+import com.packsport.sport.Score;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.ApplicationArguments;
@@ -56,25 +58,33 @@ class DevMatchSeeder implements ApplicationRunner {
 
         Instant lastWeek = Instant.now().truncatedTo(ChronoUnit.HOURS).minus(Duration.ofDays(7));
 
-        // Full sides, no substitutes.
+        // Full sides, no substitutes. Score 4-2, entered by a player of side A.
         create(lastWeek.minus(Duration.ofDays(14)), "Le Five Paris 13",
                 SideEntry.of(null, pick(players, 0, 1, 2, 3, 4)),
-                SideEntry.of(null, pick(players, 5, 6, 7, 8, 9)));
-        // Mixed sides, one substitute each.
+                SideEntry.of(null, pick(players, 5, 6, 7, 8, 9)),
+                Score.of(4, 2));
+        // Mixed sides, one substitute each. A draw.
         create(lastWeek.minus(Duration.ofDays(7)), "UrbanSoccer Lyon",
                 SideEntry.of("Les Bleus", pick(players, 0, 2, 4, 6, 8, 10)),
-                SideEntry.of("Les Rouges", pick(players, 1, 3, 5, 7, 9, 11)));
+                SideEntry.of("Les Rouges", pick(players, 1, 3, 5, 7, 9, 11)),
+                Score.of(3, 3));
         // Newer players against the first ones, completed by two guests without the app.
+        // No score yet, so the demo also shows a match waiting for it.
         create(lastWeek, null,
                 SideEntry.of(null, pick(players, 7, 8, 9, 10, 11)),
-                new SideEntry(null, pick(players, 0, 1, 2), List.of("Max", "Sam")));
+                new SideEntry(null, pick(players, 0, 1, 2), List.of("Max", "Sam")),
+                null);
 
         log.info("Seeded 3 demo matches");
     }
 
-    private void create(Instant playedAt, String location, SideEntry sideA, SideEntry sideB) {
+    private void create(Instant playedAt, String location, SideEntry sideA, SideEntry sideB, Score score) {
         // Format and substitutes left null: they come from the FOOTBALL configuration.
-        matchService.createPickup(new CreatePickupMatch("FOOTBALL", playedAt, location, null, null, sideA, sideB));
+        UUID matchId = matchService.createPickup(
+                new CreatePickupMatch("FOOTBALL", playedAt, location, null, null, sideA, sideB)).getId();
+        if (score != null) {
+            matchService.recordScore(matchId, new RecordScore(sideA.playerIds().getFirst(), score));
+        }
     }
 
     private static List<UUID> pick(List<UUID> players, int... indexes) {

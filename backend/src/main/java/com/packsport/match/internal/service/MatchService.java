@@ -4,12 +4,14 @@ import com.packsport.match.internal.model.Lineup;
 import com.packsport.match.internal.model.Match;
 import com.packsport.match.internal.repository.MatchRepository;
 import com.packsport.player.PlayerDirectory;
+import com.packsport.sport.InvalidScoreException;
 import com.packsport.sport.SportCatalog;
 import com.packsport.sport.SportConfig;
 import com.packsport.sport.UnknownSportException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -72,6 +74,27 @@ public class MatchService {
         List<UUID> playerIds = new ArrayList<>(side.playerIds());
         side.guestNames().forEach(name -> playerIds.add(players.registerGuest(name)));
         return new Lineup(side.name(), playerIds);
+    }
+
+    /**
+     * Enters or replaces the final score of a match (US-15).
+     *
+     * @return the updated match, or empty if no match has this id
+     * @throws InvalidScoreException    if the score is not possible in the match's sport
+     * @throws IllegalArgumentException if the player is a guest, did not attend, or the match is not played yet
+     */
+    @Transactional
+    public Optional<Match> recordScore(UUID matchId, RecordScore command) {
+        return matches.findById(matchId).map(match -> {
+            sports.rulesFor(match.getSportCode()).validate(command.score());
+            // Guests don't use the app (US-12): the score comes from a player with an account.
+            if (players.isGuest(command.enteredBy())) {
+                throw new IllegalArgumentException("A guest cannot enter the score");
+            }
+            // No save() needed: the match is managed, Hibernate writes the changes at commit.
+            match.recordScore(command.score(), command.enteredBy(), Instant.now());
+            return match;
+        });
     }
 
     public Optional<Match> findById(UUID id) {

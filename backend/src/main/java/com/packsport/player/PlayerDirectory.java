@@ -47,6 +47,11 @@ public class PlayerDirectory {
         return players.save(Player.guest(displayName)).getId();
     }
 
+    /** True if this id is a guest, a player without an account. False for unknown ids. */
+    public boolean isGuest(UUID id) {
+        return players.findById(id).map(Player::isGuest).orElse(false);
+    }
+
     /** Returns the ids of all players, oldest first. */
     public List<UUID> findAllIds() {
         return players.findAllIdsOldestFirst();
