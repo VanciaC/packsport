@@ -23,7 +23,7 @@ import java.util.Locale;
 @Order(1)
 class DevAccountSeeder implements ApplicationRunner {
 
-    static final String PASSWORD = "packsport-dev";
+    static final String PASSWORD = "packsport-dev1";
 
     /** Nicknames, except two players who only give their real name. */
     static final List<String> NICKNAMES = List.of(

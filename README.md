@@ -73,7 +73,7 @@ PostgreSQL listens on `localhost:5432` (database `app`, user `app`, password `ap
 
 ### Demo data
 
-`make api` and `make api-fresh` run the API with the Spring profile `dev`. At startup, dev-only seeders (`internal/dev/` in each module) fill an empty database with 12 players who can log in (`alice@packsport.dev` to `lea@packsport.dev`, password `packsport-dev`), 2 teams and 3 past 5v5 football matches: two with a score (the first one also with its goals and a referent on side B), one completed by 2 guests and still waiting for its score. They go through the domain services, so the demo data follows the same rules as the API. Each seeder does nothing if its data already exists; if your database predates a change to the demo data (players created before accounts existed, for instance), `make db-reset` gives you a clean demo. Tests and production never activate the `dev` profile.
+`make api` and `make api-fresh` run the API with the Spring profile `dev`. At startup, dev-only seeders (`internal/dev/` in each module) fill an empty database with 12 players who can log in (`alice@packsport.dev` to `lea@packsport.dev`, password `packsport-dev1`), 2 teams and 3 past 5v5 football matches: two with a score (the first one also with its goals and a referent on side B), one completed by 2 guests and still waiting for its score. They go through the domain services, so the demo data follows the same rules as the API. Each seeder does nothing if its data already exists; if your database predates a change to the demo data (players created before accounts existed, for instance), `make db-reset` gives you a clean demo. Tests and production never activate the `dev` profile.
 
 Each target is a plain command you can also run by hand, e.g. `docker compose up -d --wait postgres`, then `cd backend && ./mvnw spring-boot:run -Dspring-boot.run.profiles=dev` (drop the flag for an API without demo data).
 
@@ -87,7 +87,7 @@ Every route needs `Authorization: Bearer <access token>`, except sign-up, login,
 
 | Method | Path | Description |
 |---|---|---|
-| `POST` | `/api/auth/register` | Sign up with `email`, `password` (10 to 64 characters), `nickname` and/or `fullName` (one is required). Returns the tokens: the player is logged in |
+| `POST` | `/api/auth/register` | Sign up with `email`, `password` (8 to 64 characters, with a letter, a digit and a special character), `nickname` and/or `fullName` (one is required). Returns the tokens: the player is logged in |
 | `POST` | `/api/auth/login` | Log in with `email` and `password`. After 5 failures in 15 minutes, the email is blocked for the rest of the window (`429` with `Retry-After`) |
 | `POST` | `/api/auth/refresh` | Exchange a `refreshToken` for a new pair. Each refresh token works once; replaying an old one closes the whole session |
 | `POST` | `/api/auth/logout` | Close the session of a `refreshToken` |

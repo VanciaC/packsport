@@ -28,7 +28,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 @Transactional
 class AuthApiIntegrationTest {
 
-    private static final String PASSWORD = "correct-horse-battery";
+    private static final String PASSWORD = "correct-horse-7";
 
     @Autowired
     private MockMvcTester mvc;
@@ -93,6 +93,15 @@ class AuthApiIntegrationTest {
     }
 
     @Test
+    void rejectsPasswordWithoutDigitOrSpecialCharacter() {
+        MvcTestResult result = register(uniqueEmail(), "onlyletters", "Zizou", null);
+
+        assertThat(result).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(result).bodyJson().extractingPath("$.detail").asString()
+                .isEqualTo("Password must contain a digit, contain a special character");
+    }
+
+    @Test
     void rejectsInvalidEmail() {
         assertThat(register("not-an-email", PASSWORD, "Zizou", null)).hasStatus(HttpStatus.BAD_REQUEST);
     }
@@ -113,7 +122,7 @@ class AuthApiIntegrationTest {
         String email = uniqueEmail();
         register(email, PASSWORD, "Zizou", null);
 
-        MvcTestResult wrongPassword = login(email, "wrong-password");
+        MvcTestResult wrongPassword = login(email, "wrong-password-1");
         MvcTestResult unknownEmail = login(uniqueEmail(), PASSWORD);
 
         assertThat(wrongPassword).hasStatus(HttpStatus.UNAUTHORIZED);
@@ -127,7 +136,7 @@ class AuthApiIntegrationTest {
         String email = uniqueEmail();
         register(email, PASSWORD, "Zizou", null);
         for (int i = 0; i < 5; i++) {
-            assertThat(login(email, "wrong-password")).hasStatus(HttpStatus.UNAUTHORIZED);
+            assertThat(login(email, "wrong-password-1")).hasStatus(HttpStatus.UNAUTHORIZED);
         }
 
         // Even the right password is refused while the email is blocked.

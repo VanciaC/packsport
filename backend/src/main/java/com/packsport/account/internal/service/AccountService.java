@@ -19,10 +19,6 @@ import java.util.UUID;
 @Transactional(readOnly = true)
 public class AccountService {
 
-    public static final int PASSWORD_MIN_LENGTH = 10;
-    // BCrypt only reads the first 72 bytes of a password: stay well below.
-    public static final int PASSWORD_MAX_LENGTH = 64;
-
     private final AccountRepository accounts;
     private final RefreshTokenRepository refreshTokens;
     private final PlayerDirectory players;
@@ -54,12 +50,12 @@ public class AccountService {
      * a random tag, so two players can share a nickname.
      *
      * @throws EmailAlreadyUsedException if the email has an account
-     * @throws IllegalArgumentException  if the password is too short or too long, or both names are missing
+     * @throws IllegalArgumentException  if the password breaks {@link PasswordPolicy}, or both names are missing
      */
     @Transactional
     public AuthTokens register(RegisterAccount command) {
         String email = Account.normalizeEmail(command.email());
-        checkPassword(command.password());
+        PasswordPolicy.check(command.password());
         if (accounts.existsByEmail(email)) {
             throw new EmailAlreadyUsedException();
         }
@@ -140,13 +136,5 @@ public class AccountService {
     private PlayerProfile profileOf(Account account) {
         return players.findProfile(account.getPlayerId())
                 .orElseThrow(() -> new IllegalStateException("Account " + account.getId() + " has no player"));
-    }
-
-    private static void checkPassword(String password) {
-        int length = password == null ? 0 : password.length();
-        if (length < PASSWORD_MIN_LENGTH || length > PASSWORD_MAX_LENGTH) {
-            throw new IllegalArgumentException("Password must be " + PASSWORD_MIN_LENGTH + " to "
-                    + PASSWORD_MAX_LENGTH + " characters");
-        }
     }
 }
