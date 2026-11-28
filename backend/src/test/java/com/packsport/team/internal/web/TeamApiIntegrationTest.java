@@ -1,12 +1,16 @@
 package com.packsport.team.internal.web;
 
+import com.packsport.TestPlayers;
 import com.packsport.TestcontainersConfiguration;
+import com.packsport.account.internal.service.TokenService;
 import com.packsport.player.PlayerDirectory;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
@@ -18,8 +22,8 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * End-to-end test of the team API: full context, real Postgres, players created
- * through the player API. Each test is rolled back.
+ * End-to-end test of the team API: full context, real Postgres. The logged-in player
+ * creates the team. Each test is rolled back.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -33,34 +37,43 @@ class TeamApiIntegrationTest {
     @Autowired
     private PlayerDirectory playerDirectory;
 
+    @Autowired
+    private TokenService tokens;
+
+    private TestPlayers testPlayers;
+    private String captain;
+
+    @BeforeEach
+    void setUp() {
+        testPlayers = new TestPlayers(playerDirectory, tokens);
+        captain = testPlayers.create("Captain");
+    }
+
     @Test
     void createsATeamWhoseCreatorIsCaptain() {
-        String creator = createPlayer();
-
-        MvcTestResult created = createTeam("""
-                {"sportCode": "FOOTBALL", "name": "Les Bleus du mercredi", "color": "BLUE", "createdBy": "%s"}
-                """.formatted(creator));
+        MvcTestResult created = createTeam(captain, """
+                {"sportCode": "FOOTBALL", "name": "Les Bleus du mercredi", "color": "BLUE"}
+                """);
 
         assertThat(created).hasStatus(HttpStatus.CREATED);
         String location = created.getResponse().getHeader("Location");
         assertThat(location).isNotNull();
 
-        MvcTestResult fetched = mvc.get().uri(location).exchange();
+        MvcTestResult fetched = mvc.get().uri(location)
+                .header(HttpHeaders.AUTHORIZATION, testPlayers.bearer(captain)).exchange();
         assertThat(fetched).hasStatusOk();
         assertThat(fetched).bodyJson().extractingPath("$.name").isEqualTo("Les Bleus du mercredi");
         assertThat(fetched).bodyJson().extractingPath("$.sportCode").isEqualTo("FOOTBALL");
         assertThat(fetched).bodyJson().extractingPath("$.color").isEqualTo("BLUE");
-        assertThat(fetched).bodyJson().extractingPath("$.createdBy").isEqualTo(creator);
+        assertThat(fetched).bodyJson().extractingPath("$.createdBy").isEqualTo(captain);
         assertThat(fetched).bodyJson().extractingPath("$.members.length()").isEqualTo(1);
-        assertThat(fetched).bodyJson().extractingPath("$.members[0].playerId").isEqualTo(creator);
+        assertThat(fetched).bodyJson().extractingPath("$.members[0].playerId").isEqualTo(captain);
         assertThat(fetched).bodyJson().extractingPath("$.members[0].role").isEqualTo("CAPTAIN");
     }
 
     @Test
     void colourIsOptional() {
-        MvcTestResult created = createTeam("""
-                {"sportCode": "FOOTBALL", "name": "FC Boulot", "createdBy": "%s"}
-                """.formatted(createPlayer()));
+        MvcTestResult created = createTeam(captain, "{\"sportCode\": \"FOOTBALL\", \"name\": \"FC Boulot\"}");
 
         assertThat(created).hasStatus(HttpStatus.CREATED);
         assertThat(created).bodyJson().extractingPath("$.color").isNull();
@@ -68,45 +81,37 @@ class TeamApiIntegrationTest {
 
     @Test
     void rejectsColourOutsideThePalette() {
-        MvcTestResult result = createTeam("""
-                {"sportCode": "FOOTBALL", "name": "FC Boulot", "color": "#FF00FF", "createdBy": "%s"}
-                """.formatted(createPlayer()));
-
-        assertThat(result).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(createTeam(captain, "{\"sportCode\": \"FOOTBALL\", \"name\": \"FC Boulot\", \"color\": \"#FF00FF\"}"))
+                .hasStatus(HttpStatus.BAD_REQUEST);
     }
 
     @Test
     void nameIsRequired() {
-        MvcTestResult result = createTeam("""
-                {"sportCode": "FOOTBALL", "name": "  ", "createdBy": "%s"}
-                """.formatted(createPlayer()));
-
-        assertThat(result).hasStatus(HttpStatus.BAD_REQUEST)
+        assertThat(createTeam(captain, "{\"sportCode\": \"FOOTBALL\", \"name\": \"  \"}"))
+                .hasStatus(HttpStatus.BAD_REQUEST)
                 .hasContentType(MediaType.APPLICATION_PROBLEM_JSON);
     }
 
     @Test
     void rejectsTooLongName() {
-        MvcTestResult result = createTeam("""
-                {"sportCode": "FOOTBALL", "name": "%s", "createdBy": "%s"}
-                """.formatted("x".repeat(51), createPlayer()));
-
-        assertThat(result).hasStatus(HttpStatus.BAD_REQUEST);
-    }
-
-    @Test
-    void creatorIsRequired() {
-        assertThat(createTeam("{\"sportCode\": \"FOOTBALL\", \"name\": \"FC Boulot\"}"))
+        assertThat(createTeam(captain, "{\"sportCode\": \"FOOTBALL\", \"name\": \"" + "x".repeat(51) + "\"}"))
                 .hasStatus(HttpStatus.BAD_REQUEST);
     }
 
     @Test
-    void rejectsUnknownCreator() {
+    void requiresALoggedInPlayer() {
+        assertThat(mvc.post().uri("/api/teams")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"sportCode\": \"FOOTBALL\", \"name\": \"FC Boulot\"}")
+                .exchange())
+                .hasStatus(HttpStatus.UNAUTHORIZED);
+    }
+
+    @Test
+    void rejectsTokenOfAnUnknownPlayer() {
         String unknown = UUID.randomUUID().toString();
 
-        MvcTestResult result = createTeam("""
-                {"sportCode": "FOOTBALL", "name": "FC Boulot", "createdBy": "%s"}
-                """.formatted(unknown));
+        MvcTestResult result = createTeam(unknown, "{\"sportCode\": \"FOOTBALL\", \"name\": \"FC Boulot\"}");
 
         assertThat(result).hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(result).bodyJson().extractingPath("$.detail").asString().contains("Unknown player: " + unknown);
@@ -114,11 +119,9 @@ class TeamApiIntegrationTest {
 
     @Test
     void guestCannotCreateATeam() {
-        UUID guest = playerDirectory.registerGuest("Karim");
+        String guest = playerDirectory.registerGuest("Karim").toString();
 
-        MvcTestResult result = createTeam("""
-                {"sportCode": "FOOTBALL", "name": "FC Boulot", "createdBy": "%s"}
-                """.formatted(guest));
+        MvcTestResult result = createTeam(guest, "{\"sportCode\": \"FOOTBALL\", \"name\": \"FC Boulot\"}");
 
         assertThat(result).hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(result).bodyJson().extractingPath("$.detail").asString().contains("guest cannot create a team");
@@ -126,9 +129,7 @@ class TeamApiIntegrationTest {
 
     @Test
     void rejectsUnknownSport() {
-        MvcTestResult result = createTeam("""
-                {"sportCode": "CURLING", "name": "FC Boulot", "createdBy": "%s"}
-                """.formatted(createPlayer()));
+        MvcTestResult result = createTeam(captain, "{\"sportCode\": \"CURLING\", \"name\": \"FC Boulot\"}");
 
         assertThat(result).hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(result).bodyJson().extractingPath("$.detail").asString().contains("CURLING");
@@ -137,32 +138,24 @@ class TeamApiIntegrationTest {
     @Test
     void sameNameIsAllowedForTwoTeams() {
         // Team names are not unique: many groups call themselves "FC Boulot".
-        assertThat(createTeam("""
-                {"sportCode": "FOOTBALL", "name": "FC Boulot", "createdBy": "%s"}
-                """.formatted(createPlayer()))).hasStatus(HttpStatus.CREATED);
-        assertThat(createTeam("""
-                {"sportCode": "FOOTBALL", "name": "FC Boulot", "createdBy": "%s"}
-                """.formatted(createPlayer()))).hasStatus(HttpStatus.CREATED);
+        String body = "{\"sportCode\": \"FOOTBALL\", \"name\": \"FC Boulot\"}";
+
+        assertThat(createTeam(captain, body)).hasStatus(HttpStatus.CREATED);
+        assertThat(createTeam(testPlayers.create("Other captain"), body)).hasStatus(HttpStatus.CREATED);
     }
 
     @Test
     void unknownTeamIsNotFound() {
-        assertThat(mvc.get().uri("/api/teams/" + UUID.randomUUID()).exchange()).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(mvc.get().uri("/api/teams/" + UUID.randomUUID())
+                .header(HttpHeaders.AUTHORIZATION, testPlayers.bearer(captain)).exchange())
+                .hasStatus(HttpStatus.NOT_FOUND);
     }
 
-    private MvcTestResult createTeam(String body) {
+    private MvcTestResult createTeam(String asPlayer, String body) {
         return mvc.post().uri("/api/teams")
+                .header(HttpHeaders.AUTHORIZATION, testPlayers.bearer(asPlayer))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(body)
                 .exchange();
-    }
-
-    private String createPlayer() {
-        MvcTestResult result = mvc.post().uri("/api/players")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"displayName\": \"Captain\"}")
-                .exchange();
-        String location = result.getResponse().getHeader("Location");
-        return location.substring(location.lastIndexOf('/') + 1);
     }
 }

@@ -2,7 +2,6 @@ package com.packsport.match.internal.service;
 
 import com.packsport.TestcontainersConfiguration;
 import com.packsport.player.PlayerDirectory;
-import com.packsport.player.internal.service.PlayerService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -30,13 +29,9 @@ class MatchServiceTest {
     @Autowired
     private PlayerDirectory playerDirectory;
 
-    // Test-only shortcut to create a player with an account; main code goes through PlayerDirectory.
-    @Autowired
-    private PlayerService playerService;
-
     @Test
     void rejectedMatchDoesNotKeepItsGuests() {
-        UUID creator = playerService.register("Organiser").getId();
+        UUID creator = playerDirectory.registerWithAccount("Organiser", null).id();
         List<UUID> sideA = IntStream.range(0, 5).mapToObj(i -> playerDirectory.registerGuest("Regular " + i)).toList();
         int playersBefore = playerDirectory.findAllIds().size();
 

@@ -10,7 +10,7 @@ Early development. The web version comes first, mobile after V1.
 
 | Part | State |
 |---|---|
-| Backend | Spring Boot scaffold, `player` module with REST API, `sport` module (multisport configuration, football scoring rules), `match` module (pickup matches, score, player stats), `team` module (create a team) |
+| Backend | Spring Boot scaffold, JWT authentication (`account` module), `player` module with handles, `sport` module (multisport configuration, football scoring rules), `match` module (pickup matches, score, player stats), `team` module (create a team) |
 | Player app (`app/`) | Not started |
 | Back office (`backoffice/`) | Not started |
 
@@ -42,7 +42,8 @@ The backend is a modular monolith. Each direct sub-package of `com.packsport` is
 
 | Module | Responsibility |
 |---|---|
-| `player` | Players and their profile, including guests (players without an account) |
+| `account` | Sign-up, login and tokens (JWT access token, refresh token); `@CurrentPlayer` gives controllers the logged-in player |
+| `player` | Players and their identity (nickname, real name, tag), including guests (players without an account) |
 | `sport` | Sports and their configuration (rating categories, stats) stored as data; scoring rules per sport behind `SportRules` |
 | `match` | Matches: format, sides and the players present on each side |
 | `team` | Teams of one sport, their members and captains |
@@ -72,7 +73,7 @@ PostgreSQL listens on `localhost:5432` (database `app`, user `app`, password `ap
 
 ### Demo data
 
-`make api` and `make api-fresh` run the API with the Spring profile `dev`. At startup, dev-only seeders (`internal/dev/` in each module) fill an empty database with 12 players, 2 teams and 3 past 5v5 football matches: two with a score (the first one also with its goals and a referent on side B), one completed by 2 guests and still waiting for its score. They go through the domain services, so the demo data follows the same rules as the API. Each seeder does nothing if its data already exists; if you created players by hand, `make db-reset` gives you a clean demo. Tests and production never activate the `dev` profile.
+`make api` and `make api-fresh` run the API with the Spring profile `dev`. At startup, dev-only seeders (`internal/dev/` in each module) fill an empty database with 12 players who can log in (`alice@packsport.dev` to `lea@packsport.dev`, password `packsport-dev`), 2 teams and 3 past 5v5 football matches: two with a score (the first one also with its goals and a referent on side B), one completed by 2 guests and still waiting for its score. They go through the domain services, so the demo data follows the same rules as the API. Each seeder does nothing if its data already exists; if your database predates a change to the demo data (players created before accounts existed, for instance), `make db-reset` gives you a clean demo. Tests and production never activate the `dev` profile.
 
 Each target is a plain command you can also run by hand, e.g. `docker compose up -d --wait postgres`, then `cd backend && ./mvnw spring-boot:run -Dspring-boot.run.profiles=dev` (drop the flag for an API without demo data).
 
@@ -82,21 +83,35 @@ Flyway migrations in `backend/src/main/resources/db/migration` are the source of
 
 ## API
 
+Every route needs `Authorization: Bearer <access token>`, except sign-up, login, refresh, logout and `GET /actuator/health`.
+
 | Method | Path | Description |
 |---|---|---|
-| `POST` | `/api/players` | Create a player |
+| `POST` | `/api/auth/register` | Sign up with `email`, `password` (10 to 64 characters), `nickname` and/or `fullName` (one is required). Returns the tokens: the player is logged in |
+| `POST` | `/api/auth/login` | Log in with `email` and `password`. After 5 failures in 15 minutes, the email is blocked for the rest of the window (`429` with `Retry-After`) |
+| `POST` | `/api/auth/refresh` | Exchange a `refreshToken` for a new pair. Each refresh token works once; replaying an old one closes the whole session |
+| `POST` | `/api/auth/logout` | Close the session of a `refreshToken` |
+| `GET` | `/api/me` | The logged-in player and their email |
 | `GET` | `/api/players` | List players |
 | `GET` | `/api/players/{id}` | Get one player |
-| `POST` | `/api/matches` | Create a pickup match (players chosen directly, no team). `createdBy` is the creating player. Each side lists existing `playerIds`, can add `guestNames` and can name a `referentId` |
+| `POST` | `/api/matches` | Create a pickup match (players chosen directly, no team). The logged-in player is its creator. Each side lists existing `playerIds`, can add `guestNames` and can name a `referentId` |
 | `GET` | `/api/matches/{id}` | Get one match |
-| `POST` | `/api/teams` | Create a team: `sportCode`, `name`, optional `color` from a fixed palette (`RED`, `BLUE`...). `createdBy` becomes captain |
+| `POST` | `/api/teams` | Create a team: `sportCode`, `name`, optional `color` from a fixed palette (`RED`, `BLUE`...). The logged-in player becomes captain |
 | `GET` | `/api/teams/{id}` | Get one team with its members and their role |
-| `PUT` | `/api/matches/{id}/score` | Enter or replace the final score, as periods (one in football). `enteredBy` must manage a side |
-| `PUT` | `/api/matches/{id}/players/{playerId}/stats` | Enter or replace one player's stats, e.g. `{"GOALS": 2, "ASSISTS": 1}`, after the score. `enteredBy` must manage the player's side |
+| `PUT` | `/api/matches/{id}/score` | Enter or replace the final score, as periods (one in football). The logged-in player must manage a side |
+| `PUT` | `/api/matches/{id}/players/{playerId}/stats` | Enter or replace one player's stats, e.g. `{"GOALS": 2, "ASSISTS": 1}`, after the score. The logged-in player must manage the player's side |
 
 The format (`playersPerSide`) must be one the sport allows: 5 (default), 7, 8 or 11 in football. Each side needs at least the format's number of players (5 in 5v5) and at most that number plus the substitutes. Players who don't use the app join as **guests**: a guest is a player without an account (`"guest": true`), created from `guestNames` and reused by id in later matches. A guest can be rated but cannot rate, enter the score or be a referent.
 
-Each side is **managed** by its referent, a player of that side chosen at creation, or by the match creator when it has none. Only managers enter the score and the stats, to limit cheating. In football, goals are required (zero is fine) and assists optional; a side's goals cannot exceed its score, so the score is entered first and cannot later drop below the goals already entered. Until authentication exists (#15), `createdBy` and `enteredBy` are sent in the request body.
+Each side is **managed** by its referent, a player of that side chosen at creation, or by the match creator when it has none. Only managers enter the score and the stats, to limit cheating. In football, goals are required (zero is fine) and assists optional; a side's goals cannot exceed its score, so the score is entered first and cannot later drop below the goals already entered.
+
+### Players and handles
+
+A player has a **nickname** and a **real name**, at least one of the two. The apps show the nickname, or the real name when there is none. Each player with an account also gets a random 3-character **tag**, like a game handle: `Zizou#K7Q`. Two players may share a nickname; the handle (name shown + tag) is unique, whatever the case. Guests only have a name and no tag.
+
+### Tokens
+
+Login returns a short-lived **access token** (a signed JWT, 15 minutes) and a long-lived **refresh token** (30 days, renewed at each use, stored hashed). Outside your machine, set `PACKSPORT_AUTH_JWT_SECRET` to a base64 key of at least 32 bytes (`openssl rand -base64 32`); without it, the API draws a random key at each start and every restart logs everybody out.
 
 Errors are returned as RFC 9457 `application/problem+json`.
 

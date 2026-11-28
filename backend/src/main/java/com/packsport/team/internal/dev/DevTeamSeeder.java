@@ -17,7 +17,7 @@ import java.util.UUID;
 
 /**
  * Fills an empty local database with two demo football teams, each with its creator
- * as captain. Runs at startup with the {@code dev} profile only, after the player seeder.
+ * as captain. Runs at startup with the {@code dev} profile only, after the account seeder.
  * Other members will join through invitations (US-08).
  */
 @Component

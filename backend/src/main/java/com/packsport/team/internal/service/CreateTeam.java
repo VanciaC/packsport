@@ -8,7 +8,7 @@ import java.util.UUID;
  * Input for creating a team (US-07).
  *
  * @param color     null for no colour
- * @param createdBy the player creating the team; replaced by the logged-in player once authentication exists (#15)
+ * @param createdBy the player creating the team, the logged-in player
  */
 public record CreateTeam(String sportCode, String name, TeamColor color, UUID createdBy) {
 }

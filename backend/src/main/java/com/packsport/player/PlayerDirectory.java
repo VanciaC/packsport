@@ -2,12 +2,14 @@ package com.packsport.player;
 
 import com.packsport.player.internal.model.Player;
 import com.packsport.player.internal.repository.PlayerRepository;
+import com.packsport.player.internal.service.PlayerService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Collection;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
@@ -19,10 +21,15 @@ import java.util.UUID;
 @Transactional(readOnly = true)
 public class PlayerDirectory {
 
-    private final PlayerRepository players;
+    public static final int NICKNAME_MAX_LENGTH = Player.NICKNAME_MAX_LENGTH;
+    public static final int FULL_NAME_MAX_LENGTH = Player.FULL_NAME_MAX_LENGTH;
 
-    public PlayerDirectory(PlayerRepository players) {
+    private final PlayerRepository players;
+    private final PlayerService playerService;
+
+    public PlayerDirectory(PlayerRepository players, PlayerService playerService) {
         this.players = players;
+        this.playerService = playerService;
     }
 
     /** Returns the given ids that match no player, in the order they were given. */
@@ -43,8 +50,23 @@ public class PlayerDirectory {
      * @throws IllegalArgumentException if the name is blank or too long
      */
     @Transactional
-    public UUID registerGuest(String displayName) {
-        return players.save(Player.guest(displayName)).getId();
+    public UUID registerGuest(String name) {
+        return players.save(Player.guest(name)).getId();
+    }
+
+    /**
+     * Registers a player with an account (US-01), with a random tag free for their name.
+     * Joins the caller's transaction, so the player disappears if the account is rejected.
+     *
+     * @throws IllegalArgumentException if both names are missing or one is too long
+     */
+    @Transactional
+    public PlayerProfile registerWithAccount(String nickname, String fullName) {
+        return toProfile(playerService.registerWithAccount(nickname, fullName));
+    }
+
+    public Optional<PlayerProfile> findProfile(UUID id) {
+        return players.findById(id).map(PlayerDirectory::toProfile);
     }
 
     /** True if this id is a guest, a player without an account. False for unknown ids. */
@@ -55,5 +77,10 @@ public class PlayerDirectory {
     /** Returns the ids of all players, oldest first. */
     public List<UUID> findAllIds() {
         return players.findAllIdsOldestFirst();
+    }
+
+    private static PlayerProfile toProfile(Player player) {
+        return new PlayerProfile(player.getId(), player.getNickname(), player.getFullName(),
+                player.getDisplayName(), player.getTag(), player.getHandle(), player.isGuest());
     }
 }

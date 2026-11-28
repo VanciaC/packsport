@@ -18,15 +18,34 @@ import java.util.UUID;
 @Transactional(readOnly = true)
 public class PlayerService {
 
-    private final PlayerRepository players;
+    /** With 32,768 tags per name, hitting this many taken tags in a row means something is wrong. */
+    static final int MAX_TAG_ATTEMPTS = 20;
 
-    public PlayerService(PlayerRepository players) {
+    private final PlayerRepository players;
+    private final TagGenerator tags;
+
+    public PlayerService(PlayerRepository players, TagGenerator tags) {
         this.players = players;
+        this.tags = tags;
     }
 
+    /**
+     * Creates a player with an account (US-01), with a random tag free for their name.
+     * The unique index on the handle stays the last guard if two sign-ups draw the
+     * same tag at the same moment.
+     *
+     * @throws IllegalArgumentException if both names are missing or one is too long
+     * @throws IllegalStateException    if no free tag was found
+     */
     @Transactional
-    public Player register(String displayName) {
-        return players.save(new Player(displayName));
+    public Player registerWithAccount(String nickname, String fullName) {
+        for (int attempt = 0; attempt < MAX_TAG_ATTEMPTS; attempt++) {
+            Player player = Player.withAccount(nickname, fullName, tags.next());
+            if (!players.existsByHandle(player.getDisplayName(), player.getTag())) {
+                return players.save(player);
+            }
+        }
+        throw new IllegalStateException("No free tag found for " + nickname + " / " + fullName);
     }
 
     public List<Player> findAll() {

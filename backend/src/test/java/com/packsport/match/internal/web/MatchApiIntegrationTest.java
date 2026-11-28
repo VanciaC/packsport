@@ -1,6 +1,9 @@
 package com.packsport.match.internal.web;
 
+import com.packsport.TestPlayers;
 import com.packsport.TestcontainersConfiguration;
+import com.packsport.account.internal.service.TokenService;
+import com.packsport.player.PlayerDirectory;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -8,6 +11,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
@@ -18,7 +22,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
-import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -36,13 +39,22 @@ class MatchApiIntegrationTest {
     @Autowired
     private MockMvcTester mvc;
 
-    /** Creates the matches of each test, so it manages every side without a referent. */
+    @Autowired
+    private PlayerDirectory directory;
+
+    @Autowired
+    private TokenService tokens;
+
+    private TestPlayers testPlayers;
+
+    /** The logged-in player creating the matches of each test: manages every side without a referent. */
     private String creator;
 
     @BeforeEach
     void createCreator() {
         // Runs inside the test's transaction: rolled back with it.
-        creator = createPlayers(1).getFirst();
+        testPlayers = new TestPlayers(directory, tokens);
+        creator = testPlayers.create("Organiser");
     }
 
     @Test
@@ -64,7 +76,7 @@ class MatchApiIntegrationTest {
         String location = created.getResponse().getHeader("Location");
         assertThat(location).isNotNull();
 
-        MvcTestResult fetched = mvc.get().uri(location).exchange();
+        MvcTestResult fetched = get(location).exchange();
         assertThat(fetched).hasStatusOk();
         assertThat(fetched).bodyJson().extractingPath("$.sportCode").isEqualTo("FOOTBALL");
         assertThat(fetched).bodyJson().extractingPath("$.playersPerSide").isEqualTo(5);
@@ -165,7 +177,7 @@ class MatchApiIntegrationTest {
         List<String> guests = guestIds(created, regulars);
         assertThat(guests).hasSize(2);
         for (String guestId : guests) {
-            MvcTestResult guest = mvc.get().uri("/api/players/" + guestId).exchange();
+            MvcTestResult guest = get("/api/players/" + guestId).exchange();
             assertThat(guest).bodyJson().extractingPath("$.guest").isEqualTo(true);
             assertThat(guest).bodyJson().extractingPath("$.displayName").asString().isIn("Karim", "Max");
         }
@@ -267,7 +279,7 @@ class MatchApiIntegrationTest {
     }
 
     @Test
-    void rejectsMissingCreator() {
+    void requiresALoggedInPlayer() {
         MvcTestResult result = mvc.post().uri("/api/matches")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
@@ -280,7 +292,7 @@ class MatchApiIntegrationTest {
                         """.formatted(json(createPlayers(5)), json(createPlayers(5))))
                 .exchange();
 
-        assertThat(result).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(result).hasStatus(HttpStatus.UNAUTHORIZED);
     }
 
     @Test
@@ -290,7 +302,7 @@ class MatchApiIntegrationTest {
 
         String matchId = createMatchWithReferents(sideA, sideA.get(2), sideB, null);
 
-        MvcTestResult fetched = mvc.get().uri("/api/matches/" + matchId).exchange();
+        MvcTestResult fetched = get("/api/matches/" + matchId).exchange();
         assertThat(fetched).bodyJson().extractingPath("$.sideA.referentId").isEqualTo(sideA.get(2));
         assertThat(fetched).bodyJson().extractingPath("$.sideB.referentId").isNull();
     }
@@ -339,20 +351,20 @@ class MatchApiIntegrationTest {
     }
 
     @Test
-    void unknownCreatorIsRejected() {
+    void tokenOfAnUnknownPlayerIsRejected() {
         String unknown = UUID.randomUUID().toString();
 
         MvcTestResult result = mvc.post().uri("/api/matches")
                 .contentType(MediaType.APPLICATION_JSON)
+                .header(HttpHeaders.AUTHORIZATION, testPlayers.bearer(unknown))
                 .content("""
                         {
                           "sportCode": "FOOTBALL",
                           "playedAt": "2026-11-26T19:00:00Z",
-                          "createdBy": "%s",
                           "sideA": {"playerIds": %s},
                           "sideB": {"playerIds": %s}
                         }
-                        """.formatted(unknown, json(createPlayers(5)), json(createPlayers(5))))
+                        """.formatted(json(createPlayers(5)), json(createPlayers(5))))
                 .exchange();
 
         assertThat(result).hasStatus(HttpStatus.BAD_REQUEST);
@@ -361,7 +373,7 @@ class MatchApiIntegrationTest {
 
     @Test
     void unknownMatchIsNotFound() {
-        assertThat(mvc.get().uri("/api/matches/" + UUID.randomUUID()).exchange())
+        assertThat(get("/api/matches/" + UUID.randomUUID()).exchange())
                 .hasStatus(HttpStatus.NOT_FOUND);
     }
 
@@ -375,7 +387,7 @@ class MatchApiIntegrationTest {
         assertThat(result).bodyJson().extractingPath("$.score.periods[0].sideA").isEqualTo(4);
         assertThat(result).bodyJson().extractingPath("$.score.periods[0].sideB").isEqualTo(2);
         assertThat(result).bodyJson().extractingPath("$.score.enteredBy").isEqualTo(creator);
-        assertThat(mvc.get().uri("/api/matches/" + matchId).exchange())
+        assertThat(get("/api/matches/" + matchId).exchange())
                 .bodyJson().extractingPath("$.score.periods[0].sideA").isEqualTo(4);
     }
 
@@ -383,7 +395,7 @@ class MatchApiIntegrationTest {
     void matchWithoutScoreHasNullScore() throws Exception {
         String matchId = createFullMatch(createPlayers(5), createPlayers(5), List.of());
 
-        assertThat(mvc.get().uri("/api/matches/" + matchId).exchange())
+        assertThat(get("/api/matches/" + matchId).exchange())
                 .bodyJson().extractingPath("$.score").isNull();
     }
 
@@ -441,7 +453,7 @@ class MatchApiIntegrationTest {
         assertThat(result).hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(result).bodyJson().extractingPath("$.detail").asString()
                 .contains("Side A players have 3 goals in total, more than the side's score of 2");
-        assertThat(mvc.get().uri("/api/matches/" + matchId).exchange())
+        assertThat(get("/api/matches/" + matchId).exchange())
                 .bodyJson().extractingPath("$.score.periods[0].sideA").isEqualTo(3);
     }
 
@@ -485,7 +497,7 @@ class MatchApiIntegrationTest {
         assertThat(result).bodyJson().extractingPath("$.playerStats[0].stats.GOALS").isEqualTo(2);
         assertThat(result).bodyJson().extractingPath("$.playerStats[0].stats.ASSISTS").isEqualTo(1);
         assertThat(result).bodyJson().extractingPath("$.playerStats[0].enteredBy").isEqualTo(creator);
-        assertThat(mvc.get().uri("/api/matches/" + matchId).exchange())
+        assertThat(get("/api/matches/" + matchId).exchange())
                 .bodyJson().extractingPath("$.playerStats[0].stats.GOALS").isEqualTo(2);
     }
 
@@ -612,38 +624,36 @@ class MatchApiIntegrationTest {
 
     private MvcTestResult putStats(String matchId, String playerId, String enteredBy, String stats) {
         return mvc.put().uri("/api/matches/" + matchId + "/players/" + playerId + "/stats")
+                .header(HttpHeaders.AUTHORIZATION, testPlayers.bearer(enteredBy))
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"enteredBy\": \"" + enteredBy + "\", \"stats\": " + stats + "}")
+                .content("{\"stats\": " + stats + "}")
                 .exchange();
     }
 
     private MvcTestResult putScore(String matchId, String enteredBy, String periods) {
         return mvc.put().uri("/api/matches/" + matchId + "/score")
+                .header(HttpHeaders.AUTHORIZATION, testPlayers.bearer(enteredBy))
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"enteredBy\": \"" + enteredBy + "\", \"periods\": " + periods + "}")
+                .content("{\"periods\": " + periods + "}")
                 .exchange();
     }
 
-    /** Posts a match created by {@link #creator}, added to the body so each test doesn't repeat it. */
+    /** GET as the creator: every route needs a logged-in player. */
+    private MockMvcTester.MockMvcRequestBuilder get(String uri) {
+        return mvc.get().uri(uri).header(HttpHeaders.AUTHORIZATION, testPlayers.bearer(creator));
+    }
+
+    /** Posts a match as {@link #creator}, the logged-in player. */
     private MvcTestResult createMatch(String body) {
-        String withCreator = body.replaceFirst("\\{", "{\"createdBy\": \"" + creator + "\",");
         return mvc.post().uri("/api/matches")
+                .header(HttpHeaders.AUTHORIZATION, testPlayers.bearer(creator))
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(withCreator)
+                .content(body)
                 .exchange();
     }
 
     private List<String> createPlayers(int count) {
-        return IntStream.rangeClosed(1, count)
-                .mapToObj(i -> {
-                    MvcTestResult result = mvc.post().uri("/api/players")
-                            .contentType(MediaType.APPLICATION_JSON)
-                            .content("{\"displayName\": \"Player " + i + "\"}")
-                            .exchange();
-                    String location = result.getResponse().getHeader("Location");
-                    return location.substring(location.lastIndexOf('/') + 1);
-                })
-                .toList();
+        return testPlayers.create(count);
     }
 
     /** Ids on side B that were not sent as existing players: the guests created by the match. */

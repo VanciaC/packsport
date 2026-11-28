@@ -1,5 +1,6 @@
 package com.packsport.team.internal.web;
 
+import com.packsport.account.CurrentPlayer;
 import com.packsport.sport.UnknownSportException;
 import com.packsport.team.internal.model.Team;
 import com.packsport.team.internal.service.TeamService;
@@ -31,8 +32,8 @@ class TeamController {
 
     /** Creates a team; its creator becomes captain (US-07). */
     @PostMapping
-    ResponseEntity<TeamResponse> create(@Valid @RequestBody CreateTeamRequest request) {
-        Team team = teamService.create(request.toCommand());
+    ResponseEntity<TeamResponse> create(@CurrentPlayer UUID playerId, @Valid @RequestBody CreateTeamRequest request) {
+        Team team = teamService.create(request.toCommand(playerId));
         URI location = ServletUriComponentsBuilder.fromCurrentRequest()
                 .path("/{id}")
                 .buildAndExpand(team.getId())

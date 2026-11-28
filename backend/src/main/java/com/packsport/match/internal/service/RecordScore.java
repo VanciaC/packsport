@@ -7,7 +7,7 @@ import java.util.UUID;
 /**
  * Input for entering the score of a match (US-15).
  *
- * @param enteredBy the player entering it; replaced by the logged-in player once authentication exists (#15)
+ * @param enteredBy the player entering it, the logged-in player
  */
 public record RecordScore(UUID enteredBy, Score score) {
 }
