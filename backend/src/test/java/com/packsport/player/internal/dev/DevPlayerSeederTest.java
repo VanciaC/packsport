@@ -26,15 +26,19 @@ class DevPlayerSeederTest {
 
     @Test
     void seedsDemoPlayersAtStartup() {
+        // The match seeder adds guests afterwards; the regular players are ours.
         assertThat(playerService.findAll())
+                .filteredOn(player -> !player.isGuest())
                 .extracting(Player::getDisplayName)
                 .containsExactlyElementsOf(DevPlayerSeeder.NAMES);
     }
 
     @Test
     void doesNothingWhenPlayersExist() {
+        long before = playerService.count();
+
         seeder.run(new DefaultApplicationArguments());
 
-        assertThat(playerService.count()).isEqualTo(DevPlayerSeeder.NAMES.size());
+        assertThat(playerService.count()).isEqualTo(before);
     }
 }

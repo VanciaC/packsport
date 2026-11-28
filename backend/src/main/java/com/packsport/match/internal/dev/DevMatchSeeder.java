@@ -1,8 +1,8 @@
 package com.packsport.match.internal.dev;
 
-import com.packsport.match.internal.model.Lineup;
 import com.packsport.match.internal.service.CreatePickupMatch;
 import com.packsport.match.internal.service.MatchService;
+import com.packsport.match.internal.service.SideEntry;
 import com.packsport.player.PlayerDirectory;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -58,21 +58,21 @@ class DevMatchSeeder implements ApplicationRunner {
 
         // Full sides, no substitutes.
         create(lastWeek.minus(Duration.ofDays(14)), "Le Five Paris 13",
-                new Lineup(null, pick(players, 0, 1, 2, 3, 4)),
-                new Lineup(null, pick(players, 5, 6, 7, 8, 9)));
+                SideEntry.of(null, pick(players, 0, 1, 2, 3, 4)),
+                SideEntry.of(null, pick(players, 5, 6, 7, 8, 9)));
         // Mixed sides, one substitute each.
         create(lastWeek.minus(Duration.ofDays(7)), "UrbanSoccer Lyon",
-                new Lineup("Les Bleus", pick(players, 0, 2, 4, 6, 8, 10)),
-                new Lineup("Les Rouges", pick(players, 1, 3, 5, 7, 9, 11)));
-        // Newer players against the first ones, no location.
+                SideEntry.of("Les Bleus", pick(players, 0, 2, 4, 6, 8, 10)),
+                SideEntry.of("Les Rouges", pick(players, 1, 3, 5, 7, 9, 11)));
+        // Newer players against the first ones, completed by two guests without the app.
         create(lastWeek, null,
-                new Lineup(null, pick(players, 7, 8, 9, 10, 11)),
-                new Lineup(null, pick(players, 0, 1, 2, 3, 4)));
+                SideEntry.of(null, pick(players, 7, 8, 9, 10, 11)),
+                new SideEntry(null, pick(players, 0, 1, 2), List.of("Max", "Sam")));
 
         log.info("Seeded 3 demo matches");
     }
 
-    private void create(Instant playedAt, String location, Lineup sideA, Lineup sideB) {
+    private void create(Instant playedAt, String location, SideEntry sideA, SideEntry sideB) {
         // Format and substitutes left null: they come from the FOOTBALL configuration.
         matchService.createPickup(new CreatePickupMatch("FOOTBALL", playedAt, location, null, null, sideA, sideB));
     }

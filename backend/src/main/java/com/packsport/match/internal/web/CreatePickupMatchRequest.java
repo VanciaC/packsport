@@ -1,11 +1,10 @@
 package com.packsport.match.internal.web;
 
-import com.packsport.match.internal.model.Lineup;
 import com.packsport.match.internal.model.Match;
 import com.packsport.match.internal.service.CreatePickupMatch;
+import com.packsport.match.internal.service.SideEntry;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.PositiveOrZero;
@@ -17,7 +16,8 @@ import java.util.UUID;
 
 /**
  * Request body for POST /api/matches. {@code playersPerSide} and {@code maxSubstitutes}
- * are optional and default to the sport's configuration.
+ * are optional and default to the sport's configuration. On each side, {@code playerIds}
+ * lists existing players and {@code guestNames} creates guests for players without the app.
  */
 record CreatePickupMatchRequest(
         @NotBlank String sportCode,
@@ -30,15 +30,16 @@ record CreatePickupMatchRequest(
 
     record SideRequest(
             @Size(max = Match.SIDE_NAME_MAX_LENGTH) String name,
-            @NotEmpty List<@NotNull UUID> playerIds) {
+            List<@NotNull UUID> playerIds,
+            List<@NotBlank String> guestNames) {
 
-        Lineup toLineup() {
-            return new Lineup(name, playerIds);
+        SideEntry toEntry() {
+            return new SideEntry(name, playerIds, guestNames);
         }
     }
 
     CreatePickupMatch toCommand() {
         return new CreatePickupMatch(sportCode, playedAt, location, playersPerSide, maxSubstitutes,
-                sideA.toLineup(), sideB.toLineup());
+                sideA.toEntry(), sideB.toEntry());
     }
 }
