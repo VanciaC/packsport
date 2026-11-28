@@ -10,7 +10,7 @@ Early development. The web version comes first, mobile after V1.
 
 | Part | State |
 |---|---|
-| Backend | Spring Boot scaffold, `player` module with REST API, `sport` module (multisport configuration, football scoring rules) |
+| Backend | Spring Boot scaffold, `player` module with REST API, `sport` module (multisport configuration, football scoring rules), `match` module (pickup matches) |
 | Player app (`app/`) | Not started |
 | Back office (`backoffice/`) | Not started |
 
@@ -44,6 +44,7 @@ The backend is a modular monolith. Each direct sub-package of `com.packsport` is
 |---|---|
 | `player` | Players and their profile |
 | `sport` | Sports and their configuration (rating categories, stats) stored as data; scoring rules per sport behind `SportRules` |
+| `match` | Matches: format, sides and the players present on each side |
 
 ## Getting started
 
@@ -77,6 +78,8 @@ Each target is a plain command you can also run by hand, e.g. `docker compose up
 | `POST` | `/api/players` | Create a player |
 | `GET` | `/api/players` | List players |
 | `GET` | `/api/players/{id}` | Get one player |
+| `POST` | `/api/matches` | Create a pickup match (players chosen directly, no team) |
+| `GET` | `/api/matches/{id}` | Get one match |
 
 Errors are returned as RFC 9457 `application/problem+json`.
 

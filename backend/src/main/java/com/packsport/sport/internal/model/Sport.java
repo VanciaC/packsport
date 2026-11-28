@@ -27,6 +27,9 @@ public class Sport {
     @Column(name = "players_per_side", nullable = false)
     private int playersPerSide;
 
+    @Column(name = "max_substitutes", nullable = false)
+    private int maxSubstitutes;
+
     @Column(nullable = false)
     private boolean active;
 
@@ -48,6 +51,10 @@ public class Sport {
 
     public int getPlayersPerSide() {
         return playersPerSide;
+    }
+
+    public int getMaxSubstitutes() {
+        return maxSubstitutes;
     }
 
     public boolean isActive() {

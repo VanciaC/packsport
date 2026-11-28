@@ -70,7 +70,8 @@ public class SportCatalog {
                 .findBySportAndActiveTrueOrderByDisplayOrder(sport).stream()
                 .map(SportCatalog::toStat)
                 .toList();
-        return new SportConfig(sport.getCode(), sport.getName(), sport.getPlayersPerSide(), categories, stats);
+        return new SportConfig(sport.getCode(), sport.getName(), sport.getPlayersPerSide(),
+                sport.getMaxSubstitutes(), categories, stats);
     }
 
     private static SportConfig.Category toCategory(RatingCategory category) {
