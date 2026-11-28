@@ -1,5 +1,6 @@
 package com.packsport.match.internal.model;
 
+import com.packsport.sport.Score;
 import com.packsport.sport.Side;
 import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
@@ -10,12 +11,15 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
+import jakarta.persistence.OrderColumn;
 import jakarta.persistence.Table;
 
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
@@ -63,6 +67,19 @@ public class Match {
     @ElementCollection(fetch = FetchType.EAGER)
     @CollectionTable(name = "match_player", joinColumns = @JoinColumn(name = "match_id"))
     private Set<MatchPlayer> players = new HashSet<>();
+
+    // Empty until the score is entered. An ordered list (not a bag), so Hibernate can
+    // fetch it eagerly together with the players.
+    @ElementCollection(fetch = FetchType.EAGER)
+    @CollectionTable(name = "match_score_period", joinColumns = @JoinColumn(name = "match_id"))
+    @OrderColumn(name = "period_index")
+    private List<ScorePeriod> scorePeriods = new ArrayList<>();
+
+    @Column(name = "score_entered_by")
+    private UUID scoreEnteredBy;
+
+    @Column(name = "score_entered_at")
+    private Instant scoreEnteredAt;
 
     /** Required by JPA. Not meant to be called by application code. */
     protected Match() {
@@ -123,6 +140,41 @@ public class Match {
                 .toList();
     }
 
+    /**
+     * Records the final score, replacing any previous one (US-15). The sport's rules
+     * must have validated the score before: the entity does not know them.
+     * Editable as long as the match exists; score validation (US-16) will lock it.
+     *
+     * @param enteredBy a player present at the match
+     * @param now       when the score is entered
+     * @throws IllegalArgumentException if the player did not attend or the match is not played yet
+     */
+    public void recordScore(Score score, UUID enteredBy, Instant now) {
+        Objects.requireNonNull(score, "score");
+        if (!attended(enteredBy)) {
+            throw new IllegalArgumentException("Player " + enteredBy + " did not attend this match");
+        }
+        if (now.isBefore(playedAt)) {
+            throw new IllegalArgumentException("The score cannot be entered before the match is played");
+        }
+        scorePeriods.clear();
+        score.periods().forEach(period -> scorePeriods.add(new ScorePeriod(period)));
+        this.scoreEnteredBy = enteredBy;
+        this.scoreEnteredAt = now;
+    }
+
+    /** The final score, or empty when nobody entered it yet. */
+    public Optional<Score> score() {
+        if (scorePeriods.isEmpty()) {
+            return Optional.empty();
+        }
+        return Optional.of(new Score(scorePeriods.stream().map(ScorePeriod::toPeriodScore).toList()));
+    }
+
+    public boolean attended(UUID playerId) {
+        return players.stream().anyMatch(player -> player.getPlayerId().equals(playerId));
+    }
+
     /** Free name of the side, or null when it uses the default name. */
     public String sideName(Side side) {
         return side == Side.A ? sideAName : sideBName;
@@ -150,6 +202,14 @@ public class Match {
 
     public int getMaxSubstitutes() {
         return maxSubstitutes;
+    }
+
+    public UUID getScoreEnteredBy() {
+        return scoreEnteredBy;
+    }
+
+    public Instant getScoreEnteredAt() {
+        return scoreEnteredAt;
     }
 
     public Instant getCreatedAt() {

@@ -1,5 +1,6 @@
 package com.packsport.match.internal.model;
 
+import com.packsport.sport.Score;
 import com.packsport.sport.Side;
 import org.junit.jupiter.api.Test;
 
@@ -141,6 +142,59 @@ class MatchTest {
         assertThatThrownBy(() -> new Match("FOOTBALL", null, null, 5, 0,
                 new Lineup(null, players(1)), new Lineup(null, players(1))))
                 .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void hasNoScoreUntilSomebodyEntersIt() {
+        Match match = match(5, 0, new Lineup(null, players(5)), new Lineup(null, players(5)));
+
+        assertThat(match.score()).isEmpty();
+        assertThat(match.getScoreEnteredBy()).isNull();
+    }
+
+    @Test
+    void recordsTheScoreEnteredByAnAttendingPlayer() {
+        List<UUID> sideB = players(5);
+        Match match = match(5, 0, new Lineup(null, players(5)), new Lineup(null, sideB));
+        Instant now = PLAYED_AT.plusSeconds(3600);
+
+        match.recordScore(Score.of(4, 2), sideB.getFirst(), now);
+
+        assertThat(match.score()).contains(Score.of(4, 2));
+        assertThat(match.getScoreEnteredBy()).isEqualTo(sideB.getFirst());
+        assertThat(match.getScoreEnteredAt()).isEqualTo(now);
+    }
+
+    @Test
+    void aNewScoreReplacesThePreviousOne() {
+        List<UUID> sideA = players(5);
+        Match match = match(5, 0, new Lineup(null, sideA), new Lineup(null, players(5)));
+
+        match.recordScore(Score.of(4, 2), sideA.getFirst(), PLAYED_AT.plusSeconds(3600));
+        match.recordScore(Score.of(4, 3), sideA.get(1), PLAYED_AT.plusSeconds(7200));
+
+        assertThat(match.score()).contains(Score.of(4, 3));
+        assertThat(match.getScoreEnteredBy()).isEqualTo(sideA.get(1));
+    }
+
+    @Test
+    void rejectsScoreFromSomebodyWhoDidNotAttend() {
+        Match match = match(5, 0, new Lineup(null, players(5)), new Lineup(null, players(5)));
+
+        assertThatThrownBy(() -> match.recordScore(Score.of(1, 0), UUID.randomUUID(), PLAYED_AT.plusSeconds(3600)))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("did not attend");
+        assertThat(match.score()).isEmpty();
+    }
+
+    @Test
+    void rejectsScoreBeforeTheMatchIsPlayed() {
+        List<UUID> sideA = players(5);
+        Match match = match(5, 0, new Lineup(null, sideA), new Lineup(null, players(5)));
+
+        assertThatThrownBy(() -> match.recordScore(Score.of(1, 0), sideA.getFirst(), PLAYED_AT.minusSeconds(60)))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("before the match is played");
     }
 
     private static Match match(int playersPerSide, int maxSubstitutes, Lineup sideA, Lineup sideB) {

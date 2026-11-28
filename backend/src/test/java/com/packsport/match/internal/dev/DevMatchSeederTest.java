@@ -47,6 +47,13 @@ class DevMatchSeederTest {
     }
 
     @Test
+    void entersScoresOnTwoOfTheThreeMatches() {
+        assertThat(matches.findAll())
+                .extracting(match -> match.score().isPresent())
+                .containsExactlyInAnyOrder(true, true, false);
+    }
+
+    @Test
     void doesNothingWhenMatchesExist() {
         seeder.run(new DefaultApplicationArguments());
 

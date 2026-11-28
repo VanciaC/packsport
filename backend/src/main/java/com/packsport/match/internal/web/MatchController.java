@@ -3,6 +3,7 @@ package com.packsport.match.internal.web;
 import com.packsport.match.internal.model.Match;
 import com.packsport.match.internal.service.MatchService;
 import com.packsport.match.internal.service.UnknownPlayersException;
+import com.packsport.sport.InvalidScoreException;
 import com.packsport.sport.UnknownSportException;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -12,6 +13,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -46,8 +48,14 @@ class MatchController {
         return ResponseEntity.of(matchService.findById(id).map(MatchResponse::from));
     }
 
-    /** Match rules (side sizes, duplicates...), unknown sport or players: the request is wrong. */
-    @ExceptionHandler({IllegalArgumentException.class, UnknownSportException.class})
+    /** Enters or replaces the final score (US-15). PUT: sending the same score twice changes nothing. */
+    @PutMapping("/{id}/score")
+    ResponseEntity<MatchResponse> recordScore(@PathVariable UUID id, @Valid @RequestBody RecordScoreRequest request) {
+        return ResponseEntity.of(matchService.recordScore(id, request.toCommand()).map(MatchResponse::from));
+    }
+
+    /** Match rules (side sizes, duplicates...), unknown sport or players, impossible score: the request is wrong. */
+    @ExceptionHandler({IllegalArgumentException.class, UnknownSportException.class, InvalidScoreException.class})
     ProblemDetail handleInvalidMatch(RuntimeException ex) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, ex.getMessage());
     }

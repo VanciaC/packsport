@@ -225,6 +225,106 @@ class MatchApiIntegrationTest {
                 .hasStatus(HttpStatus.NOT_FOUND);
     }
 
+    @Test
+    void attendingPlayerEntersTheScore() throws Exception {
+        List<String> sideA = createPlayers(5);
+        String matchId = createFullMatch(sideA, createPlayers(5), List.of());
+
+        MvcTestResult result = putScore(matchId, sideA.getFirst(), "[{\"sideA\": 4, \"sideB\": 2}]");
+
+        assertThat(result).hasStatusOk();
+        assertThat(result).bodyJson().extractingPath("$.score.periods[0].sideA").isEqualTo(4);
+        assertThat(result).bodyJson().extractingPath("$.score.periods[0].sideB").isEqualTo(2);
+        assertThat(result).bodyJson().extractingPath("$.score.enteredBy").isEqualTo(sideA.getFirst());
+        assertThat(mvc.get().uri("/api/matches/" + matchId).exchange())
+                .bodyJson().extractingPath("$.score.periods[0].sideA").isEqualTo(4);
+    }
+
+    @Test
+    void matchWithoutScoreHasNullScore() throws Exception {
+        String matchId = createFullMatch(createPlayers(5), createPlayers(5), List.of());
+
+        assertThat(mvc.get().uri("/api/matches/" + matchId).exchange())
+                .bodyJson().extractingPath("$.score").isNull();
+    }
+
+    @Test
+    void guestCannotEnterTheScore() throws Exception {
+        List<String> regulars = createPlayers(4);
+        MvcTestResult created = createMatch("""
+                {
+                  "sportCode": "FOOTBALL",
+                  "playedAt": "2026-11-26T19:00:00Z",
+                  "sideA": {"playerIds": %s},
+                  "sideB": {"playerIds": %s, "guestNames": ["Karim"]}
+                }
+                """.formatted(json(createPlayers(5)), json(regulars)));
+        String matchId = JsonPath.read(created.getResponse().getContentAsString(), "$.id");
+        String karim = guestIds(created, regulars).getFirst();
+
+        MvcTestResult result = putScore(matchId, karim, "[{\"sideA\": 1, \"sideB\": 0}]");
+
+        assertThat(result).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(result).bodyJson().extractingPath("$.detail").asString().contains("guest");
+    }
+
+    @Test
+    void playerWhoDidNotAttendCannotEnterTheScore() throws Exception {
+        String matchId = createFullMatch(createPlayers(5), createPlayers(5), List.of());
+        String outsider = createPlayers(1).getFirst();
+
+        assertThat(putScore(matchId, outsider, "[{\"sideA\": 1, \"sideB\": 0}]"))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
+    void footballScoreHasExactlyOnePeriod() throws Exception {
+        List<String> sideA = createPlayers(5);
+        String matchId = createFullMatch(sideA, createPlayers(5), List.of());
+
+        MvcTestResult result = putScore(matchId, sideA.getFirst(),
+                "[{\"sideA\": 1, \"sideB\": 0}, {\"sideA\": 2, \"sideB\": 2}]");
+
+        assertThat(result).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(result).bodyJson().extractingPath("$.detail").asString().contains("exactly one period");
+    }
+
+    @Test
+    void rejectsNegativeScore() throws Exception {
+        List<String> sideA = createPlayers(5);
+        String matchId = createFullMatch(sideA, createPlayers(5), List.of());
+
+        assertThat(putScore(matchId, sideA.getFirst(), "[{\"sideA\": -1, \"sideB\": 0}]"))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
+    void scoreOfUnknownMatchIsNotFound() {
+        assertThat(putScore(UUID.randomUUID().toString(), UUID.randomUUID().toString(), "[{\"sideA\": 1, \"sideB\": 0}]"))
+                .hasStatus(HttpStatus.NOT_FOUND);
+    }
+
+    /** Creates a 5v5 football match played in the past and returns its id. */
+    private String createFullMatch(List<String> sideA, List<String> sideB, List<String> guestNamesB) throws Exception {
+        MvcTestResult created = createMatch("""
+                {
+                  "sportCode": "FOOTBALL",
+                  "playedAt": "2026-11-26T19:00:00Z",
+                  "sideA": {"playerIds": %s},
+                  "sideB": {"playerIds": %s, "guestNames": %s}
+                }
+                """.formatted(json(sideA), json(sideB), json(guestNamesB)));
+        assertThat(created).hasStatus(HttpStatus.CREATED);
+        return JsonPath.read(created.getResponse().getContentAsString(), "$.id");
+    }
+
+    private MvcTestResult putScore(String matchId, String enteredBy, String periods) {
+        return mvc.put().uri("/api/matches/" + matchId + "/score")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"enteredBy\": \"" + enteredBy + "\", \"periods\": " + periods + "}")
+                .exchange();
+    }
+
     private MvcTestResult createMatch(String body) {
         return mvc.post().uri("/api/matches")
                 .contentType(MediaType.APPLICATION_JSON)
