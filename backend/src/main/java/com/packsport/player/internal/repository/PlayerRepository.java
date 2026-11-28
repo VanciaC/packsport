@@ -18,4 +18,11 @@ public interface PlayerRepository extends JpaRepository<Player, UUID> {
     /** Returns the ids of all players, oldest first, without loading the entities. */
     @Query("select p.id from Player p order by p.createdAt, p.id")
     List<UUID> findAllIdsOldestFirst();
+
+    /** True if a player already has this handle, ignoring case: same rule as the unique index. */
+    @Query("""
+            select count(p) > 0 from Player p
+            where lower(coalesce(p.nickname, p.fullName)) = lower(:displayName) and p.tag = :tag
+            """)
+    boolean existsByHandle(String displayName, String tag);
 }

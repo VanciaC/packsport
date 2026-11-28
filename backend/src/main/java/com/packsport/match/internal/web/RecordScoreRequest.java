@@ -13,16 +13,15 @@ import java.util.UUID;
 
 /**
  * Request body for PUT /api/matches/{id}/score. A football score has one period:
- * {@code {"enteredBy": "...", "periods": [{"sideA": 3, "sideB": 2}]}}.
+ * {@code {"periods": [{"sideA": 3, "sideB": 2}]}}. The logged-in player enters it.
  */
 record RecordScoreRequest(
-        @NotNull UUID enteredBy,
         @NotEmpty List<@NotNull @Valid PeriodRequest> periods) {
 
     record PeriodRequest(@NotNull @PositiveOrZero Integer sideA, @NotNull @PositiveOrZero Integer sideB) {
     }
 
-    RecordScore toCommand() {
+    RecordScore toCommand(UUID enteredBy) {
         Score score = new Score(periods.stream().map(p -> new PeriodScore(p.sideA(), p.sideB())).toList());
         return new RecordScore(enteredBy, score);
     }

@@ -24,6 +24,18 @@ spring:
     problemdetails:
       enabled: true
 
+packsport:
+  auth:
+    # Base64 key (at least 32 bytes) signing the access tokens. Set PACKSPORT_AUTH_JWT_SECRET
+    # outside your machine, e.g. `openssl rand -base64 32`. Left empty, a random key is drawn
+    # at each start: fine locally, but every restart logs everybody out.
+    jwt-secret: ${PACKSPORT_AUTH_JWT_SECRET:}
+    access-token-ttl: 15m
+    refresh-token-ttl: 30d
+    bcrypt-strength: 10
+    max-login-failures: 5
+    login-failure-window: 15m
+
 management:
   endpoints:
     web:

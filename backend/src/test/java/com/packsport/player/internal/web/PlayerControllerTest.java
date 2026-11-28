@@ -6,7 +6,6 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
@@ -16,14 +15,12 @@ import java.util.Optional;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 
 /**
  * Web slice test: only the MVC layer is started, PlayerService is mocked.
- * No database (and no Docker) needed.
+ * No database (and no Docker) needed. {@code jwt()} stands for a logged-in player.
  */
 @WebMvcTest(PlayerController.class)
 class PlayerControllerTest {
@@ -35,103 +32,47 @@ class PlayerControllerTest {
     private PlayerService playerService;
 
     @Test
-    void createsPlayer() {
-        Player player = persistedPlayer("Zizou");
-        given(playerService.register("Zizou")).willReturn(player);
-
-        var result = mvc.post().uri("/api/players")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("""
-                        {"displayName": "Zizou"}
-                        """)
-                .exchange();
-
-        assertThat(result).hasStatus(HttpStatus.CREATED)
-                .hasHeader("Location", "http://localhost/api/players/" + player.getId());
-        assertThat(result).bodyJson().extractingPath("$.id").isEqualTo(player.getId().toString());
-        assertThat(result).bodyJson().extractingPath("$.displayName").isEqualTo("Zizou");
-    }
-
-    @Test
-    void rejectsBlankDisplayName() {
-        var result = mvc.post().uri("/api/players")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("""
-                        {"displayName": "   "}
-                        """)
-                .exchange();
-
-        assertThat(result).hasStatus(HttpStatus.BAD_REQUEST)
-                .hasContentType(MediaType.APPLICATION_PROBLEM_JSON);
-        verify(playerService, never()).register(any());
-    }
-
-    @Test
-    void rejectsTooLongDisplayName() {
-        String tooLong = "a".repeat(Player.DISPLAY_NAME_MAX_LENGTH + 1);
-
-        var result = mvc.post().uri("/api/players")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"displayName\": \"" + tooLong + "\"}")
-                .exchange();
-
-        assertThat(result).hasStatus(HttpStatus.BAD_REQUEST);
-        verify(playerService, never()).register(any());
-    }
-
-    @Test
-    void mapsEntityInvariantViolationToBadRequest() {
-        given(playerService.register("x"))
-                .willThrow(new IllegalArgumentException("Display name must not be blank"));
-
-        var result = mvc.post().uri("/api/players")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("""
-                        {"displayName": "x"}
-                        """)
-                .exchange();
-
-        assertThat(result).hasStatus(HttpStatus.BAD_REQUEST);
-        assertThat(result).bodyJson().extractingPath("$.detail")
-                .isEqualTo("Display name must not be blank");
-    }
-
-    @Test
     void listsPlayers() {
         given(playerService.findAll())
-                .willReturn(List.of(persistedPlayer("Zizou"), persistedPlayer("Ronaldinho")));
+                .willReturn(List.of(persisted(Player.withAccount("Zizou", null, "K7Q")), persisted(Player.guest("Karim"))));
 
-        var result = mvc.get().uri("/api/players").exchange();
+        var result = mvc.get().uri("/api/players").with(jwt()).exchange();
 
         assertThat(result).hasStatusOk();
-        assertThat(result).bodyJson().extractingPath("$[*].displayName")
-                .asArray().containsExactly("Zizou", "Ronaldinho");
+        assertThat(result).bodyJson().extractingPath("$[*].handle").asArray().containsExactly("Zizou#K7Q", "Karim");
+        assertThat(result).bodyJson().extractingPath("$[1].tag").isNull();
     }
 
     @Test
-    void getsPlayerById() {
-        Player player = persistedPlayer("Zizou");
+    void returnsPlayerById() {
+        Player player = persisted(Player.withAccount(null, "Karim Benali", "X2P"));
         given(playerService.findById(player.getId())).willReturn(Optional.of(player));
 
-        var result = mvc.get().uri("/api/players/{id}", player.getId()).exchange();
+        var result = mvc.get().uri("/api/players/{id}", player.getId()).with(jwt()).exchange();
 
         assertThat(result).hasStatusOk();
-        assertThat(result).bodyJson().extractingPath("$.displayName").isEqualTo("Zizou");
+        assertThat(result).bodyJson().extractingPath("$.nickname").isNull();
+        assertThat(result).bodyJson().extractingPath("$.fullName").isEqualTo("Karim Benali");
+        assertThat(result).bodyJson().extractingPath("$.displayName").isEqualTo("Karim Benali");
+        assertThat(result).bodyJson().extractingPath("$.handle").isEqualTo("Karim Benali#X2P");
     }
 
     @Test
-    void returnsNotFoundForUnknownPlayer() {
+    void unknownPlayerIsNotFound() {
         UUID unknown = UUID.randomUUID();
         given(playerService.findById(unknown)).willReturn(Optional.empty());
 
-        var result = mvc.get().uri("/api/players/{id}", unknown).exchange();
+        assertThat(mvc.get().uri("/api/players/{id}", unknown).with(jwt()).exchange())
+                .hasStatus(HttpStatus.NOT_FOUND);
+    }
 
-        assertThat(result).hasStatus(HttpStatus.NOT_FOUND);
+    @Test
+    void requiresALoggedInPlayer() {
+        assertThat(mvc.get().uri("/api/players").exchange()).hasStatus(HttpStatus.UNAUTHORIZED);
     }
 
     /** Simulates a player loaded from the database: JPA would have set the id. */
-    private static Player persistedPlayer(String displayName) {
-        Player player = new Player(displayName);
+    private static Player persisted(Player player) {
         ReflectionTestUtils.setField(player, "id", UUID.randomUUID());
         return player;
     }

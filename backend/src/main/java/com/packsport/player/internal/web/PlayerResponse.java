@@ -5,10 +5,23 @@ import com.packsport.player.internal.model.Player;
 import java.time.Instant;
 import java.util.UUID;
 
-/** JSON representation of a player returned by the API. */
-record PlayerResponse(UUID id, String displayName, boolean guest, Instant createdAt) {
+/**
+ * JSON representation of a player returned by the API. {@code nickname} or
+ * {@code fullName} may be null, never both; {@code tag} is null for guests.
+ */
+record PlayerResponse(
+        UUID id,
+        String nickname,
+        String fullName,
+        String displayName,
+        String tag,
+        String handle,
+        boolean guest,
+        Instant createdAt) {
 
     static PlayerResponse from(Player player) {
-        return new PlayerResponse(player.getId(), player.getDisplayName(), player.isGuest(), player.getCreatedAt());
+        return new PlayerResponse(player.getId(), player.getNickname(), player.getFullName(),
+                player.getDisplayName(), player.getTag(), player.getHandle(), player.isGuest(),
+                player.getCreatedAt());
     }
 }

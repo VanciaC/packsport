@@ -27,7 +27,7 @@ class PlayerDirectoryTest {
 
     @Test
     void returnsOnlyIdsThatMatchNoPlayer() {
-        UUID existing = players.save(new Player("Zizou")).getId();
+        UUID existing = directory.registerWithAccount("Zizou", null).id();
         UUID unknown = UUID.randomUUID();
 
         assertThat(directory.findMissing(List.of(existing, unknown))).containsExactly(unknown);
@@ -35,10 +35,29 @@ class PlayerDirectoryTest {
 
     @Test
     void nothingIsMissingWhenAllPlayersExist() {
-        UUID first = players.save(new Player("Zizou")).getId();
-        UUID second = players.save(new Player("Ronnie")).getId();
+        UUID first = directory.registerWithAccount("Zizou", null).id();
+        UUID second = directory.registerWithAccount("Ronnie", null).id();
 
         assertThat(directory.findMissing(List.of(first, second))).isEmpty();
+    }
+
+    @Test
+    void registersAPlayerWithATag() {
+        PlayerProfile zizou = directory.registerWithAccount(" Zizou ", "Zinedine Zidane");
+
+        assertThat(zizou.nickname()).isEqualTo("Zizou");
+        assertThat(zizou.fullName()).isEqualTo("Zinedine Zidane");
+        assertThat(zizou.tag()).matches("[A-Z0-9]{3}");
+        assertThat(zizou.handle()).isEqualTo("Zizou#" + zizou.tag());
+        assertThat(zizou.guest()).isFalse();
+    }
+
+    @Test
+    void twoPlayersWithTheSameNicknameGetDifferentHandles() {
+        PlayerProfile first = directory.registerWithAccount("Zizou", null);
+        PlayerProfile second = directory.registerWithAccount("Zizou", null);
+
+        assertThat(first.handle()).isNotEqualTo(second.handle());
     }
 
     @Test
@@ -48,6 +67,15 @@ class PlayerDirectoryTest {
         Player guest = players.findById(guestId).orElseThrow();
         assertThat(guest.isGuest()).isTrue();
         assertThat(guest.getDisplayName()).isEqualTo("Karim");
+        assertThat(guest.getTag()).isNull();
+    }
+
+    @Test
+    void findsAProfile() {
+        PlayerProfile zizou = directory.registerWithAccount("Zizou", null);
+
+        assertThat(directory.findProfile(zizou.id())).contains(zizou);
+        assertThat(directory.findProfile(UUID.randomUUID())).isEmpty();
     }
 
     @Test
@@ -57,8 +85,8 @@ class PlayerDirectoryTest {
 
     @Test
     void listsAllIdsOldestFirst() {
-        UUID first = players.save(new Player("Zizou")).getId();
-        UUID second = players.save(new Player("Ronnie")).getId();
+        UUID first = directory.registerWithAccount("Zizou", null).id();
+        UUID second = directory.registerWithAccount("Ronnie", null).id();
 
         // Other test classes may have committed players before: only the end of the list is ours.
         assertThat(directory.findAllIds()).endsWith(first, second);

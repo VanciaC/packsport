@@ -1,15 +1,18 @@
 package com.packsport.player.internal.web;
 
+import com.packsport.TestPlayers;
 import com.packsport.TestcontainersConfiguration;
+import com.packsport.account.internal.service.TokenService;
+import com.packsport.player.PlayerDirectory;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
-import org.springframework.test.web.servlet.assertj.MvcTestResult;
 import org.springframework.transaction.annotation.Transactional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -28,41 +31,49 @@ class PlayerApiIntegrationTest {
     @Autowired
     private MockMvcTester mvc;
 
-    @Test
-    void createdPlayerCanBeFetchedAndListed() {
-        MvcTestResult created = createPlayer("  Zizou  ");
+    @Autowired
+    private PlayerDirectory directory;
 
-        assertThat(created).hasStatus(HttpStatus.CREATED);
-        assertThat(created).bodyJson().extractingPath("$.displayName").isEqualTo("Zizou");
-        String location = created.getResponse().getHeader("Location");
-        assertThat(location).isNotNull();
+    @Autowired
+    private TokenService tokens;
 
-        assertThat(mvc.get().uri(location).exchange())
-                .hasStatusOk()
-                .bodyJson().extractingPath("$.displayName").isEqualTo("Zizou");
+    private TestPlayers testPlayers;
 
-        assertThat(mvc.get().uri("/api/players").exchange())
-                .hasStatusOk()
-                .bodyJson().extractingPath("$[*].displayName").asArray().contains("Zizou");
+    @BeforeEach
+    void setUp() {
+        testPlayers = new TestPlayers(directory, tokens);
     }
 
     @Test
-    void rejectsInvalidBodyAsProblemDetail() {
-        assertThat(createPlayer(""))
-                .hasStatus(HttpStatus.BAD_REQUEST)
-                .hasContentType(MediaType.APPLICATION_PROBLEM_JSON);
+    void playerCanBeFetchedAndListed() {
+        String zizou = testPlayers.create("Zizou");
+        String bearer = testPlayers.bearer(zizou);
+
+        assertThat(mvc.get().uri("/api/players/" + zizou).header(HttpHeaders.AUTHORIZATION, bearer).exchange())
+                .hasStatusOk()
+                .bodyJson().extractingPath("$.handle").asString().matches("Zizou#[A-Z0-9]{3}");
+
+        assertThat(mvc.get().uri("/api/players").header(HttpHeaders.AUTHORIZATION, bearer).exchange())
+                .hasStatusOk()
+                .bodyJson().extractingPath("$[*].id").asArray().contains(zizou);
     }
 
     @Test
     void rejectsMalformedId() {
-        assertThat(mvc.get().uri("/api/players/not-a-uuid").exchange())
+        String bearer = testPlayers.bearer(testPlayers.create("Zizou"));
+
+        assertThat(mvc.get().uri("/api/players/not-a-uuid").header(HttpHeaders.AUTHORIZATION, bearer).exchange())
                 .hasStatus(HttpStatus.BAD_REQUEST);
     }
 
-    private MvcTestResult createPlayer(String displayName) {
-        return mvc.post().uri("/api/players")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"displayName\": \"" + displayName + "\"}")
-                .exchange();
+    @Test
+    void requiresAToken() {
+        assertThat(mvc.get().uri("/api/players").exchange()).hasStatus(HttpStatus.UNAUTHORIZED);
+    }
+
+    @Test
+    void rejectsAForgedToken() {
+        assertThat(mvc.get().uri("/api/players").header(HttpHeaders.AUTHORIZATION, "Bearer not.a.jwt").exchange())
+                .hasStatus(HttpStatus.UNAUTHORIZED);
     }
 }

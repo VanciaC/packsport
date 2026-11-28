@@ -1,5 +1,6 @@
 package com.packsport.match.internal.web;
 
+import com.packsport.account.CurrentPlayer;
 import com.packsport.match.internal.model.Match;
 import com.packsport.match.internal.service.MatchService;
 import com.packsport.match.internal.service.UnknownPlayersException;
@@ -35,8 +36,8 @@ class MatchController {
 
     /** Creates a pickup match: players chosen directly, no team (US-19). */
     @PostMapping
-    ResponseEntity<MatchResponse> create(@Valid @RequestBody CreatePickupMatchRequest request) {
-        Match match = matchService.createPickup(request.toCommand());
+    ResponseEntity<MatchResponse> create(@CurrentPlayer UUID playerId, @Valid @RequestBody CreatePickupMatchRequest request) {
+        Match match = matchService.createPickup(request.toCommand(playerId));
         URI location = ServletUriComponentsBuilder.fromCurrentRequest()
                 .path("/{id}")
                 .buildAndExpand(match.getId())
@@ -51,8 +52,9 @@ class MatchController {
 
     /** Enters or replaces the final score (US-15). PUT: sending the same score twice changes nothing. */
     @PutMapping("/{id}/score")
-    ResponseEntity<MatchResponse> recordScore(@PathVariable UUID id, @Valid @RequestBody RecordScoreRequest request) {
-        return ResponseEntity.of(matchService.recordScore(id, request.toCommand()).map(MatchResponse::from));
+    ResponseEntity<MatchResponse> recordScore(
+            @CurrentPlayer UUID playerId, @PathVariable UUID id, @Valid @RequestBody RecordScoreRequest request) {
+        return ResponseEntity.of(matchService.recordScore(id, request.toCommand(playerId)).map(MatchResponse::from));
     }
 
     /**
@@ -61,10 +63,11 @@ class MatchController {
      */
     @PutMapping("/{id}/players/{playerId}/stats")
     ResponseEntity<MatchResponse> recordPlayerStats(
+            @CurrentPlayer UUID currentPlayerId,
             @PathVariable UUID id,
             @PathVariable UUID playerId,
             @Valid @RequestBody RecordPlayerStatsRequest request) {
-        return ResponseEntity.of(matchService.recordPlayerStats(id, playerId, request.toCommand())
+        return ResponseEntity.of(matchService.recordPlayerStats(id, playerId, request.toCommand(currentPlayerId))
                 .map(MatchResponse::from));
     }
 

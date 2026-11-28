@@ -18,7 +18,8 @@ import java.util.UUID;
  * Request body for POST /api/matches. {@code playersPerSide} and {@code maxSubstitutes}
  * are optional and default to the sport's configuration. On each side, {@code playerIds}
  * lists existing players and {@code guestNames} creates guests for players without the app.
- * {@code createdBy} manages the sides that have no {@code referentId} (score and stats).
+ * The logged-in player creates the match and manages the sides that have no
+ * {@code referentId} (score and stats).
  */
 record CreatePickupMatchRequest(
         @NotBlank String sportCode,
@@ -26,7 +27,6 @@ record CreatePickupMatchRequest(
         @Size(max = Match.LOCATION_MAX_LENGTH) String location,
         @Positive Integer playersPerSide,
         @PositiveOrZero Integer maxSubstitutes,
-        @NotNull UUID createdBy,
         @NotNull @Valid SideRequest sideA,
         @NotNull @Valid SideRequest sideB) {
 
@@ -41,7 +41,7 @@ record CreatePickupMatchRequest(
         }
     }
 
-    CreatePickupMatch toCommand() {
+    CreatePickupMatch toCommand(UUID createdBy) {
         return new CreatePickupMatch(sportCode, playedAt, location, playersPerSide, maxSubstitutes, createdBy,
                 sideA.toEntry(), sideB.toEntry());
     }

@@ -27,7 +27,7 @@ import java.util.stream.IntStream;
 /**
  * Fills an empty local database with demo 5v5 football matches between the first
  * twelve players. Runs at startup with the {@code dev} profile only, after the
- * player seeder.
+ * account seeder.
  */
 @Component
 @Profile("dev")

@@ -1,0 +1,140 @@
+package com.packsport.account.internal.service;
+
+import com.packsport.account.internal.model.Account;
+import com.packsport.account.internal.model.RefreshToken;
+import com.packsport.account.internal.repository.AccountRepository;
+import com.packsport.account.internal.repository.RefreshTokenRepository;
+import com.packsport.player.PlayerDirectory;
+import com.packsport.player.PlayerProfile;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.Instant;
+import java.util.Optional;
+import java.util.UUID;
+
+/** Sign-up, login, token refresh and logout (#15, US-01, US-02). */
+@Service
+@Transactional(readOnly = true)
+public class AccountService {
+
+    private final AccountRepository accounts;
+    private final RefreshTokenRepository refreshTokens;
+    private final PlayerDirectory players;
+    private final PasswordEncoder passwordEncoder;
+    private final TokenService tokens;
+    private final LoginAttemptLimiter limiter;
+    // Compared against when the email is unknown, so a failed login takes as long
+    // whether the account exists or not (no hint from the response time).
+    private final String dummyHash;
+
+    public AccountService(
+            AccountRepository accounts,
+            RefreshTokenRepository refreshTokens,
+            PlayerDirectory players,
+            PasswordEncoder passwordEncoder,
+            TokenService tokens,
+            LoginAttemptLimiter limiter) {
+        this.accounts = accounts;
+        this.refreshTokens = refreshTokens;
+        this.players = players;
+        this.passwordEncoder = passwordEncoder;
+        this.tokens = tokens;
+        this.limiter = limiter;
+        this.dummyHash = passwordEncoder.encode("not-a-real-password");
+    }
+
+    /**
+     * Creates the player and their account, and logs them in (US-01). The player gets
+     * a random tag, so two players can share a nickname.
+     *
+     * @throws EmailAlreadyUsedException if the email has an account
+     * @throws IllegalArgumentException  if the password breaks {@link PasswordPolicy}, or both names are missing
+     */
+    @Transactional
+    public AuthTokens register(RegisterAccount command) {
+        String email = Account.normalizeEmail(command.email());
+        PasswordPolicy.check(command.password());
+        if (accounts.existsByEmail(email)) {
+            throw new EmailAlreadyUsedException();
+        }
+        // Same transaction: if the account can't be saved, the player is rolled back too.
+        PlayerProfile player = players.registerWithAccount(command.nickname(), command.fullName());
+        Account account = accounts.save(new Account(player.id(), email, passwordEncoder.encode(command.password())));
+        return tokens.openSession(account, player, Instant.now());
+    }
+
+    /**
+     * @throws TooManyLoginAttemptsException if this email failed too often recently
+     * @throws InvalidCredentialsException   if the email or the password is wrong
+     */
+    @Transactional
+    public AuthTokens login(String rawEmail, String password) {
+        String email = Account.normalizeEmail(rawEmail);
+        limiter.checkAllowed(email);
+        Optional<Account> account = accounts.findByEmail(email);
+        String hash = account.map(Account::getPasswordHash).orElse(dummyHash);
+        if (!passwordEncoder.matches(password == null ? "" : password, hash) || account.isEmpty()) {
+            limiter.recordFailure(email);
+            throw new InvalidCredentialsException();
+        }
+        limiter.recordSuccess(email);
+        return tokens.openSession(account.get(), profileOf(account.get()), Instant.now());
+    }
+
+    /**
+     * Exchanges a refresh token for a new pair (rotation). A token already used means
+     * someone else holds a copy: the whole session is closed.
+     * <p>
+     * Not read-only and never rolled back on {@link InvalidRefreshTokenException}: the
+     * session must stay closed when a reused token is detected.
+     *
+     * @throws InvalidRefreshTokenException if the token is unknown, expired, used or revoked
+     */
+    @Transactional(noRollbackFor = InvalidRefreshTokenException.class)
+    public AuthTokens refresh(String refreshToken) {
+        Instant now = Instant.now();
+        RefreshToken token = findToken(refreshToken).orElseThrow(InvalidRefreshTokenException::new);
+        if (token.isRevoked()) {
+            closeSession(token.getSessionId(), now);
+            throw new InvalidRefreshTokenException();
+        }
+        if (!token.isUsable(now)) {
+            throw new InvalidRefreshTokenException();
+        }
+        token.revoke(now);
+        Account account = accounts.findById(token.getAccountId()).orElseThrow(InvalidRefreshTokenException::new);
+        return tokens.continueSession(account, profileOf(account), token.getSessionId(), now);
+    }
+
+    /** Closes the session of this refresh token. Unknown tokens are ignored: logging out twice is fine. */
+    @Transactional
+    public void logout(String refreshToken) {
+        findToken(refreshToken).ifPresent(token -> closeSession(token.getSessionId(), Instant.now()));
+    }
+
+    public Optional<Account> findByPlayerId(UUID playerId) {
+        return accounts.findByPlayerId(playerId);
+    }
+
+    public long count() {
+        return accounts.count();
+    }
+
+    private Optional<RefreshToken> findToken(String refreshToken) {
+        if (refreshToken == null || refreshToken.isBlank()) {
+            return Optional.empty();
+        }
+        return refreshTokens.findByTokenHash(TokenService.hash(refreshToken));
+    }
+
+    private void closeSession(UUID sessionId, Instant now) {
+        refreshTokens.findBySessionId(sessionId).forEach(token -> token.revoke(now));
+    }
+
+    private PlayerProfile profileOf(Account account) {
+        return players.findProfile(account.getPlayerId())
+                .orElseThrow(() -> new IllegalStateException("Account " + account.getId() + " has no player"));
+    }
+}

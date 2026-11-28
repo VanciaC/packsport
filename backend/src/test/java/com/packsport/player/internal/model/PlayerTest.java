@@ -2,7 +2,6 @@ package com.packsport.player.internal.model;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -12,34 +11,72 @@ import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException
 class PlayerTest {
 
     @Test
-    void trimsDisplayName() {
-        Player player = new Player("  Zizou  ");
+    void nicknameIsShownWithTheTag() {
+        Player player = Player.withAccount("  Zizou  ", "Zinedine Zidane", "K7Q");
 
+        assertThat(player.getNickname()).isEqualTo("Zizou");
+        assertThat(player.getFullName()).isEqualTo("Zinedine Zidane");
         assertThat(player.getDisplayName()).isEqualTo("Zizou");
+        assertThat(player.getHandle()).isEqualTo("Zizou#K7Q");
+        assertThat(player.isGuest()).isFalse();
         assertThat(player.getCreatedAt()).isNotNull();
     }
 
+    @Test
+    void realNameIsShownWhenThereIsNoNickname() {
+        Player player = Player.withAccount("  ", "Karim Benali", "X2P");
+
+        assertThat(player.getNickname()).isNull();
+        assertThat(player.getDisplayName()).isEqualTo("Karim Benali");
+        assertThat(player.getHandle()).isEqualTo("Karim Benali#X2P");
+    }
+
+    @Test
+    void nicknameAloneIsEnough() {
+        Player player = Player.withAccount("Zizou", null, "K7Q");
+
+        assertThat(player.getFullName()).isNull();
+        assertThat(player.getDisplayName()).isEqualTo("Zizou");
+    }
+
+    @Test
+    void nicknameOrNameIsRequired() {
+        assertThatIllegalArgumentException()
+                .isThrownBy(() -> Player.withAccount(" ", null, "K7Q"))
+                .withMessageContaining("nickname or a name");
+    }
+
+    @Test
+    void rejectsTooLongNames() {
+        assertThatIllegalArgumentException()
+                .isThrownBy(() -> Player.withAccount("a".repeat(Player.NICKNAME_MAX_LENGTH + 1), null, "K7Q"));
+        assertThatIllegalArgumentException()
+                .isThrownBy(() -> Player.withAccount(null, "a".repeat(Player.FULL_NAME_MAX_LENGTH + 1), "K7Q"));
+    }
+
     @ParameterizedTest
-    @NullSource
-    @ValueSource(strings = {"", "   "})
-    void rejectsBlankDisplayName(String displayName) {
-        assertThatIllegalArgumentException().isThrownBy(() -> new Player(displayName));
+    @ValueSource(strings = {"", "K7", "K7QQ", "k7q", "K-Q"})
+    void tagIsThreeCapitalLettersOrDigits(String tag) {
+        assertThatIllegalArgumentException().isThrownBy(() -> Player.withAccount("Zizou", null, tag));
     }
 
     @Test
-    void rejectsTooLongDisplayName() {
-        String tooLong = "a".repeat(Player.DISPLAY_NAME_MAX_LENGTH + 1);
-
-        assertThatIllegalArgumentException().isThrownBy(() -> new Player(tooLong));
+    void accountNeedsATag() {
+        assertThatIllegalArgumentException().isThrownBy(() -> Player.withAccount("Zizou", null, null));
     }
 
     @Test
-    void renameAppliesSameRules() {
-        Player player = new Player("Zizou");
+    void guestHasANameAndNoTag() {
+        Player guest = Player.guest(" Karim ");
 
-        player.rename(" Zidane ");
+        assertThat(guest.isGuest()).isTrue();
+        assertThat(guest.getFullName()).isEqualTo("Karim");
+        assertThat(guest.getTag()).isNull();
+        assertThat(guest.getHandle()).isEqualTo("Karim");
+    }
 
-        assertThat(player.getDisplayName()).isEqualTo("Zidane");
-        assertThatIllegalArgumentException().isThrownBy(() -> player.rename(" "));
+    @Test
+    void guestNeedsAName() {
+        assertThatIllegalArgumentException().isThrownBy(() -> Player.guest("  "));
     }
 }
