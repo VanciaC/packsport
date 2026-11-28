@@ -54,6 +54,18 @@ class DevMatchSeederTest {
     }
 
     @Test
+    void entersGoalsMatchingTheScoreOfTheFirstMatch() {
+        Match first = matches.findAll().stream()
+                .filter(match -> "Le Five Paris 13".equals(match.getLocation()))
+                .findFirst()
+                .orElseThrow();
+
+        assertThat(first.referentId(Side.B)).isNotNull();
+        assertThat(first.statTotals().get(Side.A)).containsEntry("GOALS", 4);
+        assertThat(first.statTotals().get(Side.B)).containsEntry("GOALS", 2);
+    }
+
+    @Test
     void doesNothingWhenMatchesExist() {
         seeder.run(new DefaultApplicationArguments());
 

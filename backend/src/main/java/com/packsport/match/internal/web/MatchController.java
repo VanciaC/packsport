@@ -4,6 +4,7 @@ import com.packsport.match.internal.model.Match;
 import com.packsport.match.internal.service.MatchService;
 import com.packsport.match.internal.service.UnknownPlayersException;
 import com.packsport.sport.InvalidScoreException;
+import com.packsport.sport.InvalidStatsException;
 import com.packsport.sport.UnknownSportException;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -54,8 +55,25 @@ class MatchController {
         return ResponseEntity.of(matchService.recordScore(id, request.toCommand()).map(MatchResponse::from));
     }
 
-    /** Match rules (side sizes, duplicates...), unknown sport or players, impossible score: the request is wrong. */
-    @ExceptionHandler({IllegalArgumentException.class, UnknownSportException.class, InvalidScoreException.class})
+    /**
+     * Enters or replaces one player's stats (US-17), e.g. {@code {"GOALS": 2}}. Only after the
+     * score, and only by the manager of the player's side.
+     */
+    @PutMapping("/{id}/players/{playerId}/stats")
+    ResponseEntity<MatchResponse> recordPlayerStats(
+            @PathVariable UUID id,
+            @PathVariable UUID playerId,
+            @Valid @RequestBody RecordPlayerStatsRequest request) {
+        return ResponseEntity.of(matchService.recordPlayerStats(id, playerId, request.toCommand())
+                .map(MatchResponse::from));
+    }
+
+    /**
+     * Match rules (side sizes, duplicates, who manages a side...), unknown sport or players,
+     * impossible score or stats: the request is wrong.
+     */
+    @ExceptionHandler({IllegalArgumentException.class, UnknownSportException.class, InvalidScoreException.class,
+            InvalidStatsException.class})
     ProblemDetail handleInvalidMatch(RuntimeException ex) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, ex.getMessage());
     }

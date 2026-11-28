@@ -16,17 +16,25 @@ import jakarta.persistence.Table;
 
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.BiConsumer;
 
 /**
  * A match between two sides. The entity checks its own rules (each side has between
  * {@code playersPerSide} and {@code playersPerSide + maxSubstitutes} players, a player
  * present only once), so an invalid match can never be saved.
+ * <p>
+ * Each side is managed by its referent, or by the creator when it has none: only they
+ * enter the score and the stats of the players of that side (US-15, US-17).
  */
 @Entity
 @Table(name = "match")
@@ -60,6 +68,15 @@ public class Match {
     @Column(name = "side_b_name", length = SIDE_NAME_MAX_LENGTH)
     private String sideBName;
 
+    @Column(name = "created_by", nullable = false, updatable = false)
+    private UUID createdBy;
+
+    @Column(name = "side_a_referent_id", updatable = false)
+    private UUID sideAReferentId;
+
+    @Column(name = "side_b_referent_id", updatable = false)
+    private UUID sideBReferentId;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -81,11 +98,17 @@ public class Match {
     @Column(name = "score_entered_at")
     private Instant scoreEnteredAt;
 
+    // A Set, like the players: Hibernate can fetch several eager Sets in one query.
+    @ElementCollection(fetch = FetchType.EAGER)
+    @CollectionTable(name = "match_player_stat", joinColumns = @JoinColumn(name = "match_id"))
+    private Set<PlayerStat> stats = new HashSet<>();
+
     /** Required by JPA. Not meant to be called by application code. */
     protected Match() {
     }
 
     /**
+     * @param createdBy the player creating the match; manages the sides without a referent
      * @throws IllegalArgumentException if a rule is broken
      */
     public Match(
@@ -94,6 +117,7 @@ public class Match {
             String location,
             int playersPerSide,
             int maxSubstitutes,
+            UUID createdBy,
             Lineup sideA,
             Lineup sideB) {
         if (sportCode == null || sportCode.isBlank()) {
@@ -107,6 +131,9 @@ public class Match {
         }
         if (maxSubstitutes < 0) {
             throw new IllegalArgumentException("Substitutes cannot be negative");
+        }
+        if (createdBy == null) {
+            throw new IllegalArgumentException("Match creator must be set");
         }
         Objects.requireNonNull(sideA, "sideA");
         Objects.requireNonNull(sideB, "sideB");
@@ -123,6 +150,9 @@ public class Match {
         }
         addSide(Side.A, sideA.playerIds());
         addSide(Side.B, sideB.playerIds());
+        this.createdBy = createdBy;
+        this.sideAReferentId = checkReferent(Side.A, sideA.referentId());
+        this.sideBReferentId = checkReferent(Side.B, sideB.referentId());
         this.createdAt = Instant.now();
     }
 
@@ -141,18 +171,32 @@ public class Match {
     }
 
     /**
+     * The player who manages a side: its referent, or the creator when it has none.
+     */
+    public UUID manager(Side side) {
+        UUID referent = side == Side.A ? sideAReferentId : sideBReferentId;
+        return referent != null ? referent : createdBy;
+    }
+
+    public boolean manages(UUID playerId, Side side) {
+        return manager(side).equals(playerId);
+    }
+
+    /**
      * Records the final score, replacing any previous one (US-15). The sport's rules
-     * must have validated the score before: the entity does not know them.
-     * Editable as long as the match exists; score validation (US-16) will lock it.
+     * must have validated the score, and the stats against it, before: the entity
+     * does not know them. Editable as long as the match exists; score validation
+     * (US-16) will lock it.
      *
-     * @param enteredBy a player present at the match
+     * @param enteredBy the manager of one of the sides
      * @param now       when the score is entered
-     * @throws IllegalArgumentException if the player did not attend or the match is not played yet
+     * @throws IllegalArgumentException if the player manages no side or the match is not played yet
      */
     public void recordScore(Score score, UUID enteredBy, Instant now) {
         Objects.requireNonNull(score, "score");
-        if (!attended(enteredBy)) {
-            throw new IllegalArgumentException("Player " + enteredBy + " did not attend this match");
+        if (!manages(enteredBy, Side.A) && !manages(enteredBy, Side.B)) {
+            throw new IllegalArgumentException("Only a side referent, or the creator for a side without one, "
+                    + "can enter the score");
         }
         if (now.isBefore(playedAt)) {
             throw new IllegalArgumentException("The score cannot be entered before the match is played");
@@ -171,8 +215,68 @@ public class Match {
         return Optional.of(new Score(scorePeriods.stream().map(ScorePeriod::toPeriodScore).toList()));
     }
 
+    /**
+     * Records the stats of one player, replacing the previous ones (US-17). A stat left
+     * out is removed. The caller checks the stat codes before.
+     *
+     * @param stats       value per stat code
+     * @param enteredBy   the manager of the player's side
+     * @param now         when the stats are entered
+     * @param checkTotals the sport's rule for the totals of each side, given the score and the
+     *                    totals the match would have; throws to refuse the stats. The entity
+     *                    does not know the sport's rules, so the caller passes them.
+     * @throws IllegalArgumentException if the player did not attend, the author does not manage
+     *                                  the player's side, the score is missing or a value is negative
+     */
+    public void recordPlayerStats(
+            UUID playerId,
+            Map<String, Integer> stats,
+            UUID enteredBy,
+            Instant now,
+            BiConsumer<Score, Map<Side, Map<String, Integer>>> checkTotals) {
+        Side side = sideOf(playerId)
+                .orElseThrow(() -> new IllegalArgumentException("Player " + playerId + " did not attend this match"));
+        if (!manages(enteredBy, side)) {
+            throw new IllegalArgumentException("Only the referent of side " + side
+                    + ", or the creator when it has none, can enter its players' stats");
+        }
+        // The score bounds the stats (a side's goals), so it comes first.
+        Score score = score()
+                .orElseThrow(() -> new IllegalArgumentException("Enter the score before the players' stats"));
+        requireValidValues(stats);
+        checkTotals.accept(score, statTotalsWith(playerId, stats));
+        this.stats.removeIf(stat -> stat.getPlayerId().equals(playerId));
+        stats.forEach((code, value) -> this.stats.add(new PlayerStat(playerId, code, value, enteredBy, now)));
+    }
+
+    /** Stats of every player who has some, as entered. */
+    public Set<PlayerStat> getStats() {
+        return Set.copyOf(stats);
+    }
+
+    /** Sum of each stat over the players of each side. Sides without stats are absent. */
+    public Map<Side, Map<String, Integer>> statTotals() {
+        return totals(stats);
+    }
+
+    /** Same as {@link #statTotals()}, as if this attending player's stats were replaced by these ones. */
+    private Map<Side, Map<String, Integer>> statTotalsWith(UUID playerId, Map<String, Integer> playerStats) {
+        List<PlayerStat> simulated = new ArrayList<>(stats);
+        simulated.removeIf(stat -> stat.getPlayerId().equals(playerId));
+        // Never saved: only used to compute the totals.
+        playerStats.forEach((code, value) -> simulated.add(new PlayerStat(playerId, code, value, null, null)));
+        return totals(simulated);
+    }
+
     public boolean attended(UUID playerId) {
-        return players.stream().anyMatch(player -> player.getPlayerId().equals(playerId));
+        return sideOf(playerId).isPresent();
+    }
+
+    public Optional<Side> sideOf(UUID playerId) {
+        return players.stream()
+                .filter(player -> player.getPlayerId().equals(playerId))
+                .map(MatchPlayer::getSide)
+                .findFirst();
     }
 
     /** Free name of the side, or null when it uses the default name. */
@@ -212,6 +316,15 @@ public class Match {
         return scoreEnteredAt;
     }
 
+    public UUID getCreatedBy() {
+        return createdBy;
+    }
+
+    /** Referent chosen for a side, or null when the creator manages it. */
+    public UUID referentId(Side side) {
+        return side == Side.A ? sideAReferentId : sideBReferentId;
+    }
+
     public Instant getCreatedAt() {
         return createdAt;
     }
@@ -237,6 +350,31 @@ public class Match {
                 throw new IllegalArgumentException("Player " + playerId + " appears more than once");
             }
         }
+    }
+
+    private UUID checkReferent(Side side, UUID referentId) {
+        if (referentId != null && sideOf(referentId).filter(s -> s == side).isEmpty()) {
+            throw new IllegalArgumentException("The referent of side " + side + " must play on that side");
+        }
+        return referentId;
+    }
+
+    private static void requireValidValues(Map<String, Integer> stats) {
+        stats.forEach((code, value) -> {
+            if (value == null || value < 0) {
+                throw new IllegalArgumentException("Stat " + code + " must be zero or more, got " + value);
+            }
+        });
+    }
+
+    private Map<Side, Map<String, Integer>> totals(Collection<PlayerStat> stats) {
+        Map<Side, Map<String, Integer>> totals = new EnumMap<>(Side.class);
+        for (PlayerStat stat : stats) {
+            // Stats only exist for attending players (checked when recorded, and by the foreign key).
+            Side side = sideOf(stat.getPlayerId()).orElseThrow();
+            totals.computeIfAbsent(side, s -> new HashMap<>()).merge(stat.getStatCode(), stat.getValue(), Integer::sum);
+        }
+        return totals;
     }
 
     /** Blank becomes null (field not set); otherwise trimmed and length-checked. */
