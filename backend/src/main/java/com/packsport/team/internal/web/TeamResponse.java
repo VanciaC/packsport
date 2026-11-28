@@ -1,0 +1,36 @@
+package com.packsport.team.internal.web;
+
+import com.packsport.team.internal.model.Team;
+import com.packsport.team.internal.model.TeamColor;
+import com.packsport.team.internal.model.TeamRole;
+
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
+
+/** JSON representation of a team returned by the API. {@code color} is null when none was chosen. */
+record TeamResponse(
+        UUID id,
+        String sportCode,
+        String name,
+        TeamColor color,
+        UUID createdBy,
+        List<MemberResponse> members,
+        Instant createdAt) {
+
+    record MemberResponse(UUID playerId, TeamRole role, Instant joinedAt) {
+    }
+
+    static TeamResponse from(Team team) {
+        return new TeamResponse(
+                team.getId(),
+                team.getSportCode(),
+                team.getName(),
+                team.getColor(),
+                team.getCreatedBy(),
+                team.getMembers().stream()
+                        .map(member -> new MemberResponse(member.getPlayerId(), member.getRole(), member.getJoinedAt()))
+                        .toList(),
+                team.getCreatedAt());
+    }
+}

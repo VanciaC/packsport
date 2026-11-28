@@ -10,7 +10,7 @@ Early development. The web version comes first, mobile after V1.
 
 | Part | State |
 |---|---|
-| Backend | Spring Boot scaffold, `player` module with REST API, `sport` module (multisport configuration, football scoring rules), `match` module (pickup matches, score, player stats) |
+| Backend | Spring Boot scaffold, `player` module with REST API, `sport` module (multisport configuration, football scoring rules), `match` module (pickup matches, score, player stats), `team` module (create a team) |
 | Player app (`app/`) | Not started |
 | Back office (`backoffice/`) | Not started |
 
@@ -45,6 +45,7 @@ The backend is a modular monolith. Each direct sub-package of `com.packsport` is
 | `player` | Players and their profile, including guests (players without an account) |
 | `sport` | Sports and their configuration (rating categories, stats) stored as data; scoring rules per sport behind `SportRules` |
 | `match` | Matches: format, sides and the players present on each side |
+| `team` | Teams of one sport, their members and captains |
 
 ## Getting started
 
@@ -71,7 +72,7 @@ PostgreSQL listens on `localhost:5432` (database `app`, user `app`, password `ap
 
 ### Demo data
 
-`make api` and `make api-fresh` run the API with the Spring profile `dev`. At startup, dev-only seeders (`internal/dev/` in each module) fill an empty database with 12 players and 3 past 5v5 football matches: two with a score (the first one also with its goals and a referent on side B), one completed by 2 guests and still waiting for its score. They go through the domain services, so the demo data follows the same rules as the API. Each seeder does nothing if its data already exists; if you created players by hand, `make db-reset` gives you a clean demo. Tests and production never activate the `dev` profile.
+`make api` and `make api-fresh` run the API with the Spring profile `dev`. At startup, dev-only seeders (`internal/dev/` in each module) fill an empty database with 12 players, 2 teams and 3 past 5v5 football matches: two with a score (the first one also with its goals and a referent on side B), one completed by 2 guests and still waiting for its score. They go through the domain services, so the demo data follows the same rules as the API. Each seeder does nothing if its data already exists; if you created players by hand, `make db-reset` gives you a clean demo. Tests and production never activate the `dev` profile.
 
 Each target is a plain command you can also run by hand, e.g. `docker compose up -d --wait postgres`, then `cd backend && ./mvnw spring-boot:run -Dspring-boot.run.profiles=dev` (drop the flag for an API without demo data).
 
@@ -88,6 +89,8 @@ Flyway migrations in `backend/src/main/resources/db/migration` are the source of
 | `GET` | `/api/players/{id}` | Get one player |
 | `POST` | `/api/matches` | Create a pickup match (players chosen directly, no team). `createdBy` is the creating player. Each side lists existing `playerIds`, can add `guestNames` and can name a `referentId` |
 | `GET` | `/api/matches/{id}` | Get one match |
+| `POST` | `/api/teams` | Create a team: `sportCode`, `name`, optional `color` from a fixed palette (`RED`, `BLUE`...). `createdBy` becomes captain |
+| `GET` | `/api/teams/{id}` | Get one team with its members and their role |
 | `PUT` | `/api/matches/{id}/score` | Enter or replace the final score, as periods (one in football). `enteredBy` must manage a side |
 | `PUT` | `/api/matches/{id}/players/{playerId}/stats` | Enter or replace one player's stats, e.g. `{"GOALS": 2, "ASSISTS": 1}`, after the score. `enteredBy` must manage the player's side |
 
