@@ -12,4 +12,7 @@ public interface RefreshTokenRepository extends JpaRepository<RefreshToken, UUID
     Optional<RefreshToken> findByTokenHash(String tokenHash);
 
     List<RefreshToken> findBySessionId(UUID sessionId);
+
+    /** Tokens still usable on all of an account's devices. */
+    List<RefreshToken> findByAccountIdAndRevokedAtIsNull(UUID accountId);
 }

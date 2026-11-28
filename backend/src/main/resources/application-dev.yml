@@ -1,0 +1,6 @@
+# Dev profile (make api): emails go to Mailpit, started by docker compose.
+# Inbox: http://localhost:8025
+spring:
+  mail:
+    host: localhost
+    port: 1025

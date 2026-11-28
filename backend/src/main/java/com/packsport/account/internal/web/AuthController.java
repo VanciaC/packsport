@@ -1,10 +1,13 @@
 package com.packsport.account.internal.web;
 
 import com.packsport.account.CurrentPlayer;
+import com.packsport.account.internal.service.AccountEmailService;
 import com.packsport.account.internal.service.AccountService;
 import com.packsport.account.internal.service.EmailAlreadyUsedException;
 import com.packsport.account.internal.service.InvalidCredentialsException;
+import com.packsport.account.internal.service.InvalidEmailTokenException;
 import com.packsport.account.internal.service.InvalidRefreshTokenException;
+import com.packsport.account.internal.service.TooManyEmailsException;
 import com.packsport.account.internal.service.TooManyLoginAttemptsException;
 import com.packsport.player.PlayerDirectory;
 import jakarta.validation.Valid;
@@ -26,10 +29,12 @@ import java.util.UUID;
 class AuthController {
 
     private final AccountService accountService;
+    private final AccountEmailService emailService;
     private final PlayerDirectory players;
 
-    AuthController(AccountService accountService, PlayerDirectory players) {
+    AuthController(AccountService accountService, AccountEmailService emailService, PlayerDirectory players) {
         this.accountService = accountService;
+        this.emailService = emailService;
         this.players = players;
     }
 
@@ -65,7 +70,39 @@ class AuthController {
     @GetMapping("/api/me")
     ResponseEntity<MeResponse> me(@CurrentPlayer UUID playerId) {
         return ResponseEntity.of(players.findProfile(playerId).flatMap(player ->
-                accountService.findByPlayerId(playerId).map(account -> MeResponse.from(player, account.getEmail()))));
+                accountService.findByPlayerId(playerId)
+                        .map(account -> MeResponse.from(player, account.getEmail(), account.isEmailVerified()))));
+    }
+
+    /** The link of the confirmation email (US-01) lands in the app, which posts its token here. Public. */
+    @PostMapping("/api/auth/confirm-email")
+    ResponseEntity<Void> confirmEmail(@Valid @RequestBody ConfirmEmailRequest request) {
+        emailService.confirmEmail(request.token());
+        return ResponseEntity.noContent().build();
+    }
+
+    /** Sends a new confirmation email to the logged-in player. */
+    @PostMapping("/api/auth/confirm-email/resend")
+    ResponseEntity<Void> resendConfirmation(@CurrentPlayer UUID playerId) {
+        emailService.resendConfirmation(playerId);
+        return ResponseEntity.accepted().build();
+    }
+
+    /**
+     * Forgotten password (US-02). Always 202, whether the email has an account or not,
+     * so nobody can use this route to find out who is registered. Public.
+     */
+    @PostMapping("/api/auth/password-reset")
+    ResponseEntity<Void> requestPasswordReset(@Valid @RequestBody PasswordResetRequest request) {
+        emailService.requestPasswordReset(request.email());
+        return ResponseEntity.accepted().build();
+    }
+
+    /** Sets the new password with the token of the reset email, then every device logs in again. Public. */
+    @PostMapping("/api/auth/password-reset/confirm")
+    ResponseEntity<Void> resetPassword(@Valid @RequestBody NewPasswordRequest request) {
+        emailService.resetPassword(request.token(), request.newPassword());
+        return ResponseEntity.noContent().build();
     }
 
     @ExceptionHandler(IllegalArgumentException.class)
@@ -82,6 +119,17 @@ class AuthController {
     @ExceptionHandler(DataIntegrityViolationException.class)
     ProblemDetail handleConcurrentSignUp() {
         return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, "Sign-up conflicted with another one, try again");
+    }
+
+    /** An email link that no longer works: the app offers to send a new one. */
+    @ExceptionHandler(InvalidEmailTokenException.class)
+    ProblemDetail handleInvalidEmailToken(InvalidEmailTokenException ex) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, ex.getMessage());
+    }
+
+    @ExceptionHandler(TooManyEmailsException.class)
+    ProblemDetail handleTooManyEmails(TooManyEmailsException ex) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.TOO_MANY_REQUESTS, ex.getMessage());
     }
 
     @ExceptionHandler({InvalidCredentialsException.class, InvalidRefreshTokenException.class})

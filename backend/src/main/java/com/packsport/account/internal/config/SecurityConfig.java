@@ -27,7 +27,8 @@ import java.util.Base64;
 /**
  * Stateless JWT authentication (#15). No server session and no cookie: each request
  * carries {@code Authorization: Bearer <access token>}, which Spring Security checks
- * before the controller runs. Only sign-up, login, refresh and logout are public.
+ * before the controller runs. Only sign-up, login, refresh, logout and the email links
+ * (confirmation, password reset) are public.
  */
 @Configuration
 @EnableConfigurationProperties(AuthProperties.class)
@@ -44,7 +45,8 @@ class SecurityConfig {
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(requests -> requests
                         .requestMatchers(HttpMethod.POST,
-                                "/api/auth/register", "/api/auth/login", "/api/auth/refresh", "/api/auth/logout")
+                                "/api/auth/register", "/api/auth/login", "/api/auth/refresh", "/api/auth/logout",
+                                "/api/auth/confirm-email", "/api/auth/password-reset", "/api/auth/password-reset/confirm")
                         .permitAll()
                         .requestMatchers("/actuator/health", "/actuator/health/**", "/error").permitAll()
                         .anyRequest().authenticated())

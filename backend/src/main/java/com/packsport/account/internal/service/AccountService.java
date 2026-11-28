@@ -25,6 +25,7 @@ public class AccountService {
     private final PasswordEncoder passwordEncoder;
     private final TokenService tokens;
     private final LoginAttemptLimiter limiter;
+    private final AccountEmailService emails;
     // Compared against when the email is unknown, so a failed login takes as long
     // whether the account exists or not (no hint from the response time).
     private final String dummyHash;
@@ -35,19 +36,22 @@ public class AccountService {
             PlayerDirectory players,
             PasswordEncoder passwordEncoder,
             TokenService tokens,
-            LoginAttemptLimiter limiter) {
+            LoginAttemptLimiter limiter,
+            AccountEmailService emails) {
         this.accounts = accounts;
         this.refreshTokens = refreshTokens;
         this.players = players;
         this.passwordEncoder = passwordEncoder;
         this.tokens = tokens;
         this.limiter = limiter;
+        this.emails = emails;
         this.dummyHash = passwordEncoder.encode("not-a-real-password");
     }
 
     /**
      * Creates the player and their account, and logs them in (US-01). The player gets
-     * a random tag, so two players can share a nickname.
+     * a random tag, so two players can share a nickname. A confirmation email leaves once
+     * the account is saved; the player can use the app before confirming.
      *
      * @throws EmailAlreadyUsedException if the email has an account
      * @throws IllegalArgumentException  if the password breaks {@link PasswordPolicy}, or both names are missing
@@ -62,6 +66,7 @@ public class AccountService {
         // Same transaction: if the account can't be saved, the player is rolled back too.
         PlayerProfile player = players.registerWithAccount(command.nickname(), command.fullName());
         Account account = accounts.save(new Account(player.id(), email, passwordEncoder.encode(command.password())));
+        emails.sendConfirmation(account, player);
         return tokens.openSession(account, player, Instant.now());
     }
 
