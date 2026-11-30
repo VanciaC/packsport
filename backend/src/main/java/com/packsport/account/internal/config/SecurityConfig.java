@@ -18,11 +18,16 @@ import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.CorsConfigurationSource;
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 import javax.crypto.SecretKey;
 import javax.crypto.spec.SecretKeySpec;
 import java.security.SecureRandom;
+import java.time.Duration;
 import java.util.Base64;
+import java.util.List;
 
 /**
  * Stateless JWT authentication (#15). No server session and no cookie: each request
@@ -31,7 +36,7 @@ import java.util.Base64;
  * (confirmation, password reset) are public.
  */
 @Configuration
-@EnableConfigurationProperties(AuthProperties.class)
+@EnableConfigurationProperties({AuthProperties.class, CorsProperties.class})
 class SecurityConfig {
 
     private static final Logger log = LoggerFactory.getLogger(SecurityConfig.class);
@@ -42,6 +47,8 @@ class SecurityConfig {
         http
                 // CSRF attacks ride on cookies sent by the browser; a bearer token is never sent automatically.
                 .csrf(csrf -> csrf.disable())
+                // Lets the web player app, served from another origin, call the API (corsConfigurationSource).
+                .cors(Customizer.withDefaults())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(requests -> requests
                         .requestMatchers(HttpMethod.POST,
@@ -49,9 +56,32 @@ class SecurityConfig {
                                 "/api/auth/confirm-email", "/api/auth/password-reset", "/api/auth/password-reset/confirm")
                         .permitAll()
                         .requestMatchers("/actuator/health", "/actuator/health/**", "/error").permitAll()
+                        // The API description and its UI (#14): they show routes, never data.
+                        .requestMatchers("/v3/api-docs", "/v3/api-docs/**", "/swagger-ui.html", "/swagger-ui/**")
+                        .permitAll()
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(server -> server.jwt(Customizer.withDefaults()));
         return http.build();
+    }
+
+    /**
+     * Which browser origins may call the API. The browser asks first (an OPTIONS "preflight"
+     * request) and only sends the real request if the answer allows it.
+     */
+    @Bean
+    CorsConfigurationSource corsConfigurationSource(CorsProperties properties) {
+        CorsConfiguration cors = new CorsConfiguration();
+        cors.setAllowedOrigins(properties.allowedOrigins());
+        cors.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
+        cors.setAllowedHeaders(List.of("Authorization", "Content-Type"));
+        // Headers the app reads: where a created resource lives, and when to retry after a 429.
+        cors.setExposedHeaders(List.of("Location", "Retry-After"));
+        // The token travels in a header, not in a cookie: no credentials needed.
+        cors.setAllowCredentials(false);
+        cors.setMaxAge(Duration.ofHours(1));
+        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+        source.registerCorsConfiguration("/api/**", cors);
+        return source;
     }
 
     @Bean

@@ -20,6 +20,42 @@
       "description": "Login, profile and token rotation.",
       "item": [
         {
+          "name": "API description (OpenAPI)",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v3/api-docs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v3",
+                "api-docs"
+              ]
+            },
+            "description": "#14. The OpenAPI 3.1 description generated from the controllers, public. Swagger UI: {{baseUrl}}/swagger-ui.html"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "const api = pm.response.json();",
+                  "pm.test(\"is OpenAPI 3.1\", () => pm.expect(api.openapi).to.match(/^3\\.1/));",
+                  "pm.test(\"describes the login\", () => pm.expect(api.paths).to.have.property(\"/api/auth/login\"));",
+                  "pm.test(\"declares the bearer token\", () => pm.expect(api.components.securitySchemes.bearer.scheme).to.eql(\"bearer\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "Log in (demo player)",
           "request": {
             "method": "POST",
