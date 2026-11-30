@@ -25,3 +25,6 @@ Thumbs.db
 
 # Claude Code (personal local settings)
 .claude/settings.local.json
+
+# graphify knowledge graph (local tooling output)
+graphify-out/
