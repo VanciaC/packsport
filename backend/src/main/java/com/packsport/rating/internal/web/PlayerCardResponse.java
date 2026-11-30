@@ -13,12 +13,14 @@ import java.util.UUID;
  * {@code overallValue}), which the radar chart uses (RG-13: branches graduated from 0 to 10).
  * A value is null while it has fewer than three raters (RG-09).
  *
+ * @param photoUrl the profile photo (US-03), relative to the API; null if none
  * @param atout always null for now: filled by US-56 (#102), the card keeps the slot
  */
 record PlayerCardResponse(
         UUID playerId,
         String displayName,
         String handle,
+        String photoUrl,
         boolean guest,
         String sportCode,
         int ratedBy,
@@ -44,7 +46,7 @@ record PlayerCardResponse(
         FairPlayResponse fairPlay = fair == null ? null : new FairPlayResponse(
                 cardRating(fair.value()), raw(fair.value()), fair.raterCount(), fair.isShown());
         return new PlayerCardResponse(card.player().id(), card.player().displayName(), card.player().handle(),
-                card.player().guest(), card.sportCode(), card.ratedBy(), card.matchesRated(),
+                card.player().photoUrl(), card.player().guest(), card.sportCode(), card.ratedBy(), card.matchesRated(),
                 cardRating(card.overall()), raw(card.overall()), categories, fairPlay, null);
     }
 

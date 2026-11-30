@@ -60,18 +60,20 @@ cd backend
 Windows:
 
 ```powershell
-.\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=dev"
+$env:PACKSPORT_STORAGE_TYPE="local"; .\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=dev"
 ```
 
 macOS:
 
 ```bash
-./mvnw spring-boot:run -Dspring-boot.run.profiles=dev
+PACKSPORT_STORAGE_TYPE=local ./mvnw spring-boot:run -Dspring-boot.run.profiles=dev
 ```
 
 The first start downloads the dependencies and takes a few minutes. The API is ready when the log shows `Started BackendApplication`. Leave this terminal open: closing it stops the API.
 
 The `dev` profile fills the empty database with demo data: 12 players, 2 teams and 3 rated matches. It creates the tables by itself too.
+
+`PACKSPORT_STORAGE_TYPE=local` keeps uploaded images (profile photos) in the `backend/var/images` folder. Without it, the API sends them to an image server that developers run in Docker, and uploading a photo fails.
 
 ## 5. Start the player app (terminal 2)
 

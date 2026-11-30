@@ -132,6 +132,22 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/images/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['getImage'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/matches': {
     parameters: {
       query?: never;
@@ -255,6 +271,22 @@ export interface paths {
     put?: never;
     post?: never;
     delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/me/photo': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put: operations['changeMyPhoto'];
+    post?: never;
+    delete: operations['removeMyPhoto'];
     options?: never;
     head?: never;
     patch?: never;
@@ -501,6 +533,7 @@ export interface components {
       fullName?: string;
       handle?: string;
       nickname?: string;
+      photoUrl?: string;
       /** Format: uuid */
       playerId?: string;
       tag?: string;
@@ -532,6 +565,9 @@ export interface components {
       /** Format: int32 */
       sideB?: number;
     };
+    PhotoResponse: {
+      photoUrl?: string;
+    };
     PlayerCardResponse: {
       atout?: string;
       categories?: components['schemas']['CategoryResponse'][];
@@ -545,6 +581,7 @@ export interface components {
       overall?: number;
       /** Format: double */
       overallValue?: number;
+      photoUrl?: string;
       /** Format: uuid */
       playerId?: string;
       /** Format: int32 */
@@ -561,6 +598,7 @@ export interface components {
       /** Format: uuid */
       id?: string;
       nickname?: string;
+      photoUrl?: string;
       tag?: string;
     };
     PlayerStatsResponse: {
@@ -897,6 +935,29 @@ export interface operations {
       };
     };
   };
+  getImage: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'image/jpeg': string;
+          'image/png': string;
+        };
+      };
+    };
+  };
   create_1: {
     parameters: {
       query?: never;
@@ -1084,6 +1145,51 @@ export interface operations {
         content: {
           'application/json': components['schemas']['ViewComparisonResponse'];
         };
+      };
+    };
+  };
+  changeMyPhoto: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        'multipart/form-data': {
+          /** Format: binary */
+          file: string;
+        };
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PhotoResponse'];
+        };
+      };
+    };
+  };
+  removeMyPhoto: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
     };
   };

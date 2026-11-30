@@ -1,6 +1,19 @@
-# Dev profile (make api): emails go to Mailpit, started by docker compose.
-# Inbox: http://localhost:8025
+# Dev profile (make api): emails go to Mailpit and images to RustFS, both started by
+# docker compose. Inbox: http://localhost:8025. Images: http://localhost:9001.
 spring:
   mail:
     host: localhost
     port: 1025
+
+packsport:
+  # RustFS, an S3-compatible server (docker-compose.yml). Without Docker, set
+  # PACKSPORT_STORAGE_TYPE=local to keep images in a folder instead.
+  storage:
+    type: ${PACKSPORT_STORAGE_TYPE:s3}
+    s3:
+      endpoint: http://localhost:9000
+      region: us-east-1
+      access-key: packsport
+      secret-key: packsport-dev-secret
+      path-style: true
+      create-bucket: true

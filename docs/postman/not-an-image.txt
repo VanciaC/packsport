@@ -1,0 +1,1 @@
+This text file is not an image: the API refuses it whatever its name.

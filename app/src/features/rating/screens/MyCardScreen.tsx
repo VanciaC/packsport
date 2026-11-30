@@ -3,7 +3,7 @@ import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 
 import { useMe } from '@/features/account';
 import { useSport } from '@/features/sport';
-import { DEFAULT_SPORT } from '@/shared/config';
+import { apiUrl, DEFAULT_SPORT } from '@/shared/config';
 import { useTheme } from '@/shared/theme';
 import { Avatar, Logo, Notice, Screen } from '@/shared/ui';
 
@@ -37,7 +37,7 @@ export function MyCardScreen() {
         {sport.data?.name ? (
           <Text className="font-body text-xs text-ink-muted">{sport.data.name}</Text>
         ) : null}
-        {name ? <Avatar name={name} /> : null}
+        {name ? <Avatar name={name} photoUri={apiUrl(me.data?.photoUrl)} /> : null}
       </View>
     </View>
   );

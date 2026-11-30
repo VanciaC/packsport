@@ -830,6 +830,165 @@
           ]
         },
         {
+          "name": "Upload my photo",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": "photo.png"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/me/photo",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "photo"
+              ]
+            },
+            "description": "US-03 (#92): a JPEG, PNG or WebP of at most 5 MB, in the `file` part. Cropped square, re-encoded as JPEG, and replaces the previous photo. `photo.png` sits next to the collection: in the Postman app, pick it again if the file is not found."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "",
+                  "const body = pm.response.json();",
+                  "pm.test(\"gives the photo URL\", () => pm.expect(body.photoUrl).to.match(/^\\/api\\/images\\/[0-9a-f-]{36}$/));",
+                  "pm.collectionVariables.set(\"photoUrl\", body.photoUrl);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "See my photo (no token)",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}{{photoUrl}}",
+              "host": [
+                "{{baseUrl}}{{photoUrl}}"
+              ]
+            },
+            "description": "Public, so a web page shows it with a plain <img>. The id is random; browsers cache it for a year since an image never changes."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"is a JPEG\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.eql(\"image/jpeg\"));",
+                  "pm.test(\"cached for a year\", () => pm.expect(pm.response.headers.get(\"Cache-Control\")).to.include(\"immutable\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Me, with my photo",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"shows the photo\", () => pm.expect(pm.response.json().photoUrl).to.eql(pm.collectionVariables.get(\"photoUrl\")));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Remove my photo",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/photo",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "photo"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "The removed photo is gone",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}{{photoUrl}}",
+              "host": [
+                "{{baseUrl}}{{photoUrl}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "Self-assess",
           "request": {
             "method": "POST",
@@ -1484,6 +1643,46 @@
           ]
         },
         {
+          "name": "Upload a file that is not an image",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": "not-an-image.txt"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/me/photo",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "photo"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"says why\", () => pm.expect(pm.response.json().detail).to.eql(\"Only JPEG, PNG and WebP images are accepted\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "Register with a weak password",
           "request": {
             "method": "POST",
@@ -1801,6 +2000,10 @@
     },
     {
       "key": "teammateId",
+      "value": ""
+    },
+    {
+      "key": "photoUrl",
       "value": ""
     }
   ]

@@ -2,7 +2,7 @@ import { View } from 'react-native';
 
 import { useAuth, useMe, useResendConfirmation } from '@/features/account';
 import { CardPreview } from '@/features/rating';
-import { DEFAULT_SPORT } from '@/shared/config';
+import { apiUrl, DEFAULT_SPORT } from '@/shared/config';
 import { Avatar, Button, Logo, Notice, Screen, Title } from '@/shared/ui';
 
 /**
@@ -20,7 +20,7 @@ export function HomeScreen() {
     <Screen insideTabs>
       <View className="flex-row items-center justify-between">
         <Logo />
-        {name ? <Avatar name={name} /> : null}
+        {name ? <Avatar name={name} photoUri={apiUrl(me.data?.photoUrl)} /> : null}
       </View>
 
       <Title subtitle={me.data?.handle}>Salut {name || '…'}</Title>

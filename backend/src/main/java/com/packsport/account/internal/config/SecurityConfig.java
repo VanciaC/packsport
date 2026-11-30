@@ -56,6 +56,8 @@ class SecurityConfig {
                                 "/api/auth/confirm-email", "/api/auth/password-reset", "/api/auth/password-reset/confirm")
                         .permitAll()
                         .requestMatchers("/actuator/health", "/actuator/health/**", "/error").permitAll()
+                        // Stored images (#92): read by <img> tags, which send no token; the ids are random.
+                        .requestMatchers(HttpMethod.GET, "/api/images/*").permitAll()
                         // The API description and its UI (#14): they show routes, never data.
                         .requestMatchers("/v3/api-docs", "/v3/api-docs/**", "/swagger-ui.html", "/swagger-ui/**")
                         .permitAll()

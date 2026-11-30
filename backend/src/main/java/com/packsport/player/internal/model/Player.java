@@ -49,6 +49,10 @@ public class Player {
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
+    /** US-03: the profile photo, an image of the media module. Null when the player has none. */
+    @Column(name = "photo_image_id")
+    private UUID photoImageId;
+
     /** Required by JPA. Not meant to be called by application code. */
     protected Player() {
     }
@@ -119,6 +123,22 @@ public class Player {
 
     public Instant getCreatedAt() {
         return createdAt;
+    }
+
+    /** Null when the player has no photo. */
+    public UUID getPhotoImageId() {
+        return photoImageId;
+    }
+
+    /**
+     * Sets a new profile photo.
+     *
+     * @return the previous photo, for the caller to delete; null if there was none
+     */
+    public UUID changePhoto(UUID imageId) {
+        UUID previous = photoImageId;
+        photoImageId = imageId;
+        return previous;
     }
 
     private static String checkTag(String tag) {

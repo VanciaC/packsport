@@ -1,5 +1,6 @@
 package com.packsport.player;
 
+import com.packsport.media.ImageLibrary;
 import com.packsport.player.internal.model.Player;
 import com.packsport.player.internal.repository.PlayerRepository;
 import com.packsport.player.internal.service.PlayerService;
@@ -79,8 +80,31 @@ public class PlayerDirectory {
         return players.findAllIdsOldestFirst();
     }
 
+    /**
+     * Sets a player's profile photo (US-03) from an upload, cropped square, and deletes the
+     * previous one.
+     *
+     * @return the new photo's URL, or empty if no player has this id
+     * @throws com.packsport.media.InvalidImageException if the upload is not an accepted image
+     */
+    @Transactional
+    public Optional<String> changePhoto(UUID playerId, byte[] upload) {
+        return playerService.changePhoto(playerId, upload);
+    }
+
+    /**
+     * Removes a player's profile photo. Nothing happens if they had none.
+     *
+     * @return false if no player has this id
+     */
+    @Transactional
+    public boolean removePhoto(UUID playerId) {
+        return playerService.removePhoto(playerId);
+    }
+
     private static PlayerProfile toProfile(Player player) {
         return new PlayerProfile(player.getId(), player.getNickname(), player.getFullName(),
-                player.getDisplayName(), player.getTag(), player.getHandle(), player.isGuest());
+                player.getDisplayName(), player.getTag(), player.getHandle(), player.isGuest(),
+                ImageLibrary.urlOf(player.getPhotoImageId()));
     }
 }

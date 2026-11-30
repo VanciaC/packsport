@@ -5,5 +5,14 @@
  */
 export const API_URL = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:8080';
 
+/**
+ * The full URL of a path the API gives, such as a photo's `/api/images/{id}`. Null stays null,
+ * and a full URL (a CDN, later) is kept as it is.
+ */
+export function apiUrl(path: string | null | undefined): string | null {
+  if (!path) return null;
+  return /^https?:\/\//.test(path) ? path : `${API_URL}${path}`;
+}
+
 /** The only sport of the MVP. Its configuration (categories, formats) comes from the API. */
 export const DEFAULT_SPORT = 'FOOTBALL';
