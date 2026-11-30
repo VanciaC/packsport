@@ -1,0 +1,55 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+
+import { api } from '@/shared/api/client';
+import { problemDetail } from '@/shared/api/problem';
+
+import { ratingKeys } from './usePlayerCard';
+
+/**
+ * The matches the logged-in player can still rate (#128), latest first, each with its
+ * teammates and what the player already gave them. Feeds the "Noter" screen and the count on
+ * the tab bar.
+ */
+export function useMatchesToRate(enabled = true) {
+  return useQuery({
+    queryKey: ratingKeys.toRate(),
+    enabled,
+    queryFn: async () => (await api.GET('/api/me/matches-to-rate')).data ?? [],
+  });
+}
+
+/**
+ * Players left to rate over every open match: the count on the "Noter" entry. `enabled`:
+ * false until the player is logged in, so no request goes out without a session.
+ */
+export function useLeftToRate(enabled = true): number {
+  const { data } = useMatchesToRate(enabled);
+  return (data ?? []).reduce((sum, match) => sum + (match.leftToRate ?? 0), 0);
+}
+
+export type RatePlayer = { matchId: string; playerId: string; scores: Record<string, number> };
+
+/**
+ * Sends one teammate's rating (US-20), or replaces it while the window is open. Resolves with
+ * an error message, or null, so the screen can keep the values and say what went wrong.
+ */
+export function useRatePlayer() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ matchId, playerId, scores }: RatePlayer) => {
+      const { response, error } = await api.PUT('/api/matches/{matchId}/ratings/{playerId}', {
+        params: { path: { matchId, playerId } },
+        body: { scores },
+      });
+      if (response.ok) return null;
+      if (response.status === 409) {
+        return problemDetail(error) ?? 'Les notes de ce match sont fermées.';
+      }
+      return problemDetail(error) ?? 'Ta note n’a pas pu être envoyée. Réessaie.';
+    },
+    // The count on the tab bar and the cards (once a category reaches three raters) change.
+    onSuccess: (message) => {
+      if (message === null) void queryClient.invalidateQueries({ queryKey: ratingKeys.all });
+    },
+  });
+}

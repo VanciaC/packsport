@@ -28,6 +28,8 @@ type Props = {
   onSelect: (index: number) => void;
   /** Width and height in points: 280 on a phone, larger in the desktop layout. */
   size?: number;
+  /** False for the small live preview of the rating screen (#128): shapes only, no labels. */
+  labels?: boolean;
 };
 
 /**
@@ -37,9 +39,16 @@ type Props = {
  * repeated as text in the tiles under the chart (RG-21), so the chart itself is one image
  * for screen readers.
  */
-export function RadarChart({ lines, showSelf, selected, onSelect, size = 280 }: Props) {
+export function RadarChart({
+  lines,
+  showSelf,
+  selected,
+  onSelect,
+  size = 280,
+  labels = true,
+}: Props) {
   const { colors } = useTheme();
-  const FRAME = { size, margin: Math.round(size * 0.11) };
+  const FRAME = { size, margin: labels ? Math.round(size * 0.11) : 4 };
   const count = lines.length;
   if (count < 3) return null; // fewer than three branches would not make a shape
 
@@ -101,7 +110,7 @@ export function RadarChart({ lines, showSelf, selected, onSelect, size = 280 }: 
         />
       ) : null}
 
-      {lines.map((line, index) => {
+      {(labels ? lines : []).map((line, index) => {
         const at = labelPoint(FRAME, count, index);
         const active = index === selected;
         return (

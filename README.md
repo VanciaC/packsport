@@ -11,7 +11,7 @@ Early development. The web version comes first, mobile after V1.
 | Part | State |
 |---|---|
 | Backend | Spring Boot scaffold, JWT authentication (`account` module), `player` module with handles, `sport` module (multisport configuration, football scoring rules), `match` module (pickup matches, score, player stats), `team` module (create a team), `media` module (uploaded images: profile photo, in a local folder or S3) |
-| Player app (`app/`) | Login, forgotten password, email links (confirm email, reset password), and a bottom tab bar with the home screen and "Ma carte": the radar chart of the card with the player's own view overlaid. Matches, rating and badges tabs are shown but inactive until their screens exist. On a wide window (1024 px and more), the desktop layout of the mock-ups: a sidebar and screens in columns |
+| Player app (`app/`) | Login, forgotten password, email links (confirm email, reset password), and a bottom tab bar with the home screen, "Noter" and "Ma carte". "Noter" (with the count of teammates left to rate) goes through the teammates of a match one by one: one slider per category from 1 to 10 by half points, a live mini radar, "Pas assez vu" to skip; each rating is sent when moving to the next player. "Ma carte" shows the radar chart of the card with the player's own view overlaid. Matches and badges tabs are shown but inactive until their screens exist. On a wide window (1024 px and more), the desktop layout of the mock-ups: a sidebar and screens in columns |
 | Back office (`backoffice/`) | Not started |
 
 The backlog, by theme and version (MVP, V1.1, V1.2, V2), lives in the [PackSport GitHub Project](https://github.com/users/VanciaC/projects/1). Each user story from the specification is an issue (`US-xx · ...`).
@@ -147,6 +147,7 @@ Browsers only let the web player app call the API from an allowed origin (CORS):
 | `PUT` | `/api/matches/{id}/score` | Enter or replace the final score, as periods (one in football). The logged-in player must manage a side |
 | `PUT` | `/api/matches/{id}/players/{playerId}/stats` | Enter or replace one player's stats, e.g. `{"GOALS": 2, "ASSISTS": 1}`, after the score. The logged-in player must manage the player's side |
 | `PUT` | `/api/matches/{id}/ratings/{playerId}` | Rate a teammate or an opponent: `scores`, one value from 1 to 10 by half points (7, 7.5...) per category of the sport. Sending again replaces the rating |
+| `GET` | `/api/me/matches-to-rate` | The matches you can still rate (score entered, window open), latest first: the score with your side first (`mine`, `other`), `closesAt`, `leftToRate`, and your teammates with what you already gave them (`given`, `null` until rated) |
 | `GET` | `/api/matches/{id}/ratings/mine` | The ratings the logged-in player gave in this match, `closesAt` and whether rating is still `open` |
 | `POST` | `/api/me/self-assessments` | Rate yourself in a sport: `sportCode`, `scores` (one value from 1 to 10 by half points per category) and an optional `comment` (200 characters at most). Each one is kept |
 | `GET` | `/api/me/self-assessments?sportCode=FOOTBALL` | Your self-assessments in a sport, newest first; empty until the first one |

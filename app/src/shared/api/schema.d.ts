@@ -276,6 +276,22 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/me/matches-to-rate': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['list_2'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/me/photo': {
     parameters: {
       query?: never;
@@ -526,6 +542,22 @@ export interface components {
       sideB?: components['schemas']['SideResponse'];
       sportCode?: string;
     };
+    MatchToRateResponse: {
+      /** Format: date-time */
+      closesAt?: string;
+      /** Format: int64 */
+      leftToRate?: number;
+      location?: string;
+      /** Format: uuid */
+      matchId?: string;
+      myTeamName?: string;
+      otherTeamName?: string;
+      /** Format: date-time */
+      playedAt?: string;
+      score?: components['schemas']['PeriodResponse'][];
+      sportCode?: string;
+      teammates?: components['schemas']['TeammateResponse'][];
+    };
     MeResponse: {
       displayName?: string;
       email?: string;
@@ -558,6 +590,12 @@ export interface components {
       sideA: number;
       /** Format: int32 */
       sideB: number;
+    };
+    PeriodResponse: {
+      /** Format: int32 */
+      mine?: number;
+      /** Format: int32 */
+      other?: number;
     };
     PeriodScore: {
       /** Format: int32 */
@@ -730,6 +768,17 @@ export interface components {
       members?: components['schemas']['MemberResponse'][];
       name?: string;
       sportCode?: string;
+    };
+    TeammateResponse: {
+      displayName?: string;
+      given?: {
+        [key: string]: number;
+      };
+      guest?: boolean;
+      handle?: string;
+      photoUrl?: string;
+      /** Format: uuid */
+      playerId?: string;
     };
     TokenResponse: {
       accessToken?: string;
@@ -1144,6 +1193,26 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['ViewComparisonResponse'];
+        };
+      };
+    };
+  };
+  list_2: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['MatchToRateResponse'][];
         };
       };
     };

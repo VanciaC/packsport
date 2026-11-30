@@ -1469,6 +1469,41 @@
           ]
         },
         {
+          "name": "Matches to rate",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/matches-to-rate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "matches-to-rate"
+              ]
+            },
+            "description": "#128, the \"Noter\" entry of the app. Matches the logged-in player can still rate (score entered, 72 h window open), latest played first: the score with the player's side first (`mine`, `other`), `closesAt`, `leftToRate`, and the teammates with what the player already gave them (`given`, null until rated). Opponents are not listed (US-22 comes later)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "const match = pm.response.json().find(m => m.matchId === pm.collectionVariables.get(\"matchId\"));",
+                  "pm.test(\"lists the match\", () => pm.expect(match).to.exist);",
+                  "const teammate = match.teammates.find(t => t.playerId === pm.collectionVariables.get(\"teammateId\"));",
+                  "pm.test(\"the rated teammate comes with the values given\", () => pm.expect(teammate.given).to.be.an(\"object\"));",
+                  "pm.test(\"one teammate less to rate\", () => pm.expect(match.leftToRate).to.eql(match.teammates.length - 1));"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "Get a player card",
           "request": {
             "method": "GET",

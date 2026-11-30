@@ -3,6 +3,7 @@ import { TabList, Tabs, TabSlot, TabTrigger } from 'expo-router/ui';
 import { ActivityIndicator, Text, View } from 'react-native';
 
 import { useAuth } from '@/features/account';
+import { useLeftToRate } from '@/features/rating';
 import { useSport } from '@/features/sport';
 import { DEFAULT_SPORT } from '@/shared/config';
 import { useTheme } from '@/shared/theme';
@@ -15,12 +16,14 @@ import { SideNav, SideNavItem, Tab, TabAction, TabBar, useWideLayout } from '@/s
  * Expo Router's headless tabs give the routing (each TabTrigger is a route of this folder) and
  * leave the look to us: the bottom tab bar of the phone mock-ups, or on a wide window the
  * sidebar of the desktop mock-up (#123). Both list the same routes. Sections whose screens
- * don't exist yet show but stay inactive (#37, #40, #56, #28).
+ * don't exist yet show but stay inactive (#37, #56, #28). "Noter" shows how many teammates
+ * are left to rate (#128).
  */
 export default function SignedInLayout() {
   const { status } = useAuth();
   const { colors } = useTheme();
   const wide = useWideLayout();
+  const leftToRate = useLeftToRate(status === 'signedIn');
   if (status === 'loading') {
     return (
       <View className="flex-1 items-center justify-center bg-canvas">
@@ -43,7 +46,9 @@ export default function SignedInLayout() {
             <TabTrigger name="card" href="/card" asChild>
               <SideNavItem label="Ma carte" icon="card" />
             </TabTrigger>
-            <SideNavItem label="Noter" icon="star" soon />
+            <TabTrigger name="rate" href="/rate" asChild>
+              <SideNavItem label="Noter" icon="star" badge={leftToRate} />
+            </TabTrigger>
             <SideNavItem label="Mes matchs" icon="calendar" soon />
             <SideNavItem label="Mes équipes" icon="team" soon />
             <SideNavItem label="Badges" icon="trophy" soon />
@@ -63,7 +68,9 @@ export default function SignedInLayout() {
             <Tab label="Accueil" icon="home" />
           </TabTrigger>
           <Tab label="Matchs" icon="calendar" soon />
-          <TabAction label="Noter un match" icon="star" soon />
+          <TabTrigger name="rate" href="/rate" asChild>
+            <TabAction label="Noter un match" icon="star" badge={leftToRate} />
+          </TabTrigger>
           <TabTrigger name="card" href="/card" asChild>
             <Tab label="Ma carte" icon="card" />
           </TabTrigger>
