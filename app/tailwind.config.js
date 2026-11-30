@@ -8,6 +8,10 @@
 module.exports = {
   content: ['./src/**/*.{ts,tsx}'],
   presets: [require('nativewind/preset')],
+  // 'class' rather than the default 'media': on the web, NativeWind sets the colour scheme itself
+  // once the stylesheet loads, which throws with 'media'. The app has no dark theme yet; a
+  // `dark` class on <html> would switch to it.
+  darkMode: 'class',
   theme: {
     extend: {
       colors: {

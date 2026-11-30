@@ -39,8 +39,11 @@ test: ## Build and run all backend tests, like the CI
 app-install: ## Install the player app's dependencies (after a pull that changed app/package-lock.json)
 	cd app && npm ci
 
-app: ## Run the player app in the browser on http://localhost:8081 (start the API with `make api` first)
-	cd app && npm run web
+# BROWSER=none: Expo would open the browser itself, through Windows' explorer.exe under WSL,
+# which always exits with code 1 and makes Expo stop. Open the URL yourself instead.
+app: ## Run the player app on http://localhost:8081: open it in your browser (start the API with `make api` first)
+	@echo "Player app: open http://localhost:8081 once Metro has bundled (Ctrl+C to stop)"
+	cd app && BROWSER=none npm run web
 
 app-test: ## Lint, type check, format check and test the player app, like the CI
 	cd app && npm run lint && npm run typecheck && npm run format:check && npm test
