@@ -43,7 +43,9 @@
     "typescript": "~6.0.3"
   },
   "scripts": {
+    "prestart": "node scripts/check-deps.js",
     "start": "expo start",
+    "preweb": "node scripts/check-deps.js",
     "web": "expo start --web",
     "build:web": "expo export --platform web",
     "serve:web": "expo serve --port 8081",

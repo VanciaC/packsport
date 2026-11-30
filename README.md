@@ -72,7 +72,7 @@ Common commands are in the root `Makefile` (run `make` to list them):
 | `make storage` | Starts RustFS, the S3-compatible image storage; its console is on `http://localhost:9001` (`packsport` / `packsport-dev-secret`) |
 | `make api-fresh` | Runs the API on a throwaway database (Testcontainers) and a throwaway image folder, without docker compose |
 | `make test` | Builds and runs all backend tests (`./mvnw verify`, like the CI). Docker must be running |
-| `make app-install` | Installs the player app's dependencies (`npm ci`), once and after a pull that changed `app/package-lock.json` |
+| `make app-install` | Installs the player app's dependencies (`npm ci`), once and after a pull that changed `app/package-lock.json`. `make app` (`npm run web`) checks it first and stops with a reminder when a package is missing or at another version (`app/scripts/check-deps.js`) |
 | `make app` | Runs the player app on `http://localhost:8081` (open it in your browser), against the API of `make api` |
 | `make app-test` | Lints, type checks, format checks and tests the player app, like the CI |
 | `make api-client` | Regenerates the app's typed API client (`app/src/shared/api/schema.d.ts`) from the running API: run it after changing a controller or a request/response record |
