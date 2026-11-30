@@ -69,7 +69,7 @@ public class TokenService {
         return jwtEncoder.encode(JwtEncoderParameters.from(header, claims)).getTokenValue();
     }
 
-    /** Refresh tokens are looked up by hash, so a leaked database does not leak usable tokens. */
+    /** Tokens are looked up by hash, so a leaked database does not leak usable tokens. */
     static String hash(String refreshToken) {
         try {
             byte[] digest = MessageDigest.getInstance("SHA-256").digest(refreshToken.getBytes(StandardCharsets.UTF_8));
@@ -79,10 +79,15 @@ public class TokenService {
         }
     }
 
-    private AuthTokens issue(Account account, PlayerProfile player, UUID sessionId, Instant now) {
+    /** 32 random bytes, URL-safe: for refresh tokens and email links. */
+    String newOpaqueToken() {
         byte[] bytes = new byte[REFRESH_TOKEN_BYTES];
         random.nextBytes(bytes);
-        String refreshToken = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
+        return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
+    }
+
+    private AuthTokens issue(Account account, PlayerProfile player, UUID sessionId, Instant now) {
+        String refreshToken = newOpaqueToken();
         refreshTokens.save(new RefreshToken(account.getId(), sessionId, hash(refreshToken),
                 now, now.plus(properties.refreshTokenTtl())));
         return new AuthTokens(accessToken(player.id(), account.getId(), now), properties.accessTokenTtl(),

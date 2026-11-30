@@ -14,6 +14,9 @@ import java.time.Duration;
  * @param bcryptStrength     cost of password hashing; each +1 doubles the time
  * @param maxLoginFailures   failed logins allowed per email within {@code loginFailureWindow}
  * @param loginFailureWindow how long failed logins are remembered and an email stays blocked
+ * @param emailConfirmationTtl how long the link of a confirmation email works (US-01)
+ * @param passwordResetTtl   how long the link of a password reset email works (US-02)
+ * @param maxEmailsPerHour   emails of one kind an account can receive per hour
  */
 @ConfigurationProperties("packsport.auth")
 public record AuthProperties(
@@ -22,5 +25,8 @@ public record AuthProperties(
         Duration refreshTokenTtl,
         int bcryptStrength,
         int maxLoginFailures,
-        Duration loginFailureWindow) {
+        Duration loginFailureWindow,
+        Duration emailConfirmationTtl,
+        Duration passwordResetTtl,
+        int maxEmailsPerHour) {
 }

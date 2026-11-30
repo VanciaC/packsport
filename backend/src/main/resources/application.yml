@@ -35,6 +35,17 @@ packsport:
     bcrypt-strength: 10
     max-login-failures: 5
     login-failure-window: 15m
+    email-confirmation-ttl: 48h
+    password-reset-ttl: 1h
+    # Emails of one kind (confirmation, reset) an account can receive per hour.
+    max-emails-per-hour: 3
+  mail:
+    from: PackSport <no-reply@packsport.app>
+  # Links in emails open the player app: /confirm-email?token=... and /reset-password?token=...
+  app-base-url: ${PACKSPORT_APP_BASE_URL:http://localhost:8081}
+
+# No SMTP server by default: emails are written to the log instead. The dev profile
+# uses Mailpit (application-dev.yml); elsewhere, set SPRING_MAIL_HOST and friends.
 
 management:
   endpoints:

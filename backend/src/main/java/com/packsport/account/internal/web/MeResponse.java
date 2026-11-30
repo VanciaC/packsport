@@ -4,18 +4,19 @@ import com.packsport.player.PlayerProfile;
 
 import java.util.UUID;
 
-/** The logged-in player, as returned by GET /api/me. */
+/** The logged-in player, as returned by GET /api/me. The apps remind them to confirm their email while {@code emailVerified} is false. */
 record MeResponse(
         UUID playerId,
         String email,
+        boolean emailVerified,
         String nickname,
         String fullName,
         String displayName,
         String tag,
         String handle) {
 
-    static MeResponse from(PlayerProfile player, String email) {
-        return new MeResponse(player.id(), email, player.nickname(), player.fullName(), player.displayName(),
+    static MeResponse from(PlayerProfile player, String email, boolean emailVerified) {
+        return new MeResponse(player.id(), email, emailVerified, player.nickname(), player.fullName(), player.displayName(),
                 player.tag(), player.handle());
     }
 }

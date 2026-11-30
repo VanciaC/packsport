@@ -16,5 +16,14 @@ services:
       timeout: 5s
       retries: 10
 
+  # Fake SMTP server for development: catches every email the API sends.
+  # Read them at http://localhost:8025. Nothing ever leaves your machine.
+  mailpit:
+    image: axllent/mailpit:v1.27
+    container_name: packsport-mailpit
+    ports:
+      - "1025:1025" # SMTP, used by the API
+      - "8025:8025" # web inbox
+
 volumes:
   postgres-data:

@@ -10,7 +10,10 @@ help: ## List the available commands
 db: ## Start PostgreSQL and wait until it accepts connections
 	docker compose up -d --wait postgres
 
-stop: ## Stop PostgreSQL (data is kept)
+mail: ## Start Mailpit, the fake SMTP server: emails sent by the API show up on http://localhost:8025
+	docker compose up -d mailpit
+
+stop: ## Stop PostgreSQL and Mailpit (data is kept)
 	docker compose down
 
 db-reset: ## Delete the database volume and start again from an empty database
@@ -23,7 +26,7 @@ psql: ## Open a SQL shell in the database container
 # `clean` first: after a branch switch, backend/target/ may still hold classes and
 # Flyway migrations from the other branch.
 # Both run with the `dev` profile, which seeds demo data into an empty database.
-api: db ## Start PostgreSQL, then run the API on http://localhost:8080 (with demo data)
+api: db mail ## Start PostgreSQL and Mailpit, then run the API on http://localhost:8080 (with demo data)
 	cd backend && ./mvnw clean spring-boot:run -Dspring-boot.run.profiles=dev
 
 api-fresh: ## Run the API on a throwaway database (Testcontainers), without docker compose

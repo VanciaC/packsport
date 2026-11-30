@@ -62,10 +62,11 @@ Common commands are in the root `Makefile` (run `make` to list them):
 
 | Command | What it does |
 |---|---|
-| `make api` | Starts PostgreSQL, waits until it is healthy, then runs the API on `http://localhost:8080` with demo data |
+| `make api` | Starts PostgreSQL and Mailpit, waits until the database is healthy, then runs the API on `http://localhost:8080` with demo data |
+| `make mail` | Starts Mailpit, a fake SMTP server: every email the API sends shows up on `http://localhost:8025` |
 | `make api-fresh` | Runs the API on a throwaway database (Testcontainers), without docker compose |
 | `make test` | Builds and runs all tests (`./mvnw verify`, like the CI). Docker must be running |
-| `make db` / `make stop` | Starts / stops PostgreSQL (data is kept) |
+| `make db` / `make stop` | Starts PostgreSQL / stops PostgreSQL and Mailpit (data is kept) |
 | `make db-reset` | Deletes the database volume and starts again from an empty database |
 | `make psql` | Opens a SQL shell in the database container |
 
@@ -83,7 +84,7 @@ Flyway migrations in `backend/src/main/resources/db/migration` are the source of
 
 ## API
 
-Every route needs `Authorization: Bearer <access token>`, except sign-up, login, refresh, logout and `GET /actuator/health`.
+Every route needs `Authorization: Bearer <access token>`, except sign-up, login, refresh, logout, email confirmation, password reset and `GET /actuator/health`.
 
 | Method | Path | Description |
 |---|---|---|
@@ -91,7 +92,11 @@ Every route needs `Authorization: Bearer <access token>`, except sign-up, login,
 | `POST` | `/api/auth/login` | Log in with `email` and `password`. After 5 failures in 15 minutes, the email is blocked for the rest of the window (`429` with `Retry-After`) |
 | `POST` | `/api/auth/refresh` | Exchange a `refreshToken` for a new pair. Each refresh token works once; replaying an old one closes the whole session |
 | `POST` | `/api/auth/logout` | Close the session of a `refreshToken` |
-| `GET` | `/api/me` | The logged-in player and their email |
+| `GET` | `/api/me` | The logged-in player, their email and `emailVerified` |
+| `POST` | `/api/auth/confirm-email` | Confirm the email with the `token` of the confirmation link (valid 48 hours, once) |
+| `POST` | `/api/auth/confirm-email/resend` | Send a new confirmation email to the logged-in player |
+| `POST` | `/api/auth/password-reset` | Forgotten password: send a reset link to `email`. Always `202`, whether the email has an account or not |
+| `POST` | `/api/auth/password-reset/confirm` | Set `newPassword` with the `token` of the reset link (valid 1 hour, once). Logs the player out of every device |
 | `GET` | `/api/players` | List players |
 | `GET` | `/api/players/{id}` | Get one player |
 | `POST` | `/api/matches` | Create a pickup match (players chosen directly, no team). The logged-in player is its creator. Each side lists existing `playerIds`, can add `guestNames` and can name a `referentId` |
@@ -108,6 +113,12 @@ Each side is **managed** by its referent, a player of that side chosen at creati
 ### Players and handles
 
 A player has a **nickname** and a **real name**, at least one of the two. The apps show the nickname, or the real name when there is none. Each player with an account also gets a random 3-character **tag**, like a game handle: `Zizou#K7Q`. Two players may share a nickname; the handle (name shown + tag) is unique, whatever the case. Guests only have a name and no tag.
+
+### Emails
+
+Sign-up sends a confirmation link; a forgotten password sends a reset link. Both open the player app (`PACKSPORT_APP_BASE_URL`, default `http://localhost:8081`), which posts the token to the API. A player can use the app before confirming their email. Each link works once, and an account receives at most 3 emails of each kind per hour.
+
+With `make api`, emails go to Mailpit: open `http://localhost:8025`. Without an SMTP server (`make api-fresh`, tests), the API writes them to the log instead. Outside your machine, configure a real SMTP server with `SPRING_MAIL_HOST`, `SPRING_MAIL_PORT`, `SPRING_MAIL_USERNAME` and `SPRING_MAIL_PASSWORD`.
 
 ### Tokens
 

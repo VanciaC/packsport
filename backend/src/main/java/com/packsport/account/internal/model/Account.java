@@ -33,6 +33,10 @@ public class Account {
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
+    /** Null until the player clicks the link of the confirmation email (US-01). */
+    @Column(name = "email_verified_at")
+    private Instant emailVerifiedAt;
+
     /** Required by JPA. Not meant to be called by application code. */
     protected Account() {
     }
@@ -53,6 +57,24 @@ public class Account {
             throw new IllegalArgumentException("Email must not be blank");
         }
         return email.strip().toLowerCase(Locale.ROOT);
+    }
+
+    /** Keeps the first confirmation date if the email is confirmed again. */
+    public void confirmEmail(Instant now) {
+        if (emailVerifiedAt == null) {
+            emailVerifiedAt = now;
+        }
+    }
+
+    public boolean isEmailVerified() {
+        return emailVerifiedAt != null;
+    }
+
+    /**
+     * @param newPasswordHash already hashed: the entity never sees the password
+     */
+    public void changePassword(String newPasswordHash) {
+        this.passwordHash = Objects.requireNonNull(newPasswordHash, "newPasswordHash");
     }
 
     public UUID getId() {
