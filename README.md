@@ -83,7 +83,7 @@ PostgreSQL listens on `localhost:5432` (database `app`, user `app`, password `ap
 The player app lives in `app/`: Expo (React Native + TypeScript), run in the browser first, then on phones. Log in with a demo account (`alice@packsport.dev` / `packsport-dev1`).
 
 - **Structure**, mirroring the backend modules (rules in `CLAUDE.md`, checked by `npm run lint`):
-  - `src/app/`: routes only (Expo Router): `login.tsx` is `/login` and just points to a feature's screen. Screens of logged-in players sit in the `(app)` group, which redirects to `/login` without a session.
+  - `src/app/`: routes only (Expo Router): `(public)/login.tsx` is `/login` and just points to a feature's screen. Folders in parentheses are groups that never show in the URL: `(public)` for pages open to everyone (login, email links), `(signed-in)` for the rest, whose layout redirects to `/login` without a session.
   - `src/features/<name>/` (`account`, `sport`, `home`, then `rating`...): `api/` hooks, `model/` pure logic, `components/`, `screens/`, and `index.ts`, the feature's public API.
   - `src/shared/`: API client, UI kit, config; knows no feature.
 - **Styles** use Tailwind classes through NativeWind (`className="bg-brand p-4"`); the PackSport colours are in `app/tailwind.config.js`.

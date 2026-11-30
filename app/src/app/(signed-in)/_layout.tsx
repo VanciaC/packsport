@@ -4,7 +4,7 @@ import { ActivityIndicator, View } from 'react-native';
 import { useAuth } from '@/features/account';
 
 /**
- * Screens for logged-in players: the "(app)" folder groups them without adding to the URL.
+ * Screens for logged-in players: the "(signed-in)" folder groups them without adding to the URL.
  * Like a Laravel route group behind the `auth` middleware.
  */
 export default function SignedInLayout() {

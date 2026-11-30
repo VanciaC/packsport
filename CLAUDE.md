@@ -15,7 +15,7 @@ Back office: React + Refine
 - Tests mirror the package of the class under test, with the Test suffix.
 
 # Player app structure (app/)
-- `src/app/`: routes only (Expo Router). A route file maps a URL to a feature's screen, e.g. `export { LoginScreen as default } from '@/features/account';`. Layouts may compose providers.
+- `src/app/`: routes only (Expo Router). A route file maps a URL to a feature's screen, e.g. `export { LoginScreen as default } from '@/features/account';`. Layouts may compose providers. Groups (not in the URL): `(public)/` for pages open without login, `(signed-in)/` for the rest (its layout redirects to /login).
 - `src/features/<name>/`: one folder per feature, named after the backend modules (account, sport, rating, match, team, player; `home` composes others). Inside: `api/` (TanStack Query hooks and query keys, the only place that calls the API client), `model/` (pure logic without React, unit tested), `components/`, `screens/`. `index.ts` is the feature's public API.
 - `src/shared/`: `api/` (generated client, `schema.d.ts`, `problem.ts`), `ui/` (design system, no business logic), `config.ts`. Knows no feature.
 - Rules, enforced by ESLint in `app/eslint.config.js` (CI fails otherwise): shared imports no feature or route; features never import routes; other features only through `@/features/<name>`; inside a feature use relative paths, never `../../`; screens, components and routes never import `@/shared/api/client` directly.
