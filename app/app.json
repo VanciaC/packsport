@@ -22,7 +22,11 @@
     "web": {
       "output": "single",
       "bundler": "metro",
-      "favicon": "./assets/images/favicon.png"
+      "favicon": "./assets/images/favicon.png",
+      "name": "PackSport",
+      "shortName": "PackSport",
+      "lang": "fr",
+      "description": "Ta carte de joueur, notée par tes coéquipiers."
     },
     "plugins": [
       "expo-router",
