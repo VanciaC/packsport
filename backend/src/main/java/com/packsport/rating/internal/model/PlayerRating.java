@@ -85,15 +85,7 @@ public class PlayerRating {
      * @throws IllegalArgumentException if the scores are empty or a value is outside the scale (RG-06)
      */
     public void replaceScores(Map<String, Integer> newScores, Instant now) {
-        if (newScores == null || newScores.isEmpty()) {
-            throw new IllegalArgumentException("A rating needs at least one category");
-        }
-        newScores.forEach((code, value) -> {
-            if (value == null) {
-                throw new IllegalArgumentException("Category " + code + " has no value");
-            }
-            RatingCalculator.checkScale(value);
-        });
+        RatingCalculator.checkScores(newScores);
         // clear() + putAll() rather than a new map: Hibernate keeps tracking the same collection.
         scores.clear();
         scores.putAll(newScores);

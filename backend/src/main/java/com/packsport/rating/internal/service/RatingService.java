@@ -5,17 +5,12 @@ import com.packsport.match.MatchSummary;
 import com.packsport.player.PlayerDirectory;
 import com.packsport.rating.internal.model.PlayerRating;
 import com.packsport.rating.internal.repository.PlayerRatingRepository;
-import com.packsport.sport.SportCatalog;
-import com.packsport.sport.SportConfig;
-import com.packsport.sport.UnknownSportException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
-import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 
 @Service
@@ -24,14 +19,14 @@ public class RatingService {
 
     private final PlayerRatingRepository ratings;
     private final MatchDirectory matches;
-    private final SportCatalog sports;
+    private final RatingCategories categories;
     private final PlayerDirectory players;
 
     public RatingService(
-            PlayerRatingRepository ratings, MatchDirectory matches, SportCatalog sports, PlayerDirectory players) {
+            PlayerRatingRepository ratings, MatchDirectory matches, RatingCategories categories, PlayerDirectory players) {
         this.ratings = ratings;
         this.matches = matches;
-        this.sports = sports;
+        this.categories = categories;
         this.players = players;
     }
 
@@ -63,7 +58,7 @@ public class RatingService {
             }
             Instant now = Instant.now();
             checkOpen(match, now);
-            checkCategories(match.sportCode(), scores.keySet());
+            categories.checkComplete(match.sportCode(), scores.keySet());
 
             // Like Laravel's updateOrCreate, with the entity's rules applied on both paths.
             return ratings.findByMatchIdAndRaterIdAndRatedId(matchId, raterId, ratedId)
@@ -95,25 +90,6 @@ public class RatingService {
         if (!RatingWindow.isOpen(match.scoreEnteredAt(), now)) {
             throw new RatingClosedException("Rating closed " + RatingWindow.DURATION.toHours()
                     + " hours after the score was entered");
-        }
-    }
-
-    /** The form has one value per active category of the sport: none unknown, none missing. */
-    private void checkCategories(String sportCode, Set<String> given) {
-        SportConfig sport = sports.findActive(sportCode)
-                .orElseThrow(() -> new UnknownSportException(sportCode));
-        Set<String> expected = new LinkedHashSet<>();
-        sport.ratingCategories().forEach(category -> expected.add(category.code()));
-
-        Set<String> unknown = new LinkedHashSet<>(given);
-        unknown.removeAll(expected);
-        if (!unknown.isEmpty()) {
-            throw new IllegalArgumentException("Unknown categories for " + sportCode + ": " + unknown);
-        }
-        Set<String> missing = new LinkedHashSet<>(expected);
-        missing.removeAll(given);
-        if (!missing.isEmpty()) {
-            throw new IllegalArgumentException("Missing categories: " + missing);
         }
     }
 }
