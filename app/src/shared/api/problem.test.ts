@@ -1,6 +1,4 @@
-import { problemDetail } from './client';
-
-jest.mock('@/auth/session', () => ({ validAccessToken: jest.fn() }));
+import { problemDetail } from './problem';
 
 test('reads the message of a problem detail', () => {
   expect(problemDetail({ title: 'Bad Request', detail: 'Missing categories: [FAIR_PLAY]' })).toBe(

@@ -1,9 +1,16 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { createContext, type ReactNode, useContext, useEffect, useMemo, useState } from 'react';
 
-import { problemDetail, publicApi } from '@/api/client';
+import { publicApi } from '@/shared/api/client';
+import { problemDetail } from '@/shared/api/problem';
 
-import { currentSession, endSession, onSessionChange, refresh, startSession } from './session';
+import {
+  currentSession,
+  endSession,
+  onSessionChange,
+  refresh,
+  startSession,
+} from '../model/session';
 
 type Status = 'loading' | 'signedIn' | 'signedOut';
 

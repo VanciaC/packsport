@@ -49,7 +49,7 @@
     "test": "jest",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "api:generate": "npx --yes openapi-typescript@7.13.0 ${API_URL:-http://localhost:8080}/v3/api-docs --output src/api/schema.d.ts && prettier --write src/api/schema.d.ts"
+    "api:generate": "npx --yes openapi-typescript@7.13.0 ${API_URL:-http://localhost:8080}/v3/api-docs --output src/shared/api/schema.d.ts && prettier --write src/shared/api/schema.d.ts"
   },
   "private": true,
   "jest": {

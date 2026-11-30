@@ -1,4 +1,4 @@
-import { API_URL } from '@/config';
+import { API_URL } from '@/shared/config';
 
 import { clearRefreshToken, loadRefreshToken, saveRefreshToken } from './tokenStorage';
 

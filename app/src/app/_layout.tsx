@@ -5,7 +5,10 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
 
-import { AuthProvider } from '@/auth/AuthProvider';
+import { AuthProvider, connectApiToSession } from '@/features/account';
+
+// Every `api` call carries the logged-in player's token (shared/ can't import features itself).
+connectApiToSession();
 
 /**
  * The root of the app, wrapping every screen: the API cache (TanStack Query, the client-side

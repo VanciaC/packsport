@@ -71,7 +71,7 @@ Common commands are in the root `Makefile` (run `make` to list them):
 | `make app-install` | Installs the player app's dependencies (`npm ci`), once and after a pull that changed `app/package-lock.json` |
 | `make app` | Runs the player app in the browser on `http://localhost:8081`, against the API of `make api` |
 | `make app-test` | Lints, type checks, format checks and tests the player app, like the CI |
-| `make api-client` | Regenerates the app's typed API client (`app/src/api/schema.d.ts`) from the running API: run it after changing a controller or a request/response record |
+| `make api-client` | Regenerates the app's typed API client (`app/src/shared/api/schema.d.ts`) from the running API: run it after changing a controller or a request/response record |
 | `make db` / `make stop` | Starts PostgreSQL / stops PostgreSQL and Mailpit (data is kept) |
 | `make db-reset` | Deletes the database volume and starts again from an empty database |
 | `make psql` | Opens a SQL shell in the database container |
@@ -82,10 +82,13 @@ PostgreSQL listens on `localhost:5432` (database `app`, user `app`, password `ap
 
 The player app lives in `app/`: Expo (React Native + TypeScript), run in the browser first, then on phones. Log in with a demo account (`alice@packsport.dev` / `packsport-dev1`).
 
-- **Routes** are files in `app/src/app/` (Expo Router): `login.tsx` is `/login`. Screens of logged-in players live in the `(app)` group, which redirects to `/login` without a session.
+- **Structure**, mirroring the backend modules (rules in `CLAUDE.md`, checked by `npm run lint`):
+  - `src/app/`: routes only (Expo Router): `login.tsx` is `/login` and just points to a feature's screen. Screens of logged-in players sit in the `(app)` group, which redirects to `/login` without a session.
+  - `src/features/<name>/` (`account`, `sport`, `home`, then `rating`...): `api/` hooks, `model/` pure logic, `components/`, `screens/`, and `index.ts`, the feature's public API.
+  - `src/shared/`: API client, UI kit, config; knows no feature.
 - **Styles** use Tailwind classes through NativeWind (`className="bg-brand p-4"`); the PackSport colours are in `app/tailwind.config.js`.
-- **API calls** go through `app/src/api/client.ts`, typed from the OpenAPI description: `api.GET('/api/players/{playerId}/card', ...)` fails to compile if the path, a parameter or a field is wrong. `app/src/api/schema.d.ts` is generated (`make api-client`) and committed, so the app builds without a running API.
-- **Session**: the access token stays in memory and is refreshed before it expires; the refresh token is kept in SecureStore on phones and in `localStorage` on the web (`app/src/auth/`).
+- **API calls** go through `app/src/shared/api/client.ts`, typed from the OpenAPI description: `api.GET('/api/players/{playerId}/card', ...)` fails to compile if the path, a parameter or a field is wrong. Screens never call it directly: each feature wraps its calls in hooks (`useMe`, `useSport`...). `app/src/shared/api/schema.d.ts` is generated (`make api-client`) and committed, so the app builds without a running API.
+- **Session**: the access token stays in memory and is refreshed before it expires; the refresh token is kept in SecureStore on phones and in `localStorage` on the web (`app/src/features/account/model/`).
 - **Email links** (`/confirm-email?token=...`, `/reset-password?token=...`) open the app, which sends the token to the API: click them in Mailpit (`http://localhost:8025`).
 - The API URL defaults to `http://localhost:8080`; set `EXPO_PUBLIC_API_URL` for another one.
 
