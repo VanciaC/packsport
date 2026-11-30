@@ -54,6 +54,8 @@ The backend is a modular monolith. Each direct sub-package of `com.packsport` is
 
 Prerequisites: JDK 25 and Docker; for the player app, Node 24 installed in WSL/Linux (e.g. with [fnm](https://github.com/Schniz/fnm), which reads `app/.node-version`). Windows' Node, reachable from WSL, is too slow and unreliable for an Expo project on the Linux filesystem.
 
+**No Docker?** To try the app on Windows or macOS without Docker (installed PostgreSQL, no `make`), follow [Run PackSport locally without Docker](docs/run-without-docker.md).
+
 Enable the versioned Git hooks once per clone. The `pre-push` hook refuses direct pushes to `main`, since every change goes through a pull request:
 
 ```bash
