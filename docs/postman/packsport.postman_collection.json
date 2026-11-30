@@ -1545,6 +1545,51 @@
               }
             }
           ]
+        },
+        {
+          "name": "Get a player card this season",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/players/{{otherPlayerId}}/card?sportCode=FOOTBALL&period=SEASON",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "players",
+                "{{otherPlayerId}}",
+                "card"
+              ],
+              "query": [
+                {
+                  "key": "sportCode",
+                  "value": "FOOTBALL"
+                },
+                {
+                  "key": "period",
+                  "value": "SEASON"
+                }
+              ]
+            },
+            "description": "RG-18: `period` is ALL_TIME (default), SEASON (since 1 September in football) or LAST_30_DAYS; only the matches played since the start count. Each value also comes with its evolution over 30 days (`change`, `overallChange`, RG-17): the card now minus the same card without the matches of the last 30 days, null when either is hidden."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "const card = pm.response.json();",
+                  "pm.test(\"is the season card\", () => pm.expect(card.period).to.eql(\"SEASON\"));",
+                  "pm.test(\"starts on 1 September\", () => pm.expect(new Date(card.periodStart).getUTCMonth()).to.be.oneOf([7, 8]));",
+                  "pm.test(\"each category has an evolution field\", () => card.categories.forEach(c => pm.expect(c).to.have.property(\"change\")));"
+                ]
+              }
+            }
+          ]
         }
       ]
     },

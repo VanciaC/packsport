@@ -446,6 +446,8 @@ export interface components {
       name?: string;
     };
     CategoryResponse: {
+      /** Format: double */
+      change?: number;
       code?: string;
       name?: string;
       /** Format: int32 */
@@ -504,6 +506,8 @@ export interface components {
       sportCode: string;
     };
     FairPlayResponse: {
+      /** Format: double */
+      change?: number;
       /** Format: int32 */
       raterCount?: number;
       /** Format: double */
@@ -618,7 +622,13 @@ export interface components {
       /** Format: double */
       overall?: number;
       /** Format: double */
+      overallChange?: number;
+      /** Format: double */
       overallValue?: number;
+      /** @enum {string} */
+      period?: 'ALL_TIME' | 'SEASON' | 'LAST_30_DAYS';
+      /** Format: date-time */
+      periodStart?: string;
       photoUrl?: string;
       /** Format: uuid */
       playerId?: string;
@@ -740,6 +750,8 @@ export interface components {
       /** Format: int32 */
       playersPerSide?: number;
       ratingCategories?: components['schemas']['Category'][];
+      /** Format: int32 */
+      seasonStartMonth?: number;
       stats?: components['schemas']['Stat'][];
     };
     Stat: {
@@ -1354,6 +1366,7 @@ export interface operations {
     parameters: {
       query: {
         sportCode: string;
+        period?: 'ALL_TIME' | 'SEASON' | 'LAST_30_DAYS';
       };
       header?: never;
       path: {

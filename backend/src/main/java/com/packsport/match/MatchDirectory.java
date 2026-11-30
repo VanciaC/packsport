@@ -8,6 +8,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -35,6 +36,16 @@ public class MatchDirectory {
     /** Matches whose score is entered, oldest first: the ones players can rate, or could. */
     public List<MatchSummary> findWithScore() {
         return matches.findByScoreEnteredAtIsNotNullOrderByPlayedAt().stream().map(MatchDirectory::toSummary).toList();
+    }
+
+    /**
+     * When each of these matches was played, by match id; an unknown id is left out. The
+     * rating module filters the card by period with it (RG-18).
+     */
+    public Map<UUID, Instant> playedAt(Collection<UUID> matchIds) {
+        Map<UUID, Instant> playedAt = new HashMap<>();
+        matches.findAllById(matchIds).forEach(match -> playedAt.put(match.getId(), match.getPlayedAt()));
+        return playedAt;
     }
 
     /** Matches the player attended whose score was entered after {@code since}, latest played first. */

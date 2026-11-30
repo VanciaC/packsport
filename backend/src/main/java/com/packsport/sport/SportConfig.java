@@ -7,7 +7,8 @@ import java.util.List;
  * so they can build their screens from data (spec §7.11).
  *
  * @param playersPerSide default format, one of {@code formats}
- * @param formats        allowed players per side, smallest first (US-13)
+ * @param formats          allowed players per side, smallest first (US-13)
+ * @param seasonStartMonth month (1-12) whose 1st day starts a season (RG-18)
  */
 public record SportConfig(
         String code,
@@ -15,6 +16,7 @@ public record SportConfig(
         int playersPerSide,
         int maxSubstitutes,
         List<Integer> formats,
+        int seasonStartMonth,
         List<Category> ratingCategories,
         List<Stat> stats) {
 

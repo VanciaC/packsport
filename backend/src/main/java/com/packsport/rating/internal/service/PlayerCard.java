@@ -1,7 +1,9 @@
 package com.packsport.rating.internal.service;
 
 import com.packsport.player.PlayerProfile;
+import com.packsport.rating.internal.model.CardPeriod;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.OptionalDouble;
 
@@ -9,18 +11,24 @@ import java.util.OptionalDouble;
  * Everything the player card shows (US-29), values still on the 1 to 10 scale:
  * the web layer rounds them with {@link CardScale}.
  *
- * @param ratedBy      distinct players who rated this player in this sport ("rated by 12 players")
- * @param matchesRated matches in which this player received ratings
- * @param overall      mean of the radar categories (RG-11); empty until every one of them is shown
- * @param categories   radar categories in display order (RG-12)
- * @param fairPlay     rated apart from the radar (§4.1); null if the sport has no fair-play category
+ * @param period        which matches count (RG-18)
+ * @param periodStart   first instant counted; null for {@link CardPeriod#ALL_TIME}
+ * @param ratedBy       distinct players who rated this player in this sport and period
+ * @param matchesRated  matches of the period in which this player received ratings
+ * @param overall       mean of the radar categories (RG-11); empty until every one of them is shown
+ * @param overallChange evolution of the overall rating over 30 days (RG-17); empty if unknown
+ * @param categories    radar categories in display order (RG-12)
+ * @param fairPlay      rated apart from the radar (§4.1); null if the sport has no fair-play category
  */
 public record PlayerCard(
         PlayerProfile player,
         String sportCode,
+        CardPeriod period,
+        Instant periodStart,
         int ratedBy,
         int matchesRated,
         OptionalDouble overall,
+        OptionalDouble overallChange,
         List<Line> categories,
         Line fairPlay) {
 
@@ -31,9 +39,11 @@ public record PlayerCard(
     /**
      * One category of the card.
      *
-     * @param value mean of the per-match medians (RG-10); empty under three raters (RG-09)
+     * @param value  mean of the per-match medians (RG-10); empty under three raters (RG-09)
+     * @param change evolution over 30 days (RG-17): value now minus value 30 days ago, same
+     *               period; empty when either is hidden
      */
-    public record Line(String code, String name, int raterCount, OptionalDouble value) {
+    public record Line(String code, String name, int raterCount, OptionalDouble value, OptionalDouble change) {
 
         public boolean isShown() {
             return value.isPresent();
