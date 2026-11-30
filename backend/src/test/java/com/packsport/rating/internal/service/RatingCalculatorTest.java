@@ -10,7 +10,9 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -204,5 +206,31 @@ class RatingCalculatorTest {
 
     private ReceivedRating rating(UUID matchId, UUID raterId, int value) {
         return new ReceivedRating(matchId, raterId, SHOOTING, value);
+    }
+
+    @Test
+    void aFullFormOnTheScaleIsAccepted() {
+        RatingCalculator.checkScores(Map.of("SPEED", 1, "PASSING", 10));
+    }
+
+    @Test
+    void aFormNeedsAtLeastOneValue() {
+        assertThatIllegalArgumentException().isThrownBy(() -> RatingCalculator.checkScores(Map.of()));
+        assertThatIllegalArgumentException().isThrownBy(() -> RatingCalculator.checkScores(null));
+    }
+
+    @Test
+    void everyValueOfAFormIsOnTheScale() {
+        assertThatIllegalArgumentException()
+                .isThrownBy(() -> RatingCalculator.checkScores(Map.of("SPEED", 7, "PASSING", 11)));
+    }
+
+    @Test
+    void aCategoryWithoutValueIsRejected() {
+        Map<String, Integer> scores = new HashMap<>();
+        scores.put("SPEED", null);
+
+        assertThatIllegalArgumentException().isThrownBy(() -> RatingCalculator.checkScores(scores))
+                .withMessageContaining("SPEED");
     }
 }

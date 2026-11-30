@@ -38,6 +38,23 @@ public final class RatingCalculator {
     }
 
     /**
+     * Checks a whole form: one value per category code, each on the scale (RG-06).
+     *
+     * @throws IllegalArgumentException if there is no value, one is missing or outside the scale
+     */
+    public static void checkScores(Map<String, Integer> scores) {
+        if (scores == null || scores.isEmpty()) {
+            throw new IllegalArgumentException("A rating needs at least one category");
+        }
+        scores.forEach((code, value) -> {
+            if (value == null) {
+                throw new IllegalArgumentException("Category " + code + " has no value");
+            }
+            checkScale(value);
+        });
+    }
+
+    /**
      * The median of the ratings (RG-07): the middle value once sorted. With an even count,
      * the mean of the two middle values (RG-08), so 1, 6, 7, 8 gives 6.5.
      *
