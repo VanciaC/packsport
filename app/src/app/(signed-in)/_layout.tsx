@@ -1,22 +1,26 @@
 import { Redirect } from 'expo-router';
 import { TabList, Tabs, TabSlot, TabTrigger } from 'expo-router/ui';
-import { ActivityIndicator, View } from 'react-native';
+import { ActivityIndicator, Text, View } from 'react-native';
 
 import { useAuth } from '@/features/account';
+import { useSport } from '@/features/sport';
+import { DEFAULT_SPORT } from '@/shared/config';
 import { useTheme } from '@/shared/theme';
-import { Tab, TabAction, TabBar } from '@/shared/ui';
+import { SideNav, SideNavItem, Tab, TabAction, TabBar, useWideLayout } from '@/shared/ui';
 
 /**
  * Screens for logged-in players: the "(signed-in)" folder groups them without adding to the URL.
  * Like a Laravel route group behind the `auth` middleware.
  *
- * They share the bottom tab bar of the mock-ups. Expo Router's headless tabs give the routing
- * (each TabTrigger is a route of this folder) and leave the look to our TabBar. Matches,
- * rating and badges show in the bar but stay inactive until their screens exist (#37, #40, #56).
+ * Expo Router's headless tabs give the routing (each TabTrigger is a route of this folder) and
+ * leave the look to us: the bottom tab bar of the phone mock-ups, or on a wide window the
+ * sidebar of the desktop mock-up (#123). Both list the same routes. Sections whose screens
+ * don't exist yet show but stay inactive (#37, #40, #56, #28).
  */
 export default function SignedInLayout() {
   const { status } = useAuth();
   const { colors } = useTheme();
+  const wide = useWideLayout();
   if (status === 'loading') {
     return (
       <View className="flex-1 items-center justify-center bg-canvas">
@@ -27,6 +31,29 @@ export default function SignedInLayout() {
   if (status === 'signedOut') {
     return <Redirect href="/login" />;
   }
+
+  if (wide) {
+    return (
+      <Tabs style={{ flex: 1, flexDirection: 'row', backgroundColor: colors.canvas }}>
+        <TabList asChild>
+          <SideNav footer={<SportBlock />}>
+            <TabTrigger name="index" href="/" asChild>
+              <SideNavItem label="Accueil" icon="home" />
+            </TabTrigger>
+            <TabTrigger name="card" href="/card" asChild>
+              <SideNavItem label="Ma carte" icon="card" />
+            </TabTrigger>
+            <SideNavItem label="Noter" icon="star" soon />
+            <SideNavItem label="Mes matchs" icon="calendar" soon />
+            <SideNavItem label="Mes équipes" icon="team" soon />
+            <SideNavItem label="Badges" icon="trophy" soon />
+          </SideNav>
+        </TabList>
+        <TabSlot />
+      </Tabs>
+    );
+  }
+
   return (
     <Tabs style={{ flex: 1, backgroundColor: colors.canvas }}>
       <TabSlot />
@@ -44,5 +71,19 @@ export default function SignedInLayout() {
         </TabBar>
       </TabList>
     </Tabs>
+  );
+}
+
+/** The bottom of the sidebar: the sport of the MVP, the others announced. */
+function SportBlock() {
+  const sport = useSport(DEFAULT_SPORT);
+  return (
+    <View className="rounded-2xl border border-line bg-canvas p-3">
+      <Text className="font-body-bold text-[11px] uppercase tracking-widest text-ink-muted">
+        Sport
+      </Text>
+      <Text className="mt-0.5 font-body-bold text-[15px] text-ink">{sport.data?.name ?? '…'}</Text>
+      <Text className="font-body text-xs text-ink-muted">D’autres sports bientôt</Text>
+    </View>
   );
 }

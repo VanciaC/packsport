@@ -5,8 +5,6 @@ import { useTheme } from '@/shared/theme';
 import type { RadarLine } from '../model/myCard';
 import { labelPoint, pointOn, polygonPoints, RADAR_RINGS, ringPoints } from '../model/radar';
 
-const FRAME = { size: 280, margin: 30 };
-
 type Props = {
   lines: readonly RadarLine[];
   /** Draws the player's own view as a dashed outline (RG-15). */
@@ -14,6 +12,8 @@ type Props = {
   /** The branch whose details are open, marked on the chart. */
   selected: number;
   onSelect: (index: number) => void;
+  /** Width and height in points: 280 on a phone, larger in the desktop layout. */
+  size?: number;
 };
 
 /**
@@ -23,8 +23,9 @@ type Props = {
  * repeated as text in the tiles under the chart (RG-21), so the chart itself is one image
  * for screen readers.
  */
-export function RadarChart({ lines, showSelf, selected, onSelect }: Props) {
+export function RadarChart({ lines, showSelf, selected, onSelect, size = 280 }: Props) {
   const { colors } = useTheme();
+  const FRAME = { size, margin: Math.round(size * 0.11) };
   const count = lines.length;
   if (count < 3) return null; // fewer than three branches would not make a shape
 

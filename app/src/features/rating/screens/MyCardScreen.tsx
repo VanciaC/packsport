@@ -5,18 +5,21 @@ import { useMe } from '@/features/account';
 import { useSport } from '@/features/sport';
 import { apiUrl, DEFAULT_SPORT } from '@/shared/config';
 import { useTheme } from '@/shared/theme';
-import { Avatar, Logo, Notice, Screen } from '@/shared/ui';
+import { Avatar, Logo, Notice, Screen, Title, useWideLayout } from '@/shared/ui';
 
 import { useCardComparison } from '../api/useCardComparison';
 import { usePlayerCard } from '../api/usePlayerCard';
+import { BigCard } from '../components/BigCard';
+import { CategoryBars } from '../components/CategoryBars';
 import { IdentityCard } from '../components/IdentityCard';
 import { RadarChart } from '../components/RadarChart';
 import { formatRating } from '../model/cardDisplay';
 import { formatGap, hasSelfView, radarLines, type RadarLine } from '../model/myCard';
 
 /**
- * "Ma carte", after the mock-up: the identity block, the radar chart (US-48) with the player's
- * own view on top (US-30), one tile per category, and the details of the chosen one.
+ * "Ma carte", after the mock-ups: the identity block, the radar chart (US-48) with the player's
+ * own view on top (US-30), one tile per category, and the details of the chosen one. On a wide
+ * window, the desktop mock-up (#123): the big yellow card next to the radar and its bars.
  * Not here yet: the period filter (RG-18) and the 30-day evolution (RG-17), which the API
  * does not serve.
  */
@@ -28,16 +31,26 @@ export function MyCardScreen() {
   const sport = useSport(DEFAULT_SPORT);
   const [selected, setSelected] = useState(0);
   const [showSelf, setShowSelf] = useState(true);
+  const wide = useWideLayout();
   const name = me.data?.displayName ?? '';
+  const avatar = name ? <Avatar name={name} photoUri={apiUrl(me.data?.photoUrl)} /> : null;
 
-  const header = (
+  // On a wide window the sidebar shows the logo and the sport.
+  const header = wide ? (
+    <View className="flex-row items-center justify-between">
+      <Title subtitle={card.data ? subtitle(card.data.matchesRated ?? 0) : undefined}>
+        Ma carte
+      </Title>
+      {avatar}
+    </View>
+  ) : (
     <View className="flex-row items-center justify-between">
       <Logo />
       <View className="flex-row items-center gap-2">
         {sport.data?.name ? (
           <Text className="font-body text-xs text-ink-muted">{sport.data.name}</Text>
         ) : null}
-        {name ? <Avatar name={name} photoUri={apiUrl(me.data?.photoUrl)} /> : null}
+        {avatar}
       </View>
     </View>
   );
@@ -63,6 +76,44 @@ export function MyCardScreen() {
   const lines = radarLines(card.data, comparison.data);
   const selfAvailable = hasSelfView(lines);
   const chosen = lines[Math.min(selected, lines.length - 1)];
+  const selfShown = selfAvailable && showSelf;
+  const toggle = selfAvailable ? (
+    <SelfToggle shown={showSelf} onToggle={() => setShowSelf(!showSelf)} />
+  ) : null;
+
+  if (wide) {
+    return (
+      <Screen insideTabs>
+        {header}
+        <View className="flex-row flex-wrap gap-6">
+          <View className="min-w-[300px] flex-1">
+            <BigCard card={card.data} />
+          </View>
+          <View className="min-w-[560px] flex-[2] flex-row flex-wrap items-center gap-6 rounded-[28px] border border-line bg-surface p-6">
+            <View className="min-w-[300px] flex-1 items-center gap-3">
+              <RadarChart
+                lines={lines}
+                showSelf={selfShown}
+                selected={selected}
+                onSelect={setSelected}
+                size={320}
+              />
+              {toggle}
+            </View>
+            <View className="min-w-[240px] flex-1 gap-4">
+              <CategoryBars
+                lines={lines}
+                showSelf={selfShown}
+                selected={selected}
+                onSelect={setSelected}
+              />
+              {chosen ? <CategoryDetails line={chosen} showSelf={selfShown} /> : null}
+            </View>
+          </View>
+        </View>
+      </Screen>
+    );
+  }
 
   return (
     <Screen insideTabs>
@@ -73,30 +124,10 @@ export function MyCardScreen() {
         <Text accessibilityRole="header" className="font-display-bold text-xl uppercase text-ink">
           Mon profil
         </Text>
-        {selfAvailable ? (
-          <Pressable
-            accessibilityRole="switch"
-            accessibilityState={{ checked: showSelf }}
-            onPress={() => setShowSelf(!showSelf)}
-            className={`min-h-11 justify-center rounded-full border border-self px-4 ${
-              showSelf ? 'bg-self' : 'bg-transparent'
-            }`}
-          >
-            <Text
-              className={`font-body-semibold text-sm ${showSelf ? 'text-canvas' : 'text-self'}`}
-            >
-              {showSelf ? 'Masquer mon ressenti' : 'Afficher mon ressenti'}
-            </Text>
-          </Pressable>
-        ) : null}
+        {toggle}
       </View>
 
-      <RadarChart
-        lines={lines}
-        showSelf={selfAvailable && showSelf}
-        selected={selected}
-        onSelect={setSelected}
-      />
+      <RadarChart lines={lines} showSelf={selfShown} selected={selected} onSelect={setSelected} />
 
       <View className="flex-row gap-1.5">
         {lines.map((line, index) => (
@@ -109,8 +140,33 @@ export function MyCardScreen() {
         ))}
       </View>
 
-      {chosen ? <CategoryDetails line={chosen} showSelf={selfAvailable && showSelf} /> : null}
+      {chosen ? <CategoryDetails line={chosen} showSelf={selfShown} /> : null}
     </Screen>
+  );
+}
+
+/** "Calculée sur 23 matchs", as under the desktop mock-up's title. */
+function subtitle(matches: number) {
+  return matches > 1
+    ? `Calculée sur ${matches} matchs notés`
+    : `Calculée sur ${matches} match noté`;
+}
+
+/** Shows or hides the player's own view on the chart (US-30). */
+function SelfToggle({ shown, onToggle }: { shown: boolean; onToggle: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole="switch"
+      accessibilityState={{ checked: shown }}
+      onPress={onToggle}
+      className={`min-h-11 justify-center rounded-full border border-self px-4 ${
+        shown ? 'bg-self' : 'bg-transparent'
+      }`}
+    >
+      <Text className={`font-body-semibold text-sm ${shown ? 'text-canvas' : 'text-self'}`}>
+        {shown ? 'Masquer mon ressenti' : 'Afficher mon ressenti'}
+      </Text>
+    </Pressable>
   );
 }
 
