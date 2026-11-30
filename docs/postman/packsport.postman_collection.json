@@ -1109,7 +1109,7 @@
                 }
               }
             },
-            "description": "US-20. One value from 1 to 10 per category of the sport (the apps show half stars: 3.5 stars = 7). Open for 72 hours after the score; sending again replaces the rating."
+            "description": "US-20. One value from 1 to 10 per category of the sport. Open for 72 hours after the score; sending again replaces the rating."
           },
           "event": [
             {
