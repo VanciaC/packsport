@@ -993,6 +993,98 @@
               }
             }
           ]
+        },
+        {
+          "name": "Rate a teammate",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/matches/{{matchId}}/ratings/{{teammateId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "matches",
+                "{{matchId}}",
+                "ratings",
+                "{{teammateId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"scores\": {\n    \"SPEED\": 7,\n    \"TECHNIQUE\": 8,\n    \"PASSING\": 6,\n    \"SHOOTING\": 5,\n    \"DEFENDING\": 9,\n    \"TEAMWORK\": 8,\n    \"FAIR_PLAY\": 10\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "US-20. One value from 1 to 10 per category of the sport (the apps show half stars: 3.5 stars = 7). Open for 72 hours after the score; sending again replaces the rating."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// The logged-in player is the first of side A: rate the second one.",
+                  "pm.collectionVariables.set(\"teammateId\", JSON.parse(pm.collectionVariables.get(\"sideAPlayerIds\"))[1]);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"keeps the values\", () => pm.expect(pm.response.json().scores.SPEED).to.eql(7));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "My ratings for the match",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/matches/{{matchId}}/ratings/mine",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "matches",
+                "{{matchId}}",
+                "ratings",
+                "mine"
+              ]
+            },
+            "description": "What the logged-in player rated in this match, and until when (`closesAt`) they can change it."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "const given = pm.response.json();",
+                  "pm.test(\"rating is open\", () => pm.expect(given.open).to.be.true);",
+                  "pm.test(\"lists the teammate\", () => pm.expect(given.ratings.map(r => r.ratedPlayerId)).to.include(pm.collectionVariables.get(\"teammateId\")));"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
@@ -1439,6 +1531,10 @@
     },
     {
       "key": "matchId",
+      "value": ""
+    },
+    {
+      "key": "teammateId",
       "value": ""
     }
   ]

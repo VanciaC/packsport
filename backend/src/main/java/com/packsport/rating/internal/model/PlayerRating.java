@@ -1,0 +1,137 @@
+package com.packsport.rating.internal.model;
+
+import com.packsport.rating.internal.service.RatingCalculator;
+import jakarta.persistence.CollectionTable;
+import jakarta.persistence.Column;
+import jakarta.persistence.ElementCollection;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.MapKeyColumn;
+import jakarta.persistence.Table;
+
+import java.time.Instant;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.UUID;
+
+/**
+ * The ratings one player gave another for one match (US-20): one value per category.
+ * The rater can send them again while rating is open; the new values replace the old ones.
+ * <p>
+ * The entity checks what it knows (scale, no self-rating); the service checks what needs
+ * the match and the sport (attendance, rating window, category codes).
+ */
+@Entity
+@Table(name = "player_rating")
+public class PlayerRating {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.UUID)
+    private UUID id;
+
+    @Column(name = "match_id", nullable = false, updatable = false)
+    private UUID matchId;
+
+    @Column(name = "rater_id", nullable = false, updatable = false)
+    private UUID raterId;
+
+    @Column(name = "rated_id", nullable = false, updatable = false)
+    private UUID ratedId;
+
+    // Map<category code, value>, stored as one row per entry in player_rating_score.
+    // Laravel would need a pivot model; JPA maps the table straight to a Map.
+    @ElementCollection(fetch = FetchType.EAGER)
+    @CollectionTable(name = "player_rating_score", joinColumns = @JoinColumn(name = "rating_id"))
+    @MapKeyColumn(name = "category_code")
+    @Column(name = "value", nullable = false)
+    private Map<String, Integer> scores = new HashMap<>();
+
+    @Column(name = "created_at", nullable = false, updatable = false)
+    private Instant createdAt;
+
+    @Column(name = "updated_at", nullable = false)
+    private Instant updatedAt;
+
+    /** Required by JPA. Not meant to be called by application code. */
+    protected PlayerRating() {
+    }
+
+    /**
+     * @param scores value per category code
+     * @throws IllegalArgumentException if the player rates themselves (RG-03), or the scores
+     *                                  are empty or outside the scale (RG-06)
+     */
+    public PlayerRating(UUID matchId, UUID raterId, UUID ratedId, Map<String, Integer> scores, Instant now) {
+        this.matchId = Objects.requireNonNull(matchId, "matchId");
+        this.raterId = Objects.requireNonNull(raterId, "raterId");
+        this.ratedId = Objects.requireNonNull(ratedId, "ratedId");
+        if (raterId.equals(ratedId)) {
+            throw new IllegalArgumentException("A player cannot rate themselves in a match; "
+                    + "use the self-assessment instead");
+        }
+        this.createdAt = now;
+        replaceScores(scores, now);
+    }
+
+    /**
+     * Replaces every value: a category left out is removed.
+     *
+     * @throws IllegalArgumentException if the scores are empty or a value is outside the scale (RG-06)
+     */
+    public void replaceScores(Map<String, Integer> newScores, Instant now) {
+        if (newScores == null || newScores.isEmpty()) {
+            throw new IllegalArgumentException("A rating needs at least one category");
+        }
+        newScores.forEach((code, value) -> {
+            if (value == null) {
+                throw new IllegalArgumentException("Category " + code + " has no value");
+            }
+            RatingCalculator.checkScale(value);
+        });
+        // clear() + putAll() rather than a new map: Hibernate keeps tracking the same collection.
+        scores.clear();
+        scores.putAll(newScores);
+        this.updatedAt = now;
+    }
+
+    /** The values as {@link ReceivedRating}s, the input of {@link RatingCalculator}. */
+    public List<ReceivedRating> toReceivedRatings() {
+        return scores.entrySet().stream()
+                .map(entry -> new ReceivedRating(matchId, raterId, entry.getKey(), entry.getValue()))
+                .toList();
+    }
+
+    public UUID getId() {
+        return id;
+    }
+
+    public UUID getMatchId() {
+        return matchId;
+    }
+
+    public UUID getRaterId() {
+        return raterId;
+    }
+
+    public UUID getRatedId() {
+        return ratedId;
+    }
+
+    public Map<String, Integer> getScores() {
+        return Map.copyOf(scores);
+    }
+
+    public Instant getCreatedAt() {
+        return createdAt;
+    }
+
+    public Instant getUpdatedAt() {
+        return updatedAt;
+    }
+}

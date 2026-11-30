@@ -1,0 +1,15 @@
+package com.packsport.rating.internal.repository;
+
+import com.packsport.rating.internal.model.PlayerRating;
+import org.springframework.data.jpa.repository.JpaRepository;
+
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+public interface PlayerRatingRepository extends JpaRepository<PlayerRating, UUID> {
+
+    Optional<PlayerRating> findByMatchIdAndRaterIdAndRatedId(UUID matchId, UUID raterId, UUID ratedId);
+
+    List<PlayerRating> findByMatchIdAndRaterIdOrderByUpdatedAt(UUID matchId, UUID raterId);
+}

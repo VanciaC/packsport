@@ -1,0 +1,40 @@
+package com.packsport.match;
+
+import com.packsport.match.internal.model.Match;
+import com.packsport.match.internal.repository.MatchRepository;
+import com.packsport.sport.Side;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+
+/**
+ * Public entry point of the match module for other modules, which get a read-only
+ * {@link MatchSummary} instead of the entity.
+ */
+@Service
+@Transactional(readOnly = true)
+public class MatchDirectory {
+
+    private final MatchRepository matches;
+
+    public MatchDirectory(MatchRepository matches) {
+        this.matches = matches;
+    }
+
+    public Optional<MatchSummary> findSummary(UUID matchId) {
+        return matches.findById(matchId).map(MatchDirectory::toSummary);
+    }
+
+    private static MatchSummary toSummary(Match match) {
+        Map<UUID, Side> sides = new HashMap<>();
+        for (Side side : Side.values()) {
+            match.playerIds(side).forEach(playerId -> sides.put(playerId, side));
+        }
+        return new MatchSummary(match.getId(), match.getSportCode(), match.getPlayedAt(),
+                match.getScoreEnteredAt(), sides);
+    }
+}
