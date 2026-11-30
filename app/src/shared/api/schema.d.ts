@@ -408,6 +408,22 @@ export interface components {
       /** Format: double */
       value?: number;
     };
+    ComparisonCategoryResponse: {
+      code?: string;
+      /** Format: double */
+      gapRating?: number;
+      /** Format: double */
+      gapValue?: number;
+      name?: string;
+      /** Format: double */
+      othersRating?: number;
+      /** Format: double */
+      othersValue?: number;
+      /** Format: double */
+      selfRating?: number;
+      /** Format: double */
+      selfValue?: number;
+    };
     ConfirmEmailRequest: {
       token: string;
     };
@@ -686,7 +702,7 @@ export interface components {
       tokenType?: string;
     };
     ViewComparisonResponse: {
-      categories?: components['schemas']['CategoryResponse'][];
+      categories?: components['schemas']['ComparisonCategoryResponse'][];
       comment?: string;
       /** Format: int32 */
       ratedBy?: number;

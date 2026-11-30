@@ -1,7 +1,6 @@
 /**
  * How the card shows a rating: out of 10 with one decimal ("7.1"), like the mock-ups. The API
- * sends the raw value (1 to 10) next to a converted one out of 100; the app reads the raw one,
- * so it is ready for the switch of the whole card to a 10-point scale.
+ * sends each value twice, rounded and raw; the app formats the raw one itself.
  */
 
 /** Shown in place of a value that has fewer than three raters (RG-09). */

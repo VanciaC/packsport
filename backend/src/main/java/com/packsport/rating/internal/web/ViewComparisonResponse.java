@@ -18,9 +18,11 @@ record ViewComparisonResponse(
         Instant selfAssessedAt,
         String comment,
         int ratedBy,
-        List<CategoryResponse> categories) {
+        List<ComparisonCategoryResponse> categories) {
 
-    record CategoryResponse(
+    // Not "CategoryResponse": springdoc names schemas after the simple class name, so it would
+    // merge with the card's CategoryResponse and the OpenAPI document would describe the wrong fields.
+    record ComparisonCategoryResponse(
             String code,
             String name,
             Double othersRating,
@@ -32,14 +34,14 @@ record ViewComparisonResponse(
     }
 
     static ViewComparisonResponse from(ViewComparison comparison) {
-        List<CategoryResponse> categories = comparison.categories().stream()
+        List<ComparisonCategoryResponse> categories = comparison.categories().stream()
                 .map(ViewComparisonResponse::category)
                 .toList();
         return new ViewComparisonResponse(comparison.sportCode(), comparison.selfAssessedAt(), comparison.comment(),
                 comparison.ratedBy(), categories);
     }
 
-    private static CategoryResponse category(ViewComparison.Line line) {
+    private static ComparisonCategoryResponse category(ViewComparison.Line line) {
         Double othersRating = rating(line.others());
         Double selfRating = rating(line.self());
         // The rounded gap compares what the card shows, so it matches what the player sees.
@@ -47,7 +49,7 @@ record ViewComparisonResponse(
         Double gapRating = othersRating != null && selfRating != null
                 ? CardScale.toCardValue(selfRating - othersRating)
                 : null;
-        return new CategoryResponse(line.code(), line.name(), othersRating, raw(line.others()), selfRating,
+        return new ComparisonCategoryResponse(line.code(), line.name(), othersRating, raw(line.others()), selfRating,
                 raw(line.self()), gapRating, raw(line.gap()));
     }
 

@@ -1,0 +1,173 @@
+import { useState } from 'react';
+import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+
+import { useMe } from '@/features/account';
+import { useSport } from '@/features/sport';
+import { DEFAULT_SPORT } from '@/shared/config';
+import { useTheme } from '@/shared/theme';
+import { Avatar, Logo, Notice, Screen } from '@/shared/ui';
+
+import { useCardComparison } from '../api/useCardComparison';
+import { usePlayerCard } from '../api/usePlayerCard';
+import { IdentityCard } from '../components/IdentityCard';
+import { RadarChart } from '../components/RadarChart';
+import { formatRating } from '../model/cardDisplay';
+import { formatGap, hasSelfView, radarLines, type RadarLine } from '../model/myCard';
+
+/**
+ * "Ma carte", after the mock-up: the identity block, the radar chart (US-48) with the player's
+ * own view on top (US-30), one tile per category, and the details of the chosen one.
+ * Not here yet: the period filter (RG-18) and the 30-day evolution (RG-17), which the API
+ * does not serve.
+ */
+export function MyCardScreen() {
+  const { colors } = useTheme();
+  const me = useMe();
+  const card = usePlayerCard(me.data?.playerId, DEFAULT_SPORT);
+  const comparison = useCardComparison(DEFAULT_SPORT);
+  const sport = useSport(DEFAULT_SPORT);
+  const [selected, setSelected] = useState(0);
+  const [showSelf, setShowSelf] = useState(true);
+  const name = me.data?.displayName ?? '';
+
+  const header = (
+    <View className="flex-row items-center justify-between">
+      <Logo />
+      <View className="flex-row items-center gap-2">
+        {sport.data?.name ? (
+          <Text className="font-body text-xs text-ink-muted">{sport.data.name}</Text>
+        ) : null}
+        {name ? <Avatar name={name} /> : null}
+      </View>
+    </View>
+  );
+
+  if (card.isPending) {
+    return (
+      <Screen insideTabs>
+        {header}
+        <ActivityIndicator color={colors.brand} accessibilityLabel="Chargement de ta carte" />
+      </Screen>
+    );
+  }
+  if (card.isError || !card.data) {
+    return (
+      <Screen insideTabs>
+        {header}
+        <Notice tone="error" message="Ta carte n’a pas pu être chargée. Réessaie plus tard." />
+      </Screen>
+    );
+  }
+
+  // The comparison only adds the dashed outline: if it fails, the card still shows.
+  const lines = radarLines(card.data, comparison.data);
+  const selfAvailable = hasSelfView(lines);
+  const chosen = lines[Math.min(selected, lines.length - 1)];
+
+  return (
+    <Screen insideTabs>
+      {header}
+      <IdentityCard card={card.data} />
+
+      <View className="flex-row items-center justify-between">
+        <Text accessibilityRole="header" className="font-display-bold text-xl uppercase text-ink">
+          Mon profil
+        </Text>
+        {selfAvailable ? (
+          <Pressable
+            accessibilityRole="switch"
+            accessibilityState={{ checked: showSelf }}
+            onPress={() => setShowSelf(!showSelf)}
+            className={`min-h-11 justify-center rounded-full border border-self px-4 ${
+              showSelf ? 'bg-self' : 'bg-transparent'
+            }`}
+          >
+            <Text
+              className={`font-body-semibold text-sm ${showSelf ? 'text-canvas' : 'text-self'}`}
+            >
+              {showSelf ? 'Masquer mon ressenti' : 'Afficher mon ressenti'}
+            </Text>
+          </Pressable>
+        ) : null}
+      </View>
+
+      <RadarChart
+        lines={lines}
+        showSelf={selfAvailable && showSelf}
+        selected={selected}
+        onSelect={setSelected}
+      />
+
+      <View className="flex-row gap-1.5">
+        {lines.map((line, index) => (
+          <CategoryTile
+            key={line.code}
+            line={line}
+            active={index === selected}
+            onPress={() => setSelected(index)}
+          />
+        ))}
+      </View>
+
+      {chosen ? <CategoryDetails line={chosen} showSelf={selfAvailable && showSelf} /> : null}
+    </Screen>
+  );
+}
+
+function CategoryTile({
+  line,
+  active,
+  onPress,
+}: {
+  line: RadarLine;
+  active: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${line.name} : ${line.shown ? `${formatRating(line.value)} sur 10` : 'pas encore assez de notes'}`}
+      accessibilityState={{ selected: active }}
+      onPress={onPress}
+      className={`h-14 flex-1 items-center justify-center gap-0.5 rounded-xl border-[1.5px] ${
+        active ? 'border-brand bg-raised' : 'border-line bg-surface'
+      }`}
+    >
+      <Text className="font-body-bold text-[10px] tracking-wide text-ink-muted">{line.short}</Text>
+      <Text className={`font-display-bold text-xl ${line.shown ? 'text-ink' : 'text-ink-muted'}`}>
+        {formatRating(line.value)}
+      </Text>
+    </Pressable>
+  );
+}
+
+/** What tapping a branch or a tile tells (RG-17): exact rating, raters, the player's own rating. */
+function CategoryDetails({ line, showSelf }: { line: RadarLine; showSelf: boolean }) {
+  const raters =
+    line.raterCount > 1 ? `${line.raterCount} coéquipiers` : `${line.raterCount} coéquipier`;
+  return (
+    <View className="flex-row items-center justify-between gap-3 rounded-2xl bg-surface px-4 py-3">
+      <View className="flex-1">
+        <Text className="font-body-bold text-sm text-ink">
+          {line.name}
+          {line.shown ? ` · ${formatRating(line.value)}` : ''}
+        </Text>
+        <Text className="font-body text-xs text-ink-muted">
+          {line.shown ? `Noté par ${raters}` : `Pas encore assez de notes (${line.raterCount}/3)`}
+        </Text>
+      </View>
+      {showSelf && line.selfValue !== null ? (
+        <View className="items-end">
+          <Text className="font-body text-xs text-ink-muted">
+            Toi <Text className="font-body-bold text-self">{formatRating(line.selfValue)}</Text>
+          </Text>
+          {line.gapRating !== null ? (
+            <Text className="font-body text-xs text-ink-muted">
+              Écart {formatGap(line.gapRating)}
+            </Text>
+          ) : null}
+        </View>
+      ) : null}
+    </View>
+  );
+}

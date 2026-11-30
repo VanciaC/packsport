@@ -1,0 +1,55 @@
+import Svg, { Path, Rect } from 'react-native-svg';
+
+/** The line icons of the mock-ups, 24-unit grid, drawn with the text colour passed in. */
+export type IconName = 'home' | 'calendar' | 'star' | 'card' | 'trophy';
+
+export function Icon({
+  name,
+  color,
+  size = 22,
+  strokeWidth = 2,
+}: {
+  name: IconName;
+  color: string;
+  size?: number;
+  strokeWidth?: number;
+}) {
+  const stroke = {
+    stroke: color,
+    strokeWidth,
+    strokeLinecap: 'round' as const,
+    strokeLinejoin: 'round' as const,
+    fill: 'none',
+  };
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" aria-hidden>
+      {name === 'home' ? (
+        <Path {...stroke} d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" />
+      ) : null}
+      {name === 'calendar' ? (
+        <>
+          <Rect {...stroke} x={3} y={5} width={18} height={16} rx={2} />
+          <Path {...stroke} d="M3 10h18M8 3v4M16 3v4" />
+        </>
+      ) : null}
+      {name === 'star' ? (
+        <Path
+          {...stroke}
+          d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"
+        />
+      ) : null}
+      {name === 'card' ? (
+        <>
+          <Rect {...stroke} x={5} y={3} width={14} height={18} rx={2} />
+          <Path {...stroke} d="M9 8h6M9 12h6M9 16h3" />
+        </>
+      ) : null}
+      {name === 'trophy' ? (
+        <>
+          <Path {...stroke} d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z" />
+          <Path {...stroke} d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3" />
+        </>
+      ) : null}
+    </Svg>
+  );
+}
