@@ -2,10 +2,10 @@
 # Each target is a plain shell command: read it to see what it does.
 
 .DEFAULT_GOAL := help
-.PHONY: help db stop db-reset psql api api-fresh test
+.PHONY: help db mail stop db-reset psql api api-fresh test app app-install app-test api-client
 
 help: ## List the available commands
-	@grep -E '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "}; {printf "  \033[36m%-10s\033[0m %s\n", $$1, $$2}'
+	@grep -E '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "}; {printf "  \033[36m%-12s\033[0m %s\n", $$1, $$2}'
 
 db: ## Start PostgreSQL and wait until it accepts connections
 	docker compose up -d --wait postgres
@@ -32,5 +32,18 @@ api: db mail ## Start PostgreSQL and Mailpit, then run the API on http://localho
 api-fresh: ## Run the API on a throwaway database (Testcontainers), without docker compose
 	cd backend && ./mvnw clean spring-boot:test-run -Dspring-boot.run.profiles=dev
 
-test: ## Build and run all tests, like the CI
+test: ## Build and run all backend tests, like the CI
 	cd backend && ./mvnw verify
+
+# Player app (app/). Needs Node from WSL/Linux (fnm reads app/.node-version), not Windows' Node.
+app-install: ## Install the player app's dependencies (after a pull that changed app/package-lock.json)
+	cd app && npm ci
+
+app: ## Run the player app in the browser on http://localhost:8081 (start the API with `make api` first)
+	cd app && npm run web
+
+app-test: ## Lint, type check, format check and test the player app, like the CI
+	cd app && npm run lint && npm run typecheck && npm run format:check && npm test
+
+api-client: ## Regenerate the app's TypeScript API client from the running API (make api)
+	cd app && npm run api:generate

@@ -1,0 +1,14 @@
+/**
+ * Public API of the account feature: login session, the logged-in player, and the account
+ * screens. Other features and the routes import only from here, never from the folders
+ * inside (enforced by ESLint), like the root package of a Spring Modulith module.
+ */
+export { AuthProvider, useAuth } from './api/AuthProvider';
+export { connectApiToSession } from './api/connectApiToSession';
+export { accountKeys } from './api/queryKeys';
+export { useMe } from './api/useMe';
+export { useResendConfirmation } from './api/useResendConfirmation';
+export { ConfirmEmailScreen } from './screens/ConfirmEmailScreen';
+export { ForgotPasswordScreen } from './screens/ForgotPasswordScreen';
+export { LoginScreen } from './screens/LoginScreen';
+export { ResetPasswordScreen } from './screens/ResetPasswordScreen';

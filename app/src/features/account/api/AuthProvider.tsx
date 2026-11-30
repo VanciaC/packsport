@@ -1,0 +1,97 @@
+import { useQueryClient } from '@tanstack/react-query';
+import { createContext, type ReactNode, useContext, useEffect, useMemo, useState } from 'react';
+
+import { publicApi } from '@/shared/api/client';
+import { problemDetail } from '@/shared/api/problem';
+
+import {
+  currentSession,
+  endSession,
+  onSessionChange,
+  refresh,
+  startSession,
+} from '../model/session';
+
+type Status = 'loading' | 'signedIn' | 'signedOut';
+
+type Auth = {
+  status: Status;
+  playerId: string | null;
+  /** Resolves with an error message to show, or null when logged in. */
+  signIn: (email: string, password: string) => Promise<string | null>;
+  signOut: () => Promise<void>;
+};
+
+const AuthContext = createContext<Auth | null>(null);
+
+/**
+ * Who is logged in, for every screen (like Laravel's `auth()` helper). At start, it tries
+ * the refresh token kept from the last visit, so a returning player skips the login screen.
+ */
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const queryClient = useQueryClient();
+  const [status, setStatus] = useState<Status>('loading');
+  const [playerId, setPlayerId] = useState<string | null>(null);
+
+  useEffect(() => {
+    const unsubscribe = onSessionChange((tokens) => {
+      setPlayerId(tokens?.playerId ?? null);
+      setStatus(tokens ? 'signedIn' : 'signedOut');
+      if (!tokens) {
+        // Another player may log in next: drop everything cached for this one.
+        queryClient.clear();
+      }
+    });
+    refresh().then((tokens) => {
+      if (!tokens) {
+        setStatus('signedOut');
+      }
+    });
+    return unsubscribe;
+  }, [queryClient]);
+
+  const value = useMemo<Auth>(
+    () => ({
+      status,
+      playerId,
+      async signIn(email, password) {
+        const { data, error, response } = await publicApi.POST('/api/auth/login', {
+          body: { email, password },
+        });
+        if (data) {
+          await startSession(data);
+          return null;
+        }
+        if (response.status === 429) {
+          const minutes = Math.ceil(Number(response.headers.get('Retry-After') ?? 900) / 60);
+          return `Trop d’essais. Réessaie dans ${minutes} min.`;
+        }
+        if (response.status === 401) {
+          return 'Email ou mot de passe incorrect.';
+        }
+        return problemDetail(error) ?? 'Connexion impossible. Réessaie plus tard.';
+      },
+      async signOut() {
+        const refreshToken = currentSession()?.refreshToken;
+        if (refreshToken) {
+          // Best effort: the session ends on this device even if the API can't be reached.
+          await publicApi
+            .POST('/api/auth/logout', { body: { refreshToken } })
+            .catch(() => undefined);
+        }
+        await endSession();
+      },
+    }),
+    [status, playerId],
+  );
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+}
+
+export function useAuth(): Auth {
+  const auth = useContext(AuthContext);
+  if (!auth) {
+    throw new Error('useAuth must be used inside <AuthProvider>');
+  }
+  return auth;
+}

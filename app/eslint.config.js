@@ -1,0 +1,70 @@
+// https://docs.expo.dev/guides/using-eslint/
+const { defineConfig } = require('eslint/config');
+const expoConfig = require('eslint-config-expo/flat');
+
+/**
+ * Architecture rules of the app (see "Player app structure" in CLAUDE.md), checked by
+ * `npm run lint` and the CI, like ModularityTest for the backend:
+ *
+ *   src/app/       routes only: map a URL to a feature's screen
+ *   src/features/  one folder per feature, named after the backend modules;
+ *                  each exposes its public API in index.ts
+ *   src/shared/    API client, UI kit, config: knows no feature
+ */
+const architecture = {
+  files: ['src/**/*.{ts,tsx}'],
+  rules: {
+    'import/no-restricted-paths': [
+      'error',
+      {
+        zones: [
+          {
+            target: './src/shared',
+            from: ['./src/features', './src/app'],
+            message: 'shared/ knows no feature and no route: move this code into a feature.',
+          },
+          {
+            target: './src/features',
+            from: './src/app',
+            message: 'Features never import routes: routes import features.',
+          },
+          {
+            target: [
+              './src/app/**',
+              './src/features/*/screens/**',
+              './src/features/*/components/**',
+            ],
+            from: './src/shared/api/client.ts',
+            message:
+              'Screens call the API through their feature hooks (features/<name>/api/), not directly.',
+          },
+        ],
+      },
+    ],
+    'no-restricted-imports': [
+      'error',
+      {
+        patterns: [
+          {
+            regex: '^@/features/[^/]+/.+',
+            message:
+              "Import another feature through its public API: '@/features/<name>'. Inside a feature, use relative paths.",
+          },
+          {
+            regex: '^(\\.\\./){2,}',
+            message:
+              "'../../' leaves the feature: use '@/shared/...' or '@/features/<name>' instead.",
+          },
+        ],
+      },
+    ],
+  },
+};
+
+module.exports = defineConfig([
+  expoConfig,
+  architecture,
+  {
+    ignores: ['dist/*'],
+  },
+]);

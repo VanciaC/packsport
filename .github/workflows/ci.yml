@@ -1,4 +1,4 @@
-# Builds the backend and runs the full test suite (including Testcontainers)
+# Builds and tests the backend (including Testcontainers) and the player app
 # on every pull request and on every push to main.
 name: CI
 
@@ -57,3 +57,39 @@ jobs:
           name: surefire-reports
           path: backend/target/surefire-reports/
           retention-days: 7
+
+  app:
+    name: app
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: app/.node-version
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      # npm ci installs exactly what package-lock.json says, like `composer install`.
+      - name: Install
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Type check
+        run: npm run typecheck
+
+      - name: Format check
+        run: npm run format:check
+
+      - name: Test
+        run: npm test -- --ci
+
+      # Bundles the web app as it would be deployed: catches Metro and NativeWind errors.
+      - name: Build web
+        run: npx expo export --platform web
