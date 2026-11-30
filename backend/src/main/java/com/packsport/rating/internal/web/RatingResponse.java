@@ -11,7 +11,7 @@ record RatingResponse(
         UUID matchId,
         UUID raterId,
         UUID ratedPlayerId,
-        Map<String, Integer> scores,
+        Map<String, Double> scores,
         Instant createdAt,
         Instant updatedAt) {
 

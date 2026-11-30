@@ -38,7 +38,7 @@ class RatingApiIntegrationTest {
 
     /** Every active football category, fair play included. */
     private static final String FULL_RATING = """
-            {"scores": {"SPEED": 7, "TECHNIQUE": 8, "PASSING": 6, "SHOOTING": 5,
+            {"scores": {"SPEED": 7.5, "TECHNIQUE": 8, "PASSING": 6, "SHOOTING": 5,
                         "DEFENDING": 9, "TEAMWORK": 8, "FAIR_PLAY": 10}}
             """;
 
@@ -77,8 +77,8 @@ class RatingApiIntegrationTest {
         assertThat(result).hasStatusOk();
         assertThat(result).bodyJson().extractingPath("$.raterId").isEqualTo(sideA.get(0));
         assertThat(result).bodyJson().extractingPath("$.ratedPlayerId").isEqualTo(sideA.get(1));
-        assertThat(result).bodyJson().extractingPath("$.scores.SPEED").isEqualTo(7);
-        assertThat(result).bodyJson().extractingPath("$.scores.FAIR_PLAY").isEqualTo(10);
+        assertThat(result).bodyJson().extractingPath("$.scores.SPEED").isEqualTo(7.5);
+        assertThat(result).bodyJson().extractingPath("$.scores.FAIR_PLAY").isEqualTo(10.0);
     }
 
     @Test
@@ -100,10 +100,10 @@ class RatingApiIntegrationTest {
                 """);
 
         assertThat(changed).hasStatusOk();
-        assertThat(changed).bodyJson().extractingPath("$.scores.SPEED").isEqualTo(3);
+        assertThat(changed).bodyJson().extractingPath("$.scores.SPEED").isEqualTo(3.0);
         MvcTestResult mine = mine(matchId, sideA.get(0));
         assertThat(mine).bodyJson().extractingPath("$.ratings").asArray().hasSize(1);
-        assertThat(mine).bodyJson().extractingPath("$.ratings[0].scores.SPEED").isEqualTo(3);
+        assertThat(mine).bodyJson().extractingPath("$.ratings[0].scores.SPEED").isEqualTo(3.0);
     }
 
     @Test
@@ -159,6 +159,16 @@ class RatingApiIntegrationTest {
 
         // RG-03: self-assessment is a separate feature (US-04).
         assertThat(rate(matchId, sideA.get(0), sideA.get(0), FULL_RATING)).hasStatus(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
+    void ratingsGoByHalfPoints() {
+        String matchId = createMatchWithScore();
+
+        // RG-06 (spec v0.3): 7.5 is a slider position, 7.3 is not.
+        assertThat(rate(matchId, sideA.get(0), sideA.get(1), FULL_RATING.replace("7.5", "7.3")))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(rate(matchId, sideA.get(0), sideA.get(1), FULL_RATING)).hasStatusOk();
     }
 
     @Test

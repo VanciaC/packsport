@@ -8,7 +8,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Map;
 import java.util.Optional;
-import java.util.OptionalInt;
+import java.util.OptionalDouble;
 import java.util.UUID;
 
 /**
@@ -36,7 +36,7 @@ public class ViewComparisonService {
         return cards.card(playerId, sportCode).map(card -> {
             Optional<SelfAssessment> latest =
                     assessments.findFirstByPlayerIdAndSportCodeOrderByCreatedAtDesc(playerId, card.sportCode());
-            Map<String, Integer> selfScores = latest.map(SelfAssessment::getScores).orElse(Map.of());
+            Map<String, Double> selfScores = latest.map(SelfAssessment::getScores).orElse(Map.of());
             return new ViewComparison(
                     card.sportCode(),
                     latest.map(SelfAssessment::getCreatedAt).orElse(null),
@@ -50,8 +50,8 @@ public class ViewComparisonService {
     }
 
     /** A category added to the sport after the self-assessment has no self value. */
-    private static OptionalInt self(Map<String, Integer> scores, String code) {
-        Integer value = scores.get(code);
-        return value == null ? OptionalInt.empty() : OptionalInt.of(value);
+    private static OptionalDouble self(Map<String, Double> scores, String code) {
+        Double value = scores.get(code);
+        return value == null ? OptionalDouble.empty() : OptionalDouble.of(value);
     }
 }

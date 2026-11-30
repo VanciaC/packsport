@@ -44,8 +44,8 @@ public class SelfAssessment {
     @MapKeyColumn(name = "category_code")
     // No setter changes the values: immutable by design (updatable = false is not allowed
     // on an element collection column, whose join column stays updatable).
-    @Column(name = "value", nullable = false)
-    private Map<String, Integer> scores = new HashMap<>();
+    @Column(name = "value", nullable = false, columnDefinition = "numeric(3,1)")
+    private Map<String, Double> scores = new HashMap<>();
 
     @Column(length = COMMENT_MAX_LENGTH, updatable = false)
     private String comment;
@@ -63,7 +63,7 @@ public class SelfAssessment {
      * @throws IllegalArgumentException if the scores are empty or outside the scale (RG-06),
      *                                  or the comment is too long
      */
-    public SelfAssessment(UUID playerId, String sportCode, Map<String, Integer> scores, String comment, Instant now) {
+    public SelfAssessment(UUID playerId, String sportCode, Map<String, Double> scores, String comment, Instant now) {
         this.playerId = Objects.requireNonNull(playerId, "playerId");
         this.sportCode = Objects.requireNonNull(sportCode, "sportCode");
         RatingCalculator.checkScores(scores);
@@ -84,7 +84,7 @@ public class SelfAssessment {
         return sportCode;
     }
 
-    public Map<String, Integer> getScores() {
+    public Map<String, Double> getScores() {
         return Map.copyOf(scores);
     }
 

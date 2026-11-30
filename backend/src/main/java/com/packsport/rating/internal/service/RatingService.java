@@ -35,7 +35,7 @@ public class RatingService {
      * already sent while rating is open. Every active category of the sport needs a
      * value, fair play included (rated apart from the radar, but in the same form).
      *
-     * @param scores value per category code, 1 to 10
+     * @param scores value per category code, 1 to 10 by half points
      * @return the saved rating, or empty if no match has this id
      * @throws IllegalArgumentException if a player did not attend (RG-01), the rater is a guest,
      *                                  the rater rates themselves (RG-03), a category is unknown
@@ -43,7 +43,7 @@ public class RatingService {
      * @throws RatingClosedException    if the score is not entered yet or the window is over
      */
     @Transactional
-    public Optional<PlayerRating> rate(UUID matchId, UUID raterId, UUID ratedId, Map<String, Integer> scores) {
+    public Optional<PlayerRating> rate(UUID matchId, UUID raterId, UUID ratedId, Map<String, Double> scores) {
         return matches.findSummary(matchId).map(match -> {
             // RG-01: only players who attended rate and are rated.
             if (!match.attended(raterId)) {

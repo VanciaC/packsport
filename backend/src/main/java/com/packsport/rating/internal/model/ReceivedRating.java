@@ -10,7 +10,7 @@ import java.util.UUID;
  *
  * @param value from {@link RatingCalculator#MIN_RATING} to {@link RatingCalculator#MAX_RATING} (RG-06)
  */
-public record ReceivedRating(UUID matchId, UUID raterId, String categoryCode, int value) {
+public record ReceivedRating(UUID matchId, UUID raterId, String categoryCode, double value) {
 
     public ReceivedRating {
         Objects.requireNonNull(matchId, "matchId");

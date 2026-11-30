@@ -402,7 +402,7 @@ export interface components {
       name?: string;
       /** Format: int32 */
       raterCount?: number;
-      /** Format: int32 */
+      /** Format: double */
       rating?: number;
       shown?: boolean;
       /** Format: double */
@@ -442,9 +442,9 @@ export interface components {
     FairPlayResponse: {
       /** Format: int32 */
       raterCount?: number;
-      shown?: boolean;
       /** Format: double */
-      stars?: number;
+      rating?: number;
+      shown?: boolean;
       /** Format: double */
       value?: number;
     };
@@ -525,7 +525,7 @@ export interface components {
       handle?: string;
       /** Format: int32 */
       matchesRated?: number;
-      /** Format: int32 */
+      /** Format: double */
       overall?: number;
       /** Format: double */
       overallValue?: number;

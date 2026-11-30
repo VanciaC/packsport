@@ -38,7 +38,7 @@ public class SelfAssessmentService {
      *                                  comment is too long
      */
     @Transactional
-    public SelfAssessment assess(UUID playerId, String sportCode, Map<String, Integer> scores, String comment) {
+    public SelfAssessment assess(UUID playerId, String sportCode, Map<String, Double> scores, String comment) {
         // Guests have no account, so they can't call the API; checked anyway, it's a business rule.
         if (players.isGuest(playerId)) {
             throw new IllegalArgumentException("A guest cannot self-assess");

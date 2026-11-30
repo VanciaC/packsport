@@ -76,19 +76,19 @@ class ViewComparisonApiIntegrationTest {
         assertThat(comparison).bodyJson().extractingPath("$.categories[*].code").asArray()
                 .containsExactly("SPEED", "TECHNIQUE", "PASSING", "SHOOTING", "DEFENDING", "TEAMWORK");
         // SPEED: I say 9, the others 7: I overestimate by 2 points, 20 on the card.
-        assertThat(comparison).bodyJson().extractingPath("$.categories[0].selfValue").isEqualTo(9);
-        assertThat(comparison).bodyJson().extractingPath("$.categories[0].selfRating").isEqualTo(90);
+        assertThat(comparison).bodyJson().extractingPath("$.categories[0].selfValue").isEqualTo(9.0);
+        assertThat(comparison).bodyJson().extractingPath("$.categories[0].selfRating").isEqualTo(9.0);
         assertThat(comparison).bodyJson().extractingPath("$.categories[0].othersValue").isEqualTo(7.0);
-        assertThat(comparison).bodyJson().extractingPath("$.categories[0].othersRating").isEqualTo(70);
+        assertThat(comparison).bodyJson().extractingPath("$.categories[0].othersRating").isEqualTo(7.0);
         assertThat(comparison).bodyJson().extractingPath("$.categories[0].gapValue").isEqualTo(2.0);
-        assertThat(comparison).bodyJson().extractingPath("$.categories[0].gapRating").isEqualTo(20);
+        assertThat(comparison).bodyJson().extractingPath("$.categories[0].gapRating").isEqualTo(2.0);
         // TECHNIQUE: I say 5, the others 6: I underestimate myself.
         assertThat(comparison).bodyJson().extractingPath("$.categories[1].gapValue").isEqualTo(-1.0);
-        assertThat(comparison).bodyJson().extractingPath("$.categories[1].gapRating").isEqualTo(-10);
+        assertThat(comparison).bodyJson().extractingPath("$.categories[1].gapRating").isEqualTo(-1.0);
     }
 
     @Test
-    void aPerfectSelfRatingIsCappedLikeTheCard() {
+    void aPerfectSelfRatingShowsAsTen() {
         String match = createMatchWithScore();
         rate(match, teammates.get(0), scores(9, 9, 9));
         rate(match, teammates.get(1), scores(9, 9, 9));
@@ -97,10 +97,9 @@ class ViewComparisonApiIntegrationTest {
 
         MvcTestResult comparison = compare(me);
 
-        assertThat(comparison).bodyJson().extractingPath("$.categories[0].selfRating").isEqualTo(99);
-        // Raw gap 1 point, but the card shows 99 against 90.
+        assertThat(comparison).bodyJson().extractingPath("$.categories[0].selfRating").isEqualTo(10.0);
         assertThat(comparison).bodyJson().extractingPath("$.categories[0].gapValue").isEqualTo(1.0);
-        assertThat(comparison).bodyJson().extractingPath("$.categories[0].gapRating").isEqualTo(9);
+        assertThat(comparison).bodyJson().extractingPath("$.categories[0].gapRating").isEqualTo(1.0);
     }
 
     @Test
@@ -111,7 +110,7 @@ class ViewComparisonApiIntegrationTest {
 
         MvcTestResult comparison = compare(me);
 
-        assertThat(comparison).bodyJson().extractingPath("$.categories[0].selfRating").isEqualTo(80);
+        assertThat(comparison).bodyJson().extractingPath("$.categories[0].selfRating").isEqualTo(8.0);
         assertThat(comparison).bodyJson().extractingPath("$.categories[0].othersRating").isNull();
         assertThat(comparison).bodyJson().extractingPath("$.categories[0].gapValue").isNull();
         assertThat(comparison).bodyJson().extractingPath("$.categories[0].gapRating").isNull();
@@ -128,7 +127,7 @@ class ViewComparisonApiIntegrationTest {
 
         assertThat(comparison).hasStatusOk();
         assertThat(comparison).bodyJson().extractingPath("$.selfAssessedAt").isNull();
-        assertThat(comparison).bodyJson().extractingPath("$.categories[0].othersRating").isEqualTo(70);
+        assertThat(comparison).bodyJson().extractingPath("$.categories[0].othersRating").isEqualTo(7.0);
         assertThat(comparison).bodyJson().extractingPath("$.categories[0].selfRating").isNull();
         assertThat(comparison).bodyJson().extractingPath("$.categories[0].gapValue").isNull();
     }
@@ -146,7 +145,7 @@ class ViewComparisonApiIntegrationTest {
                 .exchange();
 
         // US-04: overlaying the self-assessment never changes the others' view.
-        assertThat(card).bodyJson().extractingPath("$.overall").isEqualTo(60);
+        assertThat(card).bodyJson().extractingPath("$.overall").isEqualTo(6.0);
     }
 
     @Test

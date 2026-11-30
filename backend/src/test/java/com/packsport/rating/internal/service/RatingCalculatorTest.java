@@ -42,23 +42,25 @@ class RatingCalculatorTest {
             "three trolls out of 5; 1,1,1,7,8;  1;   3.6",
             "a really bad match;    2,3,3,4,4;  3;   3.2",
             "an even count;         1,6,7,8;    6.5; 5.5",
+            "half points;           6.5,7,7.5,8.5,9; 7.5; 7.7",
+            "half points, even;     6.5,7;      6.75; 6.75",
     })
     void medianFollowsTheExamplesOfTheSpec(String situation, String ratings, double median, double mean) {
-        List<Integer> values = Arrays.stream(ratings.split(",")).map(Integer::valueOf).toList();
+        List<Double> values = Arrays.stream(ratings.split(",")).map(Double::valueOf).toList();
 
         assertThat(RatingCalculator.median(values)).isEqualTo(median);
-        assertThat(values.stream().mapToInt(Integer::intValue).average().orElseThrow()).isCloseTo(mean, within(1e-9));
+        assertThat(values.stream().mapToDouble(Double::doubleValue).average().orElseThrow()).isCloseTo(mean, within(1e-9));
     }
 
     @Test
     void medianDoesNotDependOnTheOrder() {
-        assertThat(RatingCalculator.median(List.of(8, 1, 7, 6))).isEqualTo(6.5);
-        assertThat(RatingCalculator.median(List.of(9, 2, 5))).isEqualTo(5);
+        assertThat(RatingCalculator.median(List.of(8.0, 1.0, 7.0, 6.0))).isEqualTo(6.5);
+        assertThat(RatingCalculator.median(List.of(9.0, 2.0, 5.5))).isEqualTo(5.5);
     }
 
     @Test
     void medianOfASingleRatingIsThatRating() {
-        assertThat(RatingCalculator.median(List.of(4))).isEqualTo(4);
+        assertThat(RatingCalculator.median(List.of(4.5))).isEqualTo(4.5);
     }
 
     @Test
@@ -67,17 +69,26 @@ class RatingCalculatorTest {
     }
 
     @ParameterizedTest
-    @ValueSource(ints = {0, 11, -3})
-    void ratingsOutsideOneToTenAreRefused(int value) {
+    @ValueSource(doubles = {0, 0.5, 10.5, 11, -3, Double.NaN, Double.POSITIVE_INFINITY})
+    void ratingsOutsideOneToTenAreRefused(double value) {
         assertThatIllegalArgumentException()
                 .isThrownBy(() -> new ReceivedRating(match1, alice, SHOOTING, value))
-                .withMessage("A rating goes from 1 to 10, got " + value);
-        assertThatIllegalArgumentException().isThrownBy(() -> RatingCalculator.median(List.of(5, value)));
+                .withMessage("A rating goes from 1.0 to 10.0, got " + value);
+        assertThatIllegalArgumentException().isThrownBy(() -> RatingCalculator.median(List.of(5.0, value)));
+    }
+
+    /** RG-06 (spec v0.3): the sliders go by half points. */
+    @ParameterizedTest
+    @ValueSource(doubles = {7.3, 7.25, 6.1, 9.99, 1.01})
+    void ratingsBetweenTwoHalfPointsAreRefused(double value) {
+        assertThatIllegalArgumentException()
+                .isThrownBy(() -> new ReceivedRating(match1, alice, SHOOTING, value))
+                .withMessage("A rating goes by steps of 0.5, got " + value);
     }
 
     @ParameterizedTest
-    @ValueSource(ints = {1, 10})
-    void bothEndsOfTheScaleAreAccepted(int value) {
+    @ValueSource(doubles = {1, 1.5, 6, 7.5, 9.5, 10})
+    void wholeAndHalfPointsAreAccepted(double value) {
         assertThat(new ReceivedRating(match1, alice, SHOOTING, value).value()).isEqualTo(value);
     }
 
@@ -128,6 +139,19 @@ class RatingCalculatorTest {
                 rating(match2, diego, 5)));
 
         assertThat(score.value()).hasValue(5.75);
+    }
+
+    @Test
+    void cardValueWorksWithHalfPoints() {
+        // Match 1: 6.5, 7, 7.5 -> median 7. Match 2: 8, 8.5 -> median 8.25. Card: 7.625.
+        CategoryScore score = RatingCalculator.categoryScore(SHOOTING, List.of(
+                rating(match1, alice, 6.5),
+                rating(match1, bruno, 7),
+                rating(match1, chloe, 7.5),
+                rating(match2, alice, 8),
+                rating(match2, diego, 8.5)));
+
+        assertThat(score.value()).hasValue(7.625);
     }
 
     @Test
@@ -204,13 +228,13 @@ class RatingCalculatorTest {
         assertThat(RatingCalculator.categoryScore("FAIR_PLAY", ratings).value()).hasValue(1.0);
     }
 
-    private ReceivedRating rating(UUID matchId, UUID raterId, int value) {
+    private ReceivedRating rating(UUID matchId, UUID raterId, double value) {
         return new ReceivedRating(matchId, raterId, SHOOTING, value);
     }
 
     @Test
     void aFullFormOnTheScaleIsAccepted() {
-        RatingCalculator.checkScores(Map.of("SPEED", 1, "PASSING", 10));
+        RatingCalculator.checkScores(Map.of("SPEED", 1.0, "PASSING", 7.5, "SHOOTING", 10.0));
     }
 
     @Test
@@ -222,12 +246,14 @@ class RatingCalculatorTest {
     @Test
     void everyValueOfAFormIsOnTheScale() {
         assertThatIllegalArgumentException()
-                .isThrownBy(() -> RatingCalculator.checkScores(Map.of("SPEED", 7, "PASSING", 11)));
+                .isThrownBy(() -> RatingCalculator.checkScores(Map.of("SPEED", 7.0, "PASSING", 11.0)));
+        assertThatIllegalArgumentException()
+                .isThrownBy(() -> RatingCalculator.checkScores(Map.of("SPEED", 7.0, "PASSING", 7.2)));
     }
 
     @Test
     void aCategoryWithoutValueIsRejected() {
-        Map<String, Integer> scores = new HashMap<>();
+        Map<String, Double> scores = new HashMap<>();
         scores.put("SPEED", null);
 
         assertThatIllegalArgumentException().isThrownBy(() -> RatingCalculator.checkScores(scores))

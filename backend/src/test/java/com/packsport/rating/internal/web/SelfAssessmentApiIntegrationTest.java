@@ -26,10 +26,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 @Transactional
 class SelfAssessmentApiIntegrationTest {
 
-    /** Every active football category, fair play included; %d is the SPEED value. */
+    /** Every active football category, fair play included; %s is the SPEED value. */
     private static final String FOOTBALL = """
             {"sportCode": "FOOTBALL",
-             "scores": {"SPEED": %d, "TECHNIQUE": 6, "PASSING": 7, "SHOOTING": 5,
+             "scores": {"SPEED": %s, "TECHNIQUE": 6, "PASSING": 7, "SHOOTING": 5,
                         "DEFENDING": 4, "TEAMWORK": 8, "FAIR_PLAY": 9}}
             """;
 
@@ -58,8 +58,8 @@ class SelfAssessmentApiIntegrationTest {
         assertThat(result).hasStatus(HttpStatus.CREATED);
         assertThat(result).bodyJson().extractingPath("$.id").isNotNull();
         assertThat(result).bodyJson().extractingPath("$.sportCode").isEqualTo("FOOTBALL");
-        assertThat(result).bodyJson().extractingPath("$.scores.SPEED").isEqualTo(6);
-        assertThat(result).bodyJson().extractingPath("$.scores.FAIR_PLAY").isEqualTo(9);
+        assertThat(result).bodyJson().extractingPath("$.scores.SPEED").isEqualTo(6.0);
+        assertThat(result).bodyJson().extractingPath("$.scores.FAIR_PLAY").isEqualTo(9.0);
         assertThat(result).bodyJson().extractingPath("$.comment").isNull();
         assertThat(result).bodyJson().extractingPath("$.createdAt").isNotNull();
     }
@@ -71,7 +71,7 @@ class SelfAssessmentApiIntegrationTest {
 
         MvcTestResult history = history(player);
 
-        assertThat(history).bodyJson().extractingPath("$[0].scores.SPEED").isEqualTo(7);
+        assertThat(history).bodyJson().extractingPath("$[0].scores.SPEED").isEqualTo(7.0);
         assertThat(history).bodyJson().extractingPath("$[0].comment").isEqualTo("Back to club football, much faster now");
         assertThat(history).bodyJson().extractingPath("$[1].comment").isNull();
     }
@@ -102,8 +102,8 @@ class SelfAssessmentApiIntegrationTest {
 
         assertThat(history).bodyJson().extractingPath("$").asArray().hasSize(2);
         // The first one is the current view, overlaid on the radar (RG-15).
-        assertThat(history).bodyJson().extractingPath("$[0].scores.SPEED").isEqualTo(8);
-        assertThat(history).bodyJson().extractingPath("$[1].scores.SPEED").isEqualTo(5);
+        assertThat(history).bodyJson().extractingPath("$[0].scores.SPEED").isEqualTo(8.0);
+        assertThat(history).bodyJson().extractingPath("$[1].scores.SPEED").isEqualTo(5.0);
     }
 
     @Test
@@ -128,6 +128,15 @@ class SelfAssessmentApiIntegrationTest {
     void valuesGoFromOneToTen() {
         assertThat(assess(player, FOOTBALL.formatted(0))).hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(assess(player, FOOTBALL.formatted(11))).hasStatus(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
+    void valuesGoByHalfPoints() {
+        // RG-06 (spec v0.3): the same sliders as the rating form.
+        assertThat(assess(player, FOOTBALL.formatted(7.3))).hasStatus(HttpStatus.BAD_REQUEST);
+        MvcTestResult result = assess(player, FOOTBALL.formatted(7.5));
+        assertThat(result).hasStatus(HttpStatus.CREATED);
+        assertThat(result).bodyJson().extractingPath("$.scores.SPEED").isEqualTo(7.5);
     }
 
     @Test
