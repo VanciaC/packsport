@@ -1,9 +1,23 @@
-import Svg, { Circle, G, Polygon, Text as SvgText } from 'react-native-svg';
+import { Platform } from 'react-native';
+import Svg, { Circle, G, type GProps, Polygon, Text as SvgText } from 'react-native-svg';
 
 import { useTheme } from '@/shared/theme';
 
 import type { RadarLine } from '../model/myCard';
 import { labelPoint, pointOn, polygonPoints, RADAR_RINGS, ringPoints } from '../model/radar';
+
+/**
+ * Tap handler for an SVG group. On the web, react-native-svg turns a truthy `onPress` into
+ * `onClick` but also into responder props that a DOM `<g>` does not know, so React logs
+ * "Unknown event handler property" once per group. There we pass `onClick` ourselves, with
+ * `onPress: null`: null skips the responder props and keeps our `onClick` (see
+ * react-native-svg's web/utils/prepare). Native keeps the plain `onPress`.
+ */
+function pressable(handler: () => void): Pick<GProps, 'onPress'> {
+  if (Platform.OS !== 'web') return { onPress: handler };
+  const web = { onPress: null, onClick: handler, style: { cursor: 'pointer' } };
+  return web as unknown as Pick<GProps, 'onPress'>;
+}
 
 type Props = {
   lines: readonly RadarLine[];
@@ -91,7 +105,7 @@ export function RadarChart({ lines, showSelf, selected, onSelect, size = 280 }: 
         const at = labelPoint(FRAME, count, index);
         const active = index === selected;
         return (
-          <G key={line.code} onPress={() => onSelect(index)}>
+          <G key={line.code} {...pressable(() => onSelect(index))}>
             <SvgText
               x={at.x}
               y={at.y + 6}
