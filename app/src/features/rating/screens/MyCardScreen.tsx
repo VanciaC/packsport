@@ -14,8 +14,14 @@ import { CategoryBars } from '../components/CategoryBars';
 import { IdentityCard } from '../components/IdentityCard';
 import { RadarChart } from '../components/RadarChart';
 import { formatRating } from '../model/cardDisplay';
-import { CARD_PERIODS, cardBasis, DEFAULT_PERIOD, type CardPeriod } from '../model/cardPeriod';
-import { evolutionText, formatGap, hasSelfView, radarLines, type RadarLine } from '../model/myCard';
+import {
+  CARD_PERIODS,
+  cardBasis,
+  DEFAULT_PERIOD,
+  evolutionText,
+  type CardPeriod,
+} from '../model/cardPeriod';
+import { formatGap, hasSelfView, radarLines, type RadarLine } from '../model/myCard';
 
 /**
  * "Ma carte", after the mock-ups: the identity block, the radar chart (US-48) with the player's
@@ -39,7 +45,13 @@ export function MyCardScreen() {
   // On a wide window the sidebar shows the logo and the sport.
   const header = wide ? (
     <View className="flex-row items-center justify-between">
-      <Title subtitle={card.data ? cardBasis(card.data.matchesRated ?? 0, period) : undefined}>
+      <Title
+        subtitle={
+          card.data
+            ? cardBasis(card.data.matchesRated ?? 0, period, card.data.periodStart)
+            : undefined
+        }
+      >
         Ma carte
       </Title>
       {avatar}
@@ -112,7 +124,9 @@ export function MyCardScreen() {
                 selected={selected}
                 onSelect={setSelected}
               />
-              {chosen ? <CategoryDetails line={chosen} showSelf={selfShown} /> : null}
+              {chosen ? (
+                <CategoryDetails line={chosen} showSelf={selfShown} period={period} />
+              ) : null}
             </View>
           </View>
         </View>
@@ -146,7 +160,7 @@ export function MyCardScreen() {
         ))}
       </View>
 
-      {chosen ? <CategoryDetails line={chosen} showSelf={selfShown} /> : null}
+      {chosen ? <CategoryDetails line={chosen} showSelf={selfShown} period={period} /> : null}
     </Screen>
   );
 }
@@ -200,7 +214,15 @@ function CategoryTile({
  * What tapping a branch or a tile tells (RG-17): exact rating, raters, evolution over 30 days,
  * the player's own rating.
  */
-function CategoryDetails({ line, showSelf }: { line: RadarLine; showSelf: boolean }) {
+function CategoryDetails({
+  line,
+  showSelf,
+  period,
+}: {
+  line: RadarLine;
+  showSelf: boolean;
+  period: CardPeriod;
+}) {
   const raters = line.raterCount > 1 ? `${line.raterCount} joueurs` : `${line.raterCount} joueur`;
   return (
     <View className="flex-row items-center justify-between gap-3 rounded-2xl bg-surface px-4 py-3">
@@ -213,7 +235,9 @@ function CategoryDetails({ line, showSelf }: { line: RadarLine; showSelf: boolea
           {line.shown ? `Noté par ${raters}` : `Pas encore assez de notes (${line.raterCount}/3)`}
         </Text>
         {line.shown ? (
-          <Text className="font-body text-xs text-ink-muted">{evolutionText(line.change)}</Text>
+          <Text className="font-body text-xs text-ink-muted">
+            {evolutionText(line.change, period)}
+          </Text>
         ) : null}
       </View>
       {showSelf && line.selfValue !== null ? (

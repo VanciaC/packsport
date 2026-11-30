@@ -1,6 +1,7 @@
 import type { components } from '@/shared/api/schema';
 
 import { categoryLabel } from './categoryLabel';
+import { signed } from './cardPeriod';
 
 type PlayerCard = components['schemas']['PlayerCardResponse'];
 type Comparison = components['schemas']['ViewComparisonResponse'];
@@ -56,19 +57,7 @@ export function hasSelfView(lines: readonly RadarLine[]): boolean {
   return lines.some((line) => line.selfValue !== null);
 }
 
-/**
- * RG-17, under a branch's details: "+0.4 en 30 jours", or why there is none (the value is
- * new or hidden, now or 30 days ago).
- */
-export function evolutionText(change: number | null): string {
-  return change === null
-    ? 'Pas encore d’évolution sur 30 jours'
-    : `${formatGap(change)} en 30 jours`;
-}
-
 /** "+1.4", "−0.5", "0.0": the sign is always written, with a real minus sign. */
 export function formatGap(gap: number): string {
-  const text = Math.abs(gap).toFixed(1);
-  if (Number(text) === 0) return '0.0';
-  return gap > 0 ? `+${text}` : `−${text}`;
+  return signed(gap);
 }

@@ -1,4 +1,4 @@
-import { evolutionText, formatGap, hasSelfView, radarLines } from './myCard';
+import { formatGap, hasSelfView, radarLines } from './myCard';
 
 const card = {
   categories: [
@@ -64,17 +64,10 @@ describe('formatGap', () => {
   });
 });
 
-describe('evolution over 30 days', () => {
+describe('evolution', () => {
   test('comes from the card', () => {
     const [speed, defending] = radarLines(card);
     expect(speed?.change).toBe(0.4);
     expect(defending?.change).toBeNull();
-  });
-
-  test('reads with its sign, or says there is none yet', () => {
-    expect(evolutionText(0.4)).toBe('+0.4 en 30 jours');
-    expect(evolutionText(-1.5)).toBe('−1.5 en 30 jours');
-    expect(evolutionText(0)).toBe('0.0 en 30 jours');
-    expect(evolutionText(null)).toBe('Pas encore d’évolution sur 30 jours');
   });
 });

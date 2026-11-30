@@ -18,7 +18,12 @@ public enum CardPeriod {
     /** Since the 1st day of the sport's season start month (September in football). */
     SEASON,
     /** The last 30 days, rolling. */
-    LAST_30_DAYS;
+    LAST_30_DAYS,
+    /**
+     * Only the latest match played in which the player was rated, compared with the one
+     * before it. Chosen by match, not by date: {@link #start} does not apply.
+     */
+    LAST_MATCH;
 
     /**
      * Where days start and end for seasons. The MVP's players are in France; a per-player time
@@ -30,13 +35,14 @@ public enum CardPeriod {
     public static final Duration EVOLUTION_SPAN = Duration.ofDays(30);
 
     /**
-     * The first instant counted, or empty for {@link #ALL_TIME}.
+     * The first instant counted, or empty for {@link #ALL_TIME} and {@link #LAST_MATCH}
+     * (which picks its match from the ratings).
      *
      * @param seasonStartMonth month (1-12) whose 1st day starts a season, from the sport
      */
     public Optional<Instant> start(Instant now, int seasonStartMonth) {
         return switch (this) {
-            case ALL_TIME -> Optional.empty();
+            case ALL_TIME, LAST_MATCH -> Optional.empty();
             case LAST_30_DAYS -> Optional.of(now.minus(EVOLUTION_SPAN));
             case SEASON -> {
                 LocalDate today = LocalDate.ofInstant(now, ZONE);

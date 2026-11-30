@@ -17,6 +17,11 @@ class CardPeriodTest {
     }
 
     @Test
+    void lastMatchIsChosenByMatchNotByDate() {
+        assertThat(CardPeriod.LAST_MATCH.start(Instant.parse("2026-12-01T10:00:00Z"), SEPTEMBER)).isEmpty();
+    }
+
+    @Test
     void last30DaysIsRolling() {
         assertThat(CardPeriod.LAST_30_DAYS.start(Instant.parse("2026-12-01T10:00:00Z"), SEPTEMBER))
                 .contains(Instant.parse("2026-11-01T10:00:00Z"));

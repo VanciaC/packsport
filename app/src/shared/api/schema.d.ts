@@ -626,7 +626,7 @@ export interface components {
       /** Format: double */
       overallValue?: number;
       /** @enum {string} */
-      period?: 'ALL_TIME' | 'SEASON' | 'LAST_30_DAYS';
+      period?: 'ALL_TIME' | 'SEASON' | 'LAST_30_DAYS' | 'LAST_MATCH';
       /** Format: date-time */
       periodStart?: string;
       photoUrl?: string;
@@ -1366,7 +1366,7 @@ export interface operations {
     parameters: {
       query: {
         sportCode: string;
-        period?: 'ALL_TIME' | 'SEASON' | 'LAST_30_DAYS';
+        period?: 'ALL_TIME' | 'SEASON' | 'LAST_30_DAYS' | 'LAST_MATCH';
       };
       header?: never;
       path: {
