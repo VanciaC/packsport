@@ -812,6 +812,47 @@
               }
             }
           ]
+        },
+        {
+          "name": "Compare my view with others'",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/card/comparison?sportCode=FOOTBALL",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "card",
+                "comparison"
+              ],
+              "query": [
+                {
+                  "key": "sportCode",
+                  "value": "FOOTBALL"
+                }
+              ]
+            },
+            "description": "US-30. The latest self-assessment next to the others' view, per radar category. `gap` = self minus others (positive: I rate myself higher), out of 100 (`gapRating`) and raw (`gapValue`). This new account has no ratings yet, so only the self side is filled; log in as a demo player to see both."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "const cmp = pm.response.json();",
+                  "pm.test(\"six radar categories\", () => pm.expect(cmp.categories).to.have.length(6));",
+                  "pm.test(\"uses the latest self-assessment\", () => pm.expect(cmp.categories[0].selfValue).to.eql(6));",
+                  "pm.test(\"no gap without the others' view\", () => pm.expect(cmp.categories[0].gapValue).to.be.null);"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
