@@ -18,25 +18,28 @@ class PlayerRatingTest {
 
     @Test
     void keepsOneValuePerCategory() {
-        PlayerRating rating = new PlayerRating(MATCH, "FOOTBALL", RATER, RATED, Map.of("SPEED", 7, "PASSING", 8), NOW);
+        PlayerRating rating = new PlayerRating(MATCH, "FOOTBALL", RATER, RATED, Map.of("SPEED", 7.5, "PASSING", 8.0), NOW);
 
-        assertThat(rating.getScores()).containsOnly(Map.entry("SPEED", 7), Map.entry("PASSING", 8));
+        assertThat(rating.getScores()).containsOnly(Map.entry("SPEED", 7.5), Map.entry("PASSING", 8.0));
         assertThat(rating.getCreatedAt()).isEqualTo(NOW);
         assertThat(rating.getUpdatedAt()).isEqualTo(NOW);
     }
 
     @Test
     void aPlayerCannotRateThemselves() {
-        assertThatThrownBy(() -> new PlayerRating(MATCH, "FOOTBALL", RATER, RATER, Map.of("SPEED", 7), NOW))
+        assertThatThrownBy(() -> new PlayerRating(MATCH, "FOOTBALL", RATER, RATER, Map.of("SPEED", 7.0), NOW))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("self-assessment");
     }
 
     @Test
     void valuesGoFromOneToTen() {
-        assertThatThrownBy(() -> new PlayerRating(MATCH, "FOOTBALL", RATER, RATED, Map.of("SPEED", 0), NOW))
+        assertThatThrownBy(() -> new PlayerRating(MATCH, "FOOTBALL", RATER, RATED, Map.of("SPEED", 0.0), NOW))
                 .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> new PlayerRating(MATCH, "FOOTBALL", RATER, RATED, Map.of("SPEED", 11), NOW))
+        assertThatThrownBy(() -> new PlayerRating(MATCH, "FOOTBALL", RATER, RATED, Map.of("SPEED", 11.0), NOW))
+                .isInstanceOf(IllegalArgumentException.class);
+        // By half points only (RG-06, spec v0.3).
+        assertThatThrownBy(() -> new PlayerRating(MATCH, "FOOTBALL", RATER, RATED, Map.of("SPEED", 7.3), NOW))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
@@ -48,29 +51,29 @@ class PlayerRatingTest {
 
     @Test
     void replacingRemovesTheCategoriesLeftOut() {
-        PlayerRating rating = new PlayerRating(MATCH, "FOOTBALL", RATER, RATED, Map.of("SPEED", 7, "PASSING", 8), NOW);
+        PlayerRating rating = new PlayerRating(MATCH, "FOOTBALL", RATER, RATED, Map.of("SPEED", 7.0, "PASSING", 8.0), NOW);
         Instant later = NOW.plusSeconds(3600);
 
-        rating.replaceScores(Map.of("SPEED", 4), later);
+        rating.replaceScores(Map.of("SPEED", 4.0), later);
 
-        assertThat(rating.getScores()).containsOnly(Map.entry("SPEED", 4));
+        assertThat(rating.getScores()).containsOnly(Map.entry("SPEED", 4.0));
         assertThat(rating.getCreatedAt()).isEqualTo(NOW);
         assertThat(rating.getUpdatedAt()).isEqualTo(later);
     }
 
     @Test
     void aRejectedReplacementKeepsTheOldValues() {
-        PlayerRating rating = new PlayerRating(MATCH, "FOOTBALL", RATER, RATED, Map.of("SPEED", 7), NOW);
+        PlayerRating rating = new PlayerRating(MATCH, "FOOTBALL", RATER, RATED, Map.of("SPEED", 7.0), NOW);
 
-        assertThatThrownBy(() -> rating.replaceScores(Map.of("SPEED", 12), NOW))
+        assertThatThrownBy(() -> rating.replaceScores(Map.of("SPEED", 12.0), NOW))
                 .isInstanceOf(IllegalArgumentException.class);
-        assertThat(rating.getScores()).containsOnly(Map.entry("SPEED", 7));
+        assertThat(rating.getScores()).containsOnly(Map.entry("SPEED", 7.0));
     }
 
     @Test
     void feedsTheCalculator() {
-        PlayerRating rating = new PlayerRating(MATCH, "FOOTBALL", RATER, RATED, Map.of("SPEED", 7), NOW);
+        PlayerRating rating = new PlayerRating(MATCH, "FOOTBALL", RATER, RATED, Map.of("SPEED", 7.0), NOW);
 
-        assertThat(rating.toReceivedRatings()).containsExactly(new ReceivedRating(MATCH, RATER, "SPEED", 7));
+        assertThat(rating.toReceivedRatings()).containsExactly(new ReceivedRating(MATCH, RATER, "SPEED", 7.0));
     }
 }

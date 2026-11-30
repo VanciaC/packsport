@@ -48,7 +48,7 @@ The backend is a modular monolith. Each direct sub-package of `com.packsport` is
 | `sport` | Sports and their configuration (rating categories, stats) stored as data and served to the apps; scoring rules per sport behind `SportRules` |
 | `match` | Matches: format, sides and the players present on each side; `MatchDirectory` gives other modules a read-only `MatchSummary` |
 | `team` | Teams of one sport, their members and captains |
-| `rating` | Ratings players give each other after a match, self-assessments, the player card, and the rating rules in one place (`RatingCalculator`): 1 to 10 scale, median per match, card value as the mean of the match medians from 3 distinct raters, overall rating as the mean of the radar categories |
+| `rating` | Ratings players give each other after a match, self-assessments, the player card, and the rating rules in one place (`RatingCalculator`): 1 to 10 scale by half points, median per match, card value as the mean of the match medians from 3 distinct raters, overall rating as the mean of the radar categories |
 
 ## Getting started
 
@@ -130,20 +130,20 @@ Browsers only let the web player app call the API from an allowed origin (CORS):
 | `GET` | `/api/teams/{id}` | Get one team with its members and their role |
 | `PUT` | `/api/matches/{id}/score` | Enter or replace the final score, as periods (one in football). The logged-in player must manage a side |
 | `PUT` | `/api/matches/{id}/players/{playerId}/stats` | Enter or replace one player's stats, e.g. `{"GOALS": 2, "ASSISTS": 1}`, after the score. The logged-in player must manage the player's side |
-| `PUT` | `/api/matches/{id}/ratings/{playerId}` | Rate a teammate or an opponent: `scores`, one value from 1 to 10 per category of the sport. Sending again replaces the rating |
+| `PUT` | `/api/matches/{id}/ratings/{playerId}` | Rate a teammate or an opponent: `scores`, one value from 1 to 10 by half points (7, 7.5...) per category of the sport. Sending again replaces the rating |
 | `GET` | `/api/matches/{id}/ratings/mine` | The ratings the logged-in player gave in this match, `closesAt` and whether rating is still `open` |
-| `POST` | `/api/me/self-assessments` | Rate yourself in a sport: `sportCode`, `scores` (one value from 1 to 10 per category) and an optional `comment` (200 characters at most). Each one is kept |
+| `POST` | `/api/me/self-assessments` | Rate yourself in a sport: `sportCode`, `scores` (one value from 1 to 10 by half points per category) and an optional `comment` (200 characters at most). Each one is kept |
 | `GET` | `/api/me/self-assessments?sportCode=FOOTBALL` | Your self-assessments in a sport, newest first; empty until the first one |
 | `GET` | `/api/sports` | Active sports and their configuration: formats, rating categories (`inRadar: false` for fair play), stats. The apps build their screens from it |
 | `GET` | `/api/sports/{code}` | One sport, e.g. `FOOTBALL`; `404` if unknown or deactivated |
-| `GET` | `/api/players/{id}/card?sportCode=FOOTBALL` | A player's card: overall rating and radar categories out of 100 (with the raw 1-10 `value` for the radar chart), fair play as `stars`, number of raters. A value stays `null` under 3 raters |
+| `GET` | `/api/players/{id}/card?sportCode=FOOTBALL` | A player's card, everything out of 10: overall rating, radar categories and fair play rounded to one decimal (`rating`, `overall`), with the raw `value` for the radar chart, and the number of raters. A value stays `null` under 3 raters |
 | `GET` | `/api/me/card/comparison?sportCode=FOOTBALL` | Your latest self-assessment next to the others' view, per radar category, with the `gap` (yours minus theirs: positive means you rate yourself higher). Only for yourself |
 
 The format (`playersPerSide`) must be one the sport allows: 5 (default), 7, 8 or 11 in football. Each side needs at least the format's number of players (5 in 5v5) and at most that number plus the substitutes. Players who don't use the app join as **guests**: a guest is a player without an account (`"guest": true`), created from `guestNames` and reused by id in later matches. A guest can be rated but cannot rate, enter the score or be a referent.
 
 Each side is **managed** by its referent, a player of that side chosen at creation, or by the match creator when it has none. Only managers enter the score and the stats, to limit cheating. In football, goals are required (zero is fine) and assists optional; a side's goals cannot exceed its score, so the score is entered first and cannot later drop below the goals already entered.
 
-**Rating** opens when the score is entered and stays open for **72 hours**; entering the score again restarts the window. Every player of the match with an account rates teammates and, optionally, opponents, on every category of the sport (fair play included, kept off the radar chart). Nobody rates themselves, and guests are rated but don't rate. A rating can be changed until the window closes. The apps will use an engaging visual input for the 1 to 10 scale. The player card shows the overall rating and the categories out of 100 (value × 10, capped at 99) and fair play as 5 stars with half steps; these conversions happen at display time.
+**Rating** opens when the score is entered and stays open for **72 hours**; entering the score again restarts the window. Every player of the match with an account rates teammates and, optionally, opponents, on every category of the sport (fair play included, kept off the radar chart). Nobody rates themselves, and guests are rated but don't rate. A rating can be changed until the window closes. Values go from 1 to 10 by half points, the steps of the apps' sliders. The player card shows every value out of 10 with one decimal (7.55 shows as 7.6), fair play included; rounding happens at display time, so computed values keep their precision.
 
 A **self-assessment** is how a player rates themselves in a sport, on the same form and scale, at sign-up and whenever they want. It is not tied to a match and never counts in the rating given by others: it is overlaid on the radar chart to compare both views, and only the player sees it. Each one is kept with its date and an optional comment ("Back to club football"), so the history tells how the player's view evolves.
 

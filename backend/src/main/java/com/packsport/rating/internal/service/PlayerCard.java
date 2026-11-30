@@ -7,7 +7,7 @@ import java.util.OptionalDouble;
 
 /**
  * Everything the player card shows (US-29), values still on the 1 to 10 scale:
- * the web layer converts them with {@link CardScale}.
+ * the web layer rounds them with {@link CardScale}.
  *
  * @param ratedBy      distinct players who rated this player in this sport ("rated by 12 players")
  * @param matchesRated matches in which this player received ratings

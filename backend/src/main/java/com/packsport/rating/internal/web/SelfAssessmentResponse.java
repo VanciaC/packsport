@@ -8,7 +8,7 @@ import java.util.UUID;
 
 /** JSON representation of a self-assessment. {@code comment} is null when the player wrote none. */
 record SelfAssessmentResponse(
-        UUID id, String sportCode, Map<String, Integer> scores, String comment, Instant createdAt) {
+        UUID id, String sportCode, Map<String, Double> scores, String comment, Instant createdAt) {
 
     static SelfAssessmentResponse from(SelfAssessment assessment) {
         return new SelfAssessmentResponse(assessment.getId(), assessment.getSportCode(),

@@ -3,11 +3,10 @@ package com.packsport.rating.internal.service;
 import java.time.Instant;
 import java.util.List;
 import java.util.OptionalDouble;
-import java.util.OptionalInt;
 
 /**
  * A player's view of themselves next to the others' view (US-30), per radar category,
- * values on the 1 to 10 scale: the web layer converts them with {@link CardScale}.
+ * values on the 1 to 10 scale: the web layer rounds them with {@link CardScale}.
  *
  * @param selfAssessedAt when the latest self-assessment was made; null if there is none
  * @param comment        its optional comment
@@ -29,7 +28,7 @@ public record ViewComparison(
      * @param others the card value (RG-10); empty under three raters (RG-09)
      * @param self   the latest self-assessment's value; empty if there is none
      */
-    public record Line(String code, String name, OptionalDouble others, OptionalInt self) {
+    public record Line(String code, String name, OptionalDouble others, OptionalDouble self) {
 
         /**
          * Self minus others: positive when the player rates themselves higher than the others
@@ -39,7 +38,7 @@ public record ViewComparison(
             if (others.isEmpty() || self.isEmpty()) {
                 return OptionalDouble.empty();
             }
-            return OptionalDouble.of(self.getAsInt() - others.getAsDouble());
+            return OptionalDouble.of(self.getAsDouble() - others.getAsDouble());
         }
     }
 }

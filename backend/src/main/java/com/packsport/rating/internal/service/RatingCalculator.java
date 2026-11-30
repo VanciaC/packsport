@@ -19,9 +19,10 @@ import java.util.stream.Collectors;
  */
 public final class RatingCalculator {
 
-    /** RG-06: ratings go from 1 to 10. */
-    public static final int MIN_RATING = 1;
-    public static final int MAX_RATING = 10;
+    /** RG-06: ratings go from 1 to 10, by half points (7, 7.5, 8...). */
+    public static final double MIN_RATING = 1;
+    public static final double MAX_RATING = 10;
+    public static final double STEP = 0.5;
 
     /** RG-09: a category appears on the card from three distinct raters, all matches together. */
     public static final int MIN_RATERS = 3;
@@ -29,11 +30,19 @@ public final class RatingCalculator {
     private RatingCalculator() {
     }
 
-    /** @throws IllegalArgumentException if the value is outside the scale (RG-06) */
-    public static void checkScale(int value) {
-        if (value < MIN_RATING || value > MAX_RATING) {
+    /**
+     * Half points are exact in a double (7.5 is 7 + 1/2 in binary), so no rounding error can
+     * creep in: a value is on the scale when twice its value is a whole number.
+     *
+     * @throws IllegalArgumentException if the value is outside the scale or not a half point (RG-06)
+     */
+    public static void checkScale(double value) {
+        if (!(value >= MIN_RATING && value <= MAX_RATING)) { // also refuses NaN
             throw new IllegalArgumentException(
-                    "A rating goes from %d to %d, got %d".formatted(MIN_RATING, MAX_RATING, value));
+                    "A rating goes from %s to %s, got %s".formatted(MIN_RATING, MAX_RATING, value));
+        }
+        if (value / STEP != Math.rint(value / STEP)) {
+            throw new IllegalArgumentException("A rating goes by steps of %s, got %s".formatted(STEP, value));
         }
     }
 
@@ -42,7 +51,7 @@ public final class RatingCalculator {
      *
      * @throws IllegalArgumentException if there is no value, one is missing or outside the scale
      */
-    public static void checkScores(Map<String, Integer> scores) {
+    public static void checkScores(Map<String, Double> scores) {
         if (scores == null || scores.isEmpty()) {
             throw new IllegalArgumentException("A rating needs at least one category");
         }
@@ -56,16 +65,16 @@ public final class RatingCalculator {
 
     /**
      * The median of the ratings (RG-07): the middle value once sorted. With an even count,
-     * the mean of the two middle values (RG-08), so 1, 6, 7, 8 gives 6.5.
+     * the mean of the two middle values (RG-08), so 1, 6, 7, 8 gives 6.5 and 6.5, 7 gives 6.75.
      *
      * @throws IllegalArgumentException if there is no rating, or one is outside the scale
      */
-    public static double median(Collection<Integer> values) {
+    public static double median(Collection<Double> values) {
         if (values.isEmpty()) {
             throw new IllegalArgumentException("The median needs at least one rating");
         }
         values.forEach(RatingCalculator::checkScale);
-        List<Integer> sorted = values.stream().sorted().toList();
+        List<Double> sorted = values.stream().sorted().toList();
         int middle = sorted.size() / 2;
         if (sorted.size() % 2 == 1) {
             return sorted.get(middle);
@@ -84,7 +93,7 @@ public final class RatingCalculator {
                 .toList();
 
         // Map<matchId, ratings of that match>, like Laravel's collect($ratings)->groupBy('match_id')
-        Map<UUID, List<Integer>> valuesPerMatch = ofCategory.stream()
+        Map<UUID, List<Double>> valuesPerMatch = ofCategory.stream()
                 .collect(Collectors.groupingBy(ReceivedRating::matchId,
                         Collectors.mapping(ReceivedRating::value, Collectors.toList())));
 

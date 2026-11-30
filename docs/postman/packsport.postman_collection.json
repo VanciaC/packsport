@@ -852,14 +852,14 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"sportCode\": \"FOOTBALL\",\n  \"scores\": {\n    \"SPEED\": 6,\n    \"TECHNIQUE\": 7,\n    \"PASSING\": 7,\n    \"SHOOTING\": 5,\n    \"DEFENDING\": 4,\n    \"TEAMWORK\": 8,\n    \"FAIR_PLAY\": 9\n  },\n  \"comment\": \"Back to club football\"\n}",
+              "raw": "{\n  \"sportCode\": \"FOOTBALL\",\n  \"scores\": {\n    \"SPEED\": 6.5,\n    \"TECHNIQUE\": 7,\n    \"PASSING\": 7,\n    \"SHOOTING\": 5,\n    \"DEFENDING\": 4,\n    \"TEAMWORK\": 8,\n    \"FAIR_PLAY\": 9\n  },\n  \"comment\": \"Back to club football\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
                 }
               }
             },
-            "description": "US-04. Each self-assessment is kept: sending again adds one to the history. Never counts in the rating given by others. `comment` is optional (200 characters at most)."
+            "description": "US-04. One value from 1 to 10 by half points per category. Each self-assessment is kept: sending again adds one to the history. Never counts in the rating given by others. `comment` is optional (200 characters at most)."
           },
           "event": [
             {
@@ -935,7 +935,7 @@
                 }
               ]
             },
-            "description": "US-30. The latest self-assessment next to the others' view, per radar category. `gap` = self minus others (positive: I rate myself higher), out of 100 (`gapRating`) and raw (`gapValue`). This new account has no ratings yet, so only the self side is filled; log in as a demo player to see both."
+            "description": "US-30. The latest self-assessment next to the others' view, per radar category. `gap` = self minus others (positive: I rate myself higher), rounded to one decimal (`gapRating`) and raw (`gapValue`). This new account has no ratings yet, so only the self side is filled; log in as a demo player to see both."
           },
           "event": [
             {
@@ -1242,14 +1242,14 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"scores\": {\n    \"SPEED\": 7,\n    \"TECHNIQUE\": 8,\n    \"PASSING\": 6,\n    \"SHOOTING\": 5,\n    \"DEFENDING\": 9,\n    \"TEAMWORK\": 8,\n    \"FAIR_PLAY\": 10\n  }\n}",
+              "raw": "{\n  \"scores\": {\n    \"SPEED\": 7.5,\n    \"TECHNIQUE\": 8,\n    \"PASSING\": 6,\n    \"SHOOTING\": 5,\n    \"DEFENDING\": 9,\n    \"TEAMWORK\": 8,\n    \"FAIR_PLAY\": 10\n  }\n}",
               "options": {
                 "raw": {
                   "language": "json"
                 }
               }
             },
-            "description": "US-20. One value from 1 to 10 per category of the sport. Open for 72 hours after the score; sending again replaces the rating."
+            "description": "US-20. One value from 1 to 10 by half points (7, 7.5...) per category of the sport. Open for 72 hours after the score; sending again replaces the rating."
           },
           "event": [
             {
@@ -1332,7 +1332,7 @@
                 }
               ]
             },
-            "description": "US-29. The card of a demo player (`otherPlayerId`, picked in \"List players\"), filled by the demo ratings of `make api`. `rating` is out of 100 (value × 10, capped at 99), `value` is the raw 1-10 median for the radar chart, fair play comes as `stars`. A value stays null under 3 raters (RG-09)."
+            "description": "US-29. The card of a demo player (`otherPlayerId`, picked in \"List players\"), filled by the demo ratings of `make api`. Everything is out of 10: `rating` is rounded to one decimal for the card, `value` is the raw value for the radar chart; fair play too. A value stays null under 3 raters (RG-09)."
           },
           "event": [
             {

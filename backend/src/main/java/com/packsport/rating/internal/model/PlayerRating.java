@@ -53,8 +53,9 @@ public class PlayerRating {
     @ElementCollection(fetch = FetchType.EAGER)
     @CollectionTable(name = "player_rating_score", joinColumns = @JoinColumn(name = "rating_id"))
     @MapKeyColumn(name = "category_code")
-    @Column(name = "value", nullable = false)
-    private Map<String, Integer> scores = new HashMap<>();
+    // numeric(3,1) in the database (V17); columnDefinition tells Hibernate's schema check so.
+    @Column(name = "value", nullable = false, columnDefinition = "numeric(3,1)")
+    private Map<String, Double> scores = new HashMap<>();
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
@@ -73,7 +74,7 @@ public class PlayerRating {
      *                                  are empty or outside the scale (RG-06)
      */
     public PlayerRating(
-            UUID matchId, String sportCode, UUID raterId, UUID ratedId, Map<String, Integer> scores, Instant now) {
+            UUID matchId, String sportCode, UUID raterId, UUID ratedId, Map<String, Double> scores, Instant now) {
         this.matchId = Objects.requireNonNull(matchId, "matchId");
         this.sportCode = Objects.requireNonNull(sportCode, "sportCode");
         this.raterId = Objects.requireNonNull(raterId, "raterId");
@@ -91,7 +92,7 @@ public class PlayerRating {
      *
      * @throws IllegalArgumentException if the scores are empty or a value is outside the scale (RG-06)
      */
-    public void replaceScores(Map<String, Integer> newScores, Instant now) {
+    public void replaceScores(Map<String, Double> newScores, Instant now) {
         RatingCalculator.checkScores(newScores);
         // clear() + putAll() rather than a new map: Hibernate keeps tracking the same collection.
         scores.clear();
@@ -126,7 +127,7 @@ public class PlayerRating {
         return ratedId;
     }
 
-    public Map<String, Integer> getScores() {
+    public Map<String, Double> getScores() {
         return Map.copyOf(scores);
     }
 

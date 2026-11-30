@@ -5,36 +5,23 @@ import org.junit.jupiter.params.provider.CsvSource;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Spec §4.3: the card shows ratings out of 100 and fair play as stars. */
+/** Spec §4.3 (v0.3): the card shows every value out of 10, with one decimal. */
 class CardScaleTest {
 
-    @ParameterizedTest(name = "{0} out of 10 shows as {1}")
+    @ParameterizedTest(name = "{0} shows as {1}")
     @CsvSource({
-            "7.6, 76",   // the spec's example
-            "1, 10",     // the lowest possible value
-            "6.5, 65",   // an even-count median (RG-08)
-            "7.55, 76",  // rounded half up, despite 7.55 * 10 = 75.4999... in doubles
-            "7.54, 75",
-            "9.85, 99",  // 98.5 rounds to 99
-            "9.94, 99",  // 99.4 rounds to 99
-            "9.96, 99",  // 99.6 would round to 100: capped
-            "10, 99",    // a perfect score is capped too
+            "7.6, 7.6",       // a value that already has one decimal stays as it is
+            "1, 1.0",         // the lowest possible value
+            "10, 10.0",       // a perfect score: no cap any more
+            "6.75, 6.8",      // an even-count median of half points (RG-08), half up
+            "7.55, 7.6",      // half up, despite 7.55 being 7.5499... in doubles
+            "7.54, 7.5",
+            "7.625, 7.6",     // a mean of medians
+            "7.1666667, 7.2", // a mean over six categories (RG-11)
+            "-1.15, -1.2",    // a gap between two views rounds away from zero
+            "-0.04, 0.0",
     })
-    void convertsToARatingOutOfHundred(double value, int expected) {
-        assertThat(CardScale.toCardRating(value)).isEqualTo(expected);
-    }
-
-    @ParameterizedTest(name = "{0} out of 10 shows as {1} stars")
-    @CsvSource({
-            "8.6, 4.5",  // the spec's example
-            "8.4, 4.0",
-            "8.5, 4.5",  // half up
-            "10, 5.0",
-            "1, 0.5",    // the lowest value still shows half a star
-            "1.4, 0.5",
-            "6.25, 3.0",
-    })
-    void convertsFairPlayToHalfStars(double value, double expected) {
-        assertThat(CardScale.toStars(value)).isEqualTo(expected);
+    void roundsToOneDecimal(double value, double expected) {
+        assertThat(CardScale.toCardValue(value)).isEqualTo(expected);
     }
 }

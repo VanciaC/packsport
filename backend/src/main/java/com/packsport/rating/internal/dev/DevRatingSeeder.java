@@ -98,10 +98,11 @@ class DevRatingSeeder implements ApplicationRunner {
         return 4 + index % 6;
     }
 
-    private static Map<String, Integer> scores(List<String> codes, int level, Random random) {
-        Map<String, Integer> scores = new LinkedHashMap<>();
+    private static Map<String, Double> scores(List<String> codes, int level, Random random) {
+        Map<String, Double> scores = new LinkedHashMap<>();
         for (String code : codes) {
-            int value = level + random.nextInt(3) - 1;
+            // level - 1 to level + 1 by half points, like the apps' sliders.
+            double value = level + (random.nextInt(5) - 2) * RatingCalculator.STEP;
             scores.put(code, Math.clamp(value, RatingCalculator.MIN_RATING, RatingCalculator.MAX_RATING));
         }
         return scores;

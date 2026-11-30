@@ -76,17 +76,17 @@ class PlayerCardApiIntegrationTest {
         // Radar order (RG-12), out of 100 and raw.
         assertThat(card).bodyJson().extractingPath("$.categories[*].code").asArray()
                 .containsExactly("SPEED", "TECHNIQUE", "PASSING", "SHOOTING", "DEFENDING", "TEAMWORK");
-        assertThat(card).bodyJson().extractingPath("$.categories[0].rating").isEqualTo(80);
+        assertThat(card).bodyJson().extractingPath("$.categories[0].rating").isEqualTo(8.0);
         assertThat(card).bodyJson().extractingPath("$.categories[0].value").isEqualTo(8.0);
         assertThat(card).bodyJson().extractingPath("$.categories[0].raterCount").isEqualTo(3);
         assertThat(card).bodyJson().extractingPath("$.categories[0].shown").isEqualTo(true);
-        assertThat(card).bodyJson().extractingPath("$.categories[1].rating").isEqualTo(70);
+        assertThat(card).bodyJson().extractingPath("$.categories[1].rating").isEqualTo(7.0);
         // RG-11: (8 + 5 × 7) ÷ 6 = 7.1666..., shown as 72.
-        assertThat(card).bodyJson().extractingPath("$.overall").isEqualTo(72);
+        assertThat(card).bodyJson().extractingPath("$.overall").isEqualTo(7.2);
         assertThat(card).bodyJson().extractingPath("$.overallValue").asNumber()
                 .satisfies(value -> assertThat(value.doubleValue()).isCloseTo(7.1667, within(0.001)));
-        // Fair play: median 9, shown as 4.5 stars, apart from the radar.
-        assertThat(card).bodyJson().extractingPath("$.fairPlay.stars").isEqualTo(4.5);
+        // Fair play: median 9, out of 10 like the rest, apart from the radar.
+        assertThat(card).bodyJson().extractingPath("$.fairPlay.rating").isEqualTo(9.0);
         assertThat(card).bodyJson().extractingPath("$.fairPlay.value").isEqualTo(9.0);
         assertThat(card).bodyJson().extractingPath("$.fairPlay.shown").isEqualTo(true);
         // US-56 will fill it.
@@ -109,7 +109,7 @@ class PlayerCardApiIntegrationTest {
         assertThat(card).bodyJson().extractingPath("$.categories[0].raterCount").isEqualTo(2);
         assertThat(card).bodyJson().extractingPath("$.overall").isNull();
         assertThat(card).bodyJson().extractingPath("$.fairPlay.shown").isEqualTo(false);
-        assertThat(card).bodyJson().extractingPath("$.fairPlay.stars").isNull();
+        assertThat(card).bodyJson().extractingPath("$.fairPlay.rating").isNull();
     }
 
     @Test
@@ -124,7 +124,7 @@ class PlayerCardApiIntegrationTest {
         MvcTestResult card = card(target);
 
         // RG-10: SPEED medians 8 and 6, mean 7. Four distinct raters over two matches.
-        assertThat(card).bodyJson().extractingPath("$.categories[0].rating").isEqualTo(70);
+        assertThat(card).bodyJson().extractingPath("$.categories[0].rating").isEqualTo(7.0);
         assertThat(card).bodyJson().extractingPath("$.ratedBy").isEqualTo(4);
         assertThat(card).bodyJson().extractingPath("$.matchesRated").isEqualTo(2);
     }
@@ -136,7 +136,7 @@ class PlayerCardApiIntegrationTest {
         rate(match, opponents.get(1), target, scores(7, 7, 8));
         rate(match, teammates.get(0), target, scores(7, 7, 8));
 
-        assertThat(card(target)).bodyJson().extractingPath("$.overall").isEqualTo(70);
+        assertThat(card(target)).bodyJson().extractingPath("$.overall").isEqualTo(7.0);
     }
 
     @Test
@@ -183,8 +183,8 @@ class PlayerCardApiIntegrationTest {
         MvcTestResult card = card(guest);
 
         assertThat(card).bodyJson().extractingPath("$.guest").isEqualTo(true);
-        assertThat(card).bodyJson().extractingPath("$.overall").isEqualTo(60);
-        assertThat(card).bodyJson().extractingPath("$.fairPlay.stars").isEqualTo(3.0);
+        assertThat(card).bodyJson().extractingPath("$.overall").isEqualTo(6.0);
+        assertThat(card).bodyJson().extractingPath("$.fairPlay.rating").isEqualTo(6.0);
     }
 
     @Test
