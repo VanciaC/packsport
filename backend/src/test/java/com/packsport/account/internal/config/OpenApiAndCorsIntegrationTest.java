@@ -59,6 +59,19 @@ class OpenApiAndCorsIntegrationTest {
     }
 
     @Test
+    void eachResponseRecordHasItsOwnSchema() {
+        MvcTestResult docs = mvc.get().uri("/v3/api-docs").exchange();
+
+        // Two nested records with the same simple name would share one schema, and the
+        // generated client would type the comparison's lines as the card's.
+        assertThat(docs).bodyJson()
+                .extractingPath("$.components.schemas.ViewComparisonResponse.properties.categories.items.$ref")
+                .isEqualTo("#/components/schemas/ComparisonCategoryResponse");
+        assertThat(docs).bodyJson().extractingPath("$.components.schemas.ComparisonCategoryResponse.properties")
+                .asMap().containsKeys("othersValue", "selfValue", "gapRating");
+    }
+
+    @Test
     void servesSwaggerUi() {
         MvcTestResult ui = mvc.get().uri("/swagger-ui/index.html").exchange();
 

@@ -17,7 +17,7 @@ export function HomeScreen() {
   const name = me.data?.displayName ?? '';
 
   return (
-    <Screen>
+    <Screen insideTabs>
       <View className="flex-row items-center justify-between">
         <Logo />
         {name ? <Avatar name={name} /> : null}

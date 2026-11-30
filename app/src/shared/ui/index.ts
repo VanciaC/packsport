@@ -2,9 +2,12 @@
 export { Avatar } from './Avatar';
 export { Button } from './Button';
 export { Card } from './Card';
+export { Icon } from './Icon';
+export type { IconName } from './Icon';
 export { initials } from './initials';
 export { Logo } from './Logo';
 export { Notice } from './Notice';
 export { Screen } from './Screen';
+export { Tab, TabAction, TabBar } from './TabBar';
 export { TextField } from './TextField';
 export { Label, Title } from './Title';
