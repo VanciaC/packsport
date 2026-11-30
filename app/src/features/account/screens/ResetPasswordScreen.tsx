@@ -1,8 +1,7 @@
 import { Link, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Text } from 'react-native';
 
-import { Button, Notice, Screen, TextField } from '@/shared/ui';
+import { Button, Logo, Notice, Screen, TextField, Title } from '@/shared/ui';
 
 import { useResetPassword } from '../api/usePasswordReset';
 
@@ -34,9 +33,8 @@ export function ResetPasswordScreen() {
 
   return (
     <Screen>
-      <Text accessibilityRole="header" className="text-3xl font-bold text-ink">
-        Nouveau mot de passe
-      </Text>
+      <Logo />
+      <Title>Nouveau mot de passe</Title>
       {error ? <Notice tone="error" message={error} /> : null}
       {done ? (
         <Notice tone="success" message="Mot de passe changé. Connecte-toi avec le nouveau." />
@@ -66,7 +64,7 @@ export function ResetPasswordScreen() {
           />
         </>
       )}
-      <Link href="/login" className="self-center text-base text-brand underline">
+      <Link href="/login" className="self-center font-body-semibold text-base text-brand underline">
         Aller à la connexion
       </Link>
     </Screen>

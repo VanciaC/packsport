@@ -1,8 +1,7 @@
 import { Link } from 'expo-router';
 import { useState } from 'react';
-import { Text } from 'react-native';
 
-import { Button, Notice, Screen, TextField } from '@/shared/ui';
+import { Button, Logo, Notice, Screen, TextField, Title } from '@/shared/ui';
 
 import { useRequestPasswordReset } from '../api/usePasswordReset';
 
@@ -13,9 +12,8 @@ export function ForgotPasswordScreen() {
 
   return (
     <Screen>
-      <Text accessibilityRole="header" className="text-3xl font-bold text-ink">
-        Mot de passe oublié
-      </Text>
+      <Logo />
+      <Title>Mot de passe oublié</Title>
       {request.isSuccess ? (
         <Notice
           tone="success"
@@ -41,7 +39,7 @@ export function ForgotPasswordScreen() {
           />
         </>
       )}
-      <Link href="/login" className="self-center text-base text-brand underline">
+      <Link href="/login" className="self-center font-body-semibold text-base text-brand underline">
         Retour à la connexion
       </Link>
     </Screen>

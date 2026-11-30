@@ -19,6 +19,7 @@ module.exports = {
         [
           'canvas',
           'surface',
+          'raised',
           'line',
           'ink',
           'ink-muted',
@@ -26,12 +27,26 @@ module.exports = {
           'brand-dark',
           'brand-soft',
           'on-brand',
+          'highlight',
+          'on-highlight',
+          'self',
           'danger',
           'danger-soft',
-          'gold',
-          'gold-soft',
+          'fair-play',
+          'fair-play-soft',
         ].map((token) => [token, `rgb(var(--color-${token}) / <alpha-value>)`]),
       ),
+      // One family per weight: on Android and iOS a custom font has no bold of its own, so
+      // `font-bold` on Inter would fall back to a fake bold. Loaded in src/shared/theme/fonts.ts.
+      fontFamily: {
+        body: ['Inter_400Regular'],
+        'body-medium': ['Inter_500Medium'],
+        'body-semibold': ['Inter_600SemiBold'],
+        'body-bold': ['Inter_700Bold'],
+        // Barlow Condensed: numbers, titles and player names, like shirt numbers.
+        display: ['BarlowCondensed_800ExtraBold'],
+        'display-bold': ['BarlowCondensed_700Bold'],
+      },
     },
   },
   plugins: [],

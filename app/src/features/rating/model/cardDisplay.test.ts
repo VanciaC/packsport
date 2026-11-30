@@ -1,0 +1,20 @@
+import { formatRating, HIDDEN_VALUE } from './cardDisplay';
+
+describe('formatRating', () => {
+  test.each([
+    [7.14, '7.1'],
+    [7.15, '7.2'], // half up, even though 7.15 is 7.1499999... in binary
+    [7.55, '7.6'],
+    [8, '8.0'],
+    [10, '10.0'],
+    [1, '1.0'],
+    [6.25, '6.3'],
+  ])('%d shows as %s', (value, expected) => {
+    expect(formatRating(value)).toBe(expected);
+  });
+
+  test('hides a value with too few raters', () => {
+    expect(formatRating(null)).toBe(HIDDEN_VALUE);
+    expect(formatRating(undefined)).toBe(HIDDEN_VALUE);
+  });
+});
