@@ -3,13 +3,18 @@ package com.packsport.rating.internal.service;
 import com.packsport.match.MatchDirectory;
 import com.packsport.match.MatchSummary;
 import com.packsport.player.PlayerDirectory;
+import com.packsport.player.PlayerProfile;
 import com.packsport.rating.internal.model.PlayerRating;
 import com.packsport.rating.internal.repository.PlayerRatingRepository;
+import com.packsport.sport.Side;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.util.Comparator;
+import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -81,6 +86,34 @@ public class RatingService {
                 RatingWindow.closesAt(match.scoreEnteredAt()).orElse(null),
                 RatingWindow.isOpen(match.scoreEnteredAt(), Instant.now()),
                 ratings.findByMatchIdAndRaterIdOrderByUpdatedAt(matchId, raterId)));
+    }
+
+    /**
+     * The matches the player can still rate, latest played first, each with their teammates
+     * and what the player already gave them. Opponents are not listed: rating them is optional
+     * (RG-02) and comes later in the app (US-22).
+     */
+    public List<MatchToRate> findToRate(UUID raterId) {
+        Instant now = Instant.now();
+        return matches.findAttendedWithScoreEnteredAfter(raterId, now.minus(RatingWindow.DURATION)).stream()
+                // The query already keeps open windows; this keeps the rule in one place.
+                .filter(match -> RatingWindow.isOpen(match.scoreEnteredAt(), now))
+                .map(match -> toRate(match, raterId))
+                .toList();
+    }
+
+    private MatchToRate toRate(MatchSummary match, UUID raterId) {
+        Side side = match.sideOf(raterId).orElseThrow();
+        Map<UUID, Map<String, Double>> given = ratings.findByMatchIdAndRaterIdOrderByUpdatedAt(match.id(), raterId)
+                .stream()
+                .collect(Collectors.toMap(PlayerRating::getRatedId, PlayerRating::getScores));
+        List<MatchToRate.Teammate> teammates = match.playersOf(side).stream()
+                .filter(playerId -> !playerId.equals(raterId))
+                .flatMap(playerId -> players.findProfile(playerId).stream())
+                .sorted(Comparator.comparing(PlayerProfile::displayName, String.CASE_INSENSITIVE_ORDER))
+                .map(profile -> new MatchToRate.Teammate(profile, given.get(profile.id())))
+                .toList();
+        return new MatchToRate(match, side, RatingWindow.closesAt(match.scoreEnteredAt()).orElseThrow(), teammates);
     }
 
     private static void checkOpen(MatchSummary match, Instant now) {
