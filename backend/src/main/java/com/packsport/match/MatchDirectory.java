@@ -7,6 +7,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -27,6 +28,11 @@ public class MatchDirectory {
 
     public Optional<MatchSummary> findSummary(UUID matchId) {
         return matches.findById(matchId).map(MatchDirectory::toSummary);
+    }
+
+    /** Matches whose score is entered, oldest first: the ones players can rate, or could. */
+    public List<MatchSummary> findWithScore() {
+        return matches.findByScoreEnteredAtIsNotNullOrderByPlayedAt().stream().map(MatchDirectory::toSummary).toList();
     }
 
     private static MatchSummary toSummary(Match match) {

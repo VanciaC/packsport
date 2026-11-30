@@ -48,7 +48,7 @@ The backend is a modular monolith. Each direct sub-package of `com.packsport` is
 | `sport` | Sports and their configuration (rating categories, stats) stored as data; scoring rules per sport behind `SportRules` |
 | `match` | Matches: format, sides and the players present on each side; `MatchDirectory` gives other modules a read-only `MatchSummary` |
 | `team` | Teams of one sport, their members and captains |
-| `rating` | Ratings players give each other after a match, self-assessments, and the rating rules in one place (`RatingCalculator`): 1 to 10 scale, median per match, card value as the mean of the match medians from 3 distinct raters, overall rating as the mean of the radar categories |
+| `rating` | Ratings players give each other after a match, self-assessments, the player card, and the rating rules in one place (`RatingCalculator`): 1 to 10 scale, median per match, card value as the mean of the match medians from 3 distinct raters, overall rating as the mean of the radar categories |
 
 ## Getting started
 
@@ -76,7 +76,7 @@ PostgreSQL listens on `localhost:5432` (database `app`, user `app`, password `ap
 
 ### Demo data
 
-`make api` and `make api-fresh` run the API with the Spring profile `dev`. At startup, dev-only seeders (`internal/dev/` in each module) fill an empty database with 12 players who can log in (`alice@packsport.dev` to `lea@packsport.dev`, password `packsport-dev1`), 2 teams and 3 past 5v5 football matches: two with a score (the first one also with its goals and a referent on side B), one completed by 2 guests and still waiting for its score. They go through the domain services, so the demo data follows the same rules as the API. Each seeder does nothing if its data already exists; if your database predates a change to the demo data (players created before accounts existed, for instance), `make db-reset` gives you a clean demo. Tests and production never activate the `dev` profile.
+`make api` and `make api-fresh` run the API with the Spring profile `dev`. At startup, dev-only seeders (`internal/dev/` in each module) fill an empty database with 12 players who can log in (`alice@packsport.dev` to `lea@packsport.dev`, password `packsport-dev1`), 2 teams and 3 past 5v5 football matches: two with a score (the first one also with its goals and a referent on side B), one completed by 2 guests and still waiting for its score. In the two matches with a score, every player rates every other one, so player cards are filled from the start. They go through the domain services, so the demo data follows the same rules as the API. Each seeder does nothing if its data already exists; if your database predates a change to the demo data (players created before accounts existed, for instance), `make db-reset` gives you a clean demo. Tests and production never activate the `dev` profile.
 
 Each target is a plain command you can also run by hand, e.g. `docker compose up -d --wait postgres`, then `cd backend && ./mvnw spring-boot:run -Dspring-boot.run.profiles=dev` (drop the flag for an API without demo data).
 
@@ -111,6 +111,7 @@ Every route needs `Authorization: Bearer <access token>`, except sign-up, login,
 | `GET` | `/api/matches/{id}/ratings/mine` | The ratings the logged-in player gave in this match, `closesAt` and whether rating is still `open` |
 | `POST` | `/api/me/self-assessments` | Rate yourself in a sport: `sportCode`, `scores` (one value from 1 to 10 per category) and an optional `comment` (200 characters at most). Each one is kept |
 | `GET` | `/api/me/self-assessments?sportCode=FOOTBALL` | Your self-assessments in a sport, newest first; empty until the first one |
+| `GET` | `/api/players/{id}/card?sportCode=FOOTBALL` | A player's card: overall rating and radar categories out of 100 (with the raw 1-10 `value` for the radar chart), fair play as `stars`, number of raters. A value stays `null` under 3 raters |
 
 The format (`playersPerSide`) must be one the sport allows: 5 (default), 7, 8 or 11 in football. Each side needs at least the format's number of players (5 in 5v5) and at most that number plus the substitutes. Players who don't use the app join as **guests**: a guest is a player without an account (`"guest": true`), created from `guestNames` and reused by id in later matches. A guest can be rated but cannot rate, enter the score or be a referent.
 

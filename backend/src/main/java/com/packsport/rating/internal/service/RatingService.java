@@ -67,7 +67,7 @@ public class RatingService {
                         existing.replaceScores(scores, now);
                         return existing;
                     })
-                    .orElseGet(() -> ratings.save(new PlayerRating(matchId, raterId, ratedId, scores, now)));
+                    .orElseGet(() -> ratings.save(new PlayerRating(matchId, match.sportCode(), raterId, ratedId, scores, now)));
         });
     }
 
