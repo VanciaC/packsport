@@ -7,7 +7,10 @@ CREATE TABLE self_assessment
     id         UUID                     NOT NULL PRIMARY KEY,
     player_id  UUID                     NOT NULL REFERENCES player (id) ON DELETE CASCADE,
     sport_code TEXT                     NOT NULL REFERENCES sport (code),
-    created_at TIMESTAMP WITH TIME ZONE NOT NULL
+    -- Optional note shown in the history, e.g. "Back to club football".
+    comment    TEXT,
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL,
+    CONSTRAINT self_assessment_comment_length CHECK (char_length(comment) BETWEEN 1 AND 200)
 );
 
 -- History and latest assessment of a player in a sport, newest first.

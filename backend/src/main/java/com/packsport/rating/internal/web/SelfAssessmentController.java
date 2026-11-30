@@ -34,7 +34,7 @@ class SelfAssessmentController {
     @PostMapping
     ResponseEntity<SelfAssessmentResponse> assess(
             @CurrentPlayer UUID playerId, @Valid @RequestBody SelfAssessmentRequest request) {
-        SelfAssessment assessment = service.assess(playerId, request.sportCode(), request.scores());
+        SelfAssessment assessment = service.assess(playerId, request.sportCode(), request.scores(), request.comment());
         return ResponseEntity.status(HttpStatus.CREATED).body(SelfAssessmentResponse.from(assessment));
     }
 
@@ -47,7 +47,7 @@ class SelfAssessmentController {
         return service.history(playerId, sportCode).stream().map(SelfAssessmentResponse::from).toList();
     }
 
-    /** Guest, unknown sport, unknown or missing category, value outside 1-10. */
+    /** Guest, unknown sport, unknown or missing category, value outside 1-10, comment too long. */
     @ExceptionHandler({IllegalArgumentException.class, UnknownSportException.class})
     ProblemDetail handleInvalid(RuntimeException ex) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, ex.getMessage());

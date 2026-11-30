@@ -6,11 +6,12 @@ import java.time.Instant;
 import java.util.Map;
 import java.util.UUID;
 
-/** JSON representation of a self-assessment. */
-record SelfAssessmentResponse(UUID id, String sportCode, Map<String, Integer> scores, Instant createdAt) {
+/** JSON representation of a self-assessment. {@code comment} is null when the player wrote none. */
+record SelfAssessmentResponse(
+        UUID id, String sportCode, Map<String, Integer> scores, String comment, Instant createdAt) {
 
     static SelfAssessmentResponse from(SelfAssessment assessment) {
         return new SelfAssessmentResponse(assessment.getId(), assessment.getSportCode(),
-                assessment.getScores(), assessment.getCreatedAt());
+                assessment.getScores(), assessment.getComment(), assessment.getCreatedAt());
     }
 }

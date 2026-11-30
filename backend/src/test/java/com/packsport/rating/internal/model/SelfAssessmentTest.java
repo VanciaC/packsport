@@ -17,7 +17,7 @@ class SelfAssessmentTest {
 
     @Test
     void keepsOneValuePerCategory() {
-        SelfAssessment assessment = new SelfAssessment(PLAYER, "FOOTBALL", Map.of("SPEED", 6, "PASSING", 8), NOW);
+        SelfAssessment assessment = new SelfAssessment(PLAYER, "FOOTBALL", Map.of("SPEED", 6, "PASSING", 8), null, NOW);
 
         assertThat(assessment.getScores()).containsOnly(Map.entry("SPEED", 6), Map.entry("PASSING", 8));
         assertThat(assessment.getCreatedAt()).isEqualTo(NOW);
@@ -25,15 +25,15 @@ class SelfAssessmentTest {
 
     @Test
     void usesTheSameScaleAsMatchRatings() {
-        assertThatThrownBy(() -> new SelfAssessment(PLAYER, "FOOTBALL", Map.of("SPEED", 0), NOW))
+        assertThatThrownBy(() -> new SelfAssessment(PLAYER, "FOOTBALL", Map.of("SPEED", 0), null, NOW))
                 .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> new SelfAssessment(PLAYER, "FOOTBALL", Map.of("SPEED", 11), NOW))
+        assertThatThrownBy(() -> new SelfAssessment(PLAYER, "FOOTBALL", Map.of("SPEED", 11), null, NOW))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
     void needsAtLeastOneCategory() {
-        assertThatThrownBy(() -> new SelfAssessment(PLAYER, "FOOTBALL", Map.of(), NOW))
+        assertThatThrownBy(() -> new SelfAssessment(PLAYER, "FOOTBALL", Map.of(), null, NOW))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
@@ -42,7 +42,7 @@ class SelfAssessmentTest {
         Map<String, Integer> scores = new HashMap<>();
         scores.put("SPEED", null);
 
-        assertThatThrownBy(() -> new SelfAssessment(PLAYER, "FOOTBALL", scores, NOW))
+        assertThatThrownBy(() -> new SelfAssessment(PLAYER, "FOOTBALL", scores, null, NOW))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("SPEED");
     }
@@ -50,10 +50,35 @@ class SelfAssessmentTest {
     @Test
     void laterChangesToTheGivenMapDoNotLeakIn() {
         Map<String, Integer> scores = new HashMap<>(Map.of("SPEED", 6));
-        SelfAssessment assessment = new SelfAssessment(PLAYER, "FOOTBALL", scores, NOW);
+        SelfAssessment assessment = new SelfAssessment(PLAYER, "FOOTBALL", scores, null, NOW);
 
         scores.put("SPEED", 10);
 
         assertThat(assessment.getScores()).containsOnly(Map.entry("SPEED", 6));
+    }
+
+    @Test
+    void keepsAnOptionalCommentTrimmed() {
+        SelfAssessment assessment = new SelfAssessment(PLAYER, "FOOTBALL", Map.of("SPEED", 6),
+                "  Back to club football  ", NOW);
+
+        assertThat(assessment.getComment()).isEqualTo("Back to club football");
+    }
+
+    @Test
+    void aBlankCommentMeansNone() {
+        assertThat(new SelfAssessment(PLAYER, "FOOTBALL", Map.of("SPEED", 6), "   ", NOW).getComment()).isNull();
+        assertThat(new SelfAssessment(PLAYER, "FOOTBALL", Map.of("SPEED", 6), null, NOW).getComment()).isNull();
+    }
+
+    @Test
+    void aCommentHasAtMostTwoHundredCharacters() {
+        String longest = "a".repeat(SelfAssessment.COMMENT_MAX_LENGTH);
+
+        assertThat(new SelfAssessment(PLAYER, "FOOTBALL", Map.of("SPEED", 6), longest, NOW).getComment())
+                .hasSize(200);
+        assertThatThrownBy(() -> new SelfAssessment(PLAYER, "FOOTBALL", Map.of("SPEED", 6), longest + "a", NOW))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("200");
     }
 }

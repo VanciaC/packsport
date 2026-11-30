@@ -29,20 +29,22 @@ public class SelfAssessmentService {
 
     /**
      * Records a new self-assessment (US-04). The previous ones stay, for the history.
-     * Same form as a match rating: every active category of the sport, from 1 to 10.
+     * Same form as a match rating: every active category of the sport, from 1 to 10,
+     * plus an optional comment shown in the history.
      *
      * @throws UnknownSportException    if the sport is not active
      * @throws IllegalArgumentException if the player is a guest, a category is unknown or
-     *                                  missing, or a value is outside the scale (RG-06)
+     *                                  missing, a value is outside the scale (RG-06), or the
+     *                                  comment is too long
      */
     @Transactional
-    public SelfAssessment assess(UUID playerId, String sportCode, Map<String, Integer> scores) {
+    public SelfAssessment assess(UUID playerId, String sportCode, Map<String, Integer> scores, String comment) {
         // Guests have no account, so they can't call the API; checked anyway, it's a business rule.
         if (players.isGuest(playerId)) {
             throw new IllegalArgumentException("A guest cannot self-assess");
         }
         categories.checkComplete(sportCode, scores.keySet());
-        return assessments.save(new SelfAssessment(playerId, sportCode, scores, Instant.now()));
+        return assessments.save(new SelfAssessment(playerId, sportCode, scores, comment, Instant.now()));
     }
 
     /** Every self-assessment of the player in this sport, newest first. Empty if none yet. */

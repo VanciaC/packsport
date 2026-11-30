@@ -753,14 +753,14 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"sportCode\": \"FOOTBALL\",\n  \"scores\": {\n    \"SPEED\": 6,\n    \"TECHNIQUE\": 7,\n    \"PASSING\": 7,\n    \"SHOOTING\": 5,\n    \"DEFENDING\": 4,\n    \"TEAMWORK\": 8,\n    \"FAIR_PLAY\": 9\n  }\n}",
+              "raw": "{\n  \"sportCode\": \"FOOTBALL\",\n  \"scores\": {\n    \"SPEED\": 6,\n    \"TECHNIQUE\": 7,\n    \"PASSING\": 7,\n    \"SHOOTING\": 5,\n    \"DEFENDING\": 4,\n    \"TEAMWORK\": 8,\n    \"FAIR_PLAY\": 9\n  },\n  \"comment\": \"Back to club football\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
                 }
               }
             },
-            "description": "US-04. Each self-assessment is kept: sending again adds one to the history. Never counts in the rating given by others."
+            "description": "US-04. Each self-assessment is kept: sending again adds one to the history. Never counts in the rating given by others. `comment` is optional (200 characters at most)."
           },
           "event": [
             {
@@ -769,7 +769,8 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"status 201\", () => pm.response.to.have.status(201));",
-                  "pm.test(\"keeps the values\", () => pm.expect(pm.response.json().scores.SPEED).to.eql(6));"
+                  "pm.test(\"keeps the values\", () => pm.expect(pm.response.json().scores.SPEED).to.eql(6));",
+                  "pm.test(\"keeps the comment\", () => pm.expect(pm.response.json().comment).to.eql(\"Back to club football\"));"
                 ]
               }
             }

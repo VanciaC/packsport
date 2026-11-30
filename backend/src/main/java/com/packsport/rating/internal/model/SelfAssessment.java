@@ -27,6 +27,8 @@ import java.util.UUID;
 @Table(name = "self_assessment")
 public class SelfAssessment {
 
+    public static final int COMMENT_MAX_LENGTH = 200;
+
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
@@ -45,6 +47,9 @@ public class SelfAssessment {
     @Column(name = "value", nullable = false)
     private Map<String, Integer> scores = new HashMap<>();
 
+    @Column(length = COMMENT_MAX_LENGTH, updatable = false)
+    private String comment;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -53,14 +58,17 @@ public class SelfAssessment {
     }
 
     /**
-     * @param scores value per category code; the caller checks the codes against the sport
-     * @throws IllegalArgumentException if the scores are empty or outside the scale (RG-06)
+     * @param scores  value per category code; the caller checks the codes against the sport
+     * @param comment optional note shown in the history; blank means none
+     * @throws IllegalArgumentException if the scores are empty or outside the scale (RG-06),
+     *                                  or the comment is too long
      */
-    public SelfAssessment(UUID playerId, String sportCode, Map<String, Integer> scores, Instant now) {
+    public SelfAssessment(UUID playerId, String sportCode, Map<String, Integer> scores, String comment, Instant now) {
         this.playerId = Objects.requireNonNull(playerId, "playerId");
         this.sportCode = Objects.requireNonNull(sportCode, "sportCode");
         RatingCalculator.checkScores(scores);
         this.scores.putAll(scores);
+        this.comment = normalizeComment(comment);
         this.createdAt = Objects.requireNonNull(now, "now");
     }
 
@@ -80,7 +88,24 @@ public class SelfAssessment {
         return Map.copyOf(scores);
     }
 
+    /** The player's note, or null when they wrote none. */
+    public String getComment() {
+        return comment;
+    }
+
     public Instant getCreatedAt() {
         return createdAt;
+    }
+
+    /** Blank becomes null (no comment); otherwise trimmed and length-checked. */
+    private static String normalizeComment(String comment) {
+        if (comment == null || comment.isBlank()) {
+            return null;
+        }
+        String trimmed = comment.strip();
+        if (trimmed.length() > COMMENT_MAX_LENGTH) {
+            throw new IllegalArgumentException("Comment must be at most " + COMMENT_MAX_LENGTH + " characters");
+        }
+        return trimmed;
     }
 }

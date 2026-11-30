@@ -60,7 +60,28 @@ class SelfAssessmentApiIntegrationTest {
         assertThat(result).bodyJson().extractingPath("$.sportCode").isEqualTo("FOOTBALL");
         assertThat(result).bodyJson().extractingPath("$.scores.SPEED").isEqualTo(6);
         assertThat(result).bodyJson().extractingPath("$.scores.FAIR_PLAY").isEqualTo(9);
+        assertThat(result).bodyJson().extractingPath("$.comment").isNull();
         assertThat(result).bodyJson().extractingPath("$.createdAt").isNotNull();
+    }
+
+    @Test
+    void theHistoryTellsTheStoryWithOptionalComments() {
+        assess(player, FOOTBALL.formatted(5));
+        assess(player, withComment(FOOTBALL.formatted(7), "Back to club football, much faster now"));
+
+        MvcTestResult history = history(player);
+
+        assertThat(history).bodyJson().extractingPath("$[0].scores.SPEED").isEqualTo(7);
+        assertThat(history).bodyJson().extractingPath("$[0].comment").isEqualTo("Back to club football, much faster now");
+        assertThat(history).bodyJson().extractingPath("$[1].comment").isNull();
+    }
+
+    @Test
+    void aCommentHasAtMostTwoHundredCharacters() {
+        MvcTestResult result = assess(player, withComment(FOOTBALL.formatted(6), "a".repeat(201)));
+
+        assertThat(result).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(result).bodyJson().extractingPath("$.detail").asString().contains("200");
     }
 
     @Test
@@ -131,6 +152,11 @@ class SelfAssessmentApiIntegrationTest {
                 .exchange();
 
         assertThat(result).hasStatus(HttpStatus.UNAUTHORIZED);
+    }
+
+    /** Adds a comment to a body built from {@link #FOOTBALL}. */
+    private static String withComment(String body, String comment) {
+        return body.strip().replaceFirst("}$", ", \"comment\": \"" + comment + "\"}");
     }
 
     private MvcTestResult assess(String playerId, String body) {

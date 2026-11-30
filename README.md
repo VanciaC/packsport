@@ -109,7 +109,7 @@ Every route needs `Authorization: Bearer <access token>`, except sign-up, login,
 | `PUT` | `/api/matches/{id}/players/{playerId}/stats` | Enter or replace one player's stats, e.g. `{"GOALS": 2, "ASSISTS": 1}`, after the score. The logged-in player must manage the player's side |
 | `PUT` | `/api/matches/{id}/ratings/{playerId}` | Rate a teammate or an opponent: `scores`, one value from 1 to 10 per category of the sport. Sending again replaces the rating |
 | `GET` | `/api/matches/{id}/ratings/mine` | The ratings the logged-in player gave in this match, `closesAt` and whether rating is still `open` |
-| `POST` | `/api/me/self-assessments` | Rate yourself in a sport: `sportCode` and `scores`, one value from 1 to 10 per category. Each one is kept |
+| `POST` | `/api/me/self-assessments` | Rate yourself in a sport: `sportCode`, `scores` (one value from 1 to 10 per category) and an optional `comment` (200 characters at most). Each one is kept |
 | `GET` | `/api/me/self-assessments?sportCode=FOOTBALL` | Your self-assessments in a sport, newest first; empty until the first one |
 
 The format (`playersPerSide`) must be one the sport allows: 5 (default), 7, 8 or 11 in football. Each side needs at least the format's number of players (5 in 5v5) and at most that number plus the substitutes. Players who don't use the app join as **guests**: a guest is a player without an account (`"guest": true`), created from `guestNames` and reused by id in later matches. A guest can be rated but cannot rate, enter the score or be a referent.
@@ -118,7 +118,7 @@ Each side is **managed** by its referent, a player of that side chosen at creati
 
 **Rating** opens when the score is entered and stays open for **72 hours**; entering the score again restarts the window. Every player of the match with an account rates teammates and, optionally, opponents, on every category of the sport (fair play included, kept off the radar chart). Nobody rates themselves, and guests are rated but don't rate. A rating can be changed until the window closes. The apps show half stars: 3.5 stars is sent as 7.
 
-A **self-assessment** is how a player rates themselves in a sport, on the same form and scale, at sign-up and whenever they want. It is not tied to a match and never counts in the rating given by others: it is overlaid on the radar chart to compare both views. Each one is kept, so the history shows how the player's view evolves.
+A **self-assessment** is how a player rates themselves in a sport, on the same form and scale, at sign-up and whenever they want. It is not tied to a match and never counts in the rating given by others: it is overlaid on the radar chart to compare both views. Each one is kept with its date and an optional comment ("Back to club football"), so the history tells how the player's view evolves.
 
 ### Players and handles
 
