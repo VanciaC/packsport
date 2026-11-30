@@ -71,7 +71,7 @@ public class SportCatalog {
                 .map(SportCatalog::toStat)
                 .toList();
         return new SportConfig(sport.getCode(), sport.getName(), sport.getPlayersPerSide(),
-                sport.getMaxSubstitutes(), sport.getFormats(), categories, stats);
+                sport.getMaxSubstitutes(), sport.getFormats(), sport.getSeasonStartMonth(), categories, stats);
     }
 
     private static SportConfig.Category toCategory(RatingCategory category) {

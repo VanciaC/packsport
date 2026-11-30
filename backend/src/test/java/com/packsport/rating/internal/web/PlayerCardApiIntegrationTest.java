@@ -5,6 +5,7 @@ import com.packsport.TestPlayers;
 import com.packsport.TestcontainersConfiguration;
 import com.packsport.account.internal.service.TokenService;
 import com.packsport.player.PlayerDirectory;
+import com.packsport.rating.internal.model.CardPeriod;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -18,6 +19,8 @@ import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -44,6 +47,8 @@ class PlayerCardApiIntegrationTest {
 
     @Autowired
     private TokenService tokens;
+
+    private static final int SEPTEMBER = 9;
 
     private TestPlayers testPlayers;
     private String target;
@@ -188,6 +193,80 @@ class PlayerCardApiIntegrationTest {
     }
 
     @Test
+    void theDefaultCardCountsEveryMatch() {
+        MvcTestResult card = card(target);
+
+        assertThat(card).bodyJson().extractingPath("$.period").isEqualTo("ALL_TIME");
+        assertThat(card).bodyJson().extractingPath("$.periodStart").isNull();
+    }
+
+    @Test
+    void last30DaysOnlyCountsTheRecentMatches() {
+        rateByThree(createMatchWithScore(daysAgo(45)), scores(6, 7, 8));
+        rateByThree(createMatchWithScore(daysAgo(5)), scores(8, 7, 8));
+
+        MvcTestResult card = card(target, "LAST_30_DAYS");
+
+        // RG-18: only the match of 5 days ago, SPEED median 8.
+        assertThat(card).bodyJson().extractingPath("$.period").isEqualTo("LAST_30_DAYS");
+        assertThat(card).bodyJson().extractingPath("$.periodStart").isNotNull();
+        assertThat(card).bodyJson().extractingPath("$.matchesRated").isEqualTo(1);
+        assertThat(card).bodyJson().extractingPath("$.categories[0].rating").isEqualTo(8.0);
+        // Nothing before the period to compare with.
+        assertThat(card).bodyJson().extractingPath("$.categories[0].change").isNull();
+    }
+
+    @Test
+    void theSeasonLeavesOutTheMatchesOfLastSeason() {
+        Instant seasonStart = CardPeriod.SEASON.start(Instant.now(), SEPTEMBER).orElseThrow();
+        rateByThree(createMatchWithScore(seasonStart.minus(Duration.ofDays(1))), scores(4, 7, 8));
+        rateByThree(createMatchWithScore(Instant.now().minus(Duration.ofHours(2))), scores(8, 7, 8));
+
+        MvcTestResult season = card(target, "SEASON");
+        MvcTestResult allTime = card(target);
+
+        assertThat(season).bodyJson().extractingPath("$.matchesRated").isEqualTo(1);
+        assertThat(season).bodyJson().extractingPath("$.categories[0].rating").isEqualTo(8.0);
+        // All time: medians 4 and 8, mean 6.
+        assertThat(allTime).bodyJson().extractingPath("$.matchesRated").isEqualTo(2);
+        assertThat(allTime).bodyJson().extractingPath("$.categories[0].rating").isEqualTo(6.0);
+    }
+
+    @Test
+    void eachValueComesWithItsEvolutionOver30Days() {
+        rateByThree(createMatchWithScore(daysAgo(45)), scores(6, 7, 6));
+        rateByThree(createMatchWithScore(daysAgo(5)), scores(8, 7, 9));
+
+        MvcTestResult card = card(target);
+
+        // RG-17: SPEED was 6 thirty days ago (first match only), is 7 now (medians 6 and 8).
+        assertThat(card).bodyJson().extractingPath("$.categories[0].rating").isEqualTo(7.0);
+        assertThat(card).bodyJson().extractingPath("$.categories[0].change").isEqualTo(1.0);
+        // TECHNIQUE stayed at 7.
+        assertThat(card).bodyJson().extractingPath("$.categories[1].change").isEqualTo(0.0);
+        // Overall: (6 + 5 × 7) ÷ 6 = 6.833 then (7 + 5 × 7) ÷ 6 = 7, +0.1666 shown as +0.2.
+        assertThat(card).bodyJson().extractingPath("$.overallChange").isEqualTo(0.2);
+        // Fair play: 6, then (6 + 9) ÷ 2 = 7.5.
+        assertThat(card).bodyJson().extractingPath("$.fairPlay.change").isEqualTo(1.5);
+    }
+
+    @Test
+    void aValueThatJustAppearedHasNoEvolution() {
+        rateByThree(createMatchWithScore(daysAgo(5)), scores(8, 7, 9));
+
+        MvcTestResult card = card(target);
+
+        assertThat(card).bodyJson().extractingPath("$.categories[0].rating").isEqualTo(8.0);
+        assertThat(card).bodyJson().extractingPath("$.categories[0].change").isNull();
+        assertThat(card).bodyJson().extractingPath("$.overallChange").isNull();
+    }
+
+    @Test
+    void anUnknownPeriodIsRejected() {
+        assertThat(card(target, "LAST_WEEK")).hasStatus(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
     void unknownPlayerIsNotFound() {
         assertThat(card(UUID.randomUUID().toString())).hasStatus(HttpStatus.NOT_FOUND);
     }
@@ -225,6 +304,22 @@ class PlayerCardApiIntegrationTest {
                 .exchange();
     }
 
+    private MvcTestResult card(String playerId, String period) {
+        return mvc.get().uri("/api/players/" + playerId + "/card?sportCode=FOOTBALL&period=" + period)
+                .header(HttpHeaders.AUTHORIZATION, testPlayers.bearer(teammates.get(0)))
+                .exchange();
+    }
+
+    /** Three teammates give the target the same scores in this match. */
+    private void rateByThree(String matchId, String scores) {
+        teammates.subList(0, 3).forEach(rater -> rate(matchId, rater, target, scores));
+    }
+
+    /** Dated from now, so the periods hold whenever the test runs. */
+    private static Instant daysAgo(int days) {
+        return Instant.now().minus(Duration.ofDays(days));
+    }
+
     private void rate(String matchId, String raterId, String ratedId, String scores) {
         MvcTestResult result = mvc.put().uri("/api/matches/" + matchId + "/ratings/" + ratedId)
                 .header(HttpHeaders.AUTHORIZATION, testPlayers.bearer(raterId))
@@ -235,12 +330,16 @@ class PlayerCardApiIntegrationTest {
     }
 
     private String createMatchWithScore() {
+        return createMatchWithScore(Instant.parse("2026-11-26T19:00:00Z"));
+    }
+
+    private String createMatchWithScore(Instant playedAt) {
         List<String> sideA = new ArrayList<>(teammates);
         sideA.add(target);
         String match = create("""
-                {"sportCode": "FOOTBALL", "playedAt": "2026-11-26T19:00:00Z",
+                {"sportCode": "FOOTBALL", "playedAt": "%s",
                  "sideA": {"playerIds": %s}, "sideB": {"playerIds": %s}}
-                """.formatted(json(sideA), json(opponents)));
+                """.formatted(playedAt, json(sideA), json(opponents)));
         putScore(match);
         return match;
     }

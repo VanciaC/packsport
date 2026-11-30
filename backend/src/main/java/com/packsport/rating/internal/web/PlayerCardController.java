@@ -1,5 +1,6 @@
 package com.packsport.rating.internal.web;
 
+import com.packsport.rating.internal.model.CardPeriod;
 import com.packsport.rating.internal.service.PlayerCardService;
 import com.packsport.sport.UnknownSportException;
 import org.springframework.http.HttpStatus;
@@ -23,10 +24,16 @@ class PlayerCardController {
         this.cards = cards;
     }
 
-    /** Any logged-in player can see a card; profile privacy comes with US-05 (V1.1). */
+    /**
+     * Any logged-in player can see a card; profile privacy comes with US-05 (V1.1).
+     * {@code period} (RG-18): ALL_TIME (default), SEASON or LAST_30_DAYS; another value is a 400.
+     */
     @GetMapping("/api/players/{playerId}/card")
-    ResponseEntity<PlayerCardResponse> card(@PathVariable UUID playerId, @RequestParam String sportCode) {
-        return ResponseEntity.of(cards.card(playerId, sportCode).map(PlayerCardResponse::from));
+    ResponseEntity<PlayerCardResponse> card(
+            @PathVariable UUID playerId,
+            @RequestParam String sportCode,
+            @RequestParam(defaultValue = "ALL_TIME") CardPeriod period) {
+        return ResponseEntity.of(cards.card(playerId, sportCode, period).map(PlayerCardResponse::from));
     }
 
     @ExceptionHandler(UnknownSportException.class)

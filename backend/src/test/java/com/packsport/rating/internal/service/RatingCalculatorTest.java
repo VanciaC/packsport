@@ -13,6 +13,7 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.OptionalDouble;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -258,5 +259,23 @@ class RatingCalculatorTest {
 
         assertThatIllegalArgumentException().isThrownBy(() -> RatingCalculator.checkScores(scores))
                 .withMessageContaining("SPEED");
+    }
+
+    @Test
+    void changeIsTheDifferenceBetweenNowAndBefore() {
+        // RG-17: a category went from 7.1 to 7.5, or down from 8 to 6.5.
+        assertThat(RatingCalculator.change(OptionalDouble.of(7.5), OptionalDouble.of(7.1)).getAsDouble())
+                .isCloseTo(0.4, within(1e-9));
+        assertThat(RatingCalculator.change(OptionalDouble.of(6.5), OptionalDouble.of(8)))
+                .hasValue(-1.5);
+        assertThat(RatingCalculator.change(OptionalDouble.of(7), OptionalDouble.of(7)))
+                .hasValue(0);
+    }
+
+    @Test
+    void noChangeWhenEitherValueIsHidden() {
+        // A value that just reached three raters has no evolution, rather than one from zero.
+        assertThat(RatingCalculator.change(OptionalDouble.of(7), OptionalDouble.empty())).isEmpty();
+        assertThat(RatingCalculator.change(OptionalDouble.empty(), OptionalDouble.of(7))).isEmpty();
     }
 }

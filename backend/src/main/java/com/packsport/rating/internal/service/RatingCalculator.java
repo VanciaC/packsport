@@ -122,4 +122,15 @@ public final class RatingCalculator {
 
         return new RatingSummary(categories, overall);
     }
+
+    /**
+     * RG-17: how much a value moved, {@code now - before}, e.g. +0.4 when a category went from
+     * 7.1 to 7.5. Empty when either value is hidden (fewer than three raters, RG-09): a value
+     * that just appeared has no evolution to show, rather than one measured from zero.
+     */
+    public static OptionalDouble change(OptionalDouble now, OptionalDouble before) {
+        return now.isPresent() && before.isPresent()
+                ? OptionalDouble.of(now.getAsDouble() - before.getAsDouble())
+                : OptionalDouble.empty();
+    }
 }

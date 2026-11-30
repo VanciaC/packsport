@@ -40,6 +40,10 @@ public class Sport {
     @Column(nullable = false)
     private boolean active;
 
+    /** Month (1-12) whose 1st day starts a season (RG-18). */
+    @Column(name = "season_start_month", nullable = false)
+    private int seasonStartMonth;
+
     // Allowed players per side (US-13). A few numbers, always needed with the sport.
     @ElementCollection(fetch = FetchType.EAGER)
     @CollectionTable(name = "sport_format", joinColumns = @JoinColumn(name = "sport_id"))
@@ -68,6 +72,10 @@ public class Sport {
 
     public int getMaxSubstitutes() {
         return maxSubstitutes;
+    }
+
+    public int getSeasonStartMonth() {
+        return seasonStartMonth;
     }
 
     public boolean isActive() {

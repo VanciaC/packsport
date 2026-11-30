@@ -8,6 +8,7 @@ export { initials } from './initials';
 export { Logo } from './Logo';
 export { Notice } from './Notice';
 export { Screen } from './Screen';
+export { Segmented, type SegmentedOption } from './Segmented';
 export { SideNav, SideNavItem } from './SideNav';
 export { Slider } from './Slider';
 export { CountBadge, Tab, TabAction, TabBar } from './TabBar';
