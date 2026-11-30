@@ -2,20 +2,24 @@ import { Text, View } from 'react-native';
 import Svg, { Circle, Path, Polygon } from 'react-native-svg';
 
 import type { components } from '@/shared/api/schema';
+import { apiUrl } from '@/shared/config';
 import { useTheme } from '@/shared/theme';
+import { Avatar } from '@/shared/ui';
 
-import { formatRating } from '../model/cardDisplay';
+import { cardAtout, formatRating } from '../model/cardDisplay';
 
 type PlayerCard = components['schemas']['PlayerCardResponse'];
 
 /**
- * The top of "Ma carte": the yellow overall rating, the player's name and three counters, on a
- * panel with the sport's ball drawn in the corner. The ball is the default background; a
- * player's own background comes with US-57 (#114).
+ * The top of "Ma carte": the yellow overall rating, the player's photo, name, "atout" (US-56,
+ * hidden while empty) and three counters, on a panel with the sport's ball drawn in the
+ * corner. The ball is the default background; a player's own background comes with US-57
+ * (#114).
  */
 export function IdentityCard({ card }: { card: PlayerCard }) {
   const { overallValue, matchesRated = 0, ratedBy = 0, fairPlay, displayName, handle } = card;
   const unlocked = overallValue !== null && overallValue !== undefined;
+  const atout = cardAtout(card.atout);
 
   return (
     <View className="relative flex-row gap-4 overflow-hidden rounded-3xl border border-line bg-surface p-4">
@@ -36,13 +40,26 @@ export function IdentityCard({ card }: { card: PlayerCard }) {
       </View>
 
       <View className="flex-1 gap-1">
-        <Text
-          numberOfLines={1}
-          className="font-display-bold text-3xl uppercase leading-none text-ink"
-        >
-          {displayName}
-        </Text>
-        {handle ? <Text className="font-body text-sm text-ink-muted">@{handle}</Text> : null}
+        <View className="flex-row items-center gap-3">
+          <Avatar name={displayName ?? ''} photoUri={apiUrl(card.photoUrl)} size={48} />
+          <View className="flex-1">
+            <Text
+              numberOfLines={1}
+              className="font-display-bold text-3xl uppercase leading-none text-ink"
+            >
+              {displayName}
+            </Text>
+            {handle ? <Text className="font-body text-sm text-ink-muted">@{handle}</Text> : null}
+          </View>
+        </View>
+        {atout ? (
+          <Text
+            numberOfLines={1}
+            className="font-body-bold text-xs uppercase tracking-wide text-brand"
+          >
+            Atout · {atout}
+          </Text>
+        ) : null}
         <View className="mt-1 flex-row gap-2">
           <Counter value={String(matchesRated)} label="Matchs notés" />
           <Counter value={String(ratedBy)} label={ratedBy > 1 ? 'Votants' : 'Votant'} />

@@ -5,22 +5,25 @@ import { initials } from './initials';
 /**
  * A round avatar ringed in the brand colour: the player's photo (US-03, #92) when they have
  * one, their initials otherwise. `photoUri` is a full URL; the API gives a path, which
- * `apiUrl` (shared/config) turns into one.
+ * `apiUrl` (shared/config) turns into one. `ring`: `on-highlight` on the yellow card, where
+ * the brand colour would not stand out. Initials grow with the avatar.
  */
 export function Avatar({
   name,
   photoUri,
   size = 40,
+  ring = 'brand',
 }: {
   name: string;
   photoUri?: string | null;
   size?: number;
+  ring?: 'brand' | 'on-highlight';
 }) {
   return (
     <View
       accessibilityLabel={name}
       style={{ width: size, height: size }}
-      className="items-center justify-center overflow-hidden rounded-full border-2 border-brand bg-raised"
+      className={`items-center justify-center overflow-hidden rounded-full bg-raised ${RING[ring]}`}
     >
       {photoUri ? (
         <Image
@@ -29,8 +32,19 @@ export function Avatar({
           style={{ width: size, height: size }}
         />
       ) : (
-        <Text className="font-body-bold text-sm text-ink">{initials(name)}</Text>
+        <Text
+          style={{ fontSize: Math.max(14, Math.round(size * 0.36)) }}
+          className="font-body-bold text-ink"
+        >
+          {initials(name)}
+        </Text>
       )}
     </View>
   );
 }
+
+// Full class names, so Tailwind finds them in the source.
+const RING = {
+  brand: 'border-2 border-brand',
+  'on-highlight': 'border-[3px] border-on-highlight',
+} as const;
