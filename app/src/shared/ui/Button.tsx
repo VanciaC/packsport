@@ -1,5 +1,7 @@
 import { ActivityIndicator, Pressable, Text } from 'react-native';
 
+import { useTheme } from '@/shared/theme';
+
 type Props = {
   label: string;
   onPress: () => void;
@@ -15,6 +17,7 @@ export function Button({
   loading = false,
   disabled = false,
 }: Props) {
+  const { colors } = useTheme();
   const primary = variant === 'primary';
   const inactive = disabled || loading;
   return (
@@ -30,9 +33,9 @@ export function Button({
       } ${inactive ? 'opacity-60' : ''}`}
     >
       {loading ? (
-        <ActivityIndicator color={primary ? '#FFFFFF' : '#1F7A4D'} />
+        <ActivityIndicator color={primary ? colors['on-brand'] : colors.brand} />
       ) : (
-        <Text className={`text-base font-semibold ${primary ? 'text-white' : 'text-brand'}`}>
+        <Text className={`text-base font-semibold ${primary ? 'text-on-brand' : 'text-brand'}`}>
           {label}
         </Text>
       )}

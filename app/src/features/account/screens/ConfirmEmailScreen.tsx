@@ -1,6 +1,7 @@
 import { Link, useLocalSearchParams } from 'expo-router';
 import { ActivityIndicator, Text } from 'react-native';
 
+import { useTheme } from '@/shared/theme';
 import { Notice, Screen } from '@/shared/ui';
 
 import { useConfirmEmail } from '../api/useConfirmEmail';
@@ -10,6 +11,7 @@ export function ConfirmEmailScreen() {
   const { token } = useLocalSearchParams<{ token?: string }>();
   const confirmation = useConfirmEmail(token);
   const result = confirmation.data;
+  const { colors } = useTheme();
 
   return (
     <Screen>
@@ -20,7 +22,7 @@ export function ConfirmEmailScreen() {
         <Notice tone="error" message="Ce lien est incomplet. Ouvre-le depuis l’email reçu." />
       ) : null}
       {token && confirmation.isPending ? (
-        <ActivityIndicator color="#1F7A4D" accessibilityLabel="Vérification du lien" />
+        <ActivityIndicator color={colors.brand} accessibilityLabel="Vérification du lien" />
       ) : null}
       {result?.confirmed ? (
         <Notice tone="success" message="Ton email est confirmé. Merci !" />

@@ -6,13 +6,15 @@ import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
 
 import { AuthProvider, connectApiToSession } from '@/features/account';
+import { ThemeProvider, useTheme } from '@/shared/theme';
 
 // Every `api` call carries the logged-in player's token (shared/ can't import features itself).
 connectApiToSession();
 
 /**
- * The root of the app, wrapping every screen: the API cache (TanStack Query, the client-side
- * equivalent of Laravel's cache for API answers) and the login session.
+ * The root of the app, wrapping every screen: the light or dark theme of the device, the API
+ * cache (TanStack Query, the client-side equivalent of Laravel's cache for API answers) and
+ * the login session.
  * Routes are files in src/app, like Laravel's routes but one file per screen.
  */
 export default function RootLayout() {
@@ -21,11 +23,27 @@ export default function RootLayout() {
     () => new QueryClient({ defaultOptions: { queries: { staleTime: 30_000, retry: 1 } } }),
   );
   return (
-    <QueryClientProvider client={queryClient}>
-      <AuthProvider>
-        <StatusBar style="dark" />
-        <Stack screenOptions={{ headerShown: false }} />
-      </AuthProvider>
-    </QueryClientProvider>
+    <ThemeProvider>
+      <QueryClientProvider client={queryClient}>
+        <AuthProvider>
+          <ThemedStack />
+        </AuthProvider>
+      </QueryClientProvider>
+    </ThemeProvider>
+  );
+}
+
+/** Inside ThemeProvider, so it can read the current scheme. */
+function ThemedStack() {
+  const { scheme, colors } = useTheme();
+  return (
+    <>
+      {/* Light icons on a dark page, dark icons on a light one. */}
+      <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
+      {/* The navigator's own background shows during transitions: keep it on the page colour. */}
+      <Stack
+        screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.canvas } }}
+      />
+    </>
   );
 }
