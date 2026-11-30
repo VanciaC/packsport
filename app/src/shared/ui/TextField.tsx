@@ -12,15 +12,17 @@ export function TextField({ label, hint, ...input }: Props) {
   const { colors } = useTheme();
   return (
     <View className="gap-1.5">
-      <Text className="text-sm font-medium text-ink">{label}</Text>
+      <Text className="font-body-bold text-xs uppercase tracking-widest text-ink-muted">
+        {label}
+      </Text>
       <TextInput
         accessibilityLabel={label}
         accessibilityHint={hint}
         placeholderTextColor={colors['ink-muted']}
-        className="min-h-12 rounded-lg border border-line bg-surface px-3 text-base text-ink focus:border-brand"
+        className="min-h-12 rounded-2xl border border-line bg-surface px-4 font-body text-base text-ink focus:border-brand"
         {...input}
       />
-      {hint ? <Text className="text-xs text-ink-muted">{hint}</Text> : null}
+      {hint ? <Text className="font-body text-xs text-ink-muted">{hint}</Text> : null}
     </View>
   );
 }

@@ -20,7 +20,13 @@ const readablePairs: [ColorToken, ColorToken][] = [
   ['on-brand', 'brand'], // primary button label
   ['danger', 'danger-soft'], // error notice
   ['danger', 'surface'],
-  ['gold', 'gold-soft'], // fair play chip
+  ['ink', 'raised'], // avatars, selected items
+  ['ink-muted', 'raised'],
+  ['on-highlight', 'highlight'], // the yellow card blocks
+  ['self', 'surface'], // the player's own view
+  ['self', 'canvas'],
+  ['fair-play', 'fair-play-soft'], // fair play chip
+  ['fair-play', 'surface'],
 ];
 
 const schemes: Scheme[] = ['light', 'dark'];
@@ -41,11 +47,11 @@ test('computes the WCAG contrast ratio', () => {
   expect(contrastRatio('#000000', '#FFFFFF')).toBeCloseTo(21, 5);
   expect(contrastRatio('#FFFFFF', '#FFFFFF')).toBeCloseTo(1, 5);
   // Order does not matter.
-  expect(contrastRatio('#1F7A4D', '#FFFFFF')).toBeCloseTo(contrastRatio('#FFFFFF', '#1F7A4D'), 10);
+  expect(contrastRatio('#FFD23F', '#0B1230')).toBeCloseTo(contrastRatio('#0B1230', '#FFD23F'), 10);
 });
 
 test('turns a palette into CSS variables Tailwind can read', () => {
-  expect(toRgbChannels('#1F7A4D')).toBe('31 122 77');
-  expect(cssVariables(palette.light)['--color-brand']).toBe('31 122 77');
+  expect(toRgbChannels('#FFD23F')).toBe('255 210 63');
+  expect(cssVariables(palette.dark)['--color-brand']).toBe('255 210 63');
   expect(Object.keys(cssVariables(palette.dark))).toHaveLength(colorTokens.length);
 });

@@ -2,10 +2,14 @@ import { Link, Redirect } from 'expo-router';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 
-import { Button, Notice, Screen, TextField } from '@/shared/ui';
+import { Button, Logo, Notice, Screen, TextField, Title } from '@/shared/ui';
 
 import { useAuth } from '../api/AuthProvider';
 
+/**
+ * The door of the app. No mock-up for it yet: it takes the identity of the others (night
+ * blue, yellow pill button) and keeps the logo big, since it is the first screen a player sees.
+ */
 export function LoginScreen() {
   const { status, signIn } = useAuth();
   const [email, setEmail] = useState('');
@@ -25,12 +29,13 @@ export function LoginScreen() {
 
   return (
     <Screen>
-      <View className="gap-1">
-        <Text className="text-sm font-semibold uppercase tracking-wider text-brand">PackSport</Text>
-        <Text accessibilityRole="header" className="text-3xl font-bold text-ink">
-          Connexion
+      <View className="gap-2 pb-4 pt-8">
+        <Logo size="lg" />
+        <Text className="font-body-medium text-base text-ink-muted">
+          Ta carte de joueur, notée par tes coéquipiers.
         </Text>
       </View>
+      <Title>Connexion</Title>
       {error ? <Notice tone="error" message={error} /> : null}
       <TextField
         label="Email"
@@ -55,7 +60,10 @@ export function LoginScreen() {
         loading={submitting}
         disabled={!email || !password}
       />
-      <Link href="/forgot-password" className="self-center text-base text-brand underline">
+      <Link
+        href="/forgot-password"
+        className="self-center font-body-semibold text-base text-brand underline"
+      >
         Mot de passe oublié ?
       </Link>
     </Screen>

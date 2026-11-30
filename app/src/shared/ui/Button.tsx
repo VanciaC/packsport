@@ -5,11 +5,13 @@ import { useTheme } from '@/shared/theme';
 type Props = {
   label: string;
   onPress: () => void;
+  /** primary: the one action of the screen, filled. secondary: outlined, for the others. */
   variant?: 'primary' | 'secondary';
   loading?: boolean;
   disabled?: boolean;
 };
 
+/** A pill-shaped button, at least 48 px high so it is easy to hit with a thumb. */
 export function Button({
   label,
   onPress,
@@ -26,16 +28,16 @@ export function Button({
       accessibilityState={{ disabled: inactive, busy: loading }}
       disabled={inactive}
       onPress={onPress}
-      className={`min-h-12 items-center justify-center rounded-lg px-4 ${
+      className={`min-h-12 items-center justify-center rounded-full px-6 ${
         primary
           ? 'bg-brand active:bg-brand-dark'
-          : 'border border-line bg-surface active:bg-brand-soft'
+          : 'border-2 border-brand bg-transparent active:bg-brand-soft'
       } ${inactive ? 'opacity-60' : ''}`}
     >
       {loading ? (
         <ActivityIndicator color={primary ? colors['on-brand'] : colors.brand} />
       ) : (
-        <Text className={`text-base font-semibold ${primary ? 'text-on-brand' : 'text-brand'}`}>
+        <Text className={`font-body-bold text-base ${primary ? 'text-on-brand' : 'text-brand'}`}>
           {label}
         </Text>
       )}

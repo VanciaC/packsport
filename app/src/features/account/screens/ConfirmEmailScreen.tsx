@@ -1,8 +1,8 @@
 import { Link, useLocalSearchParams } from 'expo-router';
-import { ActivityIndicator, Text } from 'react-native';
+import { ActivityIndicator } from 'react-native';
 
 import { useTheme } from '@/shared/theme';
-import { Notice, Screen } from '@/shared/ui';
+import { Logo, Notice, Screen, Title } from '@/shared/ui';
 
 import { useConfirmEmail } from '../api/useConfirmEmail';
 
@@ -15,9 +15,8 @@ export function ConfirmEmailScreen() {
 
   return (
     <Screen>
-      <Text accessibilityRole="header" className="text-3xl font-bold text-ink">
-        Confirmation de l’email
-      </Text>
+      <Logo />
+      <Title>Confirmation de l’email</Title>
       {!token ? (
         <Notice tone="error" message="Ce lien est incomplet. Ouvre-le depuis l’email reçu." />
       ) : null}
@@ -29,7 +28,7 @@ export function ConfirmEmailScreen() {
       ) : null}
       {result && !result.confirmed ? <Notice tone="error" message={result.message} /> : null}
       {!token || result ? (
-        <Link href="/" className="self-center text-base text-brand underline">
+        <Link href="/" className="self-center font-body-semibold text-base text-brand underline">
           Aller à l’accueil
         </Link>
       ) : null}

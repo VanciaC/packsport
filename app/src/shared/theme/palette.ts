@@ -2,7 +2,11 @@
  * The colours of the app, by role, in a light and a dark version: the single source of truth.
  * Tailwind classes (`bg-canvas`, `text-ink`...) read them through CSS variables set by
  * ThemeProvider; the few props that need a raw colour (spinners, placeholders) use
- * `useTheme().colors`. Same greens as the project's other pages (pitch green).
+ * `useTheme().colors`.
+ *
+ * The PackSport identity is "a pitch under the floodlights": night blue and bright yellow.
+ * The dark theme is the mock-up as drawn; the light theme keeps the same roles on a light
+ * page, with night blue taking yellow's place wherever yellow would be unreadable.
  *
  * Every text colour must reach a 4.5:1 contrast on the background it sits on, in both
  * themes (spec §6, WCAG AA): palette.test.ts checks it.
@@ -10,6 +14,7 @@
 export const colorTokens = [
   'canvas',
   'surface',
+  'raised',
   'line',
   'ink',
   'ink-muted',
@@ -17,10 +22,13 @@ export const colorTokens = [
   'brand-dark',
   'brand-soft',
   'on-brand',
+  'highlight',
+  'on-highlight',
+  'self',
   'danger',
   'danger-soft',
-  'gold',
-  'gold-soft',
+  'fair-play',
+  'fair-play-soft',
 ] as const;
 
 export type ColorToken = (typeof colorTokens)[number];
@@ -29,44 +37,52 @@ export type Colors = Record<ColorToken, string>;
 
 export const palette: Record<Scheme, Colors> = {
   light: {
-    canvas: '#F5F7F4', // page background
+    canvas: '#F3F5FC', // page background
     surface: '#FFFFFF', // cards, inputs
-    line: '#D6DED8', // borders
-    ink: '#17211B', // main text
-    'ink-muted': '#57655C', // secondary text, hints, placeholders
-    brand: '#1F7A4D', // buttons, links
-    'brand-dark': '#155C39', // pressed button, text on brand-soft
-    'brand-soft': '#E3F1E9', // light green backgrounds
-    'on-brand': '#FFFFFF', // text on a brand button
-    danger: '#B0413E',
-    'danger-soft': '#FBEAEA',
-    gold: '#7A5A0E', // fair play, highlights (text)
-    'gold-soft': '#FBF3E0',
+    raised: '#E6EAF7', // selected items, avatars, secondary backgrounds
+    line: '#CDD4EA', // borders
+    ink: '#0B1230', // main text
+    'ink-muted': '#4A5680', // secondary text, labels, placeholders
+    brand: '#0B1230', // main action and links: yellow text would be unreadable on a light page
+    'brand-dark': '#1F2B5E', // pressed button, text on brand-soft
+    'brand-soft': '#FFF3C4', // success notice
+    'on-brand': '#FFD23F', // text on a brand button: yellow on night blue
+    highlight: '#FFD23F', // the yellow blocks of the card, the same in both themes
+    'on-highlight': '#0B1230',
+    self: '#0A6493', // the player's view of themselves
+    danger: '#B4234A', // errors, a stat going down, a defeat
+    'danger-soft': '#FDE8EE',
+    'fair-play': '#0E6E43', // fair play, rated apart from the radar
+    'fair-play-soft': '#E1F6EA',
   },
   dark: {
-    canvas: '#111713',
-    surface: '#18211B',
-    line: '#2C3A31',
-    ink: '#E4EBE6',
-    'ink-muted': '#9AA9A0',
-    brand: '#5CC48E',
-    'brand-dark': '#7FD6A8', // lighter when pressed: on a dark page, "pressed" reads as brighter
-    'brand-soft': '#1D3326',
-    'on-brand': '#0D1F15',
-    danger: '#E88A86',
-    'danger-soft': '#3A1E1D',
-    gold: '#E0B35C',
-    'gold-soft': '#3A2E14',
+    canvas: '#0B1230',
+    surface: '#16204A',
+    raised: '#1F2B5E',
+    line: '#2C3A72',
+    ink: '#F4F6FF',
+    'ink-muted': '#A9B4D6',
+    brand: '#FFD23F',
+    'brand-dark': '#FFE48A', // lighter when pressed: on a dark page, "pressed" reads as brighter
+    'brand-soft': '#262A45',
+    'on-brand': '#0B1230',
+    highlight: '#FFD23F',
+    'on-highlight': '#0B1230',
+    self: '#4FC3FF',
+    danger: '#FF8A9E',
+    'danger-soft': '#3B1F3F',
+    'fair-play': '#6EE7A8',
+    'fair-play-soft': '#15352F',
   },
 };
 
-/** `#1F7A4D` → `31 122 77`: the channel format Tailwind needs to apply opacity (`bg-brand/50`). */
+/** `#FFD23F` → `255 210 63`: the channel format Tailwind needs to apply opacity (`bg-brand/50`). */
 export function toRgbChannels(hex: string): string {
   const value = hex.replace('#', '');
   return [0, 2, 4].map((start) => parseInt(value.slice(start, start + 2), 16)).join(' ');
 }
 
-/** The CSS variables of one scheme: `--color-canvas: 245 247 244`, ... */
+/** The CSS variables of one scheme: `--color-canvas: 243 245 252`, ... */
 export function cssVariables(colors: Colors): Record<`--color-${ColorToken}`, string> {
   return Object.fromEntries(
     colorTokens.map((token) => [`--color-${token}`, toRgbChannels(colors[token])]),
