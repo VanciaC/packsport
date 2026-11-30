@@ -8,6 +8,8 @@ export { initials } from './initials';
 export { Logo } from './Logo';
 export { Notice } from './Notice';
 export { Screen } from './Screen';
+export { SideNav, SideNavItem } from './SideNav';
 export { Tab, TabAction, TabBar } from './TabBar';
 export { TextField } from './TextField';
 export { Label, Title } from './Title';
+export { isWide, useWideLayout, WIDE_MIN_WIDTH } from './useWideLayout';

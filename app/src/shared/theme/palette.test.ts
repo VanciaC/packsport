@@ -22,6 +22,7 @@ const readablePairs: [ColorToken, ColorToken][] = [
   ['danger', 'surface'],
   ['ink', 'raised'], // avatars, selected items
   ['ink-muted', 'raised'],
+  ['brand', 'raised'], // active sidebar entry, selected category bar (#123)
   ['on-highlight', 'highlight'], // the yellow card blocks
   ['self', 'surface'], // the player's own view
   ['self', 'canvas'],
