@@ -94,6 +94,15 @@ The player app lives in `app/`: Expo (React Native + TypeScript), run in the bro
 - **Session**: the access token stays in memory and is refreshed before it expires; the refresh token is kept in SecureStore on phones and in `localStorage` on the web (`app/src/features/account/model/`).
 - **Email links** (`/confirm-email?token=...`, `/reset-password?token=...`) open the app, which sends the token to the API: click them in Mailpit (`http://localhost:8025`).
 - The API URL defaults to `http://localhost:8080`; set `EXPO_PUBLIC_API_URL` for another one.
+- **Installable web app (PWA)**: on a phone, the web version can be added to the home screen and opens full screen, like a native app, before the store apps exist. The pieces are plain files in `app/public/`, copied as they are into the build: `index.html` (the page template: manifest link, iOS meta tags, theme colours), `manifest.webmanifest`, `icons/` (temporary ball icons until the logo exists) and `sw.js`, the service worker. It caches the page (network first, so an online player always gets the latest deployment) and the hashed static files (cache first), so the app opens offline; it never touches API calls, so ratings and tokens are never cached. It is registered by `src/shared/pwa/` in production builds only: in development (`npm run web`) it is removed, so Metro's live reload is never served from a cache. A test keeps the manifest and the template in line with the palette and the icon sizes. To try it, build and serve the production version on the port the API accepts (stop `npm run web` first):
+
+  ```bash
+  cd app
+  npm run build:web   # writes dist/
+  npm run serve:web   # http://localhost:8081
+  ```
+
+  Open `http://localhost:8081/` in Chrome: the install icon shows in the address bar, and DevTools > Application lists the manifest and the active service worker. Tick "Offline" in the Network tab and reload: the app still opens (API calls then fail, as expected). `expo serve` has no fallback to the page for deep links (`/card` answers 404 on reload): start from `/`. The real hosting must send `index.html` for every unknown path, serve `sw.js` without long-term caching, and use HTTPS: service workers only run on `https` or `localhost`, so a phone on your network can't install the app from your computer before the deployment (#71).
 
 ### Demo data
 

@@ -7,6 +7,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 
 import { AuthProvider, connectApiToSession } from '@/features/account';
+import { setUpServiceWorker } from '@/shared/pwa';
 import { fonts, ThemeProvider, useTheme } from '@/shared/theme';
 
 // Every `api` call carries the logged-in player's token (shared/ can't import features itself).
@@ -14,6 +15,8 @@ connectApiToSession();
 
 // Keep the splash screen up until the fonts are loaded, so no text flashes in the system font.
 SplashScreen.preventAutoHideAsync();
+// Web only: the installable app's offline cache (public/sw.js). A no-op on iOS and Android.
+setUpServiceWorker();
 
 /**
  * The root of the app, wrapping every screen: the light or dark theme of the device, the API
