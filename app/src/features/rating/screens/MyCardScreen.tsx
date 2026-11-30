@@ -199,8 +199,7 @@ function CategoryTile({
 
 /** What tapping a branch or a tile tells (RG-17): exact rating, raters, the player's own rating. */
 function CategoryDetails({ line, showSelf }: { line: RadarLine; showSelf: boolean }) {
-  const raters =
-    line.raterCount > 1 ? `${line.raterCount} coéquipiers` : `${line.raterCount} coéquipier`;
+  const raters = line.raterCount > 1 ? `${line.raterCount} joueurs` : `${line.raterCount} joueur`;
   return (
     <View className="flex-row items-center justify-between gap-3 rounded-2xl bg-surface px-4 py-3">
       <View className="flex-1">

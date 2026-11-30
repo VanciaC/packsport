@@ -32,7 +32,7 @@ export function LoginScreen() {
       <View className="gap-2 pb-4 pt-8">
         <Logo size="lg" />
         <Text className="font-body-medium text-base text-ink-muted">
-          Ta carte de joueur, notée par tes coéquipiers.
+          Ta carte de joueur, notée par les autres joueurs.
         </Text>
       </View>
       <Title>Connexion</Title>

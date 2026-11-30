@@ -51,7 +51,7 @@ export function BigCard({ card }: { card: PlayerCard }) {
         </Text>
         {unlocked ? null : (
           <Text className="mt-2 font-body-medium text-sm text-on-highlight">
-            Ta note s’affiche dès que 3 coéquipiers t’ont noté.
+            Ta note s’affiche dès que 3 joueurs t’ont noté.
           </Text>
         )}
       </View>
