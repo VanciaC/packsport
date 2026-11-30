@@ -1,4 +1,6 @@
 # Java / Maven
+# Images stored by the API with packsport.storage.type=local (#92)
+var/
 target/
 build/
 *.class

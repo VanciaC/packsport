@@ -10,7 +10,7 @@ Early development. The web version comes first, mobile after V1.
 
 | Part | State |
 |---|---|
-| Backend | Spring Boot scaffold, JWT authentication (`account` module), `player` module with handles, `sport` module (multisport configuration, football scoring rules), `match` module (pickup matches, score, player stats), `team` module (create a team) |
+| Backend | Spring Boot scaffold, JWT authentication (`account` module), `player` module with handles, `sport` module (multisport configuration, football scoring rules), `match` module (pickup matches, score, player stats), `team` module (create a team), `media` module (uploaded images: profile photo, in a local folder or S3) |
 | Player app (`app/`) | Login, forgotten password, email links (confirm email, reset password), and a bottom tab bar with the home screen and "Ma carte": the radar chart of the card with the player's own view overlaid. Matches, rating and badges tabs are shown but inactive until their screens exist |
 | Back office (`backoffice/`) | Not started |
 
@@ -30,7 +30,7 @@ backend/     Spring Boot API (modular monolith)
 app/         Expo player app (Expo Router, NativeWind, generated API client)
 backoffice/  Refine back office (placeholder)
 docs/postman/  Postman collection for manual API testing
-docker-compose.yml  Local PostgreSQL
+docker-compose.yml  Local PostgreSQL, Mailpit (emails) and RustFS (S3-compatible image storage)
 ```
 
 ### Backend modules
@@ -48,6 +48,7 @@ The backend is a modular monolith. Each direct sub-package of `com.packsport` is
 | `sport` | Sports and their configuration (rating categories, stats) stored as data and served to the apps; scoring rules per sport behind `SportRules` |
 | `match` | Matches: format, sides and the players present on each side; `MatchDirectory` gives other modules a read-only `MatchSummary` |
 | `team` | Teams of one sport, their members and captains |
+| `media` | Uploaded images: checked, cropped and re-encoded (`ImageProcessor`), stored in a local folder or an S3 bucket behind `ImageStorage`, served at a public URL. Other modules keep an image id through `ImageLibrary` |
 | `rating` | Ratings players give each other after a match, self-assessments, the player card, and the rating rules in one place (`RatingCalculator`): 1 to 10 scale by half points, median per match, card value as the mean of the match medians from 3 distinct raters, overall rating as the mean of the radar categories |
 
 ## Getting started
@@ -66,16 +67,17 @@ Common commands are in the root `Makefile` (run `make` to list them):
 
 | Command | What it does |
 |---|---|
-| `make api` | Starts PostgreSQL and Mailpit, waits until the database is healthy, then runs the API on `http://localhost:8080` with demo data |
+| `make api` | Starts PostgreSQL, Mailpit and RustFS, waits until the database is healthy, then runs the API on `http://localhost:8080` with demo data |
 | `make mail` | Starts Mailpit, a fake SMTP server: every email the API sends shows up on `http://localhost:8025` |
-| `make api-fresh` | Runs the API on a throwaway database (Testcontainers), without docker compose |
+| `make storage` | Starts RustFS, the S3-compatible image storage; its console is on `http://localhost:9001` (`packsport` / `packsport-dev-secret`) |
+| `make api-fresh` | Runs the API on a throwaway database (Testcontainers) and a throwaway image folder, without docker compose |
 | `make test` | Builds and runs all backend tests (`./mvnw verify`, like the CI). Docker must be running |
 | `make app-install` | Installs the player app's dependencies (`npm ci`), once and after a pull that changed `app/package-lock.json` |
 | `make app` | Runs the player app on `http://localhost:8081` (open it in your browser), against the API of `make api` |
 | `make app-test` | Lints, type checks, format checks and tests the player app, like the CI |
 | `make api-client` | Regenerates the app's typed API client (`app/src/shared/api/schema.d.ts`) from the running API: run it after changing a controller or a request/response record |
-| `make db` / `make stop` | Starts PostgreSQL / stops PostgreSQL and Mailpit (data is kept) |
-| `make db-reset` | Deletes the database volume and starts again from an empty database |
+| `make db` / `make stop` | Starts PostgreSQL / stops PostgreSQL, Mailpit and RustFS (data is kept) |
+| `make db-reset` | Deletes the database and image volumes and starts again from an empty database |
 | `make psql` | Opens a SQL shell in the database container |
 
 PostgreSQL listens on `localhost:5432` (database `app`, user `app`, password `app`). Flyway applies the migrations when the API starts. Health check: `GET /actuator/health`.
@@ -116,7 +118,7 @@ Flyway migrations in `backend/src/main/resources/db/migration` are the source of
 
 ## API
 
-Every route needs `Authorization: Bearer <access token>`, except sign-up, login, refresh, logout, email confirmation, password reset, `GET /actuator/health` and the API description.
+Every route needs `Authorization: Bearer <access token>`, except sign-up, login, refresh, logout, email confirmation, password reset, reading an image (`GET /api/images/{id}`), `GET /actuator/health` and the API description.
 
 The API describes itself (OpenAPI 3.1, generated by springdoc from the controllers): **Swagger UI** at http://localhost:8080/swagger-ui.html to read and try every route (click *Authorize* and paste an access token), and the JSON description at http://localhost:8080/v3/api-docs, from which the apps generate their TypeScript client.
 
@@ -128,7 +130,10 @@ Browsers only let the web player app call the API from an allowed origin (CORS):
 | `POST` | `/api/auth/login` | Log in with `email` and `password`. After 5 failures in 15 minutes, the email is blocked for the rest of the window (`429` with `Retry-After`) |
 | `POST` | `/api/auth/refresh` | Exchange a `refreshToken` for a new pair. Each refresh token works once; replaying an old one closes the whole session |
 | `POST` | `/api/auth/logout` | Close the session of a `refreshToken` |
-| `GET` | `/api/me` | The logged-in player, their email and `emailVerified` |
+| `GET` | `/api/me` | The logged-in player, their email, `emailVerified` and `photoUrl` |
+| `PUT` | `/api/me/photo` | Set your profile photo: a JPEG, PNG or WebP of at most 5 MB in the `file` part of a `multipart/form-data` body. Cropped square around its center (512 x 512 at most), replaces and deletes the previous one. Returns `photoUrl` |
+| `DELETE` | `/api/me/photo` | Remove your profile photo |
+| `GET` | `/api/images/{id}` | A stored image, without a token (see [Images](#images)). The players, `/api/me` and the card give its path as `photoUrl`, relative to the API |
 | `POST` | `/api/auth/confirm-email` | Confirm the email with the `token` of the confirmation link (valid 48 hours, once) |
 | `POST` | `/api/auth/confirm-email/resend` | Send a new confirmation email to the logged-in player |
 | `POST` | `/api/auth/password-reset` | Forgotten password: send a reset link to `email`. Always `202`, whether the email has an account or not |
@@ -158,6 +163,22 @@ Each side is **managed** by its referent, a player of that side chosen at creati
 
 A **self-assessment** is how a player rates themselves in a sport, on the same form and scale, at sign-up and whenever they want. It is not tied to a match and never counts in the rating given by others: it is overlaid on the radar chart to compare both views, and only the player sees it. Each one is kept with its date and an optional comment ("Back to club football"), so the history tells how the player's view evolves.
 
+### Images
+
+Uploaded images (the profile photo for now; team logos and card backgrounds next) go through the `media` module:
+
+- **Checked on their bytes**, never on the file name or the announced type: JPEG, PNG or WebP, at most 5 MB (bigger uploads get a `413` before reaching the controller) and 40 megapixels, read from the header before decoding, so a small file claiming a huge picture can't fill the memory. Anything else gets a `400` "Invalid image".
+- **Turned upright** from the EXIF orientation phones write instead of rotating the pixels, **cropped** around the center to the use's shape, **shrunk** if larger (never enlarged), and **re-encoded as JPEG**, which also drops the metadata a photo carries, GPS position included.
+- **Served at a public URL**, `GET /api/images/{id}`, so a web page can show it with a plain `<img>`, which sends no token. The id is random and never listed. An image never changes: a new photo is a new image and the old one is deleted, so browsers keep an image for a year (`Cache-Control: immutable`).
+- **Stored** behind `ImageStorage`, chosen by `packsport.storage.type`:
+
+| Type | Where | Used by |
+|---|---|---|
+| `s3` | An S3 bucket: [RustFS](https://rustfs.com) locally (`docker-compose.yml`, console on `http://localhost:9001`), AWS S3 once deployed (#71) | The `dev` profile (`make api`). The API creates the local bucket on the first upload |
+| `local` | A folder, `backend/var/images` by default (`PACKSPORT_STORAGE_LOCAL_DIR`) | The default, so the API runs without Docker; tests and `make api-fresh` use a throwaway folder |
+
+Outside the `dev` profile, the bucket is set by `PACKSPORT_STORAGE_S3_BUCKET`, `PACKSPORT_STORAGE_S3_REGION` and, off AWS, `PACKSPORT_STORAGE_S3_ENDPOINT`. On AWS, leave the keys empty: the server's role gives access. RustFS replaces MinIO, which no longer publishes Docker images; both speak the same S3 API.
+
 ### Players and handles
 
 A player has a **nickname** and a **real name**, at least one of the two. The apps show the nickname, or the real name when there is none. Each player with an account also gets a random 3-character **tag**, like a game handle: `Zizou#K7Q`. Two players may share a nickname; the handle (name shown + tag) is unique, whatever the case. Guests only have a name and no tag.
@@ -176,7 +197,7 @@ Errors are returned as RFC 9457 `application/problem+json`.
 
 ### Manual testing with Postman
 
-`docs/postman/packsport.postman_collection.json` covers every route: login and token rotation, sign-up with email confirmation and password reset (it reads the links from the Mailpit API), players, teams, a pickup match with its score and stats, the errors the API must return, and logout. Each request checks its status code.
+`docs/postman/packsport.postman_collection.json` covers every route: login and token rotation, sign-up with email confirmation and password reset (it reads the links from the Mailpit API), players and their profile photo (uploads `docs/postman/photo.png`), teams, a pickup match with its score and stats, the errors the API must return, and logout. Each request checks its status code.
 
 1. Start the API with `make api` (demo data and Mailpit).
 2. In Postman, **Import** the file, then run the collection in order with the **Collection Runner**: each folder uses the tokens and ids stored by the previous ones. To send a single request instead, run **1. Auth / Log in** first.

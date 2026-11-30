@@ -1,5 +1,8 @@
 package com.packsport.player.internal.service;
 
+import com.packsport.media.ImageFormat;
+import com.packsport.media.ImageLibrary;
+import com.packsport.media.StoredImage;
 import com.packsport.player.internal.model.Player;
 import com.packsport.player.internal.repository.PlayerRepository;
 import org.springframework.data.domain.Sort;
@@ -23,10 +26,12 @@ public class PlayerService {
 
     private final PlayerRepository players;
     private final TagGenerator tags;
+    private final ImageLibrary images;
 
-    public PlayerService(PlayerRepository players, TagGenerator tags) {
+    public PlayerService(PlayerRepository players, TagGenerator tags, ImageLibrary images) {
         this.players = players;
         this.tags = tags;
+        this.images = images;
     }
 
     /**
@@ -58,5 +63,35 @@ public class PlayerService {
 
     public long count() {
         return players.count();
+    }
+
+    /**
+     * US-03: stores the upload as the player's photo and deletes the previous one. A rejected
+     * upload changes nothing: the old photo stays.
+     *
+     * @return the new photo's URL, or empty if no player has this id
+     */
+    @Transactional
+    public Optional<String> changePhoto(UUID playerId, byte[] upload) {
+        return players.findById(playerId).map(player -> {
+            StoredImage photo = images.store(upload, ImageFormat.PROFILE_PHOTO);
+            UUID previous = player.changePhoto(photo.id());
+            if (previous != null) {
+                images.delete(previous);
+            }
+            return photo.url();
+        });
+    }
+
+    /** @return false if no player has this id */
+    @Transactional
+    public boolean removePhoto(UUID playerId) {
+        return players.findById(playerId).map(player -> {
+            UUID previous = player.changePhoto(null);
+            if (previous != null) {
+                images.delete(previous);
+            }
+            return true;
+        }).orElse(false);
     }
 }

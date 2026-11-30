@@ -25,5 +25,23 @@ services:
       - "1025:1025" # SMTP, used by the API
       - "8025:8025" # web inbox
 
+  # S3-compatible storage for uploaded images (#92), standing in for AWS S3 locally.
+  # The API creates its bucket on the first upload. Console: http://localhost:9001
+  # (packsport / packsport-dev-secret). MinIO no longer publishes Docker images: RustFS
+  # speaks the same S3 API.
+  rustfs:
+    image: rustfs/rustfs:1.0.7
+    container_name: packsport-rustfs
+    command: /data
+    environment:
+      RUSTFS_ACCESS_KEY: packsport
+      RUSTFS_SECRET_KEY: packsport-dev-secret
+    ports:
+      - "9000:9000" # S3 API, used by the API
+      - "9001:9001" # web console
+    volumes:
+      - rustfs-data:/data
+
 volumes:
   postgres-data:
+  rustfs-data:

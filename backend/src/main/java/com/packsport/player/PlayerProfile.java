@@ -10,6 +10,7 @@ import java.util.UUID;
  * @param displayName the nickname, or the real name when there is none
  * @param tag         null for guests
  * @param handle      {@code Zizou#K7Q}, or just the name for a guest
+ * @param photoUrl    the profile photo, relative to the API ({@code /api/images/...}); null if none
  */
 public record PlayerProfile(
         UUID id,
@@ -18,5 +19,6 @@ public record PlayerProfile(
         String displayName,
         String tag,
         String handle,
-        boolean guest) {
+        boolean guest,
+        String photoUrl) {
 }

@@ -2,7 +2,7 @@
 # Each target is a plain shell command: read it to see what it does.
 
 .DEFAULT_GOAL := help
-.PHONY: help db mail stop db-reset psql api api-fresh test app app-install app-test api-client
+.PHONY: help db mail storage stop db-reset psql api api-fresh test app app-install app-test api-client
 
 help: ## List the available commands
 	@grep -E '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "}; {printf "  \033[36m%-12s\033[0m %s\n", $$1, $$2}'
@@ -13,10 +13,13 @@ db: ## Start PostgreSQL and wait until it accepts connections
 mail: ## Start Mailpit, the fake SMTP server: emails sent by the API show up on http://localhost:8025
 	docker compose up -d mailpit
 
-stop: ## Stop PostgreSQL and Mailpit (data is kept)
+storage: ## Start RustFS, the S3-compatible image storage: console on http://localhost:9001 (packsport / packsport-dev-secret)
+	docker compose up -d rustfs
+
+stop: ## Stop PostgreSQL, Mailpit and RustFS (data is kept)
 	docker compose down
 
-db-reset: ## Delete the database volume and start again from an empty database
+db-reset: ## Delete the database and image volumes and start again from an empty database
 	docker compose down -v
 	$(MAKE) db
 
@@ -26,7 +29,7 @@ psql: ## Open a SQL shell in the database container
 # `clean` first: after a branch switch, backend/target/ may still hold classes and
 # Flyway migrations from the other branch.
 # Both run with the `dev` profile, which seeds demo data into an empty database.
-api: db mail ## Start PostgreSQL and Mailpit, then run the API on http://localhost:8080 (with demo data)
+api: db mail storage ## Start PostgreSQL, Mailpit and RustFS, then run the API on http://localhost:8080 (with demo data)
 	cd backend && ./mvnw clean spring-boot:run -Dspring-boot.run.profiles=dev
 
 api-fresh: ## Run the API on a throwaway database (Testcontainers), without docker compose
