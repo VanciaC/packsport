@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 
-import { useMe } from '@/features/account';
+import { MyAvatarLink, useMe } from '@/features/account';
 import { useSport } from '@/features/sport';
-import { apiUrl, DEFAULT_SPORT } from '@/shared/config';
+import { DEFAULT_SPORT } from '@/shared/config';
 import { useTheme } from '@/shared/theme';
-import { Avatar, Logo, Notice, Screen, Title, useWideLayout } from '@/shared/ui';
+import { Logo, Notice, Screen, Title, useWideLayout } from '@/shared/ui';
 
 import { useCardComparison } from '../api/useCardComparison';
 import { usePlayerCard } from '../api/usePlayerCard';
@@ -32,8 +32,7 @@ export function MyCardScreen() {
   const [selected, setSelected] = useState(0);
   const [showSelf, setShowSelf] = useState(true);
   const wide = useWideLayout();
-  const name = me.data?.displayName ?? '';
-  const avatar = name ? <Avatar name={name} photoUri={apiUrl(me.data?.photoUrl)} /> : null;
+  const avatar = <MyAvatarLink />;
 
   // On a wide window the sidebar shows the logo and the sport.
   const header = wide ? (

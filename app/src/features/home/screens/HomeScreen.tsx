@@ -1,9 +1,9 @@
 import { View } from 'react-native';
 
-import { useAuth, useMe, useResendConfirmation } from '@/features/account';
+import { MyAvatarLink, useAuth, useMe, useResendConfirmation } from '@/features/account';
 import { CardPreview } from '@/features/rating';
-import { apiUrl, DEFAULT_SPORT } from '@/shared/config';
-import { Avatar, Button, Logo, Notice, Screen, Title, useWideLayout } from '@/shared/ui';
+import { DEFAULT_SPORT } from '@/shared/config';
+import { Button, Logo, Notice, Screen, Title, useWideLayout } from '@/shared/ui';
 
 /**
  * Home of a logged-in player, after the "Accueil" mock-up. It shows what the API serves
@@ -17,7 +17,7 @@ export function HomeScreen() {
   const resend = useResendConfirmation();
   const wide = useWideLayout();
   const name = me.data?.displayName ?? '';
-  const avatar = name ? <Avatar name={name} photoUri={apiUrl(me.data?.photoUrl)} /> : null;
+  const avatar = <MyAvatarLink />;
   const greeting = <Title subtitle={me.data?.handle}>Salut {name || '…'}</Title>;
 
   return (
