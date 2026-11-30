@@ -11,7 +11,7 @@ Early development. The web version comes first, mobile after V1.
 | Part | State |
 |---|---|
 | Backend | Spring Boot scaffold, JWT authentication (`account` module), `player` module with handles, `sport` module (multisport configuration, football scoring rules), `match` module (pickup matches, score, player stats), `team` module (create a team) |
-| Player app (`app/`) | Not started |
+| Player app (`app/`) | Expo scaffold: login, forgotten password, email links (confirm email, reset password), home with the sport configuration. Rating, card and radar screens next |
 | Back office (`backoffice/`) | Not started |
 
 The backlog, by theme and version (MVP, V1.1, V1.2, V2), lives in the [PackSport GitHub Project](https://github.com/users/VanciaC/projects/1). Each user story from the specification is an issue (`US-xx · ...`).
@@ -27,7 +27,7 @@ The backlog, by theme and version (MVP, V1.1, V1.2, V2), lives in the [PackSport
 
 ```
 backend/     Spring Boot API (modular monolith)
-app/         Expo player app (placeholder)
+app/         Expo player app (Expo Router, NativeWind, generated API client)
 backoffice/  Refine back office (placeholder)
 docs/postman/  Postman collection for manual API testing
 docker-compose.yml  Local PostgreSQL
@@ -45,14 +45,14 @@ The backend is a modular monolith. Each direct sub-package of `com.packsport` is
 |---|---|
 | `account` | Sign-up, login and tokens (JWT access token, refresh token); `@CurrentPlayer` gives controllers the logged-in player |
 | `player` | Players and their identity (nickname, real name, tag), including guests (players without an account) |
-| `sport` | Sports and their configuration (rating categories, stats) stored as data; scoring rules per sport behind `SportRules` |
+| `sport` | Sports and their configuration (rating categories, stats) stored as data and served to the apps; scoring rules per sport behind `SportRules` |
 | `match` | Matches: format, sides and the players present on each side; `MatchDirectory` gives other modules a read-only `MatchSummary` |
 | `team` | Teams of one sport, their members and captains |
 | `rating` | Ratings players give each other after a match, self-assessments, the player card, and the rating rules in one place (`RatingCalculator`): 1 to 10 scale, median per match, card value as the mean of the match medians from 3 distinct raters, overall rating as the mean of the radar categories |
 
 ## Getting started
 
-Prerequisites: JDK 25 and Docker.
+Prerequisites: JDK 25 and Docker; for the player app, Node 24 installed in WSL/Linux (e.g. with [fnm](https://github.com/Schniz/fnm), which reads `app/.node-version`). Windows' Node, reachable from WSL, is too slow and unreliable for an Expo project on the Linux filesystem.
 
 Enable the versioned Git hooks once per clone. The `pre-push` hook refuses direct pushes to `main`, since every change goes through a pull request:
 
@@ -67,12 +67,27 @@ Common commands are in the root `Makefile` (run `make` to list them):
 | `make api` | Starts PostgreSQL and Mailpit, waits until the database is healthy, then runs the API on `http://localhost:8080` with demo data |
 | `make mail` | Starts Mailpit, a fake SMTP server: every email the API sends shows up on `http://localhost:8025` |
 | `make api-fresh` | Runs the API on a throwaway database (Testcontainers), without docker compose |
-| `make test` | Builds and runs all tests (`./mvnw verify`, like the CI). Docker must be running |
+| `make test` | Builds and runs all backend tests (`./mvnw verify`, like the CI). Docker must be running |
+| `make app-install` | Installs the player app's dependencies (`npm ci`), once and after a pull that changed `app/package-lock.json` |
+| `make app` | Runs the player app in the browser on `http://localhost:8081`, against the API of `make api` |
+| `make app-test` | Lints, type checks, format checks and tests the player app, like the CI |
+| `make api-client` | Regenerates the app's typed API client (`app/src/api/schema.d.ts`) from the running API: run it after changing a controller or a request/response record |
 | `make db` / `make stop` | Starts PostgreSQL / stops PostgreSQL and Mailpit (data is kept) |
 | `make db-reset` | Deletes the database volume and starts again from an empty database |
 | `make psql` | Opens a SQL shell in the database container |
 
 PostgreSQL listens on `localhost:5432` (database `app`, user `app`, password `app`). Flyway applies the migrations when the API starts. Health check: `GET /actuator/health`.
+
+### Player app
+
+The player app lives in `app/`: Expo (React Native + TypeScript), run in the browser first, then on phones. Log in with a demo account (`alice@packsport.dev` / `packsport-dev1`).
+
+- **Routes** are files in `app/src/app/` (Expo Router): `login.tsx` is `/login`. Screens of logged-in players live in the `(app)` group, which redirects to `/login` without a session.
+- **Styles** use Tailwind classes through NativeWind (`className="bg-brand p-4"`); the PackSport colours are in `app/tailwind.config.js`.
+- **API calls** go through `app/src/api/client.ts`, typed from the OpenAPI description: `api.GET('/api/players/{playerId}/card', ...)` fails to compile if the path, a parameter or a field is wrong. `app/src/api/schema.d.ts` is generated (`make api-client`) and committed, so the app builds without a running API.
+- **Session**: the access token stays in memory and is refreshed before it expires; the refresh token is kept in SecureStore on phones and in `localStorage` on the web (`app/src/auth/`).
+- **Email links** (`/confirm-email?token=...`, `/reset-password?token=...`) open the app, which sends the token to the API: click them in Mailpit (`http://localhost:8025`).
+- The API URL defaults to `http://localhost:8080`; set `EXPO_PUBLIC_API_URL` for another one.
 
 ### Demo data
 
@@ -115,6 +130,8 @@ Browsers only let the web player app call the API from an allowed origin (CORS):
 | `GET` | `/api/matches/{id}/ratings/mine` | The ratings the logged-in player gave in this match, `closesAt` and whether rating is still `open` |
 | `POST` | `/api/me/self-assessments` | Rate yourself in a sport: `sportCode`, `scores` (one value from 1 to 10 per category) and an optional `comment` (200 characters at most). Each one is kept |
 | `GET` | `/api/me/self-assessments?sportCode=FOOTBALL` | Your self-assessments in a sport, newest first; empty until the first one |
+| `GET` | `/api/sports` | Active sports and their configuration: formats, rating categories (`inRadar: false` for fair play), stats. The apps build their screens from it |
+| `GET` | `/api/sports/{code}` | One sport, e.g. `FOOTBALL`; `404` if unknown or deactivated |
 | `GET` | `/api/players/{id}/card?sportCode=FOOTBALL` | A player's card: overall rating and radar categories out of 100 (with the raw 1-10 `value` for the radar chart), fair play as `stars`, number of raters. A value stays `null` under 3 raters |
 | `GET` | `/api/me/card/comparison?sportCode=FOOTBALL` | Your latest self-assessment next to the others' view, per radar category, with the `gap` (yours minus theirs: positive means you rate yourself higher). Only for yourself |
 

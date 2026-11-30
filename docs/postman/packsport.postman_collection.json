@@ -701,6 +701,69 @@
       "description": "",
       "item": [
         {
+          "name": "List sports",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/sports",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "sports"
+              ]
+            },
+            "description": "Active sports and their configuration (spec §7.11). The apps build their screens from it."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"football is active\", () => pm.expect(pm.response.json().map(s => s.code)).to.include(\"FOOTBALL\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get the football configuration",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/sports/FOOTBALL",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "sports",
+                "FOOTBALL"
+              ]
+            },
+            "description": "Formats, the six radar categories plus fair play (`inRadar: false`), and the stats."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "const sport = pm.response.json();",
+                  "pm.test(\"formats 5, 7, 8, 11\", () => pm.expect(sport.formats).to.eql([5, 7, 8, 11]));",
+                  "pm.test(\"fair play kept off the radar\", () => pm.expect(sport.ratingCategories.find(c => c.code === \"FAIR_PLAY\").inRadar).to.be.false);"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "List players",
           "request": {
             "method": "GET",
