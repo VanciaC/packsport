@@ -277,6 +277,7 @@ function TeammateForm({
     selfValue: null,
     selfRating: null,
     gapRating: null,
+    change: null,
   }));
 
   return (

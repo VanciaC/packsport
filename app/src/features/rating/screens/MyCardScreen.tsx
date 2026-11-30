@@ -5,7 +5,7 @@ import { MyAvatarLink, useMe } from '@/features/account';
 import { useSport } from '@/features/sport';
 import { DEFAULT_SPORT } from '@/shared/config';
 import { useTheme } from '@/shared/theme';
-import { Logo, Notice, Screen, Title, useWideLayout } from '@/shared/ui';
+import { Logo, Notice, Screen, Segmented, Title, useWideLayout } from '@/shared/ui';
 
 import { useCardComparison } from '../api/useCardComparison';
 import { usePlayerCard } from '../api/usePlayerCard';
@@ -14,19 +14,21 @@ import { CategoryBars } from '../components/CategoryBars';
 import { IdentityCard } from '../components/IdentityCard';
 import { RadarChart } from '../components/RadarChart';
 import { formatRating } from '../model/cardDisplay';
-import { formatGap, hasSelfView, radarLines, type RadarLine } from '../model/myCard';
+import { CARD_PERIODS, cardBasis, DEFAULT_PERIOD, type CardPeriod } from '../model/cardPeriod';
+import { evolutionText, formatGap, hasSelfView, radarLines, type RadarLine } from '../model/myCard';
 
 /**
  * "Ma carte", after the mock-ups: the identity block, the radar chart (US-48) with the player's
  * own view on top (US-30), one tile per category, and the details of the chosen one. On a wide
  * window, the desktop mock-up (#123): the big yellow card next to the radar and its bars.
- * Not here yet: the period filter (RG-18) and the 30-day evolution (RG-17), which the API
- * does not serve.
+ * The period (RG-18) filters the matches the card counts; a branch's details give its
+ * evolution over 30 days (RG-17).
  */
 export function MyCardScreen() {
   const { colors } = useTheme();
   const me = useMe();
-  const card = usePlayerCard(me.data?.playerId, DEFAULT_SPORT);
+  const [period, setPeriod] = useState<CardPeriod>(DEFAULT_PERIOD);
+  const card = usePlayerCard(me.data?.playerId, DEFAULT_SPORT, period);
   const comparison = useCardComparison(DEFAULT_SPORT);
   const sport = useSport(DEFAULT_SPORT);
   const [selected, setSelected] = useState(0);
@@ -37,7 +39,7 @@ export function MyCardScreen() {
   // On a wide window the sidebar shows the logo and the sport.
   const header = wide ? (
     <View className="flex-row items-center justify-between">
-      <Title subtitle={card.data ? subtitle(card.data.matchesRated ?? 0) : undefined}>
+      <Title subtitle={card.data ? cardBasis(card.data.matchesRated ?? 0, period) : undefined}>
         Ma carte
       </Title>
       {avatar}
@@ -76,6 +78,9 @@ export function MyCardScreen() {
   const selfAvailable = hasSelfView(lines);
   const chosen = lines[Math.min(selected, lines.length - 1)];
   const selfShown = selfAvailable && showSelf;
+  const periods = (
+    <Segmented options={CARD_PERIODS} value={period} onChange={setPeriod} label="Période" />
+  );
   const toggle = selfAvailable ? (
     <SelfToggle shown={showSelf} onToggle={() => setShowSelf(!showSelf)} />
   ) : null;
@@ -84,6 +89,7 @@ export function MyCardScreen() {
     return (
       <Screen insideTabs>
         {header}
+        <View className="w-full max-w-md">{periods}</View>
         <View className="flex-row flex-wrap gap-6">
           <View className="min-w-[300px] flex-1">
             <BigCard card={card.data} />
@@ -118,6 +124,7 @@ export function MyCardScreen() {
     <Screen insideTabs>
       {header}
       <IdentityCard card={card.data} />
+      {periods}
 
       <View className="flex-row items-center justify-between">
         <Text accessibilityRole="header" className="font-display-bold text-xl uppercase text-ink">
@@ -142,13 +149,6 @@ export function MyCardScreen() {
       {chosen ? <CategoryDetails line={chosen} showSelf={selfShown} /> : null}
     </Screen>
   );
-}
-
-/** "Calculée sur 23 matchs", as under the desktop mock-up's title. */
-function subtitle(matches: number) {
-  return matches > 1
-    ? `Calculée sur ${matches} matchs notés`
-    : `Calculée sur ${matches} match noté`;
 }
 
 /** Shows or hides the player's own view on the chart (US-30). */
@@ -196,7 +196,10 @@ function CategoryTile({
   );
 }
 
-/** What tapping a branch or a tile tells (RG-17): exact rating, raters, the player's own rating. */
+/**
+ * What tapping a branch or a tile tells (RG-17): exact rating, raters, evolution over 30 days,
+ * the player's own rating.
+ */
 function CategoryDetails({ line, showSelf }: { line: RadarLine; showSelf: boolean }) {
   const raters = line.raterCount > 1 ? `${line.raterCount} joueurs` : `${line.raterCount} joueur`;
   return (
@@ -209,6 +212,9 @@ function CategoryDetails({ line, showSelf }: { line: RadarLine; showSelf: boolea
         <Text className="font-body text-xs text-ink-muted">
           {line.shown ? `Noté par ${raters}` : `Pas encore assez de notes (${line.raterCount}/3)`}
         </Text>
+        {line.shown ? (
+          <Text className="font-body text-xs text-ink-muted">{evolutionText(line.change)}</Text>
+        ) : null}
       </View>
       {showSelf && line.selfValue !== null ? (
         <View className="items-end">

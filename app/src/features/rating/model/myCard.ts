@@ -22,6 +22,8 @@ export type RadarLine = {
   selfRating: number | null;
   /** Self minus others, rounded: positive when the player rates themselves higher. */
   gapRating: number | null;
+  /** Evolution over 30 days, rounded (RG-17); null while it cannot be measured. */
+  change: number | null;
 };
 
 /**
@@ -44,6 +46,7 @@ export function radarLines(card: PlayerCard, comparison?: Comparison | null): Ra
       selfValue: mine?.selfValue ?? null,
       selfRating: mine?.selfRating ?? null,
       gapRating: mine?.gapRating ?? null,
+      change: category.change ?? null,
     };
   });
 }
@@ -51,6 +54,16 @@ export function radarLines(card: PlayerCard, comparison?: Comparison | null): Ra
 /** True when the player has made at least one self-assessment: the toggle is worth showing. */
 export function hasSelfView(lines: readonly RadarLine[]): boolean {
   return lines.some((line) => line.selfValue !== null);
+}
+
+/**
+ * RG-17, under a branch's details: "+0.4 en 30 jours", or why there is none (the value is
+ * new or hidden, now or 30 days ago).
+ */
+export function evolutionText(change: number | null): string {
+  return change === null
+    ? 'Pas encore d’évolution sur 30 jours'
+    : `${formatGap(change)} en 30 jours`;
 }
 
 /** "+1.4", "−0.5", "0.0": the sign is always written, with a real minus sign. */
