@@ -4,6 +4,7 @@ import { Pressable, Text, View, type PressableProps } from 'react-native';
 import { useTheme } from '@/shared/theme';
 
 import { Icon, type IconName } from './Icon';
+import { CountBadge, withCount } from './TabBar';
 import { Logo } from './Logo';
 
 /**
@@ -36,6 +37,8 @@ type ItemProps = Omit<PressableProps, 'children'> & {
   isFocused?: boolean;
   /** A section whose screen does not exist yet: shown, but inactive. */
   soon?: boolean;
+  /** A count shown at the end of the entry (players left to rate), hidden at 0. */
+  badge?: number;
 };
 
 export function SideNavItem({
@@ -43,6 +46,7 @@ export function SideNavItem({
   icon,
   isFocused = false,
   soon = false,
+  badge = 0,
   ...pressable
 }: ItemProps) {
   const { colors } = useTheme();
@@ -50,7 +54,7 @@ export function SideNavItem({
     <Pressable
       {...pressable}
       accessibilityRole="tab"
-      accessibilityLabel={soon ? `${label}, bientôt disponible` : label}
+      accessibilityLabel={soon ? `${label}, bientôt disponible` : withCount(label, badge)}
       accessibilityState={{ selected: isFocused, disabled: soon }}
       disabled={soon || pressable.disabled}
       className={`h-11 flex-row items-center gap-3 rounded-xl px-3 ${
@@ -63,6 +67,11 @@ export function SideNavItem({
       >
         {label}
       </Text>
+      {badge > 0 ? (
+        <View className="ml-auto">
+          <CountBadge count={badge} />
+        </View>
+      ) : null}
     </Pressable>
   );
 }
