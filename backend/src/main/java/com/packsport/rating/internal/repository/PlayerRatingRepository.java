@@ -12,4 +12,7 @@ public interface PlayerRatingRepository extends JpaRepository<PlayerRating, UUID
     Optional<PlayerRating> findByMatchIdAndRaterIdAndRatedId(UUID matchId, UUID raterId, UUID ratedId);
 
     List<PlayerRating> findByMatchIdAndRaterIdOrderByUpdatedAt(UUID matchId, UUID raterId);
+
+    /** Every rating a player received in one sport, all matches together: the input of the card. */
+    List<PlayerRating> findByRatedIdAndSportCode(UUID ratedId, String sportCode);
 }

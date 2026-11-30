@@ -1,0 +1,283 @@
+package com.packsport.rating.internal.web;
+
+import com.jayway.jsonpath.JsonPath;
+import com.packsport.TestPlayers;
+import com.packsport.TestcontainersConfiguration;
+import com.packsport.account.internal.service.TokenService;
+import com.packsport.player.PlayerDirectory;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.assertj.MockMvcTester;
+import org.springframework.test.web.servlet.assertj.MvcTestResult;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+import java.util.stream.Collectors;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.within;
+
+/**
+ * End-to-end test of US-29: ratings go in through the rating API, the card comes out.
+ * Each test is rolled back. Side A is {@code target} plus four teammates who rate them.
+ */
+@SpringBootTest
+@AutoConfigureMockMvc
+@Import(TestcontainersConfiguration.class)
+@Transactional
+class PlayerCardApiIntegrationTest {
+
+    @Autowired
+    private MockMvcTester mvc;
+
+    @Autowired
+    private PlayerDirectory directory;
+
+    @Autowired
+    private TokenService tokens;
+
+    private TestPlayers testPlayers;
+    private String target;
+    private List<String> teammates;
+    private List<String> opponents;
+
+    @BeforeEach
+    void createPlayers() {
+        testPlayers = new TestPlayers(directory, tokens);
+        target = testPlayers.create("Karim");
+        teammates = testPlayers.create(4);
+        opponents = testPlayers.create(5);
+    }
+
+    @Test
+    void showsTheCardFromThreeRaters() {
+        String match = createMatchWithScore();
+        // SPEED 7, 8, 9: median 8. Other radar categories 6, 7, 8: median 7. Fair play 8, 9, 9: median 9.
+        rate(match, teammates.get(0), target, scores(7, 6, 8));
+        rate(match, teammates.get(1), target, scores(8, 7, 9));
+        rate(match, teammates.get(2), target, scores(9, 8, 9));
+
+        MvcTestResult card = card(target);
+
+        assertThat(card).hasStatusOk();
+        assertThat(card).bodyJson().extractingPath("$.playerId").isEqualTo(target);
+        assertThat(card).bodyJson().extractingPath("$.displayName").isEqualTo("Karim");
+        assertThat(card).bodyJson().extractingPath("$.ratedBy").isEqualTo(3);
+        assertThat(card).bodyJson().extractingPath("$.matchesRated").isEqualTo(1);
+        // Radar order (RG-12), out of 100 and raw.
+        assertThat(card).bodyJson().extractingPath("$.categories[*].code").asArray()
+                .containsExactly("SPEED", "TECHNIQUE", "PASSING", "SHOOTING", "DEFENDING", "TEAMWORK");
+        assertThat(card).bodyJson().extractingPath("$.categories[0].rating").isEqualTo(80);
+        assertThat(card).bodyJson().extractingPath("$.categories[0].value").isEqualTo(8.0);
+        assertThat(card).bodyJson().extractingPath("$.categories[0].raterCount").isEqualTo(3);
+        assertThat(card).bodyJson().extractingPath("$.categories[0].shown").isEqualTo(true);
+        assertThat(card).bodyJson().extractingPath("$.categories[1].rating").isEqualTo(70);
+        // RG-11: (8 + 5 × 7) ÷ 6 = 7.1666..., shown as 72.
+        assertThat(card).bodyJson().extractingPath("$.overall").isEqualTo(72);
+        assertThat(card).bodyJson().extractingPath("$.overallValue").asNumber()
+                .satisfies(value -> assertThat(value.doubleValue()).isCloseTo(7.1667, within(0.001)));
+        // Fair play: median 9, shown as 4.5 stars, apart from the radar.
+        assertThat(card).bodyJson().extractingPath("$.fairPlay.stars").isEqualTo(4.5);
+        assertThat(card).bodyJson().extractingPath("$.fairPlay.value").isEqualTo(9.0);
+        assertThat(card).bodyJson().extractingPath("$.fairPlay.shown").isEqualTo(true);
+        // US-56 will fill it.
+        assertThat(card).bodyJson().extractingPath("$.atout").isNull();
+    }
+
+    @Test
+    void hidesValuesUnderThreeRaters() {
+        String match = createMatchWithScore();
+        rate(match, teammates.get(0), target, scores(7, 6, 8));
+        rate(match, teammates.get(1), target, scores(8, 7, 9));
+
+        MvcTestResult card = card(target);
+
+        // RG-09: the app shows "not enough ratings yet".
+        assertThat(card).bodyJson().extractingPath("$.ratedBy").isEqualTo(2);
+        assertThat(card).bodyJson().extractingPath("$.categories[0].shown").isEqualTo(false);
+        assertThat(card).bodyJson().extractingPath("$.categories[0].rating").isNull();
+        assertThat(card).bodyJson().extractingPath("$.categories[0].value").isNull();
+        assertThat(card).bodyJson().extractingPath("$.categories[0].raterCount").isEqualTo(2);
+        assertThat(card).bodyJson().extractingPath("$.overall").isNull();
+        assertThat(card).bodyJson().extractingPath("$.fairPlay.shown").isEqualTo(false);
+        assertThat(card).bodyJson().extractingPath("$.fairPlay.stars").isNull();
+    }
+
+    @Test
+    void averagesTheMediansOfEachMatch() {
+        String first = createMatchWithScore();
+        rate(first, teammates.get(0), target, scores(7, 7, 8));
+        rate(first, teammates.get(1), target, scores(8, 7, 8));
+        rate(first, teammates.get(2), target, scores(9, 7, 8));
+        String second = createMatchWithScore();
+        rate(second, teammates.get(3), target, scores(6, 7, 8));
+
+        MvcTestResult card = card(target);
+
+        // RG-10: SPEED medians 8 and 6, mean 7. Four distinct raters over two matches.
+        assertThat(card).bodyJson().extractingPath("$.categories[0].rating").isEqualTo(70);
+        assertThat(card).bodyJson().extractingPath("$.ratedBy").isEqualTo(4);
+        assertThat(card).bodyJson().extractingPath("$.matchesRated").isEqualTo(2);
+    }
+
+    @Test
+    void opponentsCountLikeTeammates() {
+        String match = createMatchWithScore();
+        rate(match, opponents.get(0), target, scores(7, 7, 8));
+        rate(match, opponents.get(1), target, scores(7, 7, 8));
+        rate(match, teammates.get(0), target, scores(7, 7, 8));
+
+        assertThat(card(target)).bodyJson().extractingPath("$.overall").isEqualTo(70);
+    }
+
+    @Test
+    void selfAssessmentsNeverCount() {
+        MvcTestResult assessed = mvc.post().uri("/api/me/self-assessments")
+                .header(HttpHeaders.AUTHORIZATION, testPlayers.bearer(target))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"sportCode\": \"FOOTBALL\", \"scores\": " + scores(10, 10, 10) + "}")
+                .exchange();
+        assertThat(assessed).hasStatus(HttpStatus.CREATED);
+
+        MvcTestResult card = card(target);
+
+        // US-04: the card only shows what the others think.
+        assertThat(card).bodyJson().extractingPath("$.ratedBy").isEqualTo(0);
+        assertThat(card).bodyJson().extractingPath("$.overall").isNull();
+        assertThat(card).bodyJson().extractingPath("$.categories[0].raterCount").isEqualTo(0);
+    }
+
+    @Test
+    void aPlayerWithoutRatingsHasAnEmptyCard() {
+        MvcTestResult card = card(target);
+
+        assertThat(card).hasStatusOk();
+        assertThat(card).bodyJson().extractingPath("$.ratedBy").isEqualTo(0);
+        assertThat(card).bodyJson().extractingPath("$.matchesRated").isEqualTo(0);
+        assertThat(card).bodyJson().extractingPath("$.categories").asArray().hasSize(6);
+        assertThat(card).bodyJson().extractingPath("$.fairPlay.raterCount").isEqualTo(0);
+    }
+
+    @Test
+    void guestsHaveACardToo() throws Exception {
+        String match = create("""
+                {"sportCode": "FOOTBALL", "playedAt": "2026-11-26T19:00:00Z",
+                 "sideA": {"playerIds": %s, "guestNames": ["Max"]},
+                 "sideB": {"playerIds": %s}}
+                """.formatted(json(teammates), json(opponents)));
+        putScore(match);
+        String guest = guestOnSideA(match);
+        rate(match, teammates.get(0), guest, scores(6, 6, 6));
+        rate(match, teammates.get(1), guest, scores(6, 6, 6));
+        rate(match, teammates.get(2), guest, scores(6, 6, 6));
+
+        MvcTestResult card = card(guest);
+
+        assertThat(card).bodyJson().extractingPath("$.guest").isEqualTo(true);
+        assertThat(card).bodyJson().extractingPath("$.overall").isEqualTo(60);
+        assertThat(card).bodyJson().extractingPath("$.fairPlay.stars").isEqualTo(3.0);
+    }
+
+    @Test
+    void unknownPlayerIsNotFound() {
+        assertThat(card(UUID.randomUUID().toString())).hasStatus(HttpStatus.NOT_FOUND);
+    }
+
+    @Test
+    void unknownSportIsRejected() {
+        MvcTestResult result = mvc.get().uri("/api/players/" + target + "/card?sportCode=CURLING")
+                .header(HttpHeaders.AUTHORIZATION, testPlayers.bearer(target))
+                .exchange();
+
+        assertThat(result).hasStatus(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
+    void needsALoggedInPlayer() {
+        assertThat(mvc.get().uri("/api/players/" + target + "/card?sportCode=FOOTBALL").exchange())
+                .hasStatus(HttpStatus.UNAUTHORIZED);
+    }
+
+    /**
+     * Every football category: {@code speed} for SPEED, {@code others} for the five other radar
+     * categories, {@code fairPlay} for FAIR_PLAY.
+     */
+    private static String scores(int speed, int others, int fairPlay) {
+        return """
+                {"SPEED": %d, "TECHNIQUE": %d, "PASSING": %d, "SHOOTING": %d, "DEFENDING": %d,
+                 "TEAMWORK": %d, "FAIR_PLAY": %d}
+                """.formatted(speed, others, others, others, others, others, fairPlay);
+    }
+
+    private MvcTestResult card(String playerId) {
+        // Any logged-in player can see a card: a teammate looks at it here.
+        return mvc.get().uri("/api/players/" + playerId + "/card?sportCode=FOOTBALL")
+                .header(HttpHeaders.AUTHORIZATION, testPlayers.bearer(teammates.get(0)))
+                .exchange();
+    }
+
+    private void rate(String matchId, String raterId, String ratedId, String scores) {
+        MvcTestResult result = mvc.put().uri("/api/matches/" + matchId + "/ratings/" + ratedId)
+                .header(HttpHeaders.AUTHORIZATION, testPlayers.bearer(raterId))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"scores\": " + scores + "}")
+                .exchange();
+        assertThat(result).hasStatusOk();
+    }
+
+    private String createMatchWithScore() {
+        List<String> sideA = new ArrayList<>(teammates);
+        sideA.add(target);
+        String match = create("""
+                {"sportCode": "FOOTBALL", "playedAt": "2026-11-26T19:00:00Z",
+                 "sideA": {"playerIds": %s}, "sideB": {"playerIds": %s}}
+                """.formatted(json(sideA), json(opponents)));
+        putScore(match);
+        return match;
+    }
+
+    /** Created by the first teammate, who then manages both sides. */
+    private String create(String body) {
+        MvcTestResult created = mvc.post().uri("/api/matches")
+                .header(HttpHeaders.AUTHORIZATION, testPlayers.bearer(teammates.get(0)))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body)
+                .exchange();
+        assertThat(created).hasStatus(HttpStatus.CREATED);
+        try {
+            return JsonPath.read(created.getResponse().getContentAsString(), "$.id");
+        } catch (Exception e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private void putScore(String matchId) {
+        MvcTestResult result = mvc.put().uri("/api/matches/" + matchId + "/score")
+                .header(HttpHeaders.AUTHORIZATION, testPlayers.bearer(teammates.get(0)))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"periods\": [{\"sideA\": 3, \"sideB\": 2}]}")
+                .exchange();
+        assertThat(result).hasStatusOk();
+    }
+
+    private String guestOnSideA(String matchId) throws Exception {
+        MvcTestResult match = mvc.get().uri("/api/matches/" + matchId)
+                .header(HttpHeaders.AUTHORIZATION, testPlayers.bearer(teammates.get(0)))
+                .exchange();
+        List<String> sideA = JsonPath.read(match.getResponse().getContentAsString(), "$.sideA.playerIds");
+        return sideA.stream().filter(id -> !teammates.contains(id)).findFirst().orElseThrow();
+    }
+
+    private static String json(List<String> ids) {
+        return ids.stream().map(id -> "\"" + id + "\"").collect(Collectors.joining(", ", "[", "]"));
+    }
+}

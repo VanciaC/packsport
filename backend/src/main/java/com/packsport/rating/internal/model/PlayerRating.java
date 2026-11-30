@@ -44,6 +44,10 @@ public class PlayerRating {
     @Column(name = "rated_id", nullable = false, updatable = false)
     private UUID ratedId;
 
+    // Copied from the match (V16): the card reads the ratings of one sport.
+    @Column(name = "sport_code", nullable = false, updatable = false)
+    private String sportCode;
+
     // Map<category code, value>, stored as one row per entry in player_rating_score.
     // Laravel would need a pivot model; JPA maps the table straight to a Map.
     @ElementCollection(fetch = FetchType.EAGER)
@@ -63,12 +67,15 @@ public class PlayerRating {
     }
 
     /**
-     * @param scores value per category code
+     * @param sportCode the match's sport
+     * @param scores    value per category code
      * @throws IllegalArgumentException if the player rates themselves (RG-03), or the scores
      *                                  are empty or outside the scale (RG-06)
      */
-    public PlayerRating(UUID matchId, UUID raterId, UUID ratedId, Map<String, Integer> scores, Instant now) {
+    public PlayerRating(
+            UUID matchId, String sportCode, UUID raterId, UUID ratedId, Map<String, Integer> scores, Instant now) {
         this.matchId = Objects.requireNonNull(matchId, "matchId");
+        this.sportCode = Objects.requireNonNull(sportCode, "sportCode");
         this.raterId = Objects.requireNonNull(raterId, "raterId");
         this.ratedId = Objects.requireNonNull(ratedId, "ratedId");
         if (raterId.equals(ratedId)) {
@@ -105,6 +112,10 @@ public class PlayerRating {
 
     public UUID getMatchId() {
         return matchId;
+    }
+
+    public String getSportCode() {
+        return sportCode;
     }
 
     public UUID getRaterId() {
