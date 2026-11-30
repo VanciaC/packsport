@@ -16,3 +16,12 @@ export function formatRating(value: number | null | undefined): string {
   const tenths = Math.round(Number((value * 10).toPrecision(12)));
   return (tenths / 10).toFixed(1);
 }
+
+/**
+ * The "atout" line of the card (US-56, #102): the title the player chose, or null to hide the
+ * line. The API sends null until achievements exist; a blank title is hidden too.
+ */
+export function cardAtout(atout: string | null | undefined): string | null {
+  const title = atout?.trim();
+  return title ? title : null;
+}

@@ -2,21 +2,25 @@ import { Text, View } from 'react-native';
 import Svg, { Circle, Path, Polygon } from 'react-native-svg';
 
 import type { components } from '@/shared/api/schema';
+import { apiUrl } from '@/shared/config';
 import { useTheme } from '@/shared/theme';
+import { Avatar } from '@/shared/ui';
 
-import { formatRating } from '../model/cardDisplay';
+import { cardAtout, formatRating } from '../model/cardDisplay';
 
 type PlayerCard = components['schemas']['PlayerCardResponse'];
 
 /**
- * The player card of the desktop mock-up (#123): one big yellow card, the overall rating on
- * top, the name and counters at the bottom, the ball faintly in the corner. On a phone,
- * `IdentityCard` shows the same data in a compact row.
+ * The player card of the desktop mock-up (#123): one big yellow card, the overall rating and
+ * the photo on top, the name, "atout" (US-56, hidden while empty) and counters at the bottom,
+ * the ball faintly in the corner. On a phone, `IdentityCard` shows the same data in a compact
+ * row.
  */
 export function BigCard({ card }: { card: PlayerCard }) {
   const { colors } = useTheme();
   const { overallValue, matchesRated = 0, ratedBy = 0, fairPlay, displayName, handle } = card;
   const unlocked = overallValue !== null && overallValue !== undefined;
+  const atout = cardAtout(card.atout);
 
   return (
     <View className="relative min-h-[380px] justify-between overflow-hidden rounded-[28px] bg-highlight p-7">
@@ -37,23 +41,33 @@ export function BigCard({ card }: { card: PlayerCard }) {
         </Svg>
       </View>
 
-      <View>
-        <Text
-          accessibilityLabel={
-            unlocked ? `Note globale ${formatRating(overallValue)} sur 10` : 'Note globale masquée'
-          }
-          className="font-display text-[110px] leading-[100px] text-on-highlight"
-        >
-          {formatRating(overallValue)}
-        </Text>
-        <Text className="font-body-bold text-xs uppercase tracking-[1.5px] text-on-highlight">
-          Note globale
-        </Text>
-        {unlocked ? null : (
-          <Text className="mt-2 font-body-medium text-sm text-on-highlight">
-            Ta note s’affiche dès que 3 joueurs t’ont noté.
+      <View className="flex-row items-start justify-between gap-4">
+        <View className="flex-1">
+          <Text
+            accessibilityLabel={
+              unlocked
+                ? `Note globale ${formatRating(overallValue)} sur 10`
+                : 'Note globale masquée'
+            }
+            className="font-display text-[110px] leading-[100px] text-on-highlight"
+          >
+            {formatRating(overallValue)}
           </Text>
-        )}
+          <Text className="font-body-bold text-xs uppercase tracking-[1.5px] text-on-highlight">
+            Note globale
+          </Text>
+          {unlocked ? null : (
+            <Text className="mt-2 font-body-medium text-sm text-on-highlight">
+              Ta note s’affiche dès que 3 joueurs t’ont noté.
+            </Text>
+          )}
+        </View>
+        <Avatar
+          name={displayName ?? ''}
+          photoUri={apiUrl(card.photoUrl)}
+          size={104}
+          ring="on-highlight"
+        />
       </View>
 
       <View>
@@ -65,6 +79,14 @@ export function BigCard({ card }: { card: PlayerCard }) {
         </Text>
         {handle ? (
           <Text className="font-body-semibold text-sm text-on-highlight">@{handle}</Text>
+        ) : null}
+        {atout ? (
+          <Text
+            numberOfLines={1}
+            className="mt-2 font-body-bold text-xs uppercase tracking-[1.5px] text-on-highlight"
+          >
+            Atout · {atout}
+          </Text>
         ) : null}
         <View className="mt-4 flex-row gap-2 border-t-2 border-on-highlight pt-3.5">
           <Counter value={String(matchesRated)} label="Matchs notés" />

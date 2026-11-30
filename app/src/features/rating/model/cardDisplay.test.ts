@@ -1,4 +1,4 @@
-import { formatRating, HIDDEN_VALUE } from './cardDisplay';
+import { cardAtout, formatRating, HIDDEN_VALUE } from './cardDisplay';
 
 describe('formatRating', () => {
   test.each([
@@ -16,5 +16,17 @@ describe('formatRating', () => {
   test('hides a value with too few raters', () => {
     expect(formatRating(null)).toBe(HIDDEN_VALUE);
     expect(formatRating(undefined)).toBe(HIDDEN_VALUE);
+  });
+});
+
+describe('cardAtout', () => {
+  test('shows the chosen title', () => {
+    expect(cardAtout('  Mur défensif ')).toBe('Mur défensif');
+  });
+
+  test('hides the line until there is a title', () => {
+    expect(cardAtout(null)).toBeNull();
+    expect(cardAtout(undefined)).toBeNull();
+    expect(cardAtout('   ')).toBeNull();
   });
 });
