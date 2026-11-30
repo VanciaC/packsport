@@ -29,6 +29,7 @@ The backlog, by theme and version (MVP, V1.1, V1.2, V2), lives in the [PackSport
 backend/     Spring Boot API (modular monolith)
 app/         Expo player app (placeholder)
 backoffice/  Refine back office (placeholder)
+docs/postman/  Postman collection for manual API testing
 docker-compose.yml  Local PostgreSQL
 ```
 
@@ -125,6 +126,21 @@ With `make api`, emails go to Mailpit: open `http://localhost:8025`. Without an 
 Login returns a short-lived **access token** (a signed JWT, 15 minutes) and a long-lived **refresh token** (30 days, renewed at each use, stored hashed). Outside your machine, set `PACKSPORT_AUTH_JWT_SECRET` to a base64 key of at least 32 bytes (`openssl rand -base64 32`); without it, the API draws a random key at each start and every restart logs everybody out.
 
 Errors are returned as RFC 9457 `application/problem+json`.
+
+### Manual testing with Postman
+
+`docs/postman/packsport.postman_collection.json` covers every route: login and token rotation, sign-up with email confirmation and password reset (it reads the links from the Mailpit API), players, teams, a pickup match with its score and stats, the errors the API must return, and logout. Each request checks its status code.
+
+1. Start the API with `make api` (demo data and Mailpit).
+2. In Postman, **Import** the file, then run the collection in order with the **Collection Runner**: each folder uses the tokens and ids stored by the previous ones. To send a single request instead, run **1. Auth / Log in** first.
+3. Requests inherit `Authorization: Bearer {{accessToken}}` from the collection. The collection variables `baseUrl`, `mailpitUrl`, `demoEmail` and `demoPassword` hold the defaults; override them in a Postman environment.
+
+The collection can be run again on the same database: it signs up a new account each time. From the command line, [Newman](https://github.com/postmanlabs/newman) runs it too (Docker cannot reach `localhost` on the host, hence `host.docker.internal`):
+
+```bash
+docker run --rm -v "$PWD/docs/postman:/etc/newman" postman/newman:6-alpine run packsport.postman_collection.json \
+  --env-var baseUrl=http://host.docker.internal:8080 --env-var mailpitUrl=http://host.docker.internal:8025
+```
 
 ## Workflow
 
