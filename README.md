@@ -48,6 +48,7 @@ The backend is a modular monolith. Each direct sub-package of `com.packsport` is
 | `sport` | Sports and their configuration (rating categories, stats) stored as data; scoring rules per sport behind `SportRules` |
 | `match` | Matches: format, sides and the players present on each side |
 | `team` | Teams of one sport, their members and captains |
+| `rating` | Rating rules in one place (`RatingCalculator`): 1 to 10 scale, median per match, card value as the mean of the match medians from 3 distinct raters, overall rating as the mean of the radar categories |
 
 ## Getting started
 
