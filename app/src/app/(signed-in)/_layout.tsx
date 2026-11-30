@@ -52,6 +52,7 @@ export default function SignedInLayout() {
             <SideNavItem label="Mes matchs" icon="calendar" soon />
             <SideNavItem label="Mes équipes" icon="team" soon />
             <SideNavItem label="Badges" icon="trophy" soon />
+            <TabTrigger name="profile" href="/profile" style={HIDDEN} />
           </SideNav>
         </TabList>
         <TabSlot />
@@ -75,11 +76,18 @@ export default function SignedInLayout() {
             <Tab label="Ma carte" icon="card" />
           </TabTrigger>
           <Tab label="Badges" icon="trophy" soon />
+          <TabTrigger name="profile" href="/profile" style={HIDDEN} />
         </TabBar>
       </TabList>
     </Tabs>
   );
 }
+
+/**
+ * "Mon profil" (#20) is a tab route without its own entry: the header avatar opens it. Its
+ * trigger only declares the route to the tabs.
+ */
+const HIDDEN = { display: 'none' } as const;
 
 /** The bottom of the sidebar: the sport of the MVP, the others announced. */
 function SportBlock() {
