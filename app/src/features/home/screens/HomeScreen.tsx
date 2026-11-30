@@ -61,7 +61,7 @@ export function HomeScreen() {
           {sport.data?.ratingCategories?.map((category) => (
             <View
               key={category.code}
-              className={`rounded-full px-3 py-1 ${category.inRadar ? 'bg-brand-soft' : 'bg-amber-50'}`}
+              className={`rounded-full px-3 py-1 ${category.inRadar ? 'bg-brand-soft' : 'bg-gold-soft'}`}
             >
               <Text className={`text-sm ${category.inRadar ? 'text-brand-dark' : 'text-gold'}`}>
                 {category.name}

@@ -61,9 +61,33 @@ const architecture = {
   },
 };
 
+/**
+ * Colours come from the theme (src/shared/theme/palette.ts) through classes (`bg-canvas`) or
+ * `useTheme().colors`: a hard-coded one would not follow dark mode.
+ */
+const themeColours = {
+  files: ['src/**/*.{ts,tsx}'],
+  ignores: ['src/shared/theme/**'],
+  rules: {
+    'no-restricted-syntax': [
+      'error',
+      {
+        selector: 'Literal[value=/^#[0-9A-Fa-f]{3,8}$/]',
+        message: "Use a theme colour: a class like 'bg-brand', or useTheme().colors.brand.",
+      },
+      {
+        selector:
+          'Literal[value=/\\[#[0-9A-Fa-f]{3,8}\\]/], TemplateElement[value.raw=/\\[#[0-9A-Fa-f]{3,8}\\]/]',
+        message: "No arbitrary colour like 'bg-[#123456]': add a token to the palette instead.",
+      },
+    ],
+  },
+};
+
 module.exports = defineConfig([
   expoConfig,
   architecture,
+  themeColours,
   {
     ignores: ['dist/*'],
   },

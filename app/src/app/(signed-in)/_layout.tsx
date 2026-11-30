@@ -2,6 +2,7 @@ import { Redirect, Stack } from 'expo-router';
 import { ActivityIndicator, View } from 'react-native';
 
 import { useAuth } from '@/features/account';
+import { useTheme } from '@/shared/theme';
 
 /**
  * Screens for logged-in players: the "(signed-in)" folder groups them without adding to the URL.
@@ -9,10 +10,11 @@ import { useAuth } from '@/features/account';
  */
 export default function SignedInLayout() {
   const { status } = useAuth();
+  const { colors } = useTheme();
   if (status === 'loading') {
     return (
       <View className="flex-1 items-center justify-center bg-canvas">
-        <ActivityIndicator color="#1F7A4D" accessibilityLabel="Chargement" />
+        <ActivityIndicator color={colors.brand} accessibilityLabel="Chargement" />
       </View>
     );
   }
