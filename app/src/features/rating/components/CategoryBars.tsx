@@ -22,7 +22,7 @@ export function CategoryBars({
   return (
     <View className="gap-3.5">
       <View className="flex-row gap-4">
-        <Legend tone="bg-brand" label="Tes coéquipiers" />
+        <Legend tone="bg-brand" label="Les autres joueurs" />
         {showSelf ? <Legend tone="bg-self" label="Ton ressenti" /> : null}
       </View>
       {lines.map((line, index) => (

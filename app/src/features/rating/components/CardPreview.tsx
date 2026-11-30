@@ -53,7 +53,7 @@ export function CardPreview({ playerId, sportCode }: { playerId?: string; sportC
 
         {unlocked ? null : (
           <Text className="font-body-medium text-sm text-on-highlight">
-            Ta note s’affiche dès que 3 coéquipiers t’ont noté.
+            Ta note s’affiche dès que 3 joueurs t’ont noté.
           </Text>
         )}
 
