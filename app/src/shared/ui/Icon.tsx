@@ -11,7 +11,8 @@ export type IconName =
   | 'check'
   | 'arrow-right'
   | 'logout'
-  | 'chevron-right';
+  | 'chevron-right'
+  | 'clock';
 
 export function Icon({
   name,
@@ -63,6 +64,12 @@ export function Icon({
       {name === 'check' ? <Path {...stroke} d="M5 12.5l4.5 4.5L19 7.5" /> : null}
       {name === 'arrow-right' ? <Path {...stroke} d="M4 12h15M13 6l6 6-6 6" /> : null}
       {name === 'chevron-right' ? <Path {...stroke} d="M9 5l7 7-7 7" /> : null}
+      {name === 'clock' ? (
+        <>
+          <Circle {...stroke} cx={12} cy={13} r={8} />
+          <Path {...stroke} d="M12 9v4l2.5 2.5M9 2h6" />
+        </>
+      ) : null}
       {name === 'logout' ? (
         <>
           <Path {...stroke} d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4" />
