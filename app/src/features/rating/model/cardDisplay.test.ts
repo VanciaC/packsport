@@ -1,4 +1,4 @@
-import { cardAtout, formatRating, HIDDEN_VALUE } from './cardDisplay';
+import { cardAtout, cardSubtitle, formatRating, HIDDEN_VALUE } from './cardDisplay';
 
 describe('formatRating', () => {
   test.each([
@@ -28,5 +28,16 @@ describe('cardAtout', () => {
     expect(cardAtout(null)).toBeNull();
     expect(cardAtout(undefined)).toBeNull();
     expect(cardAtout('   ')).toBeNull();
+  });
+});
+
+describe('cardSubtitle', () => {
+  test('the handle, then the position in French', () => {
+    expect(cardSubtitle('Zizou#K7Q', 'MIDFIELDER')).toBe('@Zizou#K7Q · Milieu');
+  });
+
+  test('either one alone', () => {
+    expect(cardSubtitle('Zizou#K7Q', null)).toBe('@Zizou#K7Q');
+    expect(cardSubtitle(null, 'GOALKEEPER')).toBe('Gardien');
   });
 });

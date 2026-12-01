@@ -1,3 +1,5 @@
+import { positionLabel } from '@/features/sport';
+
 /**
  * How the card shows a rating: out of 10 with one decimal ("7.1"), like the mock-ups. The API
  * sends each value twice, rounded and raw; the app formats the raw one itself.
@@ -24,4 +26,11 @@ export function formatRating(value: number | null | undefined): string {
 export function cardAtout(atout: string | null | undefined): string | null {
   const title = atout?.trim();
   return title ? title : null;
+}
+
+/** "@Zizou#K7Q · Milieu": the handle, then the favourite position (US-03) when chosen. */
+export function cardSubtitle(handle?: string | null, position?: string | null): string {
+  return [handle ? `@${handle}` : null, position ? positionLabel(position) : null]
+    .filter(Boolean)
+    .join(' · ');
 }

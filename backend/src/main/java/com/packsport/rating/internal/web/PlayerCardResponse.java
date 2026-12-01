@@ -21,6 +21,8 @@ import java.util.UUID;
  * @param overallChange evolution of the overall rating over 30 days (RG-17), or since the previous
  *                      match for LAST_MATCH; one decimal, signed; null when either value is hidden
  * @param photoUrl the profile photo (US-03), relative to the API; null if none
+ * @param position the favourite position in the card's sport (US-03), a code of the sport's
+ *                 positions (GET /api/sports); null if the player picked none
  * @param atout always null for now: filled by US-56 (#102), the card keeps the slot
  */
 record PlayerCardResponse(
@@ -28,6 +30,7 @@ record PlayerCardResponse(
         String displayName,
         String handle,
         String photoUrl,
+        String position,
         boolean guest,
         String sportCode,
         CardPeriod period,
@@ -59,7 +62,7 @@ record PlayerCardResponse(
                 cardRating(fair.value()), raw(fair.value()), cardRating(fair.change()), fair.raterCount(),
                 fair.isShown());
         return new PlayerCardResponse(card.player().id(), card.player().displayName(), card.player().handle(),
-                card.player().photoUrl(), card.player().guest(), card.sportCode(), card.period(), card.periodStart(),
+                card.player().photoUrl(), card.player().positionIn(card.sportCode()), card.player().guest(), card.sportCode(), card.period(), card.periodStart(),
                 card.ratedBy(), card.matchesRated(), cardRating(card.overall()), raw(card.overall()),
                 cardRating(card.overallChange()), categories, fairPlay, null);
     }

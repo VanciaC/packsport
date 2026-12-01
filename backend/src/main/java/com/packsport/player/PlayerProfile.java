@@ -1,5 +1,6 @@
 package com.packsport.player;
 
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -11,6 +12,8 @@ import java.util.UUID;
  * @param tag         null for guests
  * @param handle      {@code Zizou#K7Q}, or just the name for a guest
  * @param photoUrl    the profile photo, relative to the API ({@code /api/images/...}); null if none
+ * @param strongFoot  null until the player picks one (US-03)
+ * @param positions   favourite position per sport, sport code to position code (US-03)
  */
 public record PlayerProfile(
         UUID id,
@@ -20,5 +23,16 @@ public record PlayerProfile(
         String tag,
         String handle,
         boolean guest,
-        String photoUrl) {
+        String photoUrl,
+        StrongFoot strongFoot,
+        Map<String, String> positions) {
+
+    public PlayerProfile {
+        positions = Map.copyOf(positions);
+    }
+
+    /** The favourite position in this sport, or null if the player picked none. */
+    public String positionIn(String sportCode) {
+        return positions.get(sportCode);
+    }
 }

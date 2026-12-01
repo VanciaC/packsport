@@ -6,7 +6,7 @@ import { apiUrl } from '@/shared/config';
 import { useTheme } from '@/shared/theme';
 import { Avatar } from '@/shared/ui';
 
-import { cardAtout, formatRating } from '../model/cardDisplay';
+import { cardAtout, cardSubtitle, formatRating } from '../model/cardDisplay';
 
 type PlayerCard = components['schemas']['PlayerCardResponse'];
 
@@ -49,7 +49,11 @@ export function IdentityCard({ card }: { card: PlayerCard }) {
             >
               {displayName}
             </Text>
-            {handle ? <Text className="font-body text-sm text-ink-muted">@{handle}</Text> : null}
+            {handle || card.position ? (
+              <Text numberOfLines={1} className="font-body text-sm text-ink-muted">
+                {cardSubtitle(handle, card.position)}
+              </Text>
+            ) : null}
           </View>
         </View>
         {atout ? (

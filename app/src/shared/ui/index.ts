@@ -2,6 +2,7 @@
 export { Avatar } from './Avatar';
 export { Button } from './Button';
 export { Card } from './Card';
+export { ChoiceChips } from './ChoiceChips';
 export { Icon } from './Icon';
 export type { IconName } from './Icon';
 export { initials } from './initials';

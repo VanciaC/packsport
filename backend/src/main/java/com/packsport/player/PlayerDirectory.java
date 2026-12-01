@@ -104,9 +104,31 @@ public class PlayerDirectory {
         return playerService.removePhoto(playerId);
     }
 
+    /**
+     * Sets or removes (null) a player's strong foot (US-03).
+     *
+     * @return false if no player has this id
+     */
+    @Transactional
+    public boolean changeStrongFoot(UUID playerId, StrongFoot strongFoot) {
+        return playerService.changeStrongFoot(playerId, strongFoot);
+    }
+
+    /**
+     * Sets or removes (null) a player's favourite position in a sport (US-03).
+     *
+     * @return false if no player has this id
+     * @throws com.packsport.sport.UnknownSportException if the sport is not active
+     * @throws InvalidPositionException                  if the sport offers no such position
+     */
+    @Transactional
+    public boolean changePosition(UUID playerId, String sportCode, String positionCode) {
+        return playerService.changePosition(playerId, sportCode, positionCode);
+    }
+
     private static PlayerProfile toProfile(Player player) {
         return new PlayerProfile(player.getId(), player.getNickname(), player.getFullName(),
                 player.getDisplayName(), player.getTag(), player.getHandle(), player.isGuest(),
-                ImageLibrary.urlOf(player.getPhotoImageId()));
+                ImageLibrary.urlOf(player.getPhotoImageId()), player.getStrongFoot(), player.getPositions());
     }
 }

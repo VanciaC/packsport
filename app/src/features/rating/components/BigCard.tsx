@@ -6,7 +6,7 @@ import { apiUrl } from '@/shared/config';
 import { useTheme } from '@/shared/theme';
 import { Avatar } from '@/shared/ui';
 
-import { cardAtout, formatRating } from '../model/cardDisplay';
+import { cardAtout, cardSubtitle, formatRating } from '../model/cardDisplay';
 
 type PlayerCard = components['schemas']['PlayerCardResponse'];
 
@@ -77,8 +77,10 @@ export function BigCard({ card }: { card: PlayerCard }) {
         >
           {displayName}
         </Text>
-        {handle ? (
-          <Text className="font-body-semibold text-sm text-on-highlight">@{handle}</Text>
+        {handle || card.position ? (
+          <Text numberOfLines={1} className="font-body-semibold text-sm text-on-highlight">
+            {cardSubtitle(handle, card.position)}
+          </Text>
         ) : null}
         {atout ? (
           <Text
