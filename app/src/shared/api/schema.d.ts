@@ -228,6 +228,22 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/matches/{matchId}/man-of-the-match': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['ballot'];
+    put: operations['vote'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/matches/{matchId}/ratings/mine': {
     parameters: {
       query?: never;
@@ -561,8 +577,37 @@ export interface components {
     AtoutRequest: {
       atoutCode?: string;
     };
+    BallotResponse: {
+      candidates?: components['schemas']['CandidateResponse'][];
+      /** Format: date-time */
+      closesAt?: string;
+      leaders?: string[];
+      /** Format: uuid */
+      matchId?: string;
+      /** Format: uuid */
+      myVote?: string;
+      open?: boolean;
+      /** @enum {string} */
+      winner?: 'A' | 'B';
+    };
+    CandidateResponse: {
+      displayName?: string;
+      handle?: string;
+      leader?: boolean;
+      photoUrl?: string;
+      /** Format: uuid */
+      playerId?: string;
+      /** @enum {string} */
+      side?: 'A' | 'B';
+      stats?: {
+        [key: string]: number;
+      };
+      /** Format: int32 */
+      votes?: number;
+    };
     CardDisplayRequest: {
       showAtout: boolean;
+      showManOfTheMatch?: boolean;
       showPosition: boolean;
       showStrongFoot: boolean;
     };
@@ -717,6 +762,7 @@ export interface components {
         [key: string]: string;
       };
       showAtout?: boolean;
+      showManOfTheMatch?: boolean;
       showPosition?: boolean;
       showStrongFoot?: boolean;
       /** @enum {string} */
@@ -789,6 +835,8 @@ export interface components {
       fairPlay?: components['schemas']['FairPlayResponse'];
       guest?: boolean;
       handle?: string;
+      /** Format: int32 */
+      manOfTheMatch?: number;
       /** Format: int32 */
       matchesPlayed?: number;
       /** Format: int32 */
@@ -1021,6 +1069,10 @@ export interface components {
       /** Format: date-time */
       selfAssessedAt?: string;
       sportCode?: string;
+    };
+    VoteRequest: {
+      /** Format: uuid */
+      playerId: string;
     };
   };
   responses: never;
@@ -1369,6 +1421,54 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['MatchResponse'];
+        };
+      };
+    };
+  };
+  ballot: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        matchId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['BallotResponse'];
+        };
+      };
+    };
+  };
+  vote: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        matchId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['VoteRequest'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['BallotResponse'];
         };
       };
     };

@@ -1,10 +1,31 @@
-import { Platform } from 'react-native';
-import Svg, { Circle, G, type GProps, Polygon, Text as SvgText } from 'react-native-svg';
+import { useId, useRef } from 'react';
+import { Platform, View, type GestureResponderEvent } from 'react-native';
+import Svg, {
+  Circle,
+  Defs,
+  G,
+  type GProps,
+  Line,
+  Polygon,
+  RadialGradient,
+  Stop,
+  Text as SvgText,
+} from 'react-native-svg';
 
 import { useTheme } from '@/shared/theme';
 
 import type { RadarLine } from '../model/myCard';
-import { labelPoint, pointOn, polygonPoints, RADAR_RINGS, ringPoints } from '../model/radar';
+import { formatRating } from '../model/cardDisplay';
+import {
+  labelPoint,
+  nearestBranch,
+  pointOn,
+  polygonPoints,
+  RADAR_MAX,
+  RADAR_RINGS,
+  ringPoints,
+  valueOnBranch,
+} from '../model/radar';
 
 /**
  * Tap handler for an SVG group. On the web, react-native-svg turns a truthy `onPress` into
@@ -30,6 +51,11 @@ type Props = {
   size?: number;
   /** False for the small live preview of the rating screen (#128): shapes only, no labels. */
   labels?: boolean;
+  /**
+   * Makes the tips draggable (#45): a finger on the chart takes the closest branch and moves its
+   * value along it, by half points from 1 to 10. Each branch's value is written by its label.
+   */
+  onChange?: (index: number, value: number) => void;
 };
 
 /**
@@ -46,23 +72,51 @@ export function RadarChart({
   onSelect,
   size = 280,
   labels = true,
+  onChange,
 }: Props) {
   const { colors } = useTheme();
-  const FRAME = { size, margin: labels ? Math.round(size * 0.11) : 4 };
+  // One gradient per chart: SVG ids are global to the page on the web.
+  const gradient = `radar-${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
+  const dragging = useRef(-1);
+  const FRAME = { size, margin: labels ? Math.round(size * (onChange ? 0.14 : 0.11)) : 4 };
   const count = lines.length;
   if (count < 3) return null; // fewer than three branches would not make a shape
+
+  // The finger, in the drawing's coordinates: the editable chart is drawn at exactly `size`.
+  const at = (event: GestureResponderEvent) => ({
+    x: event.nativeEvent.locationX,
+    y: event.nativeEvent.locationY,
+  });
+  const onGrant = (event: GestureResponderEvent) => {
+    dragging.current = nearestBranch(FRAME, count, at(event));
+    onSelect(dragging.current);
+    onChange?.(dragging.current, valueOnBranch(FRAME, count, dragging.current, at(event)));
+  };
+  const onMove = (event: GestureResponderEvent) => {
+    if (dragging.current >= 0) {
+      onChange?.(dragging.current, valueOnBranch(FRAME, count, dragging.current, at(event)));
+    }
+  };
+  const center = FRAME.size / 2;
 
   const chosen = lines[selected];
   const marker = chosen?.value != null ? pointOn(FRAME, count, selected, chosen.value) : null;
 
-  return (
+  const chart = (
     <Svg
-      width="100%"
+      width={onChange ? FRAME.size : '100%'}
       height={FRAME.size}
       viewBox={`0 0 ${FRAME.size} ${FRAME.size}`}
       accessibilityRole="image"
       accessibilityLabel="Graphe araignée de tes catégories. Les notes sont détaillées sous le graphe."
     >
+      <Defs>
+        {/* Brighter at the center, fading to the edge: the shape glows like a stadium light. */}
+        <RadialGradient id={gradient} cx="50%" cy="50%" r="50%">
+          <Stop offset="0" stopColor={colors.brand} stopOpacity={0.5} />
+          <Stop offset="1" stopColor={colors.brand} stopOpacity={0.12} />
+        </RadialGradient>
+      </Defs>
       {[...RADAR_RINGS].reverse().map((level) => (
         <Polygon
           key={level}
@@ -73,17 +127,60 @@ export function RadarChart({
         />
       ))}
 
+      {/* The spokes, from the center to each tip. */}
+      {lines.map((line, index) => {
+        const tip = pointOn(FRAME, count, index, RADAR_MAX);
+        return (
+          <Line
+            key={`spoke-${line.code}`}
+            x1={center}
+            y1={center}
+            x2={tip.x}
+            y2={tip.y}
+            stroke={colors.line}
+            strokeWidth={1}
+          />
+        );
+      })}
+
+      {/* A soft halo under the outline, then the shape filled with the gradient. */}
       <Polygon
         points={polygonPoints(
           FRAME,
           lines.map((line) => line.value),
         )}
-        fill={colors.brand}
-        fillOpacity={0.22}
+        fill="none"
+        stroke={colors.brand}
+        strokeOpacity={0.18}
+        strokeWidth={10}
+        strokeLinejoin="round"
+      />
+      <Polygon
+        points={polygonPoints(
+          FRAME,
+          lines.map((line) => line.value),
+        )}
+        fill={`url(#${gradient})`}
         stroke={colors.brand}
         strokeWidth={2.5}
         strokeLinejoin="round"
       />
+      {/* A dot on every value; handles to grab when the chart is editable. */}
+      {lines.map((line, index) => {
+        if (line.value == null) return null;
+        const dot = pointOn(FRAME, count, index, line.value);
+        return (
+          <Circle
+            key={`dot-${line.code}`}
+            cx={dot.x}
+            cy={dot.y}
+            r={onChange ? 6 : 3.5}
+            fill={onChange ? colors.brand : colors.canvas}
+            stroke={onChange ? colors.canvas : colors.brand}
+            strokeWidth={onChange ? 2.5 : 2}
+          />
+        );
+      })}
 
       {showSelf ? (
         <Polygon
@@ -111,13 +208,13 @@ export function RadarChart({
       ) : null}
 
       {(labels ? lines : []).map((line, index) => {
-        const at = labelPoint(FRAME, count, index);
+        const spot = labelPoint(FRAME, count, index);
         const active = index === selected;
         return (
           <G key={line.code} {...pressable(() => onSelect(index))}>
             <SvgText
-              x={at.x}
-              y={at.y + 6}
+              x={spot.x}
+              y={spot.y + (onChange ? 0 : 6)}
               textAnchor="middle"
               fontFamily="BarlowCondensed_700Bold"
               fontSize={17}
@@ -126,9 +223,41 @@ export function RadarChart({
             >
               {line.short}
             </SvgText>
+            {onChange ? (
+              <SvgText
+                x={spot.x}
+                y={spot.y + 17}
+                textAnchor="middle"
+                fontFamily="BarlowCondensed_800ExtraBold"
+                fontSize={16}
+                fill={colors.ink}
+              >
+                {formatRating(line.value)}
+              </SvgText>
+            ) : null}
           </G>
         );
       })}
     </Svg>
+  );
+
+  if (!onChange) return chart;
+  // Editable: a layer over the drawing takes the finger (or the mouse) and drags the tips.
+  return (
+    <View style={{ width: FRAME.size, height: FRAME.size }}>
+      {chart}
+      <View
+        accessibilityLabel="Tire une pointe du graphe pour changer la note de sa catégorie"
+        style={{ position: 'absolute', top: 0, left: 0, width: FRAME.size, height: FRAME.size }}
+        onStartShouldSetResponder={() => true}
+        onMoveShouldSetResponder={() => true}
+        onResponderTerminationRequest={() => false}
+        onResponderGrant={onGrant}
+        onResponderMove={onMove}
+        onResponderRelease={() => {
+          dragging.current = -1;
+        }}
+      />
+    </View>
   );
 }

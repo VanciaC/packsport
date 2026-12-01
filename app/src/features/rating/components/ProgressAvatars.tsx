@@ -11,9 +11,9 @@ export type ProgressPlayer = { id: string; name: string; photoUri: string | null
 /**
  * The teammates to rate, as the squad screen of a sports game (#128, #153): one tile each, the
  * current one raised and framed in yellow with a spring, the rated ones ticked, the skipped
- * ones faded; a bar of segments under them shows the progress. Tapping a tile goes to that
- * teammate, to change a rating or come back to a skipped one. Scrolls sideways when the squad
- * is large.
+ * ones faded, and each status written under the name ("Noté", "À noter", "Passé"). Tapping a
+ * tile goes to that teammate, to change a rating or come back to a skipped one. Scrolls sideways
+ * when the squad is large.
  */
 export function ProgressAvatars({
   players,
@@ -28,7 +28,15 @@ export function ProgressAvatars({
 }) {
   const rated = statuses.filter((status) => status === 'rated').length;
   return (
-    <View className="gap-3">
+    <View className="gap-1">
+      <View className="flex-row items-baseline justify-between">
+        <Text className="font-body-bold text-xs uppercase tracking-widest text-ink-muted">
+          Tes coéquipiers
+        </Text>
+        <Text className="font-display-bold text-base uppercase text-ink">
+          {rated}/{players.length} notés
+        </Text>
+      </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false}>
         <View className="flex-row gap-2 px-0.5 py-2">
           {players.map((player, index) => (
@@ -42,28 +50,6 @@ export function ProgressAvatars({
           ))}
         </View>
       </ScrollView>
-      <View className="flex-row items-center gap-3">
-        <View className="flex-1 flex-row gap-1">
-          {statuses.map((status, index) => (
-            <View
-              key={index}
-              className={`h-1.5 flex-1 rounded-full ${
-                index === current
-                  ? 'bg-ink'
-                  : status === 'rated'
-                    ? 'bg-brand'
-                    : status === 'skipped'
-                      ? 'bg-ink-muted'
-                      : 'bg-line'
-              }`}
-              style={{ transform: [{ skewX: '-20deg' }] }}
-            />
-          ))}
-        </View>
-        <Text className="font-display-bold text-base uppercase text-ink">
-          {rated}/{players.length} notés
-        </Text>
-      </View>
     </View>
   );
 }
@@ -127,6 +113,18 @@ function PlayerTile({
           className={`max-w-full text-xs ${active ? 'font-body-bold text-brand' : 'font-body text-ink-muted'}`}
         >
           {player.name}
+        </Text>
+        {/* Said in words, so nobody has to guess what a colour means (#45). */}
+        <Text
+          className={`font-body-bold text-[10px] uppercase tracking-widest ${
+            status === 'rated'
+              ? 'text-fair-play'
+              : status === 'skipped'
+                ? 'text-ink-muted'
+                : 'text-brand'
+          }`}
+        >
+          {active ? 'En cours' : { rated: 'Noté', skipped: 'Passé', todo: 'À noter' }[status]}
         </Text>
       </Pressable>
     </Animated.View>

@@ -24,7 +24,7 @@ export function StatTotals({ card, tone }: { card: PlayerCard; tone: 'surface' |
   const played = card.matchesPlayed ?? 0;
 
   return (
-    <View className="flex-row items-end gap-4">
+    <View className="flex-row flex-wrap items-end gap-4">
       {items.map((item) => (
         <View
           key={item.code}
@@ -58,6 +58,37 @@ export function StatTotals({ card, tone }: { card: PlayerCard; tone: 'surface' |
           </View>
         </View>
       ))}
+      {/* US-25: the man-of-the-match titles, unless the player hides them (null). */}
+      {card.manOfTheMatch != null ? (
+        <View
+          accessible
+          accessibilityLabel={`${card.manOfTheMatch} fois homme du match`}
+          className="flex-row items-center gap-2.5"
+        >
+          <View
+            className={`h-11 w-11 items-center justify-center rounded-lg ${onYellow ? 'bg-on-highlight' : 'bg-brand'}`}
+            style={{ transform: [{ skewX: '-10deg' }, { rotate: '-4deg' }] }}
+          >
+            <View style={{ transform: [{ rotate: '4deg' }, { skewX: '10deg' }] }}>
+              <Icon
+                name="trophy"
+                size={26}
+                strokeWidth={2.2}
+                color={onYellow ? colors.highlight : colors['on-brand']}
+              />
+            </View>
+          </View>
+          <View>
+            <CountUp
+              value={card.manOfTheMatch}
+              className={`font-display text-5xl leading-[48px] ${number}`}
+            />
+            <Text className={`font-body-bold text-[11px] uppercase tracking-widest ${label}`}>
+              Homme du match
+            </Text>
+          </View>
+        </View>
+      ) : null}
       <View accessible accessibilityLabel={`${played} matchs joués`} className="ml-auto items-end">
         <CountUp value={played} className={`font-display text-3xl leading-8 ${number}`} />
         <Text className={`font-body-bold text-[11px] uppercase tracking-widest ${label}`}>

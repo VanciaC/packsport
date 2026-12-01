@@ -190,6 +190,12 @@ export function ProfileForm({
         disabled={busy}
         onChange={(showAtout) => edit({ showAtout })}
       />
+      <Toggle
+        label="Afficher mes titres d’homme du match sur ma carte"
+        value={draft.showManOfTheMatch}
+        disabled={busy}
+        onChange={(showManOfTheMatch) => edit({ showManOfTheMatch })}
+      />
     </Panel>
   );
 

@@ -70,6 +70,34 @@ export function labelPoint(frame: RadarFrame, count: number, index: number): Poi
   };
 }
 
+/** The branch whose direction is closest to a point, for a finger dragging a tip (#45). */
+export function nearestBranch(frame: RadarFrame, count: number, point: Point): number {
+  const center = frame.size / 2;
+  // Angle from "up", clockwise, like the branches.
+  const angle = Math.atan2(point.y - center, point.x - center) + Math.PI / 2;
+  const turn = (angle + 2 * Math.PI) % (2 * Math.PI);
+  return Math.round((turn / (2 * Math.PI)) * count) % count;
+}
+
+/**
+ * The value a point gives on branch `index` when a finger drags its tip (#45): its distance
+ * along the branch, on the rating scale (`min`..10 by `step`, half points by default).
+ */
+export function valueOnBranch(
+  frame: RadarFrame,
+  count: number,
+  index: number,
+  point: Point,
+  { min = 1, step = 0.5 }: { min?: number; step?: number } = {},
+): number {
+  const center = frame.size / 2;
+  const angle = (2 * Math.PI * index) / count - Math.PI / 2;
+  // Projected on the branch: a finger a little to the side still moves along it.
+  const along = (point.x - center) * Math.cos(angle) + (point.y - center) * Math.sin(angle);
+  const raw = (along / radius(frame)) * RADAR_MAX;
+  return clamp(Math.round(raw / step) * step, min, RADAR_MAX);
+}
+
 function clamp(value: number, min: number, max: number) {
   return Math.min(max, Math.max(min, value));
 }

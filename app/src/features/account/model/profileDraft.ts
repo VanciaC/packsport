@@ -16,6 +16,8 @@ export type ProfileDraft = {
   showPosition: boolean;
   showStrongFoot: boolean;
   showAtout: boolean;
+  /** US-25: the man-of-the-match titles on the card. */
+  showManOfTheMatch: boolean;
 };
 
 /** What has to be sent to save a draft: only what changed, one API route per part. */
@@ -24,7 +26,12 @@ export type ProfileChanges = {
   position?: string;
   strongFoot?: StrongFoot;
   atout?: string;
-  display?: { showPosition: boolean; showStrongFoot: boolean; showAtout: boolean };
+  display?: {
+    showPosition: boolean;
+    showStrongFoot: boolean;
+    showAtout: boolean;
+    showManOfTheMatch: boolean;
+  };
 };
 
 /** The API's limits (Player.NICKNAME_MAX_LENGTH, FULL_NAME_MAX_LENGTH, TAG_LENGTH). */
@@ -67,12 +74,14 @@ export function draftChanges(saved: ProfileDraft, draft: ProfileDraft): ProfileC
   if (
     draft.showPosition !== saved.showPosition ||
     draft.showStrongFoot !== saved.showStrongFoot ||
-    draft.showAtout !== saved.showAtout
+    draft.showAtout !== saved.showAtout ||
+    draft.showManOfTheMatch !== saved.showManOfTheMatch
   ) {
     changes.display = {
       showPosition: draft.showPosition,
       showStrongFoot: draft.showStrongFoot,
       showAtout: draft.showAtout,
+      showManOfTheMatch: draft.showManOfTheMatch,
     };
   }
   return changes;
