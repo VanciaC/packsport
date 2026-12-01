@@ -61,3 +61,19 @@ export function hasSelfView(lines: readonly RadarLine[]): boolean {
 export function formatGap(gap: number): string {
   return signed(gap);
 }
+
+/**
+ * The branch selected when the card opens (#142): the player's strongest category, the highest
+ * shown value; the first one on a tie, and the first branch when none is shown yet.
+ */
+export function strongestIndex(lines: readonly RadarLine[]): number {
+  let best = 0;
+  let bestValue = -Infinity;
+  lines.forEach((line, index) => {
+    if (line.shown && line.value !== null && line.value > bestValue) {
+      best = index;
+      bestValue = line.value;
+    }
+  });
+  return best;
+}

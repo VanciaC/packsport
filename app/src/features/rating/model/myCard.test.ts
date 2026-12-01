@@ -1,4 +1,4 @@
-import { formatGap, hasSelfView, radarLines } from './myCard';
+import { formatGap, hasSelfView, radarLines, strongestIndex, type RadarLine } from './myCard';
 
 const card = {
   categories: [
@@ -69,5 +69,26 @@ describe('evolution', () => {
     const [speed, defending] = radarLines(card);
     expect(speed?.change).toBe(0.4);
     expect(defending?.change).toBeNull();
+  });
+});
+
+describe('strongestIndex', () => {
+  const line = (value: number | null, shown = value !== null) =>
+    ({ value, shown }) as unknown as RadarLine;
+
+  test('the highest shown value', () => {
+    expect(strongestIndex([line(6.5), line(8.2), line(7.1)])).toBe(1);
+  });
+
+  test('the first one on a tie', () => {
+    expect(strongestIndex([line(4), line(4), line(4)])).toBe(0);
+  });
+
+  test('a hidden category never wins', () => {
+    expect(strongestIndex([line(5), line(9, false)])).toBe(0);
+  });
+
+  test('the first branch while nothing is shown', () => {
+    expect(strongestIndex([line(null), line(null)])).toBe(0);
   });
 });
