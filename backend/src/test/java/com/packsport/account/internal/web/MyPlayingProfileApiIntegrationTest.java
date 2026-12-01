@@ -82,6 +82,8 @@ class MyPlayingProfileApiIntegrationTest {
         // Shown on the card until the player hides them.
         assertThat(me).bodyJson().extractingPath("$.showPosition").isEqualTo(true);
         assertThat(me).bodyJson().extractingPath("$.showStrongFoot").isEqualTo(true);
+        assertThat(me).bodyJson().extractingPath("$.showAtout").isEqualTo(true);
+        assertThat(me).bodyJson().extractingPath("$.atouts").isEqualTo(Map.of());
     }
 
     @Test
@@ -146,7 +148,7 @@ class MyPlayingProfileApiIntegrationTest {
         put("/api/me/strong-foot", "{\"strongFoot\":\"LEFT\"}");
         put("/api/me/positions/FOOTBALL", "{\"positionCode\":\"MIDFIELDER\"}");
 
-        MvcTestResult hidden = put("/api/me/card-display", "{\"showPosition\":false,\"showStrongFoot\":false}");
+        MvcTestResult hidden = put("/api/me/card-display", "{\"showPosition\":false,\"showStrongFoot\":false,\"showAtout\":true}");
 
         assertThat(hidden).hasStatus(HttpStatus.NO_CONTENT);
         assertThat(card()).bodyJson().extractingPath("$.position").isNull();
@@ -154,14 +156,56 @@ class MyPlayingProfileApiIntegrationTest {
         assertThat(me()).bodyJson().extractingPath("$.strongFoot").isEqualTo("LEFT");
         assertThat(me()).bodyJson().extractingPath("$.positions").isEqualTo(Map.of("FOOTBALL", "MIDFIELDER"));
 
-        put("/api/me/card-display", "{\"showPosition\":true,\"showStrongFoot\":false}");
+        put("/api/me/card-display", "{\"showPosition\":true,\"showStrongFoot\":false,\"showAtout\":true}");
         assertThat(card()).bodyJson().extractingPath("$.position").isEqualTo("MIDFIELDER");
         assertThat(card()).bodyJson().extractingPath("$.strongFoot").isNull();
     }
 
     @Test
-    void theCardDisplayNeedsBothSwitches() {
-        assertThat(put("/api/me/card-display", "{\"showPosition\":false}")).hasStatus(HttpStatus.BAD_REQUEST);
+    void theCardDisplayNeedsEverySwitch() {
+        assertThat(put("/api/me/card-display", "{\"showPosition\":false,\"showStrongFoot\":true}")).hasStatus(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
+    void showsAStarterAtoutOnTheCard() {
+        // Any of the five starter atouts, whatever the player's position.
+        put("/api/me/positions/FOOTBALL", "{\"positionCode\":\"FORWARD\"}");
+
+        MvcTestResult chosen = put("/api/me/atouts/FOOTBALL", "{\"atoutCode\":\"WALL\"}");
+
+        assertThat(chosen).hasStatus(HttpStatus.NO_CONTENT);
+        assertThat(card()).bodyJson().extractingPath("$.atout").isEqualTo("Le mur");
+    }
+
+    @Test
+    void hidingTheAtoutKeepsIt() {
+        put("/api/me/atouts/FOOTBALL", "{\"atoutCode\":\"METRONOME\"}");
+
+        put("/api/me/card-display", "{\"showPosition\":true,\"showStrongFoot\":true,\"showAtout\":false}");
+
+        assertThat(card()).bodyJson().extractingPath("$.atout").isNull();
+        put("/api/me/card-display", "{\"showPosition\":true,\"showStrongFoot\":true,\"showAtout\":true}");
+        assertThat(card()).bodyJson().extractingPath("$.atout").isEqualTo("Le métronome");
+    }
+
+    @Test
+    void removesTheAtout() {
+        put("/api/me/atouts/FOOTBALL", "{\"atoutCode\":\"WALL\"}");
+
+        MvcTestResult removed = mvc.delete().uri("/api/me/atouts/FOOTBALL")
+                .header(HttpHeaders.AUTHORIZATION, testPlayers.bearer(player)).exchange();
+
+        assertThat(removed).hasStatus(HttpStatus.NO_CONTENT);
+        assertThat(card()).bodyJson().extractingPath("$.atout").isNull();
+    }
+
+    @Test
+    void refusesAnAtoutTheSportDoesNotHave() {
+        MvcTestResult refused = put("/api/me/atouts/FOOTBALL", "{\"atoutCode\":\"SLAM_DUNK\"}");
+
+        assertThat(refused).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(refused).bodyJson().extractingPath("$.detail").isEqualTo("Unknown atout SLAM_DUNK in FOOTBALL");
+        assertThat(put("/api/me/atouts/FOOTBALL", "{}")).hasStatus(HttpStatus.BAD_REQUEST);
     }
 
     @Test

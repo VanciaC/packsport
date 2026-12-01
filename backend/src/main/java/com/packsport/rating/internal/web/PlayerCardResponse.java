@@ -25,7 +25,7 @@ import java.util.UUID;
  * @param position the favourite position in the card's sport (US-03), a code of the sport's
  *                 positions (GET /api/sports); null if the player picked none or hides it
  * @param strongFoot RIGHT, LEFT or BOTH (US-03); null if the player picked none or hides it
- * @param atout always null for now: filled by US-56 (#102), the card keeps the slot
+ * @param atout the title of the atout the player shows (US-56), e.g. "Le mur"; null if none or hidden
  */
 record PlayerCardResponse(
         UUID playerId,
@@ -68,7 +68,7 @@ record PlayerCardResponse(
                 card.player().photoUrl(), card.player().cardPosition(card.sportCode()),
                 card.player().cardStrongFoot(), card.player().guest(), card.sportCode(), card.period(), card.periodStart(),
                 card.ratedBy(), card.matchesRated(), cardRating(card.overall()), raw(card.overall()),
-                cardRating(card.overallChange()), categories, fairPlay, null);
+                cardRating(card.overallChange()), categories, fairPlay, card.atout());
     }
 
     private static Double cardRating(OptionalDouble value) {

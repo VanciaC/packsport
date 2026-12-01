@@ -24,7 +24,7 @@ export function useChangeStrongFoot() {
 }
 
 /** What the card shows (PUT /api/me/card-display); hiding something keeps the choice. */
-export type CardDisplay = { showPosition: boolean; showStrongFoot: boolean };
+export type CardDisplay = { showPosition: boolean; showStrongFoot: boolean; showAtout: boolean };
 
 export function useChangeCardDisplay() {
   const queryClient = useQueryClient();
@@ -32,6 +32,23 @@ export function useChangeCardDisplay() {
     mutationFn: async (display: CardDisplay) => {
       const { response } = await api.PUT('/api/me/card-display', { body: display });
       return response.ok ? null : 'Ton choix n’a pas pu être enregistré. Réessaie.';
+    },
+    onSuccess: (message) => {
+      if (message === null) void queryClient.invalidateQueries();
+    },
+  });
+}
+
+/** US-56: the atout of the card in a sport (PUT /api/me/atouts/{sport}). */
+export function useChangeAtout(sportCode: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (atoutCode: string) => {
+      const { response } = await api.PUT('/api/me/atouts/{sportCode}', {
+        params: { path: { sportCode } },
+        body: { atoutCode },
+      });
+      return response.ok ? null : 'Ton atout n’a pas pu être enregistré. Réessaie.';
     },
     onSuccess: (message) => {
       if (message === null) void queryClient.invalidateQueries();

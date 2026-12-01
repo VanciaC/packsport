@@ -80,6 +80,17 @@ public class Player {
     @Column(name = "show_strong_foot", nullable = false)
     private boolean showStrongFoot = true;
 
+    /** US-56: whether the card shows the atout; the choice is kept either way. */
+    @Column(name = "show_atout", nullable = false)
+    private boolean showAtout = true;
+
+    /** US-56: the atout shown on the card of each sport, sport code to atout code. */
+    @ElementCollection
+    @CollectionTable(name = "player_atout", joinColumns = @JoinColumn(name = "player_id"))
+    @MapKeyColumn(name = "sport_code")
+    @Column(name = "atout_code", nullable = false)
+    private Map<String, String> atouts = new HashMap<>();
+
     @ElementCollection
     @CollectionTable(name = "player_position", joinColumns = @JoinColumn(name = "player_id"))
     @MapKeyColumn(name = "sport_code")
@@ -192,10 +203,33 @@ public class Player {
         return showStrongFoot;
     }
 
-    /** US-03: what the card shows. Hiding something keeps the choice for later. */
-    public void changeCardDisplay(boolean showPosition, boolean showStrongFoot) {
+    public boolean isShowAtout() {
+        return showAtout;
+    }
+
+    /** US-03, US-56: what the card shows. Hiding something keeps the choice for later. */
+    public void changeCardDisplay(boolean showPosition, boolean showStrongFoot, boolean showAtout) {
         this.showPosition = showPosition;
         this.showStrongFoot = showStrongFoot;
+        this.showAtout = showAtout;
+    }
+
+    /** Sport code to atout code, for the sports the player picked an atout in. */
+    public Map<String, String> getAtouts() {
+        return Map.copyOf(atouts);
+    }
+
+    /**
+     * Sets the atout of a sport's card. The caller checks that the player unlocked it.
+     *
+     * @param atoutCode null to remove it
+     */
+    public void changeAtout(String sportCode, String atoutCode) {
+        if (atoutCode == null) {
+            atouts.remove(sportCode);
+        } else {
+            atouts.put(sportCode, atoutCode);
+        }
     }
 
     /** Sport code to position code, for the sports the player picked a position in. */

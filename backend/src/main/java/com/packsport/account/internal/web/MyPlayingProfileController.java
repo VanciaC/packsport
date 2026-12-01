@@ -1,6 +1,7 @@
 package com.packsport.account.internal.web;
 
 import com.packsport.account.CurrentPlayer;
+import com.packsport.player.InvalidAtoutException;
 import com.packsport.player.InvalidPositionException;
 import com.packsport.player.PlayerDirectory;
 import com.packsport.player.StrongFoot;
@@ -20,7 +21,8 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.UUID;
 
 /**
- * How the logged-in player plays (US-03, #20): strong foot and favourite position per sport.
+ * How the logged-in player plays (US-03, #20): strong foot and favourite position per sport,
+ * and the atout of their card (US-56, #102).
  * The app saves each choice as soon as it is tapped; GET /api/me reads them back.
  */
 @RestController
@@ -54,17 +56,33 @@ class MyPlayingProfileController {
     }
 
     /**
-     * {@code {"showPosition": true, "showStrongFoot": false}}: what the card shows. Hiding
-     * something keeps the choice.
+     * {@code {"showPosition": true, "showStrongFoot": false, "showAtout": true}}: what the card
+     * shows. Hiding something keeps the choice.
      */
     @PutMapping("/api/me/card-display")
     ResponseEntity<Void> changeCardDisplay(@CurrentPlayer UUID playerId,
             @Valid @RequestBody CardDisplayRequest request) {
         return noContentOrNotFound(
-                players.changeCardDisplay(playerId, request.showPosition(), request.showStrongFoot()));
+                players.changeCardDisplay(playerId, request.showPosition(), request.showStrongFoot(),
+                        request.showAtout()));
     }
 
-    @ExceptionHandler({UnknownSportException.class, InvalidPositionException.class})
+    /** {@code {"atoutCode": "WALL"}}: one of the sport's atouts (GET /api/sports) the player unlocked. */
+    @PutMapping("/api/me/atouts/{sportCode}")
+    ResponseEntity<Void> changeAtout(@CurrentPlayer UUID playerId, @PathVariable String sportCode,
+            @RequestBody AtoutRequest request) {
+        if (request.atoutCode() == null || request.atoutCode().isBlank()) {
+            throw new InvalidAtoutException("An atoutCode is required");
+        }
+        return noContentOrNotFound(players.changeAtout(playerId, sportCode, request.atoutCode()));
+    }
+
+    @DeleteMapping("/api/me/atouts/{sportCode}")
+    ResponseEntity<Void> removeAtout(@CurrentPlayer UUID playerId, @PathVariable String sportCode) {
+        return noContentOrNotFound(players.changeAtout(playerId, sportCode, null));
+    }
+
+    @ExceptionHandler({UnknownSportException.class, InvalidPositionException.class, InvalidAtoutException.class})
     ProblemDetail handleInvalid(RuntimeException ex) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, ex.getMessage());
     }
@@ -79,6 +97,10 @@ class MyPlayingProfileController {
     record PositionRequest(String positionCode) {
     }
 
-    record CardDisplayRequest(@NotNull Boolean showPosition, @NotNull Boolean showStrongFoot) {
+    record CardDisplayRequest(@NotNull Boolean showPosition, @NotNull Boolean showStrongFoot,
+            @NotNull Boolean showAtout) {
+    }
+
+    record AtoutRequest(String atoutCode) {
     }
 }

@@ -160,9 +160,11 @@ export function ProfileScreen() {
           <PlayingProfile
             strongFoot={me.data.strongFoot ?? null}
             positions={me.data.positions ?? {}}
+            atouts={me.data.atouts ?? {}}
             display={{
               showPosition: me.data.showPosition ?? true,
               showStrongFoot: me.data.showStrongFoot ?? true,
+              showAtout: me.data.showAtout ?? true,
             }}
           />
         </View>

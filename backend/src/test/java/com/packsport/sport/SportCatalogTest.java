@@ -39,6 +39,13 @@ class SportCatalogTest {
                 .containsExactly("GOALKEEPER", "DEFENDER", "MIDFIELDER", "FORWARD", "VERSATILE");
         assertThat(football.hasPosition("MIDFIELDER")).isTrue();
         assertThat(football.hasPosition("POINT_GUARD")).isFalse();
+        // One starter atout per position, open to everyone (US-56).
+        assertThat(football.atouts())
+                .extracting(SportConfig.Atout::title)
+                .containsExactly("Le dernier rempart", "Le mur", "Le métronome", "Le renard des surfaces",
+                        "Le couteau suisse");
+        assertThat(football.atouts()).allMatch(SportConfig.Atout::starter);
+        assertThat(football.atout("WALL")).map(SportConfig.Atout::positionCode).hasValue("DEFENDER");
     }
 
     @Test

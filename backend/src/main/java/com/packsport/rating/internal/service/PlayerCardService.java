@@ -94,7 +94,8 @@ public class PlayerCardService {
             int matchesRated = (int) received.stream().map(PlayerRating::getMatchId).distinct().count();
             OptionalDouble overall = current.summary().overall();
             return new PlayerCard(profile, sport.code(), period, selection.periodStart(), ratedBy, matchesRated,
-                    overall, RatingCalculator.change(overall, earlier.summary().overall()), categories, fairPlay);
+                    overall, RatingCalculator.change(overall, earlier.summary().overall()), categories, fairPlay,
+                    atoutTitle(sport, profile.cardAtout(sport.code())));
         });
     }
 
@@ -158,6 +159,11 @@ public class PlayerCardService {
         Optional<CategoryScore> fairPlay = fairPlayCategory(sport)
                 .map(category -> RatingCalculator.categoryScore(category.code(), values));
         return new Snapshot(summary, fairPlay);
+    }
+
+    /** The title the card shows; null without an atout, or if the sport no longer offers it. */
+    private static String atoutTitle(SportConfig sport, String atoutCode) {
+        return atoutCode == null ? null : sport.atout(atoutCode).map(SportConfig.Atout::title).orElse(null);
     }
 
     private static Optional<SportConfig.Category> fairPlayCategory(SportConfig sport) {

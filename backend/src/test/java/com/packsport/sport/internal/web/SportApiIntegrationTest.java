@@ -59,6 +59,8 @@ class SportApiIntegrationTest {
         assertThat(result).bodyJson().extractingPath("$.formats").asArray().containsExactly(5, 7, 8, 11);
         assertThat(result).bodyJson().extractingPath("$.positions[*].code").asArray()
                 .containsExactly("GOALKEEPER", "DEFENDER", "MIDFIELDER", "FORWARD", "VERSATILE");
+        assertThat(result).bodyJson().extractingPath("$.atouts[*].code").asArray()
+                .containsExactly("LAST_LINE", "WALL", "METRONOME", "POACHER", "SWISS_KNIFE");
         // Display order: the six radar categories, then fair play, kept off the radar.
         assertThat(result).bodyJson().extractingPath("$.ratingCategories[*].code").asArray()
                 .containsExactly("SPEED", "TECHNIQUE", "PASSING", "SHOOTING", "DEFENDING", "TEAMWORK", "FAIR_PLAY");
