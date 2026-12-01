@@ -38,7 +38,7 @@ export function ProgressAvatars({
         </Text>
       </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-        <View className="flex-row gap-2 px-0.5 py-2">
+        <View className="flex-row gap-2 px-0.5 py-1">
           {players.map((player, index) => (
             <PlayerTile
               key={player.id}
@@ -96,12 +96,12 @@ function PlayerTile({
         accessibilityLabel={`${player.name}, ${state}`}
         accessibilityState={{ selected: active }}
         onPress={onPress}
-        className={`w-20 items-center gap-1 rounded-xl border-2 px-1 py-2 ${
+        className={`w-[72px] items-center gap-0.5 rounded-xl border-2 px-1 py-1.5 ${
           active ? 'border-brand bg-raised' : 'border-line bg-surface'
         } ${status === 'skipped' && !active ? 'opacity-40' : ''}`}
       >
         <View>
-          <Avatar name={player.name} photoUri={player.photoUri} size={44} />
+          <Avatar name={player.name} photoUri={player.photoUri} size={36} />
           {status === 'rated' ? (
             <View className="absolute -bottom-0.5 -right-0.5 h-5 w-5 items-center justify-center rounded-full border-2 border-surface bg-highlight">
               <Icon name="check" size={11} strokeWidth={3} color={colors['on-highlight']} />
@@ -124,7 +124,7 @@ function PlayerTile({
                 : 'text-brand'
           }`}
         >
-          {active ? 'En cours' : { rated: 'Noté', skipped: 'Passé', todo: 'À noter' }[status]}
+          {{ rated: 'Noté', skipped: 'Passé', todo: 'À noter' }[status]}
         </Text>
       </Pressable>
     </Animated.View>
