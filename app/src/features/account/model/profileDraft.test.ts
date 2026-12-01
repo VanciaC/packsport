@@ -16,6 +16,7 @@ const saved: ProfileDraft = {
   showPosition: true,
   showStrongFoot: true,
   showAtout: true,
+  showManOfTheMatch: true,
 };
 
 describe('draftChanges', () => {
@@ -38,7 +39,12 @@ describe('draftChanges', () => {
 
   test('the three switches go together when one changes', () => {
     expect(draftChanges(saved, { ...saved, showAtout: false })).toEqual({
-      display: { showPosition: true, showStrongFoot: true, showAtout: false },
+      display: {
+        showPosition: true,
+        showStrongFoot: true,
+        showAtout: false,
+        showManOfTheMatch: true,
+      },
     });
   });
 

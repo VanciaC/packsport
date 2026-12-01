@@ -1,6 +1,13 @@
 import { useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { ActivityIndicator, Animated, Pressable, Text, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import {
+  ActivityIndicator,
+  Animated,
+  type GestureResponderEvent,
+  Pressable,
+  Text,
+  View,
+} from 'react-native';
 
 import { useSport } from '@/features/sport';
 import type { components } from '@/shared/api/schema';
@@ -22,6 +29,7 @@ import {
 
 import { useMatchesToRate, useRatePlayer } from '../api/useMatchesToRate';
 import { DeadlineBlock } from '../components/DeadlineBlock';
+import { ManOfTheMatchVote } from '../components/ManOfTheMatchVote';
 import { ProgressAvatars } from '../components/ProgressAvatars';
 import { RadarChart } from '../components/RadarChart';
 import { RatingSlider } from '../components/RatingSlider';
@@ -144,6 +152,38 @@ function MatchRow({ match, onPress }: { match: MatchToRate; onPress: () => void 
   );
 }
 
+/** The match as a scoreboard: the player's team first, the score in big boxes (#45). */
+function Scoreline({ match }: { match: MatchToRate }) {
+  const periods = match.score ?? [];
+  return (
+    <View className="flex-row items-center justify-center gap-3 rounded-2xl border border-line bg-surface px-4 py-2.5">
+      <Text
+        numberOfLines={1}
+        className="min-w-0 flex-1 text-right font-display-bold text-xl uppercase text-brand"
+      >
+        {teamName(match.myTeamName, true)}
+      </Text>
+      {periods.map((period, index) => (
+        <View key={index} className="flex-row items-center gap-1.5">
+          <Text className="rounded-md bg-raised px-2.5 font-display text-3xl text-ink">
+            {period.mine ?? 0}
+          </Text>
+          <Text className="font-display text-2xl text-ink-muted">–</Text>
+          <Text className="rounded-md bg-raised px-2.5 font-display text-3xl text-ink">
+            {period.other ?? 0}
+          </Text>
+        </View>
+      ))}
+      <Text
+        numberOfLines={1}
+        className="min-w-0 flex-1 font-display-bold text-xl uppercase text-ink"
+      >
+        {teamName(match.otherTeamName, false)}
+      </Text>
+    </View>
+  );
+}
+
 /** "Ton équipe 5 – 3 Adversaires". */
 function matchLine(match: MatchToRate): string {
   return `${teamName(match.myTeamName, true)} ${scoreLine(match.score ?? [])} ${teamName(match.otherTeamName, false)}`;
@@ -200,16 +240,20 @@ function RateMatch({
   const skip = () =>
     moveOn(statuses.map((status, index) => (index === current ? 'skipped' : status)));
 
-  const subtitle = `${matchLine(match)} · Notes anonymes`;
+  // The title, the match as a scoreboard, then the clock and "Changer de match" at the same
+  // height (#45).
   const header = (
-    <View className="flex-row flex-wrap items-center justify-between gap-4">
-      <Header subtitle={subtitle} />
-      <View className="flex-row flex-wrap items-center gap-3">
-        {match.closesAt ? <DeadlineBlock closesAt={match.closesAt} /> : null}
-        {onBack ? (
-          <Button label="Changer de match" variant="secondary" size="sm" onPress={onBack} />
-        ) : null}
+    <View className="gap-3">
+      <View className="flex-row flex-wrap items-center justify-between gap-3">
+        <Header subtitle="Notes anonymes" />
+        <View className="flex-row flex-wrap items-center gap-2">
+          {match.closesAt ? <DeadlineBlock closesAt={match.closesAt} compact /> : null}
+          {onBack ? (
+            <Button label="Changer de match" variant="secondary" size="sm" onPress={onBack} />
+          ) : null}
+        </View>
       </View>
+      <Scoreline match={match} />
     </View>
   );
 
@@ -218,6 +262,7 @@ function RateMatch({
     return (
       <Screen insideTabs>
         {header}
+        {match.matchId ? <ManOfTheMatchVote matchId={match.matchId} /> : null}
         <Panel title={rated === 0 ? 'Rien d’envoyé' : 'Match noté !'}>
           <Text className="font-body text-base text-ink">
             {rated === 0
@@ -266,6 +311,8 @@ function RateMatch({
         error={error}
         onSubmit={submit}
         onSkip={skip}
+        onPrevious={current > 0 ? () => setCurrent(current - 1) : undefined}
+        onNext={current < teammates.length - 1 ? () => setCurrent(current + 1) : undefined}
       />
     </Screen>
   );
@@ -287,6 +334,8 @@ function TeammateForm({
   error,
   onSubmit,
   onSkip,
+  onPrevious,
+  onNext,
 }: {
   teammate: Teammate;
   /** "3/9": where this teammate is in the squad. */
@@ -298,9 +347,32 @@ function TeammateForm({
   error: string | null;
   onSubmit: (scores: Scores) => void;
   onSkip: () => void;
+  /** The teammate before or after, without rating this one; undefined at the ends. */
+  onPrevious?: () => void;
+  onNext?: () => void;
 }) {
   const wide = useWideLayout();
   const reduced = useReducedMotion();
+  const { colors } = useTheme();
+  // Where a finger (or the mouse) went down, to tell a sideways swipe from a tap or a scroll.
+  const start = useRef({ x: 0, y: 0 });
+  const swipe = {
+    // Capture phase, answering false: noted on every touch, the children still get it.
+    onStartShouldSetResponderCapture: (event: GestureResponderEvent) => {
+      start.current = { x: event.nativeEvent.pageX, y: event.nativeEvent.pageY };
+      return false;
+    },
+    onMoveShouldSetResponder: (event: GestureResponderEvent) => {
+      const dx = event.nativeEvent.pageX - start.current.x;
+      const dy = event.nativeEvent.pageY - start.current.y;
+      return Math.abs(dx) > 24 && Math.abs(dx) > Math.abs(dy) * 2;
+    },
+    onResponderRelease: (event: GestureResponderEvent) => {
+      const dx = event.nativeEvent.pageX - start.current.x;
+      if (dx < -60) onNext?.();
+      else if (dx > 60) onPrevious?.();
+    },
+  };
   const [scores, setScores] = useState<Scores>(() => startingScores(categories, teammate.given));
   const name = teammate.displayName ?? '';
   const radar = categories.filter((category) => category.inRadar);
@@ -337,24 +409,45 @@ function TeammateForm({
     ],
   };
 
+  const arrow = (direction: 'previous' | 'next', go?: () => void) => (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={direction === 'previous' ? 'Joueur précédent' : 'Joueur suivant'}
+      disabled={!go}
+      onPress={go}
+      hitSlop={8}
+      className={`h-10 w-10 items-center justify-center rounded-full border-2 border-line active:border-brand ${
+        go ? '' : 'opacity-20'
+      }`}
+      style={direction === 'previous' ? { transform: [{ scaleX: -1 }] } : undefined}
+    >
+      <Icon name="chevron-right" size={20} color={colors.ink} />
+    </Pressable>
+  );
+
   const card = (
-    <View className={wide ? 'items-center gap-4' : 'gap-4'}>
-      <View className={wide ? 'items-center gap-2' : 'flex-row items-center gap-4'}>
-        <Avatar name={name} photoUri={apiUrl(teammate.photoUrl)} size={wide ? 104 : 64} />
-        <View className={wide ? 'items-center' : 'flex-1'}>
-          <Text className="font-body-bold text-xs uppercase tracking-widest text-ink-muted">
-            Joueur {position}
-          </Text>
-          <Text
-            numberOfLines={1}
-            className={`font-display uppercase text-ink ${wide ? 'text-4xl' : 'text-3xl'}`}
-          >
-            {name}
-          </Text>
-          {teammate.handle && teammate.handle !== name ? (
-            <Text className="font-body text-sm text-ink-muted">{teammate.handle}</Text>
-          ) : null}
+    // Swipe here, or use the arrows, to go to the teammate before or after (#45).
+    <View className={wide ? 'items-center gap-4' : 'gap-4'} {...swipe}>
+      <View className="flex-row items-center gap-3">
+        {arrow('previous', onPrevious)}
+        <View className={wide ? 'flex-1 items-center gap-2' : 'flex-1 flex-row items-center gap-4'}>
+          <Avatar name={name} photoUri={apiUrl(teammate.photoUrl)} size={wide ? 104 : 64} />
+          <View className={wide ? 'items-center' : 'flex-1'}>
+            <Text className="font-body-bold text-xs uppercase tracking-widest text-ink-muted">
+              Joueur {position}
+            </Text>
+            <Text
+              numberOfLines={1}
+              className={`font-display uppercase text-ink ${wide ? 'text-4xl' : 'text-3xl'}`}
+            >
+              {name}
+            </Text>
+            {teammate.handle && teammate.handle !== name ? (
+              <Text className="font-body text-sm text-ink-muted">{teammate.handle}</Text>
+            ) : null}
+          </View>
         </View>
+        {arrow('next', onNext)}
       </View>
       <View className={wide ? 'items-center gap-3' : 'flex-row items-center justify-between gap-4'}>
         <View style={{ width: wide ? 260 : 120 }}>
