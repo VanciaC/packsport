@@ -10,7 +10,6 @@ import { Icon, Logo, Notice, Screen, Segmented, Title, useWideLayout } from '@/s
 import { useCardComparison } from '../api/useCardComparison';
 import { usePlayerCard } from '../api/usePlayerCard';
 import { BigCard } from '../components/BigCard';
-import { CategoryBars } from '../components/CategoryBars';
 import { IdentityCard } from '../components/IdentityCard';
 import { RadarChart } from '../components/RadarChart';
 import { formatRating } from '../model/cardDisplay';
@@ -22,7 +21,13 @@ import {
   periodRange,
   type CardPeriod,
 } from '../model/cardPeriod';
-import { formatGap, hasSelfView, radarLines, type RadarLine } from '../model/myCard';
+import {
+  formatGap,
+  hasSelfView,
+  radarLines,
+  strongestIndex,
+  type RadarLine,
+} from '../model/myCard';
 
 /**
  * "Ma carte", after the mock-ups: the identity block, the radar chart (US-48) with the player's
@@ -38,7 +43,8 @@ export function MyCardScreen() {
   const card = usePlayerCard(me.data?.playerId, DEFAULT_SPORT, period);
   const comparison = useCardComparison(DEFAULT_SPORT);
   const sport = useSport(DEFAULT_SPORT);
-  const [selected, setSelected] = useState(0);
+  // Null until the player picks a branch: the strongest one is selected meanwhile (#142).
+  const [picked, setSelected] = useState<number | null>(null);
   const [showSelf, setShowSelf] = useState(true);
   const wide = useWideLayout();
   const avatar = <MyAvatarLink />;
@@ -89,7 +95,8 @@ export function MyCardScreen() {
   // The comparison only adds the dashed outline: if it fails, the card still shows.
   const lines = radarLines(card.data, comparison.data);
   const selfAvailable = hasSelfView(lines);
-  const chosen = lines[Math.min(selected, lines.length - 1)];
+  const selected = Math.min(picked ?? strongestIndex(lines), lines.length - 1);
+  const chosen = lines[selected];
   const selfShown = selfAvailable && showSelf;
   const range = periodRange(period, card.data.periodStart);
   const periods = (
@@ -106,35 +113,28 @@ export function MyCardScreen() {
     return (
       <Screen insideTabs>
         {header}
-        {/* Two columns of the same width and height (#140): the period selector and the card,
-            then the radar panel. */}
+        {/* Two columns of the same width (#140): the period selector and the card, then the
+            radar panel. The card's tiles give the values, so the panel has no bars (#142) and
+            both columns are about the same height without stretching the card. */}
         <View className="flex-row flex-wrap items-stretch gap-6">
           <View className="min-w-[340px] flex-1 gap-4">
             {periods}
             <BigCard card={card.data} selected={selected} onSelect={setSelected} />
           </View>
-          <View className="min-w-[340px] flex-1 flex-row flex-wrap items-center justify-center gap-6 rounded-[28px] border border-line bg-surface p-6">
-            <View className="min-w-[300px] flex-1 items-center gap-3">
-              <RadarChart
-                lines={lines}
-                showSelf={selfShown}
-                selected={selected}
-                onSelect={setSelected}
-                size={320}
-              />
-              {toggle}
-            </View>
-            <View className="min-w-[240px] flex-1 gap-4">
-              <CategoryBars
-                lines={lines}
-                showSelf={selfShown}
-                selected={selected}
-                onSelect={setSelected}
-              />
-              {chosen ? (
+          <View className="min-w-[340px] flex-1 items-center justify-center gap-4 rounded-[28px] border border-line bg-surface p-6">
+            <RadarChart
+              lines={lines}
+              showSelf={selfShown}
+              selected={selected}
+              onSelect={setSelected}
+              size={320}
+            />
+            {toggle}
+            {chosen ? (
+              <View className="w-full">
                 <CategoryDetails line={chosen} showSelf={selfShown} period={period} />
-              ) : null}
-            </View>
+              </View>
+            ) : null}
           </View>
         </View>
       </Screen>
