@@ -1021,6 +1021,117 @@
           ]
         },
         {
+          "name": "Set my strong foot",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/strong-foot",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "strong-foot"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"strongFoot\": \"LEFT\"\n}"
+            },
+            "description": "US-03 (#20): RIGHT, LEFT or BOTH; null removes it."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Set my position in football",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/positions/FOOTBALL",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "positions",
+                "FOOTBALL"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"positionCode\": \"MIDFIELDER\"\n}"
+            },
+            "description": "US-03 (#20): one of the positions of GET /api/sports/FOOTBALL. Shown on the card."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Me with my foot and position",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me"
+              ]
+            },
+            "description": "Reads back the strong foot and the position per sport."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"strong foot\", () => pm.expect(body.strongFoot).to.eql(\"LEFT\"));",
+                  "pm.test(\"position in football\", () => pm.expect(body.positions.FOOTBALL).to.eql(\"MIDFIELDER\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "The removed photo is gone",
           "request": {
             "auth": {
@@ -1862,6 +1973,46 @@
                 "exec": [
                   "pm.test(\"status 400\", () => pm.response.to.have.status(400));",
                   "pm.test(\"says why\", () => pm.expect(pm.response.json().detail).to.eql(\"The crop area needs cropX, cropY, cropWidth and cropHeight\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Set a position the sport does not offer",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/positions/FOOTBALL",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "positions",
+                "FOOTBALL"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"positionCode\": \"POINT_GUARD\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"says why\", () => pm.expect(pm.response.json().detail).to.eql(\"Unknown position POINT_GUARD in FOOTBALL\"));"
                 ]
               }
             }

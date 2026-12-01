@@ -1,0 +1,152 @@
+package com.packsport.account.internal.web;
+
+import com.packsport.TestPlayers;
+import com.packsport.TestcontainersConfiguration;
+import com.packsport.account.internal.service.TokenService;
+import com.packsport.player.PlayerDirectory;
+import com.jayway.jsonpath.JsonPath;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.assertj.MockMvcTester;
+import org.springframework.test.web.servlet.assertj.MvcTestResult;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.Map;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+/** Strong foot and favourite position end to end (US-03, #20). Each test is rolled back. */
+@SpringBootTest
+@AutoConfigureMockMvc
+@Import(TestcontainersConfiguration.class)
+@Transactional
+class MyPlayingProfileApiIntegrationTest {
+
+    @Autowired
+    private MockMvcTester mvc;
+
+    @Autowired
+    private PlayerDirectory directory;
+
+    @Autowired
+    private TokenService tokens;
+
+    private TestPlayers testPlayers;
+    private String player;
+
+    @BeforeEach
+    void createPlayer() {
+        testPlayers = new TestPlayers(directory, tokens);
+        player = testPlayers.create("Zizou");
+    }
+
+    @Test
+    void aNewPlayerHasNeitherFootNorPosition() {
+        MvcTestResult me = me();
+
+        assertThat(me).bodyJson().extractingPath("$.strongFoot").isNull();
+        assertThat(me).bodyJson().extractingPath("$.positions").isEqualTo(Map.of());
+    }
+
+    @Test
+    void setsAndRemovesTheStrongFoot() {
+        assertThat(put("/api/me/strong-foot", "{\"strongFoot\":\"LEFT\"}")).hasStatus(HttpStatus.NO_CONTENT);
+        assertThat(me()).bodyJson().extractingPath("$.strongFoot").isEqualTo("LEFT");
+
+        assertThat(put("/api/me/strong-foot", "{\"strongFoot\":null}")).hasStatus(HttpStatus.NO_CONTENT);
+        assertThat(me()).bodyJson().extractingPath("$.strongFoot").isNull();
+    }
+
+    @Test
+    void meGivesTheFootAndThePositions() throws Exception {
+        MvcTestResult signUp = mvc.post().uri("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"email\":\"foot@example.test\",\"password\":\"Strong-foot-2026!\",\"nickname\":\"Pied\"}")
+                .exchange();
+        String bearer = "Bearer " + JsonPath.read(signUp.getResponse().getContentAsString(), "$.accessToken");
+
+        mvc.put().uri("/api/me/strong-foot").contentType(MediaType.APPLICATION_JSON).content("{\"strongFoot\":\"BOTH\"}")
+                .header(HttpHeaders.AUTHORIZATION, bearer).exchange();
+        mvc.put().uri("/api/me/positions/FOOTBALL").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"positionCode\":\"FORWARD\"}").header(HttpHeaders.AUTHORIZATION, bearer).exchange();
+
+        MvcTestResult me = mvc.get().uri("/api/me").header(HttpHeaders.AUTHORIZATION, bearer).exchange();
+        assertThat(me).bodyJson().extractingPath("$.strongFoot").isEqualTo("BOTH");
+        assertThat(me).bodyJson().extractingPath("$.positions").isEqualTo(Map.of("FOOTBALL", "FORWARD"));
+    }
+
+    @Test
+    void refusesAFootThatDoesNotExist() {
+        assertThat(put("/api/me/strong-foot", "{\"strongFoot\":\"HEAD\"}")).hasStatus(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
+    void setsThePositionShownOnTheCardOfThatSport() {
+        assertThat(put("/api/me/positions/FOOTBALL", "{\"positionCode\":\"MIDFIELDER\"}"))
+                .hasStatus(HttpStatus.NO_CONTENT);
+
+        assertThat(me()).bodyJson().extractingPath("$.positions").isEqualTo(Map.of("FOOTBALL", "MIDFIELDER"));
+        assertThat(mvc.get().uri("/api/players/{id}/card?sportCode=FOOTBALL", player)
+                .header(HttpHeaders.AUTHORIZATION, testPlayers.bearer(player)))
+                .bodyJson().extractingPath("$.position").isEqualTo("MIDFIELDER");
+    }
+
+    @Test
+    void aNewPositionReplacesTheOldOne() {
+        put("/api/me/positions/FOOTBALL", "{\"positionCode\":\"MIDFIELDER\"}");
+
+        put("/api/me/positions/FOOTBALL", "{\"positionCode\":\"GOALKEEPER\"}");
+
+        assertThat(me()).bodyJson().extractingPath("$.positions").isEqualTo(Map.of("FOOTBALL", "GOALKEEPER"));
+    }
+
+    @Test
+    void removesThePosition() {
+        put("/api/me/positions/FOOTBALL", "{\"positionCode\":\"MIDFIELDER\"}");
+
+        MvcTestResult removed = mvc.delete().uri("/api/me/positions/FOOTBALL")
+                .header(HttpHeaders.AUTHORIZATION, testPlayers.bearer(player)).exchange();
+
+        assertThat(removed).hasStatus(HttpStatus.NO_CONTENT);
+        assertThat(me()).bodyJson().extractingPath("$.positions").isEqualTo(Map.of());
+    }
+
+    @Test
+    void refusesAPositionTheSportDoesNotOffer() {
+        MvcTestResult refused = put("/api/me/positions/FOOTBALL", "{\"positionCode\":\"POINT_GUARD\"}");
+
+        assertThat(refused).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(refused).bodyJson().extractingPath("$.detail").isEqualTo("Unknown position POINT_GUARD in FOOTBALL");
+    }
+
+    @Test
+    void refusesAMissingPositionOrAnUnknownSport() {
+        assertThat(put("/api/me/positions/FOOTBALL", "{}")).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(put("/api/me/positions/CURLING", "{\"positionCode\":\"SKIP\"}")).hasStatus(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
+    void needsALoggedInPlayer() {
+        MvcTestResult anonymous = mvc.put().uri("/api/me/strong-foot").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"strongFoot\":\"LEFT\"}").exchange();
+
+        assertThat(anonymous).hasStatus(HttpStatus.UNAUTHORIZED);
+    }
+
+    /** The player as GET /api/players/{id} gives it: test players have no account, so no /api/me. */
+    private MvcTestResult me() {
+        return mvc.get().uri("/api/players/{id}", player)
+                .header(HttpHeaders.AUTHORIZATION, testPlayers.bearer(player)).exchange();
+    }
+
+    private MvcTestResult put(String uri, String json) {
+        return mvc.put().uri(uri).contentType(MediaType.APPLICATION_JSON).content(json)
+                .header(HttpHeaders.AUTHORIZATION, testPlayers.bearer(player)).exchange();
+    }
+}

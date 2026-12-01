@@ -1,0 +1,68 @@
+package com.packsport.account.internal.web;
+
+import com.packsport.account.CurrentPlayer;
+import com.packsport.player.InvalidPositionException;
+import com.packsport.player.PlayerDirectory;
+import com.packsport.player.StrongFoot;
+import com.packsport.sport.UnknownSportException;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ProblemDetail;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.UUID;
+
+/**
+ * How the logged-in player plays (US-03, #20): strong foot and favourite position per sport.
+ * The app saves each choice as soon as it is tapped; GET /api/me reads them back.
+ */
+@RestController
+class MyPlayingProfileController {
+
+    private final PlayerDirectory players;
+
+    MyPlayingProfileController(PlayerDirectory players) {
+        this.players = players;
+    }
+
+    /** {@code {"strongFoot": "LEFT"}}: RIGHT, LEFT or BOTH; null removes it. */
+    @PutMapping("/api/me/strong-foot")
+    ResponseEntity<Void> changeStrongFoot(@CurrentPlayer UUID playerId, @RequestBody StrongFootRequest request) {
+        return noContentOrNotFound(players.changeStrongFoot(playerId, request.strongFoot()));
+    }
+
+    /** {@code {"positionCode": "MIDFIELDER"}}: one of the sport's positions (GET /api/sports). */
+    @PutMapping("/api/me/positions/{sportCode}")
+    ResponseEntity<Void> changePosition(@CurrentPlayer UUID playerId, @PathVariable String sportCode,
+            @RequestBody PositionRequest request) {
+        if (request.positionCode() == null || request.positionCode().isBlank()) {
+            throw new InvalidPositionException(sportCode, request.positionCode());
+        }
+        return noContentOrNotFound(players.changePosition(playerId, sportCode, request.positionCode()));
+    }
+
+    @DeleteMapping("/api/me/positions/{sportCode}")
+    ResponseEntity<Void> removePosition(@CurrentPlayer UUID playerId, @PathVariable String sportCode) {
+        return noContentOrNotFound(players.changePosition(playerId, sportCode, null));
+    }
+
+    @ExceptionHandler({UnknownSportException.class, InvalidPositionException.class})
+    ProblemDetail handleInvalid(RuntimeException ex) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, ex.getMessage());
+    }
+
+    private static ResponseEntity<Void> noContentOrNotFound(boolean found) {
+        return found ? ResponseEntity.noContent().build() : ResponseEntity.notFound().build();
+    }
+
+    record StrongFootRequest(StrongFoot strongFoot) {
+    }
+
+    record PositionRequest(String positionCode) {
+    }
+}

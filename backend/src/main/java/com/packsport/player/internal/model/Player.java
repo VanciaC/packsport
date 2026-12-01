@@ -1,13 +1,22 @@
 package com.packsport.player.internal.model;
 
+import com.packsport.player.StrongFoot;
+import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
+import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.MapKeyColumn;
 import jakarta.persistence.Table;
 
 import java.time.Instant;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.UUID;
 import java.util.regex.Pattern;
 
@@ -52,6 +61,22 @@ public class Player {
     /** US-03: the profile photo, an image of the media module. Null when the player has none. */
     @Column(name = "photo_image_id")
     private UUID photoImageId;
+
+    /** US-03: null until the player picks one. */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "strong_foot")
+    private StrongFoot strongFoot;
+
+    /**
+     * US-03: the favourite position in each sport the player picked one for, sport code to
+     * position code. Like a Laravel pivot table read as a key/value array: JPA loads and saves
+     * the player_position rows with the player.
+     */
+    @ElementCollection
+    @CollectionTable(name = "player_position", joinColumns = @JoinColumn(name = "player_id"))
+    @MapKeyColumn(name = "sport_code")
+    @Column(name = "position_code", nullable = false)
+    private Map<String, String> positions = new HashMap<>();
 
     /** Required by JPA. Not meant to be called by application code. */
     protected Player() {
@@ -139,6 +164,34 @@ public class Player {
         UUID previous = photoImageId;
         photoImageId = imageId;
         return previous;
+    }
+
+    /** Null until the player picks one. */
+    public StrongFoot getStrongFoot() {
+        return strongFoot;
+    }
+
+    /** @param strongFoot null to remove it */
+    public void changeStrongFoot(StrongFoot strongFoot) {
+        this.strongFoot = strongFoot;
+    }
+
+    /** Sport code to position code, for the sports the player picked a position in. */
+    public Map<String, String> getPositions() {
+        return Map.copyOf(positions);
+    }
+
+    /**
+     * Sets the favourite position in a sport. The caller checks that the sport offers it.
+     *
+     * @param positionCode null to remove it
+     */
+    public void changePosition(String sportCode, String positionCode) {
+        if (positionCode == null) {
+            positions.remove(sportCode);
+        } else {
+            positions.put(sportCode, positionCode);
+        }
     }
 
     private static String checkTag(String tag) {

@@ -34,6 +34,11 @@ class SportCatalogTest {
         assertThat(football.stats())
                 .extracting(SportConfig.Stat::code)
                 .containsExactly("GOALS", "ASSISTS");
+        assertThat(football.positions())
+                .extracting(SportConfig.Position::code)
+                .containsExactly("GOALKEEPER", "DEFENDER", "MIDFIELDER", "FORWARD", "VERSATILE");
+        assertThat(football.hasPosition("MIDFIELDER")).isTrue();
+        assertThat(football.hasPosition("POINT_GUARD")).isFalse();
     }
 
     @Test

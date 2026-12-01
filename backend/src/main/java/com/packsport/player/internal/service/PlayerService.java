@@ -4,8 +4,13 @@ import com.packsport.media.CropArea;
 import com.packsport.media.ImageFormat;
 import com.packsport.media.ImageLibrary;
 import com.packsport.media.StoredImage;
+import com.packsport.player.InvalidPositionException;
+import com.packsport.player.StrongFoot;
 import com.packsport.player.internal.model.Player;
 import com.packsport.player.internal.repository.PlayerRepository;
+import com.packsport.sport.SportCatalog;
+import com.packsport.sport.SportConfig;
+import com.packsport.sport.UnknownSportException;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -28,11 +33,13 @@ public class PlayerService {
     private final PlayerRepository players;
     private final TagGenerator tags;
     private final ImageLibrary images;
+    private final SportCatalog sports;
 
-    public PlayerService(PlayerRepository players, TagGenerator tags, ImageLibrary images) {
+    public PlayerService(PlayerRepository players, TagGenerator tags, ImageLibrary images, SportCatalog sports) {
         this.players = players;
         this.tags = tags;
         this.images = images;
+        this.sports = sports;
     }
 
     /**
@@ -83,6 +90,38 @@ public class PlayerService {
             }
             return photo.url();
         });
+    }
+
+    /**
+     * US-03: sets or removes (null) the player's strong foot.
+     *
+     * @return false if no player has this id
+     */
+    @Transactional
+    public boolean changeStrongFoot(UUID playerId, StrongFoot strongFoot) {
+        return players.findById(playerId).map(player -> {
+            player.changeStrongFoot(strongFoot);
+            return true;
+        }).orElse(false);
+    }
+
+    /**
+     * US-03: sets or removes (null) the player's favourite position in a sport.
+     *
+     * @return false if no player has this id
+     * @throws UnknownSportException     if the sport is not active
+     * @throws InvalidPositionException if the sport offers no such position
+     */
+    @Transactional
+    public boolean changePosition(UUID playerId, String sportCode, String positionCode) {
+        SportConfig sport = sports.findActive(sportCode).orElseThrow(() -> new UnknownSportException(sportCode));
+        if (positionCode != null && !sport.hasPosition(positionCode)) {
+            throw new InvalidPositionException(sport.code(), positionCode);
+        }
+        return players.findById(playerId).map(player -> {
+            player.changePosition(sport.code(), positionCode);
+            return true;
+        }).orElse(false);
     }
 
     /** @return false if no player has this id */

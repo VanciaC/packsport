@@ -2,8 +2,10 @@ package com.packsport.sport;
 
 import com.packsport.sport.internal.model.RatingCategory;
 import com.packsport.sport.internal.model.Sport;
+import com.packsport.sport.internal.model.SportPosition;
 import com.packsport.sport.internal.model.StatDefinition;
 import com.packsport.sport.internal.repository.RatingCategoryRepository;
+import com.packsport.sport.internal.repository.SportPositionRepository;
 import com.packsport.sport.internal.repository.SportRepository;
 import com.packsport.sport.internal.repository.StatDefinitionRepository;
 import org.springframework.stereotype.Service;
@@ -27,18 +29,21 @@ public class SportCatalog {
     private final SportRepository sports;
     private final RatingCategoryRepository ratingCategories;
     private final StatDefinitionRepository statDefinitions;
+    private final SportPositionRepository positions;
 
     public SportCatalog(
             List<SportRules> rules,
             SportRepository sports,
             RatingCategoryRepository ratingCategories,
-            StatDefinitionRepository statDefinitions) {
+            StatDefinitionRepository statDefinitions,
+            SportPositionRepository positions) {
         // toMap throws at startup if two implementations claim the same sport code.
         this.rulesBySportCode = rules.stream()
                 .collect(Collectors.toUnmodifiableMap(SportRules::sportCode, Function.identity()));
         this.sports = sports;
         this.ratingCategories = ratingCategories;
         this.statDefinitions = statDefinitions;
+        this.positions = positions;
     }
 
     /**
@@ -52,7 +57,7 @@ public class SportCatalog {
         return rules;
     }
 
-    /** Configuration of an active sport, with its active categories and stats in display order. */
+    /** Configuration of an active sport, with its active categories, stats and positions in display order. */
     public Optional<SportConfig> findActive(String sportCode) {
         return sports.findByCodeAndActiveTrue(sportCode).map(this::toConfig);
     }
@@ -70,8 +75,13 @@ public class SportCatalog {
                 .findBySportAndActiveTrueOrderByDisplayOrder(sport).stream()
                 .map(SportCatalog::toStat)
                 .toList();
+        List<SportConfig.Position> sportPositions = positions
+                .findBySportAndActiveTrueOrderByDisplayOrder(sport).stream()
+                .map(SportCatalog::toPosition)
+                .toList();
         return new SportConfig(sport.getCode(), sport.getName(), sport.getPlayersPerSide(),
-                sport.getMaxSubstitutes(), sport.getFormats(), sport.getSeasonStartMonth(), categories, stats);
+                sport.getMaxSubstitutes(), sport.getFormats(), sport.getSeasonStartMonth(), categories, stats,
+                sportPositions);
     }
 
     private static SportConfig.Category toCategory(RatingCategory category) {
@@ -80,5 +90,9 @@ public class SportCatalog {
 
     private static SportConfig.Stat toStat(StatDefinition stat) {
         return new SportConfig.Stat(stat.getCode(), stat.getName());
+    }
+
+    private static SportConfig.Position toPosition(SportPosition position) {
+        return new SportConfig.Position(position.getCode(), position.getName());
     }
 }

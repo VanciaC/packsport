@@ -8,6 +8,7 @@ import { Avatar, Button, Notice, Screen, Title } from '@/shared/ui';
 
 import { useChangePhoto, useRemovePhoto, type PhotoAsset } from '../api/usePhoto';
 import { PhotoFramer } from '../components/PhotoFramer';
+import { PlayingProfile } from '../components/PlayingProfile';
 import type { CropArea, Size } from '../model/framing';
 import { useMe } from '../api/useMe';
 import { photoProblem } from '../model/photo';
@@ -37,10 +38,10 @@ async function outcome(request: Promise<string | null>, done: string): Promise<M
 }
 
 /**
- * "Mon profil" (US-03, #20), opened from the avatar of the screen headers. For now the
- * profile photo: picked from the phone's gallery or, on the web, a file, then framed by the
- * player; the API crops it there (#92). Position, strong foot and name changes come with the
- * rest of US-03.
+ * "Mon profil" (US-03, #20), opened from the avatar of the screen headers: the profile photo,
+ * picked from the phone's gallery or, on the web, a file, then framed by the player (the API
+ * crops it there, #92); then the favourite position and the strong foot. Name changes come with
+ * the rest of US-03.
  */
 export function ProfileScreen() {
   const { colors } = useTheme();
@@ -156,6 +157,10 @@ export function ProfileScreen() {
               />
             ) : null}
           </View>
+          <PlayingProfile
+            strongFoot={me.data.strongFoot ?? null}
+            positions={me.data.positions ?? {}}
+          />
         </View>
       )}
     </Screen>

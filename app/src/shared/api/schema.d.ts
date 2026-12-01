@@ -308,6 +308,22 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/me/positions/{sportCode}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put: operations['changePosition'];
+    post?: never;
+    delete: operations['removePosition'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/me/self-assessments': {
     parameters: {
       query?: never;
@@ -318,6 +334,22 @@ export interface paths {
     get: operations['history'];
     put?: never;
     post: operations['assess'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/me/strong-foot': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put: operations['changeStrongFoot'];
+    post?: never;
     delete?: never;
     options?: never;
     head?: never;
@@ -572,6 +604,11 @@ export interface components {
       photoUrl?: string;
       /** Format: uuid */
       playerId?: string;
+      positions?: {
+        [key: string]: string;
+      };
+      /** @enum {string} */
+      strongFoot?: 'RIGHT' | 'LEFT' | 'BOTH';
       tag?: string;
     };
     MemberResponse: {
@@ -632,6 +669,7 @@ export interface components {
       photoUrl?: string;
       /** Format: uuid */
       playerId?: string;
+      position?: string;
       /** Format: int32 */
       ratedBy?: number;
       sportCode?: string;
@@ -647,6 +685,11 @@ export interface components {
       id?: string;
       nickname?: string;
       photoUrl?: string;
+      positions?: {
+        [key: string]: string;
+      };
+      /** @enum {string} */
+      strongFoot?: 'RIGHT' | 'LEFT' | 'BOTH';
       tag?: string;
     };
     PlayerStatsResponse: {
@@ -664,6 +707,13 @@ export interface components {
       handle?: string;
       /** Format: uuid */
       id?: string;
+    };
+    Position: {
+      code?: string;
+      name?: string;
+    };
+    PositionRequest: {
+      positionCode?: string;
     };
     RatePlayerRequest: {
       scores: {
@@ -749,6 +799,7 @@ export interface components {
       name?: string;
       /** Format: int32 */
       playersPerSide?: number;
+      positions?: components['schemas']['Position'][];
       ratingCategories?: components['schemas']['Category'][];
       /** Format: int32 */
       seasonStartMonth?: number;
@@ -757,6 +808,10 @@ export interface components {
     Stat: {
       code?: string;
       name?: string;
+    };
+    StrongFootRequest: {
+      /** @enum {string} */
+      strongFoot?: 'RIGHT' | 'LEFT' | 'BOTH';
     };
     TeamResponse: {
       /** @enum {string} */
@@ -1279,6 +1334,50 @@ export interface operations {
       };
     };
   };
+  changePosition: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        sportCode: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['PositionRequest'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  removePosition: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        sportCode: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
   history: {
     parameters: {
       query: {
@@ -1322,6 +1421,28 @@ export interface operations {
         content: {
           'application/json': components['schemas']['SelfAssessmentResponse'];
         };
+      };
+    };
+  };
+  changeStrongFoot: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['StrongFootRequest'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
     };
   };
