@@ -22,6 +22,7 @@ import {
   Notice,
   Panel,
   Screen,
+  Segmented,
   Title,
   useReducedMotion,
   useWideLayout,
@@ -156,7 +157,7 @@ function MatchRow({ match, onPress }: { match: MatchToRate; onPress: () => void 
 function Scoreline({ match }: { match: MatchToRate }) {
   const periods = match.score ?? [];
   return (
-    <View className="flex-row items-center justify-center gap-3 rounded-2xl border border-line bg-surface px-4 py-2.5">
+    <View className="flex-row items-center justify-center gap-3 rounded-2xl border border-line bg-surface px-4 py-1.5">
       <Text
         numberOfLines={1}
         className="min-w-0 flex-1 text-right font-display-bold text-xl uppercase text-brand"
@@ -165,11 +166,11 @@ function Scoreline({ match }: { match: MatchToRate }) {
       </Text>
       {periods.map((period, index) => (
         <View key={index} className="flex-row items-center gap-1.5">
-          <Text className="rounded-md bg-raised px-2.5 font-display text-3xl text-ink">
+          <Text className="rounded-md bg-raised px-2.5 font-display text-2xl text-ink">
             {period.mine ?? 0}
           </Text>
           <Text className="font-display text-2xl text-ink-muted">–</Text>
-          <Text className="rounded-md bg-raised px-2.5 font-display text-3xl text-ink">
+          <Text className="rounded-md bg-raised px-2.5 font-display text-2xl text-ink">
             {period.other ?? 0}
           </Text>
         </View>
@@ -211,6 +212,8 @@ function RateMatch({
     setCurrentIndex(index);
   };
   const [finished, setFinished] = useState(false);
+  // Two tabs (#45): rating the teammates, then the man of the match.
+  const [tab, setTab] = useState<'rate' | 'motm'>('rate');
   const rate = useRatePlayer();
   const [error, setError] = useState<string | null>(null);
 
@@ -218,8 +221,11 @@ function RateMatch({
     setStatuses(next);
     setError(null);
     const index = nextToRate(next, current);
-    if (index === null) setFinished(true);
-    else setCurrent(index);
+    if (index === null) {
+      setFinished(true);
+      // Everyone rated: on to the man of the match.
+      setTab('motm');
+    } else setCurrent(index);
   };
 
   const submit = async (scores: Scores) => {
@@ -240,29 +246,59 @@ function RateMatch({
   const skip = () =>
     moveOn(statuses.map((status, index) => (index === current ? 'skipped' : status)));
 
-  // The title, the match as a scoreboard, then the clock and "Changer de match" at the same
-  // height (#45).
+  const wide = useWideLayout();
+  // One line on a computer: the title, the match as a scoreboard, the clock, "Changer de match"
+  // (#45), so the sheet fits under it without scrolling.
   const header = (
-    <View className="gap-3">
-      <View className="flex-row flex-wrap items-center justify-between gap-3">
+    <View className={wide ? 'flex-row items-center gap-4' : 'gap-3'}>
+      <View className={wide ? '' : 'flex-row items-center justify-between gap-3'}>
         <Header subtitle="Notes anonymes" />
-        <View className="flex-row flex-wrap items-center gap-2">
-          {match.closesAt ? <DeadlineBlock closesAt={match.closesAt} compact /> : null}
-          {onBack ? (
-            <Button label="Changer de match" variant="secondary" size="sm" onPress={onBack} />
-          ) : null}
-        </View>
+        {!wide && match.closesAt ? <DeadlineBlock closesAt={match.closesAt} compact /> : null}
       </View>
-      <Scoreline match={match} />
+      <View className={wide ? 'min-w-0 flex-1' : ''}>
+        <Scoreline match={match} />
+      </View>
+      {wide && match.closesAt ? <DeadlineBlock closesAt={match.closesAt} compact /> : null}
+      {onBack ? (
+        <Button label="Changer de match" variant="secondary" size="sm" onPress={onBack} />
+      ) : null}
     </View>
   );
 
-  if (finished || teammates.length === 0) {
-    const rated = statuses.filter((status) => status === 'rated').length;
-    return (
-      <Screen insideTabs>
-        {header}
-        {match.matchId ? <ManOfTheMatchVote matchId={match.matchId} /> : null}
+  const tabs = (
+    <Segmented
+      label="Étape"
+      options={[
+        { value: 'rate', label: 'Noter les joueurs' },
+        { value: 'motm', label: 'Homme du match' },
+      ]}
+      value={tab}
+      onChange={setTab}
+    />
+  );
+
+  const rated = statuses.filter((status) => status === 'rated').length;
+  const isLast = statuses.filter((status) => status === 'todo').length <= 1;
+  return (
+    <Screen insideTabs>
+      {header}
+      {tabs}
+      {tab === 'motm' ? (
+        <>
+          {match.matchId ? <ManOfTheMatchVote matchId={match.matchId} /> : null}
+          <View className="flex-row flex-wrap gap-3">
+            <Button
+              label="Voir ma carte"
+              variant="secondary"
+              size="sm"
+              onPress={() => router.push('/card')}
+            />
+            {onBack ? (
+              <Button label="Noter un autre match" variant="secondary" size="sm" onPress={onBack} />
+            ) : null}
+          </View>
+        </>
+      ) : finished || teammates.length === 0 ? (
         <Panel title={rated === 0 ? 'Rien d’envoyé' : 'Match noté !'}>
           <Text className="font-body text-base text-ink">
             {rated === 0
@@ -270,50 +306,46 @@ function RateMatch({
               : `Merci ! ${rated} ${rated > 1 ? 'coéquipiers notés' : 'coéquipier noté'}. Tu peux changer tes notes jusqu’à la fermeture.`}
           </Text>
           <View className="flex-row flex-wrap gap-3">
-            <Button label="Voir ma carte" onPress={() => router.push('/card')} />
+            <Button label="Voter pour l’homme du match" onPress={() => setTab('motm')} />
             <Button
-              label={onBack ? 'Noter un autre match' : 'Revoir mes notes'}
+              label="Revoir mes notes"
               variant="secondary"
-              onPress={() => (onBack ? onBack() : setFinished(false))}
+              onPress={() => setFinished(false)}
             />
           </View>
         </Panel>
-      </Screen>
-    );
-  }
-
-  const isLast = statuses.filter((status) => status === 'todo').length <= 1;
-  return (
-    <Screen insideTabs>
-      {header}
-      <ProgressAvatars
-        players={teammates.map((teammate) => ({
-          id: teammate.playerId ?? '',
-          name: teammate.displayName ?? '',
-          photoUri: apiUrl(teammate.photoUrl),
-        }))}
-        statuses={statuses}
-        current={current}
-        onSelect={(index) => {
-          setError(null);
-          setCurrent(index);
-        }}
-      />
-      <TeammateForm
-        // A new teammate starts from their own values, and slides in.
-        key={teammates[current]?.playerId}
-        teammate={teammates[current]!}
-        position={`${current + 1}/${teammates.length}`}
-        direction={direction}
-        categories={categories}
-        isLast={isLast}
-        sending={rate.isPending}
-        error={error}
-        onSubmit={submit}
-        onSkip={skip}
-        onPrevious={current > 0 ? () => setCurrent(current - 1) : undefined}
-        onNext={current < teammates.length - 1 ? () => setCurrent(current + 1) : undefined}
-      />
+      ) : (
+        <>
+          <ProgressAvatars
+            players={teammates.map((teammate) => ({
+              id: teammate.playerId ?? '',
+              name: teammate.displayName ?? '',
+              photoUri: apiUrl(teammate.photoUrl),
+            }))}
+            statuses={statuses}
+            current={current}
+            onSelect={(index) => {
+              setError(null);
+              setCurrent(index);
+            }}
+          />
+          <TeammateForm
+            // A new teammate starts from their own values, and slides in.
+            key={teammates[current]?.playerId}
+            teammate={teammates[current]!}
+            position={`${current + 1}/${teammates.length}`}
+            direction={direction}
+            categories={categories}
+            isLast={isLast}
+            sending={rate.isPending}
+            error={error}
+            onSubmit={submit}
+            onSkip={skip}
+            onPrevious={current > 0 ? () => setCurrent(current - 1) : undefined}
+            onNext={current < teammates.length - 1 ? () => setCurrent(current + 1) : undefined}
+          />
+        </>
+      )}
     </Screen>
   );
 }
@@ -431,7 +463,7 @@ function TeammateForm({
       <View className="flex-row items-center gap-3">
         {arrow('previous', onPrevious)}
         <View className={wide ? 'flex-1 items-center gap-2' : 'flex-1 flex-row items-center gap-4'}>
-          <Avatar name={name} photoUri={apiUrl(teammate.photoUrl)} size={wide ? 104 : 64} />
+          <Avatar name={name} photoUri={apiUrl(teammate.photoUrl)} size={wide ? 80 : 64} />
           <View className={wide ? 'items-center' : 'flex-1'}>
             <Text className="font-body-bold text-xs uppercase tracking-widest text-ink-muted">
               Joueur {position}
@@ -450,13 +482,13 @@ function TeammateForm({
         {arrow('next', onNext)}
       </View>
       <View className={wide ? 'items-center gap-3' : 'flex-row items-center justify-between gap-4'}>
-        <View style={{ width: wide ? 260 : 120 }}>
+        <View style={{ width: wide ? 220 : 120 }}>
           <RadarChart
             lines={lines}
             showSelf={false}
             selected={-1}
             onSelect={() => {}}
-            size={wide ? 260 : 120}
+            size={wide ? 220 : 120}
             labels={wide}
             // On a computer the tips can be dragged to rate (#45); the sliders follow.
             onChange={
@@ -483,7 +515,7 @@ function TeammateForm({
 
   const form = (
     <View className="gap-4">
-      <View className="gap-2.5">
+      <View className="gap-1.5">
         {categories.map((category) => (
           <RatingSlider
             key={category.code}
@@ -515,7 +547,7 @@ function TeammateForm({
     <Animated.View style={slide}>
       <View
         className={`rounded-[28px] border border-line bg-surface ${
-          wide ? 'flex-row gap-8 p-6' : 'gap-5 p-5'
+          wide ? 'flex-row gap-8 p-5' : 'gap-5 p-5'
         }`}
       >
         {wide ? (

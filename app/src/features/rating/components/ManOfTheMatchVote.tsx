@@ -1,8 +1,9 @@
+import { useState } from 'react';
 import { ActivityIndicator, Animated, Pressable, Text, View } from 'react-native';
 
 import { apiUrl } from '@/shared/config';
 import { useTheme } from '@/shared/theme';
-import { Avatar, Icon, Notice, usePressScale } from '@/shared/ui';
+import { Avatar, Button, Icon, Notice, usePressScale } from '@/shared/ui';
 
 import { useManOfTheMatch, useVoteManOfTheMatch, type Ballot } from '../api/useManOfTheMatch';
 
@@ -11,13 +12,18 @@ type Candidate = NonNullable<Ballot['candidates']>[number];
 /**
  * The man-of-the-match vote (US-25, #45), right after rating the teammates: the candidates as
  * player cards, each with what they did in the match (goals, assists, when entered) and their
- * votes. One tap votes, another card changes the vote while it is open. The current leaders
- * wear the trophy; after a draw everyone is a candidate.
+ * votes. The player picks a card (filled in yellow), then "Valider mon vote"; they can change
+ * it while the vote is open. The cards keep their place (by team, then by name): votes never
+ * reorder them under the finger. The current leaders wear the trophy; after a draw everyone is
+ * a candidate.
  */
 export function ManOfTheMatchVote({ matchId }: { matchId: string }) {
   const { colors } = useTheme();
   const ballot = useManOfTheMatch(matchId);
   const vote = useVoteManOfTheMatch(matchId);
+  // The card picked, not sent yet; the vote sent until then.
+  const [picked, setPicked] = useState<string | null>(null);
+  const [saved, setSaved] = useState(false);
 
   if (ballot.isPending) {
     return <ActivityIndicator color={colors.brand} accessibilityLabel="Chargement du vote" />;
@@ -25,7 +31,14 @@ export function ManOfTheMatchVote({ matchId }: { matchId: string }) {
   if (!ballot.data) {
     return <Notice tone="error" message="Le vote n’a pas pu être chargé. Réessaie plus tard." />;
   }
-  const { candidates = [], myVote, open, winner } = ballot.data;
+  const { myVote, open, winner } = ballot.data;
+  const candidates = [...(ballot.data.candidates ?? [])].sort(
+    (a, b) =>
+      (a.side ?? '').localeCompare(b.side ?? '') ||
+      (a.displayName ?? '').localeCompare(b.displayName ?? '', 'fr'),
+  );
+  const choice = picked ?? myVote ?? null;
+  const changed = choice !== null && choice !== myVote;
   const totalVotes = candidates.reduce((sum, candidate) => sum + (candidate.votes ?? 0), 0);
 
   return (
@@ -61,17 +74,40 @@ export function ManOfTheMatchVote({ matchId }: { matchId: string }) {
           <CandidateCard
             key={candidate.playerId}
             candidate={candidate}
-            chosen={candidate.playerId === myVote}
+            chosen={candidate.playerId === choice}
+            voted={candidate.playerId === myVote}
             share={totalVotes > 0 ? (candidate.votes ?? 0) / totalVotes : 0}
             disabled={!open || vote.isPending}
-            onPress={() => candidate.playerId && vote.mutate(candidate.playerId)}
+            onPress={() => {
+              setSaved(false);
+              setPicked(candidate.playerId ?? null);
+            }}
           />
         ))}
       </View>
-      {open && !myVote ? (
-        <Text className="font-body text-xs text-ink-muted">
-          Touche un joueur pour voter. Tu peux changer d’avis tant que le vote est ouvert.
-        </Text>
+      {open ? (
+        <View className="flex-row flex-wrap items-center gap-3">
+          <Button
+            label={myVote ? 'Changer mon vote' : 'Valider mon vote'}
+            icon="check"
+            onPress={async () => {
+              if (!choice) return;
+              const error = await vote
+                .mutateAsync(choice)
+                .catch(() => 'Pas de connexion au serveur.');
+              setSaved(error === null);
+            }}
+            loading={vote.isPending}
+            disabled={!changed}
+          />
+          <Text className="min-w-[180px] flex-1 font-body text-xs text-ink-muted">
+            {saved
+              ? 'Vote enregistré. Tu peux en changer tant que le vote est ouvert.'
+              : choice
+                ? 'Valide pour envoyer ton vote.'
+                : 'Choisis un joueur, puis valide ton vote.'}
+          </Text>
+        </View>
       ) : null}
     </View>
   );
@@ -80,12 +116,16 @@ export function ManOfTheMatchVote({ matchId }: { matchId: string }) {
 function CandidateCard({
   candidate,
   chosen,
+  voted,
   share,
   disabled,
   onPress,
 }: {
   candidate: Candidate;
+  /** Picked on screen: filled in yellow. */
   chosen: boolean;
+  /** The vote already sent. */
+  voted: boolean;
   /** Part of the votes, 0 to 1: the bar under the card. */
   share: number;
   disabled: boolean;
@@ -109,7 +149,7 @@ function CandidateCard({
         disabled={disabled}
         onPress={onPress}
         className={`items-center gap-2 rounded-2xl border-2 p-3 ${
-          chosen ? 'border-brand bg-raised' : 'border-line bg-canvas active:bg-raised'
+          chosen ? 'border-brand bg-brand' : 'border-line bg-canvas active:bg-raised'
         }`}
       >
         {candidate.leader ? (
@@ -118,35 +158,50 @@ function CandidateCard({
           </View>
         ) : null}
         <Avatar name={name} photoUri={apiUrl(candidate.photoUrl)} size={56} />
-        <Text numberOfLines={1} className="font-display-bold text-lg uppercase text-ink">
+        <Text
+          numberOfLines={1}
+          className={`font-display-bold text-lg uppercase ${chosen ? 'text-on-brand' : 'text-ink'}`}
+        >
           {name}
         </Text>
         {/* What they did in the match, when the stats are entered. */}
         <View className="flex-row gap-3">
           {goals != null ? (
             <View className="flex-row items-center gap-1">
-              <Icon name="ball" size={16} color={colors.brand} />
-              <Text className="font-display-bold text-base text-ink">{goals}</Text>
+              <Icon name="ball" size={16} color={chosen ? colors['on-brand'] : colors.brand} />
+              <Text
+                className={`font-display-bold text-base ${chosen ? 'text-on-brand' : 'text-ink'}`}
+              >
+                {goals}
+              </Text>
             </View>
           ) : null}
           {assists != null ? (
             <View className="flex-row items-center gap-1">
-              <Icon name="boot" size={16} color={colors.brand} />
-              <Text className="font-display-bold text-base text-ink">{assists}</Text>
+              <Icon name="boot" size={16} color={chosen ? colors['on-brand'] : colors.brand} />
+              <Text
+                className={`font-display-bold text-base ${chosen ? 'text-on-brand' : 'text-ink'}`}
+              >
+                {assists}
+              </Text>
             </View>
           ) : null}
           {goals == null && assists == null ? (
-            <Text className="font-body text-xs text-ink-muted">Stats non saisies</Text>
+            <Text className={`font-body text-xs ${chosen ? 'text-on-brand' : 'text-ink-muted'}`}>
+              Stats non saisies
+            </Text>
           ) : null}
         </View>
         <View className="h-1.5 w-full overflow-hidden rounded-full bg-line">
           <View
-            className="h-full rounded-full bg-brand"
+            className={`h-full rounded-full ${chosen ? 'bg-on-brand' : 'bg-brand'}`}
             style={{ width: `${Math.round(share * 100)}%` }}
           />
         </View>
-        <Text className={`font-body-semibold text-xs ${chosen ? 'text-brand' : 'text-ink-muted'}`}>
-          {chosen ? 'Ton vote · ' : ''}
+        <Text
+          className={`font-body-semibold text-xs ${chosen ? 'text-on-brand' : 'text-ink-muted'}`}
+        >
+          {voted ? 'Ton vote · ' : ''}
           {candidate.votes ?? 0} vote{(candidate.votes ?? 0) > 1 ? 's' : ''}
         </Text>
       </Pressable>
