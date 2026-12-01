@@ -22,4 +22,15 @@ public interface MatchRepository extends JpaRepository<Match, UUID> {
             order by m.playedAt desc
             """)
     List<Match> findAttendedWithScoreEnteredAfter(UUID playerId, Instant since);
+
+    /**
+     * The matches a player played in or created ("Mes matchs", US-13), latest played first;
+     * equal dates by creation, newest first, so the order never changes between two requests.
+     */
+    @Query("""
+            select distinct m from Match m left join m.players p
+            where p.playerId = :playerId or m.createdBy = :playerId
+            order by m.playedAt desc, m.createdAt desc
+            """)
+    List<Match> findPlayedOrCreatedBy(UUID playerId);
 }

@@ -801,6 +801,46 @@
           ]
         },
         {
+          "name": "Search players",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/players?q=a",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "players"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "a"
+                }
+              ]
+            },
+            "description": "US-14 (#32): players with an account whose nickname or real name contains q, ignoring case; or the start of a handle (q=Zizou%23K7). At most 20, guests never found."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"at most 20, no guest\", () => {",
+                  "  const players = pm.response.json();",
+                  "  pm.expect(players.length).to.be.at.most(20);",
+                  "  pm.expect(players.every((p) => !p.guest)).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "Get a player",
           "request": {
             "method": "GET",
@@ -1757,6 +1797,41 @@
                   "const given = pm.response.json();",
                   "pm.test(\"rating is open\", () => pm.expect(given.open).to.be.true);",
                   "pm.test(\"lists the teammate\", () => pm.expect(given.ratings.map(r => r.ratedPlayerId)).to.include(pm.collectionVariables.get(\"teammateId\")));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "My matches",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/matches",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "matches"
+              ]
+            },
+            "description": "US-13 (#32): the matches you played in or created, latest first, with each side's players."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"a list with the players\", () => {",
+                  "  const matches = pm.response.json();",
+                  "  pm.expect(matches).to.be.an(\"array\");",
+                  "  if (matches.length) pm.expect(matches[0].sideA.players).to.be.an(\"array\");",
+                  "});"
                 ]
               }
             }

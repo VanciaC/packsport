@@ -145,7 +145,7 @@ Browsers only let the web player app call the API from an allowed origin (CORS):
 | `POST` | `/api/auth/confirm-email/resend` | Send a new confirmation email to the logged-in player |
 | `POST` | `/api/auth/password-reset` | Forgotten password: send a reset link to `email`. Always `202`, whether the email has an account or not |
 | `POST` | `/api/auth/password-reset/confirm` | Set `newPassword` with the `token` of the reset link (valid 1 hour, once). Logs the player out of every device |
-| `GET` | `/api/players` | List players |
+| `GET` | `/api/players` | List players. With `q`, search the players with an account to add to a match: a part of the nickname or real name, ignoring case (`?q=zi`), or the start of a handle (`?q=Zizou%23K7`); at most 20, by name, guests never found |
 | `GET` | `/api/players/{id}` | Get one player |
 | `POST` | `/api/matches` | Create a pickup match (players chosen directly, no team). The logged-in player is its creator. Each side lists existing `playerIds`, can add `guestNames` and can name a `referentId` |
 | `GET` | `/api/matches/{id}` | Get one match |
@@ -154,6 +154,7 @@ Browsers only let the web player app call the API from an allowed origin (CORS):
 | `PUT` | `/api/matches/{id}/score` | Enter or replace the final score, as periods (one in football). The logged-in player must manage a side |
 | `PUT` | `/api/matches/{id}/players/{playerId}/stats` | Enter or replace one player's stats, e.g. `{"GOALS": 2, "ASSISTS": 1}`, after the score. The logged-in player must manage the player's side |
 | `PUT` | `/api/matches/{id}/ratings/{playerId}` | Rate a teammate or an opponent: `scores`, one value from 1 to 10 by half points (7, 7.5...) per category of the sport. Sending again replaces the rating |
+| `GET` | `/api/me/matches` | Your matches (played in or created), latest played first: date, place, format, each side with its players (`displayName`, `handle`, `photoUrl`, `guest`), `mySide` (null if you only created it), `canManage` (the sides whose score and stats you enter), `score` (null until entered) |
 | `GET` | `/api/me/matches-to-rate` | The matches you can still rate (score entered, window open), latest first: the score with your side first (`mine`, `other`), `closesAt`, `leftToRate`, and your teammates with what you already gave them (`given`, `null` until rated) |
 | `GET` | `/api/matches/{id}/ratings/mine` | The ratings the logged-in player gave in this match, `closesAt` and whether rating is still `open` |
 | `POST` | `/api/me/self-assessments` | Rate yourself in a sport: `sportCode`, `scores` (one value from 1 to 10 by half points per category) and an optional `comment` (200 characters at most). Each one is kept |
