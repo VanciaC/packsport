@@ -22,7 +22,7 @@ import {
   Notice,
   Panel,
   Screen,
-  Segmented,
+  SportTabs,
   Title,
   useReducedMotion,
   useWideLayout,
@@ -153,34 +153,41 @@ function MatchRow({ match, onPress }: { match: MatchToRate; onPress: () => void 
   );
 }
 
-/** The match as a scoreboard: the player's team first, the score in big boxes (#45). */
+/**
+ * The match as a scoreboard (#45): the player's team first, in yellow, the score big in boxes
+ * in the middle, like the board of the match's page.
+ */
 function Scoreline({ match }: { match: MatchToRate }) {
   const periods = match.score ?? [];
   return (
-    <View className="flex-row items-center justify-center gap-3 rounded-2xl border border-line bg-surface px-4 py-1.5">
-      <Text
-        numberOfLines={1}
-        className="min-w-0 flex-1 text-right font-display-bold text-xl uppercase text-brand"
-      >
-        {teamName(match.myTeamName, true)}
-      </Text>
+    <View className="flex-row items-center justify-center gap-4 rounded-[24px] border-2 border-brand bg-surface px-5 py-3">
+      <View className="min-w-0 flex-1 items-end">
+        <Text numberOfLines={1} className="font-display text-2xl uppercase text-brand">
+          {teamName(match.myTeamName, true)}
+        </Text>
+        <Text className="font-body-bold text-[10px] uppercase tracking-widest text-ink-muted">
+          Ton équipe
+        </Text>
+      </View>
       {periods.map((period, index) => (
-        <View key={index} className="flex-row items-center gap-1.5">
-          <Text className="rounded-md bg-raised px-2.5 font-display text-2xl text-ink">
+        <View key={index} className="flex-row items-center gap-2">
+          <Text className="min-w-14 rounded-lg bg-raised px-3 text-center font-display text-5xl leading-[56px] text-ink">
             {period.mine ?? 0}
           </Text>
-          <Text className="font-display text-2xl text-ink-muted">–</Text>
-          <Text className="rounded-md bg-raised px-2.5 font-display text-2xl text-ink">
+          <Text className="font-display text-3xl text-ink-muted">–</Text>
+          <Text className="min-w-14 rounded-lg bg-raised px-3 text-center font-display text-5xl leading-[56px] text-ink">
             {period.other ?? 0}
           </Text>
         </View>
       ))}
-      <Text
-        numberOfLines={1}
-        className="min-w-0 flex-1 font-display-bold text-xl uppercase text-ink"
-      >
-        {teamName(match.otherTeamName, false)}
-      </Text>
+      <View className="min-w-0 flex-1 items-start">
+        <Text numberOfLines={1} className="font-display text-2xl uppercase text-ink">
+          {teamName(match.otherTeamName, false)}
+        </Text>
+        <Text className="font-body-bold text-[10px] uppercase tracking-widest text-ink-muted">
+          Adversaires
+        </Text>
+      </View>
     </View>
   );
 }
@@ -246,31 +253,39 @@ function RateMatch({
   const skip = () =>
     moveOn(statuses.map((status, index) => (index === current ? 'skipped' : status)));
 
-  const wide = useWideLayout();
-  // One line on a computer: the title, the match as a scoreboard, the clock, "Changer de match"
-  // (#45), so the sheet fits under it without scrolling.
+  // The title, then the clock and "Changer de match" alike on the right; the match as a big
+  // scoreboard under them; then the two tabs (#45).
   const header = (
-    <View className={wide ? 'flex-row items-center gap-4' : 'gap-3'}>
-      <View className={wide ? '' : 'flex-row items-center justify-between gap-3'}>
+    <View className="gap-4">
+      <View className="flex-row flex-wrap items-center justify-between gap-3">
         <Header subtitle="Notes anonymes" />
-        {!wide && match.closesAt ? <DeadlineBlock closesAt={match.closesAt} compact /> : null}
+        <View className="flex-row flex-wrap items-center gap-2">
+          {match.closesAt ? <DeadlineBlock closesAt={match.closesAt} compact /> : null}
+          {onBack ? (
+            <Button label="Changer de match" variant="secondary" size="sm" onPress={onBack} />
+          ) : null}
+        </View>
       </View>
-      <View className={wide ? 'min-w-0 flex-1' : ''}>
-        <Scoreline match={match} />
-      </View>
-      {wide && match.closesAt ? <DeadlineBlock closesAt={match.closesAt} compact /> : null}
-      {onBack ? (
-        <Button label="Changer de match" variant="secondary" size="sm" onPress={onBack} />
-      ) : null}
+      <Scoreline match={match} />
     </View>
   );
 
+  const ratedCount = statuses.filter((status) => status === 'rated').length;
   const tabs = (
-    <Segmented
-      label="Étape"
-      options={[
-        { value: 'rate', label: 'Noter les joueurs' },
-        { value: 'motm', label: 'Homme du match' },
+    <SportTabs
+      tabs={[
+        {
+          value: 'rate',
+          label: 'Noter les joueurs',
+          icon: 'star',
+          detail: `${ratedCount}/${teammates.length} notés`,
+        },
+        {
+          value: 'motm',
+          label: 'Homme du match',
+          icon: 'trophy',
+          detail: 'Ton vote',
+        },
       ]}
       value={tab}
       onChange={setTab}

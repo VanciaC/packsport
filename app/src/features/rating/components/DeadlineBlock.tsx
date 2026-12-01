@@ -39,6 +39,30 @@ export function DeadlineBlock({
   }, [urgent, closed, reduced, beat]);
 
   const tone = urgent ? colors.danger : colors.brand;
+  if (compact) {
+    // Shaped like a small button (#45): side by side with "Changer de match", same height.
+    return (
+      <View
+        accessible
+        accessibilityLabel={closed ? 'Notes fermées' : `Notes fermées dans ${left}`}
+        className={`min-h-10 justify-center rounded-md border-2 px-4 ${
+          urgent ? 'border-danger bg-danger-soft' : 'border-brand bg-transparent'
+        }`}
+        style={{ transform: [{ skewX: '-8deg' }] }}
+      >
+        <View style={{ transform: [{ skewX: '8deg' }] }} className="flex-row items-center gap-2">
+          <Animated.View style={{ opacity: beat }}>
+            <Icon name="clock" color={tone} size={16} strokeWidth={2.5} />
+          </Animated.View>
+          <Text
+            className={`font-display-bold text-base uppercase tracking-wider ${urgent ? 'text-danger' : 'text-brand'}`}
+          >
+            {closed ? 'Notes fermées' : `Fermé dans ${left}`}
+          </Text>
+        </View>
+      </View>
+    );
+  }
   return (
     <View
       accessible
