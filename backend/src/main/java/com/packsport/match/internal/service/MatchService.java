@@ -116,6 +116,9 @@ public class MatchService {
             SportRules rules = sports.rulesFor(match.getSportCode());
             rules.validate(command.score());
             rules.validateStatTotals(command.score(), match.statTotals());
+            // Each player's stats must still fit a lower score (their goals and assists).
+            match.statsByPlayer().forEach((player, stats) ->
+                    rules.validatePlayerStats(command.score(), match.sideOf(player).orElseThrow(), stats));
             // No save() needed: the match is managed, Hibernate writes the changes at commit.
             match.recordScore(command.score(), command.enteredBy(), Instant.now());
             return match;
@@ -146,6 +149,9 @@ public class MatchService {
 
             SportRules rules = sports.rulesFor(match.getSportCode());
             rules.validatePlayerStats(command.stats());
+            // Against the side's score when there is one; the match refuses stats without it.
+            match.score().ifPresent(score -> match.sideOf(playerId).ifPresent(side ->
+                    rules.validatePlayerStats(score, side, command.stats())));
             // The match checks the totals with the sport's rule before changing anything.
             match.recordPlayerStats(playerId, command.stats(), command.enteredBy(), Instant.now(),
                     rules::validateStatTotals);

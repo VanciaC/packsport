@@ -21,6 +21,7 @@ public class FootballRules implements SportRules {
 
     public static final String SPORT_CODE = "FOOTBALL";
     public static final String GOALS = "GOALS";
+    public static final String ASSISTS = "ASSISTS";
 
     @Override
     public String sportCode() {
@@ -57,20 +58,48 @@ public class FootballRules implements SportRules {
     }
 
     /**
+     * A player's goals and assists together cannot exceed their side's score: each goal has
+     * at most one assist, and nobody assists their own goal. With 7 goals, a player can have
+     * 4 goals and 3 assists, not 7 and 7.
+     */
+    @Override
+    public void validatePlayerStats(Score score, Side side, Map<String, Integer> stats) {
+        int sideScore = sideScore(score, side);
+        int goals = stats.getOrDefault(GOALS, 0);
+        int assists = stats.getOrDefault(ASSISTS, 0);
+        if (goals + assists > sideScore) {
+            throw new InvalidStatsException("A player has " + goals + " goals and " + assists
+                    + " assists, more than their side's score of " + sideScore
+                    + ": a goal has at most one assist, never by its scorer");
+        }
+    }
+
+    /**
      * A side's goals cannot exceed its score. They can be lower: own goals count for
-     * the other side and nobody enters them as their own.
+     * the other side and nobody enters them as their own. Its assists cannot exceed the score
+     * either: a goal has at most one assist.
      */
     @Override
     public void validateStatTotals(Score score, Map<Side, Map<String, Integer>> totalsBySide) {
-        validate(score);
-        PeriodScore result = score.periods().getFirst();
         for (Side side : Side.values()) {
-            int goals = totalsBySide.getOrDefault(side, Map.of()).getOrDefault(GOALS, 0);
-            int sideScore = side == Side.A ? result.sideA() : result.sideB();
+            Map<String, Integer> totals = totalsBySide.getOrDefault(side, Map.of());
+            int sideScore = sideScore(score, side);
+            int goals = totals.getOrDefault(GOALS, 0);
             if (goals > sideScore) {
                 throw new InvalidStatsException("Side " + side + " players have " + goals
                         + " goals in total, more than the side's score of " + sideScore);
             }
+            int assists = totals.getOrDefault(ASSISTS, 0);
+            if (assists > sideScore) {
+                throw new InvalidStatsException("Side " + side + " players have " + assists
+                        + " assists in total, more than the side's score of " + sideScore);
+            }
         }
+    }
+
+    private int sideScore(Score score, Side side) {
+        validate(score);
+        PeriodScore result = score.periods().getFirst();
+        return side == Side.A ? result.sideA() : result.sideB();
     }
 }

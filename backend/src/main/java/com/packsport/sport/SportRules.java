@@ -38,8 +38,18 @@ public interface SportRules {
     void validatePlayerStats(Map<String, Integer> stats);
 
     /**
+     * Checks the stats of one player against the score of their side, e.g. in football a player
+     * cannot have more goals and assists together than their side scored.
+     *
+     * @param side  the player's side
+     * @param stats value per stat code
+     * @throws InvalidStatsException if the stats don't fit the score
+     */
+    void validatePlayerStats(Score score, Side side, Map<String, Integer> stats);
+
+    /**
      * Checks that the stats of each side are possible with this score, e.g. a football
-     * side cannot have more goals than its score.
+     * side cannot have more goals, nor more assists, than its score.
      *
      * @param totalsBySide sum of each stat over the players of a side; a side without stats may be absent
      * @throws InvalidStatsException if the totals don't fit the score

@@ -108,9 +108,51 @@ class FootballRulesTest {
     }
 
     @Test
-    void assistsAreNotBoundedByTheScore() {
-        // Not checked for now: assists are optional and entered from memory (US-17).
-        assertThatCode(() -> rules.validateStatTotals(Score.of(1, 0), Map.of(Side.A, Map.of("GOALS", 1, "ASSISTS", 3))))
+    void sideAssistsCanReachTheScore() {
+        assertThatCode(() -> rules.validateStatTotals(Score.of(4, 2),
+                Map.of(Side.A, Map.of("GOALS", 4, "ASSISTS", 4))))
+                .doesNotThrowAnyException();
+    }
+
+    @ParameterizedTest
+    @CsvSource({"A, 5", "B, 3"})
+    void rejectsMoreAssistsThanTheSideScored(Side side, int assists) {
+        // A goal has at most one assist.
+        assertThatThrownBy(() -> rules.validateStatTotals(Score.of(4, 2),
+                Map.of(side, Map.of("GOALS", 0, "ASSISTS", assists))))
+                .isInstanceOf(InvalidStatsException.class)
+                .hasMessageContaining("Side " + side + " players have " + assists + " assists");
+    }
+
+    @ParameterizedTest
+    @CsvSource({"7, 0", "4, 3", "0, 7", "2, 1"})
+    void playerGoalsAndAssistsCanReachTheSideScore(int goals, int assists) {
+        assertThatCode(() -> rules.validatePlayerStats(Score.of(7, 2), Side.A,
+                Map.of("GOALS", goals, "ASSISTS", assists)))
+                .doesNotThrowAnyException();
+    }
+
+    @ParameterizedTest
+    @CsvSource({"7, 7", "4, 4", "0, 8", "8, 0"})
+    void rejectsPlayerGoalsAndAssistsAboveTheSideScore(int goals, int assists) {
+        // Nobody assists their own goal: 7 goals and 7 assists need 14 goals.
+        assertThatThrownBy(() -> rules.validatePlayerStats(Score.of(7, 2), Side.A,
+                Map.of("GOALS", goals, "ASSISTS", assists)))
+                .isInstanceOf(InvalidStatsException.class)
+                .hasMessageContaining("more than their side's score of 7");
+    }
+
+    @Test
+    void playerStatsAreCheckedAgainstTheirOwnSide() {
+        // 3 for side B, whose score is 2.
+        assertThatThrownBy(() -> rules.validatePlayerStats(Score.of(7, 2), Side.B,
+                Map.of("GOALS", 2, "ASSISTS", 1)))
+                .isInstanceOf(InvalidStatsException.class);
+    }
+
+    @Test
+    void playerWithoutAssistsOnlyCountsGoals() {
+        assertThatCode(() -> rules.validatePlayerStats(Score.of(3, 0), Side.A, Map.of("GOALS", 3)))
                 .doesNotThrowAnyException();
     }
 }

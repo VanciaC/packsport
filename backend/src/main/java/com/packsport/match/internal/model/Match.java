@@ -314,6 +314,16 @@ public class Match {
         return Set.copyOf(stats);
     }
 
+    /** The stats of each player who has some, by player then by stat code. */
+    public Map<UUID, Map<String, Integer>> statsByPlayer() {
+        Map<UUID, Map<String, Integer>> byPlayer = new HashMap<>();
+        for (PlayerStat stat : stats) {
+            byPlayer.computeIfAbsent(stat.getPlayerId(), id -> new HashMap<>())
+                    .put(stat.getStatCode(), stat.getValue());
+        }
+        return byPlayer;
+    }
+
     /** Sum of each stat over the players of each side. Sides without stats are absent. */
     public Map<Side, Map<String, Integer>> statTotals() {
         return totals(stats);

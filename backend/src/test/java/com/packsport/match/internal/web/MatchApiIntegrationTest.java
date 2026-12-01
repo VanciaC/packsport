@@ -554,6 +554,50 @@ class MatchApiIntegrationTest {
     }
 
     @Test
+    void playerGoalsAndAssistsCannotExceedTheSideScore() throws Exception {
+        List<String> sideA = createPlayers(5);
+        String matchId = createFullMatch(sideA, createPlayers(5), List.of());
+        putScore(matchId, creator, "[{\"sideA\": 7, \"sideB\": 0}]");
+
+        // Nobody assists their own goal: 7 goals and 7 assists would need 14 goals.
+        MvcTestResult result = putStats(matchId, sideA.getFirst(), creator, "{\"GOALS\": 7, \"ASSISTS\": 7}");
+
+        assertThat(result).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(result).bodyJson().extractingPath("$.detail").asString()
+                .contains("A player has 7 goals and 7 assists, more than their side's score of 7");
+        assertThat(putStats(matchId, sideA.getFirst(), creator, "{\"GOALS\": 4, \"ASSISTS\": 3}"))
+                .hasStatusOk();
+    }
+
+    @Test
+    void sideAssistsCannotExceedItsScore() throws Exception {
+        List<String> sideA = createPlayers(5);
+        String matchId = createFullMatch(sideA, createPlayers(5), List.of());
+        putScore(matchId, creator, "[{\"sideA\": 2, \"sideB\": 0}]");
+        putStats(matchId, sideA.get(0), creator, "{\"GOALS\": 0, \"ASSISTS\": 2}");
+
+        MvcTestResult result = putStats(matchId, sideA.get(1), creator, "{\"GOALS\": 0, \"ASSISTS\": 1}");
+
+        assertThat(result).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(result).bodyJson().extractingPath("$.detail").asString()
+                .contains("Side A players have 3 assists in total, more than the side's score of 2");
+    }
+
+    @Test
+    void scoreCannotDropBelowAPlayersGoalsAndAssists() throws Exception {
+        List<String> sideA = createPlayers(5);
+        String matchId = createFullMatch(sideA, createPlayers(5), List.of());
+        putScore(matchId, creator, "[{\"sideA\": 4, \"sideB\": 0}]");
+        putStats(matchId, sideA.getFirst(), creator, "{\"GOALS\": 2, \"ASSISTS\": 2}");
+
+        MvcTestResult result = putScore(matchId, creator, "[{\"sideA\": 3, \"sideB\": 0}]");
+
+        assertThat(result).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(result).bodyJson().extractingPath("$.detail").asString()
+                .contains("more than their side's score of 3");
+    }
+
+    @Test
     void goalsAreRequired() throws Exception {
         List<String> sideA = createPlayers(5);
         String matchId = createFullMatch(sideA, createPlayers(5), List.of());

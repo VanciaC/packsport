@@ -34,10 +34,10 @@ import { ValidationNote } from '../components/ValidationNote';
 import { matchStatus, matchWhen, sideLabel } from '../model/matchDisplay';
 import {
   changedStats,
-  GOALS,
   scoreProblem,
   sideGoals,
   statLabel,
+  statMax,
   statsProblem,
   type ScoreDraft,
   type Side,
@@ -337,7 +337,7 @@ function Sheet({
                         label={`${statLabel(code, name)} de ${player.displayName}`}
                         value={line?.stats[code] ?? null}
                         onChange={(value) => setStat(player.id ?? '', code, value)}
-                        max={code === GOALS ? (scored ?? 0) : 99}
+                        max={statMax(code, lines, player.id ?? '', scored ?? 0)}
                         size="sm"
                       />
                     ) : (
