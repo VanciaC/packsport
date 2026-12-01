@@ -5,6 +5,8 @@ import com.packsport.player.InvalidPositionException;
 import com.packsport.player.PlayerDirectory;
 import com.packsport.player.StrongFoot;
 import com.packsport.sport.UnknownSportException;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
@@ -51,6 +53,17 @@ class MyPlayingProfileController {
         return noContentOrNotFound(players.changePosition(playerId, sportCode, null));
     }
 
+    /**
+     * {@code {"showPosition": true, "showStrongFoot": false}}: what the card shows. Hiding
+     * something keeps the choice.
+     */
+    @PutMapping("/api/me/card-display")
+    ResponseEntity<Void> changeCardDisplay(@CurrentPlayer UUID playerId,
+            @Valid @RequestBody CardDisplayRequest request) {
+        return noContentOrNotFound(
+                players.changeCardDisplay(playerId, request.showPosition(), request.showStrongFoot()));
+    }
+
     @ExceptionHandler({UnknownSportException.class, InvalidPositionException.class})
     ProblemDetail handleInvalid(RuntimeException ex) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, ex.getMessage());
@@ -64,5 +77,8 @@ class MyPlayingProfileController {
     }
 
     record PositionRequest(String positionCode) {
+    }
+
+    record CardDisplayRequest(@NotNull Boolean showPosition, @NotNull Boolean showStrongFoot) {
     }
 }

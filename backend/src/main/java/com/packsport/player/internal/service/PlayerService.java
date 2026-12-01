@@ -106,6 +106,19 @@ public class PlayerService {
     }
 
     /**
+     * US-03: whether the card shows the favourite position and the strong foot.
+     *
+     * @return false if no player has this id
+     */
+    @Transactional
+    public boolean changeCardDisplay(UUID playerId, boolean showPosition, boolean showStrongFoot) {
+        return players.findById(playerId).map(player -> {
+            player.changeCardDisplay(showPosition, showStrongFoot);
+            return true;
+        }).orElse(false);
+    }
+
+    /**
      * US-03: sets or removes (null) the player's favourite position in a sport.
      *
      * @return false if no player has this id

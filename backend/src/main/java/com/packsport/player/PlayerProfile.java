@@ -14,6 +14,8 @@ import java.util.UUID;
  * @param photoUrl    the profile photo, relative to the API ({@code /api/images/...}); null if none
  * @param strongFoot  null until the player picks one (US-03)
  * @param positions   favourite position per sport, sport code to position code (US-03)
+ * @param showPosition   whether the card shows the position (US-03)
+ * @param showStrongFoot whether the card shows the strong foot (US-03)
  */
 public record PlayerProfile(
         UUID id,
@@ -25,7 +27,9 @@ public record PlayerProfile(
         boolean guest,
         String photoUrl,
         StrongFoot strongFoot,
-        Map<String, String> positions) {
+        Map<String, String> positions,
+        boolean showPosition,
+        boolean showStrongFoot) {
 
     public PlayerProfile {
         positions = Map.copyOf(positions);
@@ -34,5 +38,15 @@ public record PlayerProfile(
     /** The favourite position in this sport, or null if the player picked none. */
     public String positionIn(String sportCode) {
         return positions.get(sportCode);
+    }
+
+    /** What the card of this sport shows as position: null if none or hidden. */
+    public String cardPosition(String sportCode) {
+        return showPosition ? positionIn(sportCode) : null;
+    }
+
+    /** What the card shows as strong foot: null if none or hidden. */
+    public StrongFoot cardStrongFoot() {
+        return showStrongFoot ? strongFoot : null;
     }
 }

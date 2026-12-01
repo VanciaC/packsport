@@ -260,6 +260,22 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/me/card-display': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put: operations['changeCardDisplay'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/me/card/comparison': {
     parameters: {
       query?: never;
@@ -472,6 +488,10 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
   schemas: {
+    CardDisplayRequest: {
+      showPosition: boolean;
+      showStrongFoot: boolean;
+    };
     Category: {
       code?: string;
       inRadar?: boolean;
@@ -607,6 +627,8 @@ export interface components {
       positions?: {
         [key: string]: string;
       };
+      showPosition?: boolean;
+      showStrongFoot?: boolean;
       /** @enum {string} */
       strongFoot?: 'RIGHT' | 'LEFT' | 'BOTH';
       tag?: string;
@@ -673,6 +695,8 @@ export interface components {
       /** Format: int32 */
       ratedBy?: number;
       sportCode?: string;
+      /** @enum {string} */
+      strongFoot?: 'RIGHT' | 'LEFT' | 'BOTH';
     };
     PlayerResponse: {
       /** Format: date-time */
@@ -1239,6 +1263,28 @@ export interface operations {
         content: {
           'application/json': components['schemas']['MeResponse'];
         };
+      };
+    };
+  };
+  changeCardDisplay: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CardDisplayRequest'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
     };
   };

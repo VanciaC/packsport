@@ -126,9 +126,20 @@ public class PlayerDirectory {
         return playerService.changePosition(playerId, sportCode, positionCode);
     }
 
+    /**
+     * Whether the card shows the favourite position and the strong foot (US-03).
+     *
+     * @return false if no player has this id
+     */
+    @Transactional
+    public boolean changeCardDisplay(UUID playerId, boolean showPosition, boolean showStrongFoot) {
+        return playerService.changeCardDisplay(playerId, showPosition, showStrongFoot);
+    }
+
     private static PlayerProfile toProfile(Player player) {
         return new PlayerProfile(player.getId(), player.getNickname(), player.getFullName(),
                 player.getDisplayName(), player.getTag(), player.getHandle(), player.isGuest(),
-                ImageLibrary.urlOf(player.getPhotoImageId()), player.getStrongFoot(), player.getPositions());
+                ImageLibrary.urlOf(player.getPhotoImageId()), player.getStrongFoot(), player.getPositions(),
+                player.isShowPosition(), player.isShowStrongFoot());
     }
 }

@@ -49,9 +49,9 @@ export function IdentityCard({ card }: { card: PlayerCard }) {
             >
               {displayName}
             </Text>
-            {handle || card.position ? (
+            {handle || card.position || card.strongFoot ? (
               <Text numberOfLines={1} className="font-body text-sm text-ink-muted">
-                {cardSubtitle(handle, card.position)}
+                {cardSubtitle(handle, card.position, card.strongFoot)}
               </Text>
             ) : null}
           </View>
