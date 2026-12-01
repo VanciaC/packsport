@@ -11,6 +11,7 @@ import {
   refresh,
   startSession,
 } from '../model/session';
+import type { SignUpForm } from '../model/signUp';
 
 type Status = 'loading' | 'signedIn' | 'signedOut';
 
@@ -19,6 +20,8 @@ type Auth = {
   playerId: string | null;
   /** Resolves with an error message to show, or null when logged in. */
   signIn: (email: string, password: string) => Promise<string | null>;
+  /** Signs up and logs in at once (US-01). Resolves with an error message, or null. */
+  signUp: (form: SignUpForm) => Promise<string | null>;
   signOut: () => Promise<void>;
 };
 
@@ -70,6 +73,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           return 'Email ou mot de passe incorrect.';
         }
         return problemDetail(error) ?? 'Connexion impossible. Réessaie plus tard.';
+      },
+      async signUp({ email, password, nickname, fullName }) {
+        const { data, error, response } = await publicApi.POST('/api/auth/register', {
+          body: {
+            email: email.trim(),
+            password,
+            nickname: nickname.trim() || undefined,
+            fullName: fullName.trim() || undefined,
+          },
+        });
+        if (data) {
+          await startSession(data);
+          return null;
+        }
+        if (response.status === 409) {
+          return 'Un compte existe déjà avec cet email. Connecte-toi, ou réinitialise ton mot de passe.';
+        }
+        if (response.status === 400) {
+          return problemDetail(error) ?? 'Vérifie les informations saisies.';
+        }
+        return 'Inscription impossible pour le moment. Réessaie plus tard.';
       },
       async signOut() {
         const refreshToken = currentSession()?.refreshToken;

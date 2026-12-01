@@ -66,6 +66,12 @@ export function LoginScreen() {
       >
         Mot de passe oublié ?
       </Link>
+      <Link
+        href="/sign-up"
+        className="self-center font-body-semibold text-base text-brand underline"
+      >
+        Pas encore de compte ? Crée-le
+      </Link>
     </Screen>
   );
 }

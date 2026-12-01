@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
 import { useState } from 'react';
 import { ActivityIndicator, Image, Text, View } from 'react-native';
@@ -170,6 +171,18 @@ export function ProfileScreen() {
               showAtout: me.data.showAtout ?? true,
             }}
           />
+          <View className="w-full gap-2">
+            <Text className="font-display-bold text-xl uppercase text-ink">Mon ressenti</Text>
+            <Text className="font-body text-sm text-ink-muted">
+              Ton auto-évaluation, posée sur le graphique de ta carte à côté de ce que pensent les
+              autres. Refais-la quand tu sens que ton jeu a changé.
+            </Text>
+            <Button
+              label="Faire mon auto-évaluation"
+              variant="secondary"
+              onPress={() => router.push('/self-assessment')}
+            />
+          </View>
         </View>
       )}
     </Screen>

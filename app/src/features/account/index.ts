@@ -14,3 +14,4 @@ export { ForgotPasswordScreen } from './screens/ForgotPasswordScreen';
 export { LoginScreen } from './screens/LoginScreen';
 export { ProfileScreen } from './screens/ProfileScreen';
 export { ResetPasswordScreen } from './screens/ResetPasswordScreen';
+export { SignUpScreen } from './screens/SignUpScreen';
