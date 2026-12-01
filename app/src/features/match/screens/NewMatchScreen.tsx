@@ -7,6 +7,7 @@ import { useSport } from '@/features/sport';
 import { DEFAULT_SPORT } from '@/shared/config';
 import { useTheme } from '@/shared/theme';
 import {
+  BackButton,
   Button,
   Columns,
   Notice,
@@ -20,6 +21,7 @@ import {
 
 import { useMatchDraft, useWriteMatchDraft } from '../api/useMatchDraft';
 import { useCreateMatch } from '../api/useMyMatches';
+import { ValidationNote } from '../components/ValidationNote';
 import { SidePicker } from '../components/SidePicker';
 import { isWorthKeeping, type MatchDraft } from '../model/draft';
 import {
@@ -143,7 +145,10 @@ function Form({
 
   return (
     <Screen insideTabs>
-      <Title subtitle="Quand, où, et qui a joué">Nouveau match</Title>
+      <View className="flex-row items-center gap-3">
+        <BackButton label="Retour à mes matchs" onPress={backToMatches} />
+        <Title subtitle="Quand, où, et qui a joué">Nouveau match</Title>
+      </View>
       {resumed ? (
         <View className="flex-row flex-wrap items-center gap-3 rounded-2xl border border-brand bg-raised px-4 py-3">
           <Text className="min-w-[200px] flex-1 font-body-semibold text-sm text-ink">
@@ -216,6 +221,8 @@ function Form({
             </View>
           </Panel>
           <View className="gap-3">
+            {/* Before the button that creates it (#45): what can change afterwards, and until when. */}
+            <ValidationNote stage="new" />
             {create.data ? <Notice tone="error" message={create.data} /> : null}
             {problem ? (
               <Text className="font-body-semibold text-sm text-ink-muted">{problem}</Text>
@@ -255,4 +262,12 @@ function Form({
       </Columns>
     </Screen>
   );
+}
+
+/**
+ * Back to "Mes matchs" (#45). Not router.back(): the pages are sibling tabs, and going back
+ * from a tab lands on the first one, the home page.
+ */
+function backToMatches() {
+  router.navigate('/matches');
 }

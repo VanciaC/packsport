@@ -7,11 +7,13 @@ import { apiUrl, DEFAULT_SPORT } from '@/shared/config';
 import { useTheme } from '@/shared/theme';
 import {
   Avatar,
+  BackButton,
   Button,
   Columns,
   ConfirmButton,
   Notice,
   Panel,
+  ScoreBoxes,
   Screen,
   Stepper,
   Title,
@@ -26,6 +28,7 @@ import {
   useValidateMatch,
 } from '../api/useMatchSheet';
 import { useMyMatches, type MyMatch } from '../api/useMyMatches';
+import { ValidationNote } from '../components/ValidationNote';
 import { matchStatus, matchWhen, sideLabel } from '../model/matchDisplay';
 import {
   changedStats,
@@ -174,7 +177,8 @@ function Sheet({
   };
 
   const statusStyle = {
-    done: 'border-fair-play bg-fair-play-soft text-fair-play',
+    // Outlined and grey (#45): not to be read as a result, like "Victoire".
+    done: 'border-line bg-transparent text-ink-muted',
     pending: 'border-brand bg-raised text-brand',
     todo: 'border-line bg-raised text-ink-muted',
   }[status.tone];
@@ -216,7 +220,7 @@ function Sheet({
       </View>
       <View className="flex-row items-center gap-4">
         {sideHead('A')}
-        <View className="items-center">
+        <View className="items-center gap-2">
           {editing ? (
             <View className="flex-row items-center gap-3">
               <Stepper
@@ -233,12 +237,11 @@ function Sheet({
                 size="lg"
               />
             </View>
+          ) : savedScore ? (
+            // The winning score in green, the losing one in red, like everywhere else (#45).
+            <ScoreBoxes periods={[{ left: savedScore.a, right: savedScore.b }]} size="xl" />
           ) : (
-            <Text className="font-display text-8xl leading-[96px] text-ink">
-              {savedScore ? savedScore.a : '–'}
-              <Text className="text-ink-muted"> – </Text>
-              {savedScore ? savedScore.b : '–'}
-            </Text>
+            <Text className="font-display text-7xl leading-[80px] text-ink-muted">– –</Text>
           )}
           <Text className="font-body-bold text-[11px] uppercase tracking-widest text-ink-muted">
             Score final
@@ -354,10 +357,8 @@ function Sheet({
       {!locked ? (
         <View className="gap-2">
           <Text className="font-body text-sm text-ink">
-            <Text className="font-body-bold">
-              Une fois validé, le score et les stats ne pourront plus être modifiés.
-            </Text>{' '}
-            Sans validation, le match se valide seul 72 h après sa création.
+            Valider fige le score et les stats tout de suite, sans attendre la validation
+            automatique (72 h après la création).
           </Text>
           <ConfirmButton
             label="Valider le match"
@@ -388,7 +389,10 @@ function Sheet({
   return (
     <Screen insideTabs>
       <View className="flex-row flex-wrap items-center justify-between gap-3">
-        <Title subtitle="Résultat du match">Le match</Title>
+        <View className="flex-row items-center gap-3">
+          <BackButton label="Retour à mes matchs" onPress={backToMatches} />
+          <Title subtitle="Résultat du match">Le match</Title>
+        </View>
         <Button
           label="Mes matchs"
           variant="secondary"
@@ -398,6 +402,8 @@ function Sheet({
       </View>
       {toast}
       {board}
+      {/* Under the board, where the score and the stats are entered (#45). */}
+      <ValidationNote stage={locked ? 'validated' : 'open'} validatesAt={stored.validatesAt} />
       <Columns>
         <>{statsOf('A')}</>
         <>
@@ -407,4 +413,12 @@ function Sheet({
       </Columns>
     </Screen>
   );
+}
+
+/**
+ * Back to "Mes matchs" (#45). Not router.back(): the pages are sibling tabs, and going back
+ * from a tab lands on the first one, the home page.
+ */
+function backToMatches() {
+  router.navigate('/matches');
 }

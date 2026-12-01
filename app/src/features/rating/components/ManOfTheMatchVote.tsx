@@ -153,8 +153,19 @@ function CandidateCard({
         }`}
       >
         {candidate.leader ? (
-          <View className="absolute right-2 top-2 h-7 w-7 items-center justify-center rounded-full bg-highlight">
-            <Icon name="trophy" size={16} strokeWidth={2.4} color={colors['on-highlight']} />
+          // On the chosen tile, itself in the brand colour, the badge turns over (#45): a yellow
+          // trophy on yellow would not show.
+          <View
+            className={`absolute right-2 top-2 h-8 w-8 items-center justify-center rounded-full ${
+              chosen ? 'bg-on-brand' : 'bg-highlight'
+            }`}
+          >
+            <Icon
+              name="trophy"
+              size={18}
+              strokeWidth={2.4}
+              color={chosen ? colors.brand : colors['on-highlight']}
+            />
           </View>
         ) : null}
         <Avatar name={name} photoUri={apiUrl(candidate.photoUrl)} size={56} />

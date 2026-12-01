@@ -1,17 +1,20 @@
 // Design system of the app: generic building blocks, no business logic, no API calls.
 export { Avatar } from './Avatar';
+export { BackButton } from './BackButton';
 export { Button } from './Button';
 export { Card } from './Card';
 export { ChoiceList, type ChoiceOption } from './ChoiceList';
 export { Columns } from './Columns';
 export { ConfirmButton } from './ConfirmButton';
 export { CountUp } from './CountUp';
+export { EqualGrid } from './EqualGrid';
 export { Icon } from './Icon';
 export type { IconName } from './Icon';
 export { initials } from './initials';
 export { Logo } from './Logo';
 export { Notice } from './Notice';
 export { Panel } from './Panel';
+export { ScoreBoxes, type ScorePeriod } from './ScoreBoxes';
 export { Screen } from './Screen';
 export { Segmented, type SegmentedOption } from './Segmented';
 export { SideNav, SideNavItem } from './SideNav';

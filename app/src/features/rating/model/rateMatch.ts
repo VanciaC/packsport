@@ -80,6 +80,17 @@ export function nextToRate(statuses: readonly TeammateStatus[], current: number)
   return null;
 }
 
+/**
+ * The teammate to show once one is saved or skipped (#45): the next one still to do, else the
+ * next one in the squad (going through the ratings again); null at the end of the squad, where
+ * the player stays. Saving never leaves the form: finishing is a button of its own.
+ */
+export function afterSave(statuses: readonly TeammateStatus[], current: number): number | null {
+  const todo = nextToRate(statuses, current);
+  if (todo !== null) return todo;
+  return current + 1 < statuses.length ? current + 1 : null;
+}
+
 /** Where the flow starts: the first teammate not rated yet, else the first one (to change it). */
 export function firstToRate(statuses: readonly TeammateStatus[]): number {
   const index = statuses.indexOf('todo');
@@ -122,4 +133,35 @@ export function teamName(name: string | null | undefined, mine: boolean): string
   const free = name?.trim();
   if (free) return free;
   return mine ? 'Ton équipe' : 'Adversaires';
+}
+
+export type Outcome = 'win' | 'draw' | 'loss';
+
+/**
+ * The result for the player's side (#45), to colour the score: with one period, the goals;
+ * with several (sets), the periods won. Null without a score.
+ */
+export function matchOutcome(
+  periods: readonly { mine?: number; other?: number }[],
+): Outcome | null {
+  if (periods.length === 0) return null;
+  const balance =
+    periods.length === 1
+      ? (periods[0]!.mine ?? 0) - (periods[0]!.other ?? 0)
+      : periods.reduce(
+          (sum, period) => sum + Math.sign((period.mine ?? 0) - (period.other ?? 0)),
+          0,
+        );
+  return balance > 0 ? 'win' : balance < 0 ? 'loss' : 'draw';
+}
+
+const PLAYED_ON = new Intl.DateTimeFormat('fr-FR', {
+  weekday: 'short',
+  day: 'numeric',
+  month: 'short',
+});
+
+/** "jeu. 20 nov.": the day of the match, in the player's time zone. */
+export function playedOn(playedAt: string | null | undefined): string {
+  return playedAt ? PLAYED_ON.format(new Date(playedAt)) : '';
 }

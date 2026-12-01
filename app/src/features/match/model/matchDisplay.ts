@@ -42,7 +42,7 @@ export function outcome(
 }
 
 /**
- * Where the match stands (US-16, #35), for its page and its card: "Validé", or how long until it
+ * Where the match stands (US-16, #35), for its page and its card: "Score définitif", or how long until it
  * validates itself (72 h after its creation), or "Score à saisir" first.
  */
 export function matchStatus(
@@ -53,7 +53,8 @@ export function matchStatus(
   },
   now: Date = new Date(),
 ): { label: string; tone: 'done' | 'pending' | 'todo' } {
-  if (match.validatedAt) return { label: 'Match validé', tone: 'done' };
+  // "Score définitif" rather than "Match validé" (#45): it says what can no longer change.
+  if (match.validatedAt) return { label: 'Score définitif', tone: 'done' };
   if (!match.score || match.score.length === 0) return { label: 'Score à saisir', tone: 'todo' };
   const hours = match.validatesAt
     ? Math.max(0, Math.ceil((Date.parse(match.validatesAt) - now.getTime()) / 3_600_000))

@@ -2,7 +2,8 @@ import { router } from 'expo-router';
 import { Pressable, Text, View } from 'react-native';
 
 import { apiUrl } from '@/shared/config';
-import { Avatar } from '@/shared/ui';
+import { useTheme } from '@/shared/theme';
+import { Avatar, Icon, ScoreBoxes } from '@/shared/ui';
 
 import type { MyMatch } from '../api/useMyMatches';
 import { matchWhen, outcome, sideLabel, totals } from '../model/matchDisplay';
@@ -39,12 +40,13 @@ function Faces({ players }: { players: NonNullable<MyMatch['sideA']>['players'] 
  * Tapping it opens the match's page, to enter the score and the stats (#156).
  */
 export function MatchCard({ match }: { match: MyMatch }) {
+  const { colors } = useTheme();
   const sum = totals(match.score);
   const result = outcome(match.score, match.mySide);
   const toScore = !sum && (match.canManage?.length ?? 0) > 0;
   const resultStyle =
     result === 'Victoire'
-      ? 'bg-fair-play-soft text-fair-play'
+      ? 'bg-success-soft text-success'
       : result === 'Défaite'
         ? 'bg-danger-soft text-danger'
         : 'bg-raised text-ink-muted';
@@ -71,17 +73,26 @@ export function MatchCard({ match }: { match: MyMatch }) {
       accessibilityRole="link"
       accessibilityLabel={`Le match du ${matchWhen(match.playedAt)}`}
       onPress={() => router.push({ pathname: '/match', params: { id: match.id ?? '' } })}
-      className="gap-3 rounded-2xl border border-line bg-surface p-4 active:border-brand active:bg-raised"
+      className="h-full gap-3 rounded-2xl border border-line bg-surface p-4 active:border-brand active:bg-raised"
     >
       <View className="flex-row items-center justify-between gap-2">
         <Text numberOfLines={1} className="flex-1 font-body-semibold text-sm text-ink-muted">
           {matchWhen(match.playedAt)}
           {match.location ? ` · ${match.location}` : ''}
         </Text>
+        {/* Validated (#45): the score can no longer change. Outlined and grey, so it does not
+            read as a second result beside the coloured one. */}
         {match.validatedAt ? (
-          <Text className="rounded-md border border-fair-play bg-fair-play-soft px-2 py-0.5 font-display-bold text-sm uppercase text-fair-play">
-            Validé
-          </Text>
+          <View
+            accessible
+            accessibilityLabel="Score définitif : il ne peut plus changer"
+            className="flex-row items-center gap-1 rounded-md border border-line px-2 py-0.5"
+          >
+            <Icon name="check" size={13} strokeWidth={3} color={colors['ink-muted']} />
+            <Text className="font-display-bold text-sm uppercase text-ink-muted">
+              Score définitif
+            </Text>
+          </View>
         ) : null}
         {result ? (
           <Text
@@ -93,13 +104,15 @@ export function MatchCard({ match }: { match: MyMatch }) {
       </View>
       <View className="flex-row items-center gap-3">
         {side('A')}
-        <View className="items-center">
+        <View className="items-center gap-1.5">
+          {/* The winning score in green, the losing one in red, like on "Noter" (#45). */}
           {sum ? (
-            <Text className="font-display text-4xl text-ink">
-              {sum.a}
-              <Text className="text-ink-muted"> – </Text>
-              {sum.b}
-            </Text>
+            <ScoreBoxes
+              periods={(match.score ?? []).map((period) => ({
+                left: period.sideA ?? 0,
+                right: period.sideB ?? 0,
+              }))}
+            />
           ) : (
             <Text
               className={`rounded-md px-2 py-1 font-display-bold text-sm uppercase ${

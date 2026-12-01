@@ -32,6 +32,8 @@ module.exports = {
           'self',
           'danger',
           'danger-soft',
+          'success',
+          'success-soft',
           'fair-play',
           'fair-play-soft',
         ].map((token) => [token, `rgb(var(--color-${token}) / <alpha-value>)`]),

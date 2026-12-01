@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
 import { Animated, Pressable, ScrollView, Text, View } from 'react-native';
 
 import { useTheme } from '@/shared/theme';
@@ -20,11 +20,14 @@ export function ProgressAvatars({
   statuses,
   current,
   onSelect,
+  action,
 }: {
   players: readonly ProgressPlayer[];
   statuses: readonly TeammateStatus[];
   current: number;
   onSelect: (index: number) => void;
+  /** A button on the right of the tiles, like "Valider toutes mes notes" (#45). */
+  action?: ReactNode;
 }) {
   const rated = statuses.filter((status) => status === 'rated').length;
   return (
@@ -37,19 +40,22 @@ export function ProgressAvatars({
           {rated}/{players.length} notés
         </Text>
       </View>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-        <View className="flex-row gap-2 px-1 pb-2 pt-3">
-          {players.map((player, index) => (
-            <PlayerTile
-              key={player.id}
-              player={player}
-              status={statuses[index] ?? 'todo'}
-              active={index === current}
-              onPress={() => onSelect(index)}
-            />
-          ))}
-        </View>
-      </ScrollView>
+      <View className="flex-row flex-wrap items-center justify-between gap-3">
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} className="flex-shrink">
+          <View className="flex-row gap-2 px-1 pb-2 pt-3">
+            {players.map((player, index) => (
+              <PlayerTile
+                key={player.id}
+                player={player}
+                status={statuses[index] ?? 'todo'}
+                active={index === current}
+                onPress={() => onSelect(index)}
+              />
+            ))}
+          </View>
+        </ScrollView>
+        {action}
+      </View>
     </View>
   );
 }
