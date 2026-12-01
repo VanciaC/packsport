@@ -7,6 +7,7 @@ import { useTheme } from '@/shared/theme';
 import { Avatar } from '@/shared/ui';
 
 import { cardAtout, cardSubtitle, formatRating } from '../model/cardDisplay';
+import { CategoryGrid } from './CategoryGrid';
 
 type PlayerCard = components['schemas']['PlayerCardResponse'];
 
@@ -87,10 +88,13 @@ export function BigCard({ card }: { card: PlayerCard }) {
             numberOfLines={1}
             className="mt-2 font-body-bold text-xs uppercase tracking-[1.5px] text-on-highlight"
           >
-            Atout · {atout}
+            {atout}
           </Text>
         ) : null}
-        <View className="mt-4 flex-row gap-2 border-t-2 border-on-highlight pt-3.5">
+        <View className="mt-4">
+          <CategoryGrid categories={card.categories ?? []} tone="highlight" />
+        </View>
+        <View className="mt-3 flex-row gap-2 border-t-2 border-on-highlight pt-3.5">
           <Counter value={String(matchesRated)} label="Matchs notés" />
           <Counter value={String(ratedBy)} label={ratedBy > 1 ? 'Votants' : 'Votant'} />
           <Counter value={formatRating(fairPlay?.value)} label="Fair-play" />
