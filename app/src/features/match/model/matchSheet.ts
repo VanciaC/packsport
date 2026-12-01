@@ -32,8 +32,10 @@ export function sideGoals(lines: readonly StatLine[], side: Side): number {
 }
 
 /**
- * Why the stats of a side can't be saved, or null: the score first, goals for each player
- * (zero allowed), and no more goals than the side scored.
+ * Why the stats of a side can't be saved, or null: the score first, and no more goals than the
+ * side scored. Players can be left empty: the stats of everyone are not always known, and only
+ * the players filled in are sent. A player filled in needs their goals (zero allowed), as the
+ * API wants: an assist alone is not enough.
  */
 export function statsProblem(
   lines: readonly StatLine[],
@@ -41,9 +43,11 @@ export function statsProblem(
   score: { a: number; b: number } | null,
 ): string | null {
   if (!score) return 'Enregistre d’abord le score : les stats viennent après.';
-  const ofSide = lines.filter((line) => line.side === side);
-  if (ofSide.some((line) => line.stats[GOALS] === null || line.stats[GOALS] === undefined)) {
-    return 'Indique les buts de chaque joueur, même zéro.';
+  const filled = lines.filter(
+    (line) => line.side === side && Object.values(line.stats).some((value) => value !== null),
+  );
+  if (filled.some((line) => line.stats[GOALS] === null || line.stats[GOALS] === undefined)) {
+    return 'Un joueur rempli a besoin de ses buts, même zéro.';
   }
   const scored = side === 'A' ? score.a : score.b;
   const goals = sideGoals(lines, side);
