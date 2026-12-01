@@ -53,9 +53,9 @@ export function cardSubtitle(
 }
 
 /** How the card shows a stat total (US-33, #54): French name and icon, by code. */
-const STAT_DISPLAY: Record<string, { label: string; icon: 'ball' | 'assist' }> = {
+const STAT_DISPLAY: Record<string, { label: string; icon: 'ball' | 'boot' }> = {
   GOALS: { label: 'Buts', icon: 'ball' },
-  ASSISTS: { label: 'Passes déc.', icon: 'assist' },
+  ASSISTS: { label: 'Passes déc.', icon: 'boot' },
 };
 
 /**
@@ -64,7 +64,7 @@ const STAT_DISPLAY: Record<string, { label: string; icon: 'ball' | 'assist' }> =
  */
 export function statTotals(
   stats: readonly { code?: string; total?: number }[] | null | undefined,
-): { code: string; label: string; icon: 'ball' | 'assist' | null; total: number }[] {
+): { code: string; label: string; icon: 'ball' | 'boot' | null; total: number }[] {
   return (stats ?? []).flatMap(({ code, total }) =>
     code
       ? [

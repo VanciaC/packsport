@@ -5,6 +5,7 @@ export { Card } from './Card';
 export { ChoiceList, type ChoiceOption } from './ChoiceList';
 export { Columns } from './Columns';
 export { ConfirmButton } from './ConfirmButton';
+export { CountUp } from './CountUp';
 export { Icon } from './Icon';
 export type { IconName } from './Icon';
 export { initials } from './initials';

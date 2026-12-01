@@ -14,7 +14,8 @@ export type IconName =
   | 'chevron-right'
   | 'clock'
   | 'ball'
-  | 'assist';
+  | 'assist'
+  | 'boot';
 
 export function Icon({
   name,
@@ -75,6 +76,17 @@ export function Icon({
             {...stroke}
             d="M12 8V3.5M15.3 10.4l4.2-1.4M14 14.3l2.6 3.5M10 14.3l-2.6 3.5M8.7 10.4L4.5 9"
           />
+        </>
+      ) : null}
+      {/* A football boot seen from the side, studs under the sole (assists, #54). */}
+      {name === 'boot' ? (
+        <>
+          <Path
+            {...stroke}
+            d="M3 16.5V14c0-1.4 1-2.3 2.4-2.3H8l2.4-5.2h3.4l1 4.3c3.3.3 6.2 1.5 6.2 3.6v2.1z"
+          />
+          <Path {...stroke} d="M11 9l2.4.9M10.2 10.8l2.4.9" />
+          <Path {...stroke} d="M5.5 16.5v2.3M9.5 16.5v2.3M13.5 16.5v2.3M17.5 16.5v2.3" />
         </>
       ) : null}
       {/* A pass: the ball's curved path to a teammate, an arrow at its end (assists, #54). */}

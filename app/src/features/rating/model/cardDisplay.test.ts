@@ -58,7 +58,7 @@ describe('statTotals', () => {
       ]),
     ).toEqual([
       { code: 'GOALS', label: 'Buts', icon: 'ball', total: 7 },
-      { code: 'ASSISTS', label: 'Passes déc.', icon: 'assist', total: 3 },
+      { code: 'ASSISTS', label: 'Passes déc.', icon: 'boot', total: 3 },
     ]);
   });
 
