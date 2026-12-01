@@ -16,6 +16,8 @@ import java.util.UUID;
  * @param positions   favourite position per sport, sport code to position code (US-03)
  * @param showPosition   whether the card shows the position (US-03)
  * @param showStrongFoot whether the card shows the strong foot (US-03)
+ * @param atouts         the atout of each sport's card, sport code to atout code (US-56)
+ * @param showAtout      whether the card shows the atout (US-56)
  */
 public record PlayerProfile(
         UUID id,
@@ -29,10 +31,18 @@ public record PlayerProfile(
         StrongFoot strongFoot,
         Map<String, String> positions,
         boolean showPosition,
-        boolean showStrongFoot) {
+        boolean showStrongFoot,
+        Map<String, String> atouts,
+        boolean showAtout) {
 
     public PlayerProfile {
         positions = Map.copyOf(positions);
+        atouts = Map.copyOf(atouts);
+    }
+
+    /** The atout code the card of this sport shows: null if none or hidden. */
+    public String cardAtout(String sportCode) {
+        return showAtout ? atouts.get(sportCode) : null;
     }
 
     /** The favourite position in this sport, or null if the player picked none. */

@@ -4,6 +4,7 @@ import com.packsport.media.CropArea;
 import com.packsport.media.ImageFormat;
 import com.packsport.media.ImageLibrary;
 import com.packsport.media.StoredImage;
+import com.packsport.player.InvalidAtoutException;
 import com.packsport.player.InvalidPositionException;
 import com.packsport.player.StrongFoot;
 import com.packsport.player.internal.model.Player;
@@ -106,14 +107,39 @@ public class PlayerService {
     }
 
     /**
-     * US-03: whether the card shows the favourite position and the strong foot.
+     * US-03, US-56: whether the card shows the favourite position, the strong foot and the atout.
      *
      * @return false if no player has this id
      */
     @Transactional
-    public boolean changeCardDisplay(UUID playerId, boolean showPosition, boolean showStrongFoot) {
+    public boolean changeCardDisplay(UUID playerId, boolean showPosition, boolean showStrongFoot,
+            boolean showAtout) {
         return players.findById(playerId).map(player -> {
-            player.changeCardDisplay(showPosition, showStrongFoot);
+            player.changeCardDisplay(showPosition, showStrongFoot, showAtout);
+            return true;
+        }).orElse(false);
+    }
+
+    /**
+     * US-56: sets or removes (null) the atout of the player's card in a sport. For now only the
+     * starter atouts are unlocked; achievements will unlock the others (#56).
+     *
+     * @return false if no player has this id
+     * @throws UnknownSportException  if the sport is not active
+     * @throws InvalidAtoutException if the sport has no such atout or it is not unlocked
+     */
+    @Transactional
+    public boolean changeAtout(UUID playerId, String sportCode, String atoutCode) {
+        SportConfig sport = sports.findActive(sportCode).orElseThrow(() -> new UnknownSportException(sportCode));
+        if (atoutCode != null) {
+            SportConfig.Atout atout = sport.atout(atoutCode).orElseThrow(() ->
+                    new InvalidAtoutException("Unknown atout " + atoutCode + " in " + sport.code()));
+            if (!atout.starter()) {
+                throw new InvalidAtoutException("The atout " + atoutCode + " is not unlocked");
+            }
+        }
+        return players.findById(playerId).map(player -> {
+            player.changeAtout(sport.code(), atoutCode);
             return true;
         }).orElse(false);
     }

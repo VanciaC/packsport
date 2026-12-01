@@ -1,6 +1,7 @@
 package com.packsport.sport;
 
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Read-only configuration of a sport, exposed to other modules and to the apps
@@ -10,6 +11,7 @@ import java.util.List;
  * @param formats          allowed players per side, smallest first (US-13)
  * @param seasonStartMonth month (1-12) whose 1st day starts a season (RG-18)
  * @param positions        the positions a player can pick as favourite (US-03), in display order
+ * @param atouts           the atouts a card can show (US-56), in display order
  */
 public record SportConfig(
         String code,
@@ -20,13 +22,20 @@ public record SportConfig(
         int seasonStartMonth,
         List<Category> ratingCategories,
         List<Stat> stats,
-        List<Position> positions) {
+        List<Position> positions,
+        List<Atout> atouts) {
 
     public SportConfig {
         formats = List.copyOf(formats);
         ratingCategories = List.copyOf(ratingCategories);
         stats = List.copyOf(stats);
         positions = List.copyOf(positions);
+        atouts = List.copyOf(atouts);
+    }
+
+    /** The atout with this code, if the sport has it (US-56). */
+    public Optional<Atout> atout(String code) {
+        return atouts.stream().filter(atout -> atout.code().equals(code)).findFirst();
     }
 
     /** True if players of this sport can pick this position (US-03). */
@@ -51,5 +60,13 @@ public record SportConfig(
     }
 
     public record Position(String code, String name) {
+    }
+
+    /**
+     * @param title        what the card shows, e.g. "Le mur"
+     * @param positionCode the position it suits, or null; never a restriction
+     * @param starter      open to every player from the start; the others are unlocked by achievements
+     */
+    public record Atout(String code, String title, String positionCode, boolean starter) {
     }
 }

@@ -260,6 +260,22 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/me/atouts/{sportCode}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put: operations['changeAtout'];
+    post?: never;
+    delete: operations['removeAtout'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/me/card-display': {
     parameters: {
       query?: never;
@@ -488,7 +504,17 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
   schemas: {
+    Atout: {
+      code?: string;
+      positionCode?: string;
+      starter?: boolean;
+      title?: string;
+    };
+    AtoutRequest: {
+      atoutCode?: string;
+    };
     CardDisplayRequest: {
+      showAtout: boolean;
       showPosition: boolean;
       showStrongFoot: boolean;
     };
@@ -615,6 +641,9 @@ export interface components {
       teammates?: components['schemas']['TeammateResponse'][];
     };
     MeResponse: {
+      atouts?: {
+        [key: string]: string;
+      };
       displayName?: string;
       email?: string;
       emailVerified?: boolean;
@@ -627,6 +656,7 @@ export interface components {
       positions?: {
         [key: string]: string;
       };
+      showAtout?: boolean;
       showPosition?: boolean;
       showStrongFoot?: boolean;
       /** @enum {string} */
@@ -816,6 +846,7 @@ export interface components {
       referentId?: string;
     };
     SportConfig: {
+      atouts?: components['schemas']['Atout'][];
       code?: string;
       formats?: number[];
       /** Format: int32 */
@@ -1263,6 +1294,50 @@ export interface operations {
         content: {
           'application/json': components['schemas']['MeResponse'];
         };
+      };
+    };
+  };
+  changeAtout: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        sportCode: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AtoutRequest'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  removeAtout: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        sportCode: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
     };
   };

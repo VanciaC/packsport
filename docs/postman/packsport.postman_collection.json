@@ -1100,6 +1100,46 @@
           ]
         },
         {
+          "name": "Set the atout of my card",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/atouts/FOOTBALL",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "atouts",
+                "FOOTBALL"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"atoutCode\": \"WALL\"\n}"
+            },
+            "description": "US-56 (#102): one of the atouts of GET /api/sports/FOOTBALL the player unlocked (starter ones for now). The card shows its title."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "Hide my strong foot from my card",
           "request": {
             "method": "PUT",
@@ -1122,9 +1162,9 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"showPosition\": true,\n  \"showStrongFoot\": false\n}"
+              "raw": "{\n  \"showPosition\": true,\n  \"showStrongFoot\": false,\n  \"showAtout\": true\n}"
             },
-            "description": "US-03 (#20): what the card shows; both switches are required. Hiding keeps the choice."
+            "description": "US-03 (#20), US-56 (#102): what the card shows; the three switches are required. Hiding keeps the choice."
           },
           "event": [
             {
@@ -1168,7 +1208,8 @@
                   "pm.test(\"position shown, foot hidden\", () => {",
                   "  pm.expect(body.showPosition).to.eql(true);",
                   "  pm.expect(body.showStrongFoot).to.eql(false);",
-                  "});"
+                  "});",
+                  "pm.test(\"atout in football\", () => pm.expect(body.atouts.FOOTBALL).to.eql(\"WALL\"));"
                 ]
               }
             }
@@ -2056,6 +2097,46 @@
                 "exec": [
                   "pm.test(\"status 400\", () => pm.response.to.have.status(400));",
                   "pm.test(\"says why\", () => pm.expect(pm.response.json().detail).to.eql(\"Unknown position POINT_GUARD in FOOTBALL\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Set an atout the sport does not have",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/atouts/FOOTBALL",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "atouts",
+                "FOOTBALL"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"atoutCode\": \"SLAM_DUNK\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"says why\", () => pm.expect(pm.response.json().detail).to.eql(\"Unknown atout SLAM_DUNK in FOOTBALL\"));"
                 ]
               }
             }

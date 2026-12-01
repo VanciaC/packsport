@@ -127,19 +127,32 @@ public class PlayerDirectory {
     }
 
     /**
-     * Whether the card shows the favourite position and the strong foot (US-03).
+     * Whether the card shows the favourite position, the strong foot (US-03) and the atout (US-56).
      *
      * @return false if no player has this id
      */
     @Transactional
-    public boolean changeCardDisplay(UUID playerId, boolean showPosition, boolean showStrongFoot) {
-        return playerService.changeCardDisplay(playerId, showPosition, showStrongFoot);
+    public boolean changeCardDisplay(UUID playerId, boolean showPosition, boolean showStrongFoot,
+            boolean showAtout) {
+        return playerService.changeCardDisplay(playerId, showPosition, showStrongFoot, showAtout);
+    }
+
+    /**
+     * Sets or removes (null) the atout of a player's card in a sport (US-56).
+     *
+     * @return false if no player has this id
+     * @throws com.packsport.sport.UnknownSportException if the sport is not active
+     * @throws InvalidAtoutException                     if the atout does not exist or is not unlocked
+     */
+    @Transactional
+    public boolean changeAtout(UUID playerId, String sportCode, String atoutCode) {
+        return playerService.changeAtout(playerId, sportCode, atoutCode);
     }
 
     private static PlayerProfile toProfile(Player player) {
         return new PlayerProfile(player.getId(), player.getNickname(), player.getFullName(),
                 player.getDisplayName(), player.getTag(), player.getHandle(), player.isGuest(),
                 ImageLibrary.urlOf(player.getPhotoImageId()), player.getStrongFoot(), player.getPositions(),
-                player.isShowPosition(), player.isShowStrongFoot());
+                player.isShowPosition(), player.isShowStrongFoot(), player.getAtouts(), player.isShowAtout());
     }
 }

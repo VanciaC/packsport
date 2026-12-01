@@ -2,9 +2,11 @@ package com.packsport.sport;
 
 import com.packsport.sport.internal.model.RatingCategory;
 import com.packsport.sport.internal.model.Sport;
+import com.packsport.sport.internal.model.SportAtout;
 import com.packsport.sport.internal.model.SportPosition;
 import com.packsport.sport.internal.model.StatDefinition;
 import com.packsport.sport.internal.repository.RatingCategoryRepository;
+import com.packsport.sport.internal.repository.SportAtoutRepository;
 import com.packsport.sport.internal.repository.SportPositionRepository;
 import com.packsport.sport.internal.repository.SportRepository;
 import com.packsport.sport.internal.repository.StatDefinitionRepository;
@@ -30,13 +32,15 @@ public class SportCatalog {
     private final RatingCategoryRepository ratingCategories;
     private final StatDefinitionRepository statDefinitions;
     private final SportPositionRepository positions;
+    private final SportAtoutRepository atouts;
 
     public SportCatalog(
             List<SportRules> rules,
             SportRepository sports,
             RatingCategoryRepository ratingCategories,
             StatDefinitionRepository statDefinitions,
-            SportPositionRepository positions) {
+            SportPositionRepository positions,
+            SportAtoutRepository atouts) {
         // toMap throws at startup if two implementations claim the same sport code.
         this.rulesBySportCode = rules.stream()
                 .collect(Collectors.toUnmodifiableMap(SportRules::sportCode, Function.identity()));
@@ -44,6 +48,7 @@ public class SportCatalog {
         this.ratingCategories = ratingCategories;
         this.statDefinitions = statDefinitions;
         this.positions = positions;
+        this.atouts = atouts;
     }
 
     /**
@@ -57,7 +62,7 @@ public class SportCatalog {
         return rules;
     }
 
-    /** Configuration of an active sport, with its active categories, stats and positions in display order. */
+    /** Configuration of an active sport, with its active categories, stats, positions and atouts in display order. */
     public Optional<SportConfig> findActive(String sportCode) {
         return sports.findByCodeAndActiveTrue(sportCode).map(this::toConfig);
     }
@@ -79,9 +84,13 @@ public class SportCatalog {
                 .findBySportAndActiveTrueOrderByDisplayOrder(sport).stream()
                 .map(SportCatalog::toPosition)
                 .toList();
+        List<SportConfig.Atout> sportAtouts = atouts
+                .findBySportAndActiveTrueOrderByDisplayOrder(sport).stream()
+                .map(SportCatalog::toAtout)
+                .toList();
         return new SportConfig(sport.getCode(), sport.getName(), sport.getPlayersPerSide(),
                 sport.getMaxSubstitutes(), sport.getFormats(), sport.getSeasonStartMonth(), categories, stats,
-                sportPositions);
+                sportPositions, sportAtouts);
     }
 
     private static SportConfig.Category toCategory(RatingCategory category) {
@@ -90,6 +99,10 @@ public class SportCatalog {
 
     private static SportConfig.Stat toStat(StatDefinition stat) {
         return new SportConfig.Stat(stat.getCode(), stat.getName());
+    }
+
+    private static SportConfig.Atout toAtout(SportAtout atout) {
+        return new SportConfig.Atout(atout.getCode(), atout.getTitle(), atout.getPositionCode(), atout.isStarter());
     }
 
     private static SportConfig.Position toPosition(SportPosition position) {

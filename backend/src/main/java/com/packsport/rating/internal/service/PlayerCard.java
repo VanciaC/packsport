@@ -21,6 +21,7 @@ import java.util.OptionalDouble;
  *                      match for LAST_MATCH; empty if unknown
  * @param categories    radar categories in display order (RG-12)
  * @param fairPlay      rated apart from the radar (§4.1); null if the sport has no fair-play category
+ * @param atout         the title of the atout the player shows (US-56), e.g. "Le mur"; null if none or hidden
  */
 public record PlayerCard(
         PlayerProfile player,
@@ -32,7 +33,8 @@ public record PlayerCard(
         OptionalDouble overall,
         OptionalDouble overallChange,
         List<Line> categories,
-        Line fairPlay) {
+        Line fairPlay,
+        String atout) {
 
     public PlayerCard {
         categories = List.copyOf(categories);
