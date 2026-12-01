@@ -1231,7 +1231,12 @@ export interface operations {
   };
   changeMyPhoto: {
     parameters: {
-      query?: never;
+      query?: {
+        cropX?: number;
+        cropY?: number;
+        cropWidth?: number;
+        cropHeight?: number;
+      };
       header?: never;
       path?: never;
       cookie?: never;

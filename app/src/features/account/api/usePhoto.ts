@@ -4,6 +4,7 @@ import { Platform } from 'react-native';
 import { api } from '@/shared/api/client';
 import { problemDetail } from '@/shared/api/problem';
 
+import type { CropArea } from '../model/framing';
 import { photoFileName, uploadError } from '../model/photo';
 
 /** What the image picker gives: on the web a `File`, on a phone a local `uri`. */
@@ -11,15 +12,19 @@ export type PhotoAsset = { uri: string; mimeType?: string | null; file?: File | 
 
 /**
  * Sends a new profile photo (PUT /api/me/photo, multipart `file`), which the API crops square
- * and stores (#92). Resolves with an error message, or null once the photo is saved.
+ * around the area the player framed and stores (#92). Resolves with an error message, or null
+ * once the photo is saved.
  */
 export function useChangePhoto() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (asset: PhotoAsset) => {
+    mutationFn: async ({ asset, crop }: { asset: PhotoAsset; crop: CropArea }) => {
       const form = new FormData();
       await appendPhoto(form, asset);
       const { response, error } = await api.PUT('/api/me/photo', {
+        params: {
+          query: { cropX: crop.x, cropY: crop.y, cropWidth: crop.width, cropHeight: crop.height },
+        },
         // openapi-fetch sends a FormData as is and lets the platform set the multipart
         // boundary; the generated type only knows the field is binary.
         body: form as unknown as { file: string },

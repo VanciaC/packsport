@@ -1,5 +1,6 @@
 package com.packsport.media.internal.service;
 
+import com.packsport.media.CropArea;
 import com.packsport.media.ImageFormat;
 import com.packsport.media.InvalidImageException;
 import org.junit.jupiter.api.Test;
@@ -71,6 +72,51 @@ class ImageProcessorTest {
         assertThat(isBlue(stored.getRGB(50, 90))).isTrue();
         // Re-encoded: the orientation (and any other metadata, such as GPS) is gone.
         assertThat(ImageProcessor.exifOrientation(result.content())).isEqualTo(1);
+    }
+
+    @Test
+    void keepsTheAreaThePlayerFramed() throws IOException {
+        // Left half red, right half blue: around the center, the square would show both. The
+        // player framed the right half.
+        CropArea rightHalf = new CropArea(0.5, 0, 0.5, 1);
+
+        ImageProcessor.ProcessedImage result =
+                processor.process(png(halves(1600, 800)), ImageFormat.PROFILE_PHOTO, rightHalf);
+
+        BufferedImage stored = read(result.content());
+        assertThat(result.width()).isEqualTo(512);
+        assertThat(isBlue(stored.getRGB(5, 256))).isTrue();
+        assertThat(isBlue(stored.getRGB(506, 256))).isTrue();
+    }
+
+    @Test
+    void framesASidewaysPhotoAsThePlayerSawIt() throws IOException {
+        // Stored on its side (orientation 6): upright, red is on top and blue below. The player
+        // framed the bottom square of the upright picture, so only blue is left.
+        byte[] sideways = withExifOrientation(jpeg(halves(200, 100)), 6);
+
+        ImageProcessor.ProcessedImage result =
+                processor.process(sideways, ImageFormat.PROFILE_PHOTO, new CropArea(0, 0.5, 1, 0.5));
+
+        BufferedImage stored = read(result.content());
+        assertThat(result.width()).isEqualTo(100);
+        assertThat(result.height()).isEqualTo(100);
+        assertThat(isBlue(stored.getRGB(10, 10))).isTrue();
+        assertThat(isBlue(stored.getRGB(90, 90))).isTrue();
+    }
+
+    @Test
+    void cropsAFramedRectangleToASquareAroundItsCenter() throws IOException {
+        // The app sends a square, but a rectangle still comes out square. 300 x 100, red then
+        // blue from x = 150: the player framed x = 75 to 225, whose centered square (100 to 200)
+        // shows red then blue.
+        ImageProcessor.ProcessedImage result =
+                processor.process(png(halves(300, 100)), ImageFormat.PROFILE_PHOTO, new CropArea(0.25, 0, 0.5, 1));
+
+        BufferedImage stored = read(result.content());
+        assertThat(result.width()).isEqualTo(100);
+        assertThat(isRed(stored.getRGB(10, 50))).isTrue();
+        assertThat(isBlue(stored.getRGB(90, 50))).isTrue();
     }
 
     @Test

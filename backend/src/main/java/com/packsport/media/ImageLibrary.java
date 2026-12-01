@@ -22,12 +22,23 @@ public class ImageLibrary {
     }
 
     /**
-     * Checks the upload, crops it to the format and stores it. Joins the caller's transaction.
+     * Checks the upload, crops it to the format around its center and stores it. Joins the
+     * caller's transaction.
      *
      * @throws InvalidImageException if it is not a JPEG, PNG or WebP image the API can read
      */
     public StoredImage store(byte[] upload, ImageFormat format) {
-        UUID id = images.store(upload, format);
+        return store(upload, format, null);
+    }
+
+    /**
+     * Same, keeping the area the player framed (US-03) before cropping it to the format.
+     *
+     * @param crop null to crop around the center
+     * @throws InvalidImageException if it is not an image the API can read
+     */
+    public StoredImage store(byte[] upload, ImageFormat format, CropArea crop) {
+        UUID id = images.store(upload, format, crop);
         return new StoredImage(id, urlOf(id));
     }
 

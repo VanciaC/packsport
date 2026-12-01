@@ -3,6 +3,7 @@ package com.packsport.media.internal.service;
 import com.drew.imaging.ImageMetadataReader;
 import com.drew.metadata.Metadata;
 import com.drew.metadata.exif.ExifIFD0Directory;
+import com.packsport.media.CropArea;
 import com.packsport.media.ImageFormat;
 import com.packsport.media.InvalidImageException;
 import org.springframework.stereotype.Component;
@@ -32,7 +33,8 @@ import java.util.Iterator;
  *   <li>at most {@value #MAX_PIXELS} pixels, read from the header before decoding, so a small
  *       file claiming a huge picture cannot fill the memory;</li>
  *   <li>turned upright from the EXIF orientation that phones write instead of rotating;</li>
- *   <li>cropped around its center to the format's shape, then shrunk to fit it (never enlarged);</li>
+ *   <li>cut to the area the player framed, if any, then cropped around its center to the
+ *       format's shape and shrunk to fit it (never enlarged);</li>
  *   <li>re-encoded as JPEG, which also drops every metadata the photo carried (GPS position...).</li>
  * </ol>
  */
@@ -47,7 +49,13 @@ public class ImageProcessor {
     public record ProcessedImage(byte[] content, String contentType, int width, int height) {
     }
 
+    /** Crops around the center: the player framed nothing. */
     public ProcessedImage process(byte[] upload, ImageFormat format) {
+        return process(upload, format, null);
+    }
+
+    /** @param crop the area the player framed, in the upright picture; null to crop around the center */
+    public ProcessedImage process(byte[] upload, ImageFormat format, CropArea crop) {
         if (upload == null || upload.length == 0) {
             throw new InvalidImageException("The file is empty");
         }
@@ -63,7 +71,8 @@ public class ImageProcessor {
         boolean swaps = orientation >= 5 && orientation <= 8;
         int targetWidth = swaps ? format.height() : format.width();
         int targetHeight = swaps ? format.width() : format.height();
-        BufferedImage cropped = centerCrop(decoded, targetWidth, targetHeight);
+        BufferedImage framed = crop == null ? decoded : cut(decoded, crop.beforeOrientation(orientation));
+        BufferedImage cropped = centerCrop(framed, targetWidth, targetHeight);
         BufferedImage resized = shrinkToFit(cropped, targetWidth, targetHeight);
         BufferedImage upright = applyOrientation(resized, orientation);
 
@@ -137,6 +146,20 @@ public class ImageProcessor {
         } catch (Exception e) {
             return 1;
         }
+    }
+
+    /**
+     * The area of the stored picture, in pixels. At least one pixel, and never past the edges
+     * (fractions rounded by the app may end a hair outside).
+     */
+    static BufferedImage cut(BufferedImage image, CropArea area) {
+        int width = image.getWidth();
+        int height = image.getHeight();
+        int left = Math.min(width - 1, (int) Math.round(area.x() * width));
+        int top = Math.min(height - 1, (int) Math.round(area.y() * height));
+        int cutWidth = Math.max(1, Math.min(width - left, (int) Math.round(area.width() * width)));
+        int cutHeight = Math.max(1, Math.min(height - top, (int) Math.round(area.height() * height)));
+        return image.getSubimage(left, top, cutWidth, cutHeight);
     }
 
     /** The largest centered area with the target's proportions. */

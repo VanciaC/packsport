@@ -1,5 +1,6 @@
 package com.packsport.player;
 
+import com.packsport.media.CropArea;
 import com.packsport.media.ImageLibrary;
 import com.packsport.player.internal.model.Player;
 import com.packsport.player.internal.repository.PlayerRepository;
@@ -84,12 +85,13 @@ public class PlayerDirectory {
      * Sets a player's profile photo (US-03) from an upload, cropped square, and deletes the
      * previous one.
      *
+     * @param crop the area the player framed; null to crop around the center
      * @return the new photo's URL, or empty if no player has this id
      * @throws com.packsport.media.InvalidImageException if the upload is not an accepted image
      */
     @Transactional
-    public Optional<String> changePhoto(UUID playerId, byte[] upload) {
-        return playerService.changePhoto(playerId, upload);
+    public Optional<String> changePhoto(UUID playerId, byte[] upload, CropArea crop) {
+        return playerService.changePhoto(playerId, upload, crop);
     }
 
     /**

@@ -874,6 +874,65 @@
           ]
         },
         {
+          "name": "Upload my photo, framed",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": "photo.png"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/me/photo?cropX=0.25&cropY=0&cropWidth=0.5&cropHeight=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "photo"
+              ],
+              "query": [
+                {
+                  "key": "cropX",
+                  "value": "0.25"
+                },
+                {
+                  "key": "cropY",
+                  "value": "0"
+                },
+                {
+                  "key": "cropWidth",
+                  "value": "0.5"
+                },
+                {
+                  "key": "cropHeight",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": "US-03 (#20): the area the player framed in the app, as fractions of the upright picture from its top left corner (all four or none). The API crops the photo square around it instead of around the center."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"gives the photo URL\", () => pm.expect(pm.response.json().photoUrl).to.match(/^\\/api\\/images\\/[0-9a-f-]{36}$/));"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "See my photo (no token)",
           "request": {
             "auth": {
@@ -1757,6 +1816,52 @@
                 "exec": [
                   "pm.test(\"status 400\", () => pm.response.to.have.status(400));",
                   "pm.test(\"says why\", () => pm.expect(pm.response.json().detail).to.eql(\"Only JPEG, PNG and WebP images are accepted\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Upload a photo with an incomplete crop area",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": "photo.png"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/me/photo?cropX=0.5",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "photo"
+              ],
+              "query": [
+                {
+                  "key": "cropX",
+                  "value": "0.5"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"says why\", () => pm.expect(pm.response.json().detail).to.eql(\"The crop area needs cropX, cropY, cropWidth and cropHeight\"));"
                 ]
               }
             }
