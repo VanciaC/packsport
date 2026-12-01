@@ -3,31 +3,41 @@ import { Text, View } from 'react-native';
 
 import { positionLabel, useSport } from '@/features/sport';
 import { DEFAULT_SPORT } from '@/shared/config';
-import { Button, ChoiceChips, Notice, Segmented, Toast, Toggle } from '@/shared/ui';
+import { Button, ChoiceChips, Notice, Segmented, TextField, Toast, Toggle } from '@/shared/ui';
 
-import { useSavePlayingProfile } from '../api/usePlayingProfile';
-import { draftChanges, hasChanges, type PlayingDraft } from '../model/playingDraft';
+import { useSaveProfile } from '../api/useSaveProfile';
+import {
+  draftChanges,
+  draftHandle,
+  FULL_NAME_MAX,
+  hasChanges,
+  identityProblem,
+  NICKNAME_MAX,
+  type ProfileDraft,
+} from '../model/profileDraft';
 import { STRONG_FEET } from '../model/strongFoot';
 
 /**
- * "Sur le terrain" of "Mon profil": the favourite position and the strong foot (US-03, #20),
- * the atout (US-56, #102), each with a "show on my card" switch. A form (#138): the player
- * changes what they want, then "Enregistrer" sends it and a toast confirms; "Annuler les
- * modifications" goes back to the saved values.
+ * The form of "Mon profil": the identity (nickname, real name, tag: US-03, #20), then "Sur le
+ * terrain": the favourite position and the strong foot (US-03), the atout (US-56, #102), each
+ * with a "show on my card" switch. The player changes what they want, then "Enregistrer" sends
+ * it and a toast confirms; "Annuler les modifications" goes back to the saved values (#138).
  *
  * The form keeps only the edits, over the saved values: once saved and refetched, the edits
  * are dropped and the form shows the API's values again, with nothing to reconcile.
  */
-export function PlayingProfile({ saved }: { saved: PlayingDraft }) {
+export function ProfileForm({ saved }: { saved: ProfileDraft }) {
   const sport = useSport(DEFAULT_SPORT);
-  const save = useSavePlayingProfile(DEFAULT_SPORT);
-  const [edits, setEdits] = useState<Partial<PlayingDraft>>({});
+  const save = useSaveProfile(DEFAULT_SPORT);
+  const [edits, setEdits] = useState<Partial<ProfileDraft>>({});
   const [toast, setToast] = useState<number | null>(null);
 
-  const draft: PlayingDraft = { ...saved, ...edits };
+  const draft: ProfileDraft = { ...saved, ...edits };
   const changes = draftChanges(saved, draft);
   const dirty = hasChanges(changes);
-  const edit = (change: Partial<PlayingDraft>) => {
+  // Only a changed identity is checked: the saved one may predate a rule.
+  const problem = changes.identity ? identityProblem(draft) : null;
+  const edit = (change: Partial<ProfileDraft>) => {
     save.reset();
     setEdits((current) => ({ ...current, ...change }));
   };
@@ -50,13 +60,45 @@ export function PlayingProfile({ saved }: { saved: PlayingDraft }) {
     }
     if (error === null) {
       setEdits({});
-      setToast(Date.now());
+      // A new id on every save, so saving twice shows the toast twice.
+      setToast((id) => (id ?? 0) + 1);
     }
   };
   const busy = save.isPending;
 
   return (
     <View className="w-full gap-5">
+      <Text className="font-display-bold text-xl uppercase text-ink">Mon identité</Text>
+      <TextField
+        label="Pseudo"
+        value={draft.nickname}
+        maxLength={NICKNAME_MAX}
+        autoCapitalize="none"
+        autoCorrect={false}
+        editable={!busy}
+        onChangeText={(nickname) => edit({ nickname })}
+      />
+      <TextField
+        label="Nom"
+        hint="Ton vrai nom, si tu veux que tes potes te retrouvent. Le pseudo ou le nom suffit."
+        value={draft.fullName}
+        maxLength={FULL_NAME_MAX}
+        autoComplete="name"
+        editable={!busy}
+        onChangeText={(fullName) => edit({ fullName })}
+      />
+      <TextField
+        label="Tag"
+        hint={`3 lettres ou chiffres. Ton identifiant : ${draftHandle(draft)}`}
+        value={draft.tag}
+        maxLength={3}
+        autoCapitalize="characters"
+        autoCorrect={false}
+        editable={!busy}
+        onChangeText={(tag) => edit({ tag: tag.toUpperCase() })}
+      />
+      {problem ? <Notice tone="error" message={problem} /> : null}
+
       <Text className="font-display-bold text-xl uppercase text-ink">Sur le terrain</Text>
       <Field title="Poste préféré">
         <ChoiceChips
@@ -112,7 +154,12 @@ export function PlayingProfile({ saved }: { saved: PlayingDraft }) {
         <Toast message="Modifications enregistrées" id={toast} onHide={() => setToast(null)} />
       ) : null}
       <View className="gap-3">
-        <Button label="Enregistrer" onPress={submit} loading={busy} disabled={!dirty} />
+        <Button
+          label="Enregistrer"
+          onPress={submit}
+          loading={busy}
+          disabled={!dirty || problem !== null}
+        />
         <Button
           label="Annuler les modifications"
           variant="secondary"

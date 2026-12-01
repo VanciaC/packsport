@@ -1021,6 +1021,46 @@
           ]
         },
         {
+          "name": "Change my identity",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/identity",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "identity"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nickname\": \"Zizou\",\n  \"fullName\": \"Zinedine Zidane\",\n  \"tag\": \"zz5\"\n}"
+            },
+            "description": "US-03 (#20): nickname, real name and tag, with the sign-up rules. The tag is written in capitals; 409 if another player has this handle."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"new handle\", () => pm.expect(pm.response.json().handle).to.eql(\"Zizou#ZZ5\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "Set my strong foot",
           "request": {
             "method": "PUT",
@@ -2137,6 +2177,45 @@
                 "exec": [
                   "pm.test(\"status 400\", () => pm.response.to.have.status(400));",
                   "pm.test(\"says why\", () => pm.expect(pm.response.json().detail).to.eql(\"Unknown atout SLAM_DUNK in FOOTBALL\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Change my identity without a name",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/identity",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "identity"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nickname\": \" \",\n  \"fullName\": \"\",\n  \"tag\": \"ZZ5\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"says why\", () => pm.expect(pm.response.json().detail).to.eql(\"A nickname or a name is required\"));"
                 ]
               }
             }

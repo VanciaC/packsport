@@ -16,6 +16,7 @@ import jakarta.persistence.Table;
 
 import java.time.Instant;
 import java.util.HashMap;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import java.util.regex.Pattern;
@@ -154,6 +155,52 @@ public class Player {
     /** Null when the player only gave a nickname. */
     public String getFullName() {
         return fullName;
+    }
+
+    /**
+     * A checked nickname, real name and tag (US-03), before it is given to a player: the caller
+     * can check that its handle is free without touching the entity.
+     */
+    public record Identity(String nickname, String fullName, String tag) {
+
+        /** The nickname, or the real name when there is none. */
+        public String displayName() {
+            return nickname != null ? nickname : fullName;
+        }
+
+        public String handle() {
+            return displayName() + "#" + tag;
+        }
+    }
+
+    /**
+     * Same rules as at sign-up: at least one of the two names, each trimmed and not too long;
+     * a tag of 3 capital letters or digits (lower case is turned upper).
+     *
+     * @throws IllegalArgumentException if both names are missing, one is too long, or the tag is malformed
+     */
+    public static Identity identity(String nickname, String fullName, String tag) {
+        String checkedNickname = normalize(nickname, NICKNAME_MAX_LENGTH, "Nickname");
+        String checkedFullName = normalize(fullName, FULL_NAME_MAX_LENGTH, "Name");
+        if (checkedNickname == null && checkedFullName == null) {
+            throw new IllegalArgumentException("A nickname or a name is required");
+        }
+        String checkedTag = checkTag(tag == null ? null : tag.strip().toUpperCase(Locale.ROOT));
+        return new Identity(checkedNickname, checkedFullName, checkedTag);
+    }
+
+    /**
+     * US-03: a new nickname, real name and tag. The caller checks that the handle is free.
+     *
+     * @throws IllegalStateException for a guest, who has no tag
+     */
+    public void changeIdentity(Identity identity) {
+        if (guest) {
+            throw new IllegalStateException("A guest has no identity to change");
+        }
+        this.nickname = identity.nickname();
+        this.fullName = identity.fullName();
+        this.tag = identity.tag();
     }
 
     /** Null for guests. */
