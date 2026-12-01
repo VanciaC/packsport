@@ -25,4 +25,12 @@ public interface PlayerRepository extends JpaRepository<Player, UUID> {
             where lower(coalesce(p.nickname, p.fullName)) = lower(:displayName) and p.tag = :tag
             """)
     boolean existsByHandle(String displayName, String tag);
+
+    /** Same, among the other players: a player keeping their own handle does not take it from themselves. */
+    @Query("""
+            select count(p) > 0 from Player p
+            where lower(coalesce(p.nickname, p.fullName)) = lower(:displayName) and p.tag = :tag
+              and p.id <> :playerId
+            """)
+    boolean existsByHandleForAnother(String displayName, String tag, UUID playerId);
 }

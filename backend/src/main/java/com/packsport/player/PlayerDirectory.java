@@ -138,6 +138,18 @@ public class PlayerDirectory {
     }
 
     /**
+     * Changes a player's nickname, real name and tag (US-03).
+     *
+     * @return the new handle, or empty if no player has this id
+     * @throws IllegalArgumentException if a name or the tag breaks the rules of sign-up
+     * @throws HandleTakenException     if another player has this name with this tag
+     */
+    @Transactional
+    public Optional<String> changeIdentity(UUID playerId, String nickname, String fullName, String tag) {
+        return playerService.changeIdentity(playerId, nickname, fullName, tag);
+    }
+
+    /**
      * Sets or removes (null) the atout of a player's card in a sport (US-56).
      *
      * @return false if no player has this id

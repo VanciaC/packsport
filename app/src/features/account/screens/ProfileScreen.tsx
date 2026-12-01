@@ -8,7 +8,7 @@ import { Avatar, Button, Notice, Screen, Title } from '@/shared/ui';
 
 import { useChangePhoto, useRemovePhoto, type PhotoAsset } from '../api/usePhoto';
 import { PhotoFramer } from '../components/PhotoFramer';
-import { PlayingProfile } from '../components/PlayingProfile';
+import { ProfileForm } from '../components/ProfileForm';
 import type { CropArea, Size } from '../model/framing';
 import { useMe } from '../api/useMe';
 import { photoProblem } from '../model/photo';
@@ -40,8 +40,8 @@ async function outcome(request: Promise<string | null>, done: string): Promise<M
 /**
  * "Mon profil" (US-03, #20), opened from the avatar of the screen headers: the profile photo,
  * picked from the phone's gallery or, on the web, a file, then framed by the player (the API
- * crops it there, #92); then the favourite position and the strong foot. Name changes come with
- * the rest of US-03.
+ * crops it there, #92); then one form for the identity (nickname, real name, tag), the
+ * position, the strong foot and the atout.
  */
 export function ProfileScreen() {
   const { colors } = useTheme();
@@ -157,8 +157,11 @@ export function ProfileScreen() {
               />
             ) : null}
           </View>
-          <PlayingProfile
+          <ProfileForm
             saved={{
+              nickname: me.data.nickname ?? '',
+              fullName: me.data.fullName ?? '',
+              tag: me.data.tag ?? '',
               position: me.data.positions?.[DEFAULT_SPORT] ?? null,
               strongFoot: me.data.strongFoot ?? null,
               atout: me.data.atouts?.[DEFAULT_SPORT] ?? null,

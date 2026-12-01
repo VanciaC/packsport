@@ -4,6 +4,7 @@ import com.packsport.media.CropArea;
 import com.packsport.media.ImageFormat;
 import com.packsport.media.ImageLibrary;
 import com.packsport.media.StoredImage;
+import com.packsport.player.HandleTakenException;
 import com.packsport.player.InvalidAtoutException;
 import com.packsport.player.InvalidPositionException;
 import com.packsport.player.StrongFoot;
@@ -12,6 +13,7 @@ import com.packsport.player.internal.repository.PlayerRepository;
 import com.packsport.sport.SportCatalog;
 import com.packsport.sport.SportConfig;
 import com.packsport.sport.UnknownSportException;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -118,6 +120,35 @@ public class PlayerService {
             player.changeCardDisplay(showPosition, showStrongFoot, showAtout);
             return true;
         }).orElse(false);
+    }
+
+    /**
+     * US-03: changes the player's nickname, real name and tag. The new handle must be free among
+     * the other players; the unique index stays the last guard if two players take it at the
+     * same moment.
+     *
+     * @return the new handle, or empty if no player has this id
+     * @throws IllegalArgumentException if a name or the tag breaks the rules of sign-up
+     * @throws HandleTakenException     if another player has this name with this tag
+     */
+    @Transactional
+    public Optional<String> changeIdentity(UUID playerId, String nickname, String fullName, String tag) {
+        Player.Identity identity = Player.identity(nickname, fullName, tag);
+        return players.findById(playerId).map(player -> {
+            // Checked before the player changes: a query on a changed entity would first write it
+            // (Hibernate's auto-flush), and the unique index would refuse it there.
+            if (players.existsByHandleForAnother(identity.displayName(), identity.tag(), playerId)) {
+                throw new HandleTakenException(identity.handle());
+            }
+            player.changeIdentity(identity);
+            try {
+                players.flush();
+            } catch (DataIntegrityViolationException e) {
+                // Another player took the same handle in the meantime.
+                throw new HandleTakenException(identity.handle());
+            }
+            return player.getHandle();
+        });
     }
 
     /**
