@@ -153,6 +153,42 @@ public class MatchService {
         });
     }
 
+    /**
+     * US-16: the creator validates the score and the stats of a match; nothing changes after.
+     *
+     * @return the validated match, or empty if no match has this id
+     * @throws IllegalArgumentException if the player is not the creator or there is no score yet
+     * @throws com.packsport.match.MatchValidatedException if it is already validated
+     */
+    @Transactional
+    public Optional<Match> validate(UUID matchId, UUID by) {
+        return matches.findById(matchId).map(match -> {
+            match.validate(by, Instant.now());
+            return match;
+        });
+    }
+
+    /**
+     * US-16: the creator deletes a leisure match, validated or not, to recreate it. Its players
+     * present, stats and the ratings given on it go with it: the database cascades from the
+     * match (match_player, match_player_stat, player_rating).
+     *
+     * @return false if no match has this id
+     * @throws NotMatchCreatorException if the player is not the creator
+     */
+    @Transactional
+    public boolean delete(UUID matchId, UUID by) {
+        return matches.findById(matchId).map(match -> {
+            if (!match.getCreatedBy().equals(by)) {
+                throw new NotMatchCreatorException();
+            }
+            matches.delete(match);
+            // Written now, inside the transaction: the cascades of the database run here.
+            matches.flush();
+            return true;
+        }).orElse(false);
+    }
+
     /** "Mes matchs" (US-13): the matches the player played in or created, latest first. */
     public List<Match> findPlayedOrCreatedBy(UUID playerId) {
         return matches.findPlayedOrCreatedBy(playerId);

@@ -25,6 +25,8 @@ record MatchResponse(
         SideResponse sideB,
         ScoreResponse score,
         List<PlayerStatsResponse> playerStats,
+        Instant validatedAt,
+        Instant validatesAt,
         Instant createdAt) {
 
     /**
@@ -57,6 +59,8 @@ record MatchResponse(
                         .map(score -> new ScoreResponse(score.periods(), match.getScoreEnteredBy(), match.getScoreEnteredAt()))
                         .orElse(null),
                 playerStats(match),
+                match.validatedAt(Instant.now()).orElse(null),
+                match.validatesAt(),
                 match.getCreatedAt());
     }
 

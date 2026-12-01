@@ -152,6 +152,8 @@ Browsers only let the web player app call the API from an allowed origin (CORS):
 | `POST` | `/api/teams` | Create a team: `sportCode`, `name`, optional `color` from a fixed palette (`RED`, `BLUE`...). The logged-in player becomes captain |
 | `GET` | `/api/teams/{id}` | Get one team with its members and their role |
 | `PUT` | `/api/matches/{id}/score` | Enter or replace the final score, as periods (one in football). The logged-in player must manage a side |
+| `POST` | `/api/matches/{id}/validation` | The creator validates the score and the stats (US-16): `400` for another player or without a score, `409` if already validated. Without it, the match validates itself 72 h after its creation (`validatesAt`). A validated match answers `409` to any score or stats change |
+| `DELETE` | `/api/matches/{id}` | The creator deletes a leisure match, validated or not, with its players present, their stats and the ratings given on it (the database cascades). `204`, `403` for another player |
 | `PUT` | `/api/matches/{id}/players/{playerId}/stats` | Enter or replace one player's stats, e.g. `{"GOALS": 2, "ASSISTS": 1}`, after the score. The logged-in player must manage the player's side |
 | `PUT` | `/api/matches/{id}/ratings/{playerId}` | Rate a teammate or an opponent: `scores`, one value from 1 to 10 by half points (7, 7.5...) per category of the sport. Sending again replaces the rating |
 | `GET` | `/api/me/matches` | Your matches (played in or created), latest played first: date, place, format, each side with its players (`displayName`, `handle`, `photoUrl`, `guest`), `mySide` (null if you only created it), `canManage` (the sides whose score and stats you enter), `score` (null until entered) |
