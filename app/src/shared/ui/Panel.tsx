@@ -8,15 +8,20 @@ import { Text, View } from 'react-native';
 export function Panel({
   title,
   hint,
+  dense = false,
   children,
 }: {
   title: string;
+  /** Tighter padding, for pages that should fit on one screen. */
+  dense?: boolean;
   /** One line under the title. */
   hint?: string;
   children: ReactNode;
 }) {
   return (
-    <View className="gap-4 rounded-2xl border border-line bg-surface p-5">
+    <View
+      className={`rounded-2xl border border-line bg-surface ${dense ? 'gap-3 p-4' : 'gap-4 p-5'}`}
+    >
       <View className="gap-1">
         <View className="flex-row items-center gap-2">
           {/* A short yellow stripe before the title, like a team's colours. */}
