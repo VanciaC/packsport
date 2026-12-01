@@ -9,3 +9,4 @@ export { CardPreview } from './components/CardPreview';
 export { formatRating } from './model/cardDisplay';
 export { MyCardScreen } from './screens/MyCardScreen';
 export { RateScreen } from './screens/RateScreen';
+export { SelfAssessmentScreen } from './screens/SelfAssessmentScreen';

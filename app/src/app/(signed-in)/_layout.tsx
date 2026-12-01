@@ -53,6 +53,7 @@ export default function SignedInLayout() {
             <SideNavItem label="Mes équipes" icon="team" soon />
             <SideNavItem label="Badges" icon="trophy" soon />
             <TabTrigger name="profile" href="/profile" style={HIDDEN} />
+            <TabTrigger name="self-assessment" href="/self-assessment" style={HIDDEN} />
           </SideNav>
         </TabList>
         <TabSlot />
@@ -77,6 +78,7 @@ export default function SignedInLayout() {
           </TabTrigger>
           <Tab label="Badges" icon="trophy" soon />
           <TabTrigger name="profile" href="/profile" style={HIDDEN} />
+          <TabTrigger name="self-assessment" href="/self-assessment" style={HIDDEN} />
         </TabBar>
       </TabList>
     </Tabs>
