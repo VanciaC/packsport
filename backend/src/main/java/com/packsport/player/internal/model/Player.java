@@ -1,11 +1,14 @@
 package com.packsport.player.internal.model;
 
 import com.packsport.player.StrongFoot;
+import org.hibernate.annotations.Fetch;
+import org.hibernate.annotations.FetchMode;
 import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
 import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -72,6 +75,10 @@ public class Player {
      * US-03: the favourite position in each sport the player picked one for, sport code to
      * position code. Like a Laravel pivot table read as a key/value array: JPA loads and saves
      * the player_position rows with the player.
+     * <p>
+     * Loaded with the player (EAGER), not on first use: the API maps players to responses after
+     * the transaction (open-in-view is off), where a lazy collection can't load any more. A few
+     * rows per player; SUBSELECT loads them for a whole list of players in one query.
      */
     /** US-03: whether the card shows the favourite position; the choice is kept either way. */
     @Column(name = "show_position", nullable = false)
@@ -86,13 +93,15 @@ public class Player {
     private boolean showAtout = true;
 
     /** US-56: the atout shown on the card of each sport, sport code to atout code. */
-    @ElementCollection
+    @ElementCollection(fetch = FetchType.EAGER)
+    @Fetch(FetchMode.SUBSELECT)
     @CollectionTable(name = "player_atout", joinColumns = @JoinColumn(name = "player_id"))
     @MapKeyColumn(name = "sport_code")
     @Column(name = "atout_code", nullable = false)
     private Map<String, String> atouts = new HashMap<>();
 
-    @ElementCollection
+    @ElementCollection(fetch = FetchType.EAGER)
+    @Fetch(FetchMode.SUBSELECT)
     @CollectionTable(name = "player_position", joinColumns = @JoinColumn(name = "player_id"))
     @MapKeyColumn(name = "sport_code")
     @Column(name = "position_code", nullable = false)
