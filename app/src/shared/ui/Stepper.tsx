@@ -26,8 +26,8 @@ export function Stepper({
   onChange: (value: number) => void;
   min?: number;
   max?: number;
-  /** lg: the score of a side; md: a player's stat. */
-  size?: 'md' | 'lg';
+  /** lg: the score of a side; md: a player's stat; sm: a dense table of stats. */
+  size?: 'sm' | 'md' | 'lg';
   disabled?: boolean;
 }) {
   const { colors } = useTheme();
@@ -46,6 +46,7 @@ export function Stepper({
         sign="−"
         label={`${label} : un de moins`}
         big={big}
+        small={size === 'sm'}
         disabled={disabled || (value !== null && current <= min)}
         onPress={() => {
           setTyping(null);
@@ -76,13 +77,14 @@ export function Stepper({
           onChange(next);
         }}
         className={`rounded-md text-center font-display text-ink focus:bg-raised ${
-          big ? 'h-16 w-20 text-6xl' : 'h-10 w-10 text-2xl'
+          big ? 'h-16 w-20 text-6xl' : size === 'sm' ? 'h-8 w-8 text-xl' : 'h-10 w-10 text-2xl'
         }`}
       />
       <StepButton
         sign="+"
         label={`${label} : un de plus`}
         big={big}
+        small={size === 'sm'}
         disabled={disabled || current >= max}
         onPress={() => {
           setTyping(null);
@@ -97,12 +99,14 @@ function StepButton({
   sign,
   label,
   big,
+  small,
   disabled,
   onPress,
 }: {
   sign: '−' | '+';
   label: string;
   big: boolean;
+  small: boolean;
   disabled: boolean;
   onPress: () => void;
 }) {
@@ -119,13 +123,13 @@ function StepButton({
         accessibilityLabel={label}
         disabled={disabled}
         onPress={onPress}
-        className={`items-center justify-center rounded-md ${big ? 'h-12 w-12' : 'h-9 w-9'} ${
+        className={`items-center justify-center rounded-md ${big ? 'h-12 w-12' : small ? 'h-7 w-7' : 'h-9 w-9'} ${
           plus ? 'bg-brand active:bg-brand-dark' : 'border-2 border-brand active:bg-brand-soft'
         } ${disabled ? 'opacity-40' : ''}`}
       >
         <Text
           style={{ transform: [{ skewX: '8deg' }] }}
-          className={`font-display-bold ${big ? 'text-3xl' : 'text-xl'} ${plus ? 'text-on-brand' : 'text-brand'}`}
+          className={`font-display-bold ${big ? 'text-3xl' : small ? 'text-base' : 'text-xl'} ${plus ? 'text-on-brand' : 'text-brand'}`}
         >
           {sign}
         </Text>

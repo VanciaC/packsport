@@ -1,4 +1,4 @@
-import { outcome, sideLabel, totals } from './matchDisplay';
+import { matchStatus, outcome, sideLabel, totals } from './matchDisplay';
 
 describe('sideLabel', () => {
   test('the side’s own name, else Équipe A or B', () => {
@@ -20,5 +20,29 @@ describe('totals and outcome', () => {
     expect(outcome([{ sideA: 1, sideB: 1 }], 'B')).toBe('Nul');
     expect(outcome([{ sideA: 3, sideB: 2 }], null)).toBeNull();
     expect(outcome(null, 'A')).toBeNull();
+  });
+});
+
+describe('matchStatus', () => {
+  const now = new Date('2026-12-01T12:00:00Z');
+
+  test('validated, by the creator or by the delay', () => {
+    expect(matchStatus({ validatedAt: '2026-12-01T10:00:00Z', score: [{}] }, now)).toEqual({
+      label: 'Match validé',
+      tone: 'done',
+    });
+  });
+
+  test('the score first', () => {
+    expect(matchStatus({ score: null, validatesAt: '2026-12-03T12:00:00Z' }, now).tone).toBe(
+      'todo',
+    );
+  });
+
+  test('how long until it validates itself', () => {
+    expect(matchStatus({ score: [{}], validatesAt: '2026-12-03T11:30:00Z' }, now)).toEqual({
+      label: 'Validation auto dans 48 h',
+      tone: 'pending',
+    });
   });
 });

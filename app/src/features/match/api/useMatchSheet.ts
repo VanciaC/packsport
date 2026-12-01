@@ -19,6 +19,7 @@ export function useMatch(matchId: string | undefined) {
 
 /** The API's refusal, in the player's words when it is a known rule. */
 function refusal(status: number, detail: string | undefined, fallback: string): string {
+  if (status === 409) return 'Ce match est validé : son score et ses stats ne changent plus.';
   if (status === 400 && detail?.includes('Only a side referent')) {
     return 'Seul le référent de l’équipe, ou le créateur du match, peut saisir.';
   }
@@ -74,4 +75,39 @@ export function useRecordStats(matchId: string) {
       return null;
     },
   );
+}
+
+/**
+ * The creator validates the match (POST /api/matches/{id}/validation, US-16): its score and stats
+ * can't change afterwards.
+ */
+export function useValidateMatch(matchId: string) {
+  return useSheetMutation(async (_: void) => {
+    const { response, error } = await api.POST('/api/matches/{id}/validation', {
+      params: { path: { id: matchId } },
+    });
+    return response.ok
+      ? null
+      : refusal(
+          response.status,
+          problemDetail(error),
+          'Le match n’a pas pu être validé. Réessaie.',
+        );
+  });
+}
+
+/**
+ * The creator deletes the match (DELETE /api/matches/{id}, US-16), with its players present,
+ * their stats and the ratings given on it.
+ */
+export function useDeleteMatch(matchId: string) {
+  return useSheetMutation(async (_: void) => {
+    const { response } = await api.DELETE('/api/matches/{id}', {
+      params: { path: { id: matchId } },
+    });
+    if (response.ok) return null;
+    return response.status === 403
+      ? 'Seul le créateur du match peut le supprimer.'
+      : 'Le match n’a pas pu être supprimé. Réessaie.';
+  });
 }

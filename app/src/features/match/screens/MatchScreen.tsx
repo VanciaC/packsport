@@ -5,11 +5,28 @@ import { ActivityIndicator, Text, View } from 'react-native';
 import { useSport } from '@/features/sport';
 import { apiUrl, DEFAULT_SPORT } from '@/shared/config';
 import { useTheme } from '@/shared/theme';
-import { Avatar, Button, Columns, Notice, Panel, Screen, Stepper, Title, Toast } from '@/shared/ui';
+import {
+  Avatar,
+  Button,
+  Columns,
+  ConfirmButton,
+  Notice,
+  Panel,
+  Screen,
+  Stepper,
+  Title,
+  Toast,
+} from '@/shared/ui';
 
-import { useMatch, useRecordScore, useRecordStats } from '../api/useMatchSheet';
+import {
+  useDeleteMatch,
+  useMatch,
+  useRecordScore,
+  useRecordStats,
+  useValidateMatch,
+} from '../api/useMatchSheet';
 import { useMyMatches, type MyMatch } from '../api/useMyMatches';
-import { matchWhen, sideLabel } from '../model/matchDisplay';
+import { matchStatus, matchWhen, sideLabel } from '../model/matchDisplay';
 import {
   changedStats,
   GOALS,
@@ -133,128 +150,193 @@ function Sheet({
     if (error === null) show('Stats enregistrées');
   };
 
-  const scoreBoard = (
-    <Panel title="Score final">
-      <View className="flex-row items-center justify-center gap-4">
-        {(['A', 'B'] as const).map((side) => (
-          <View key={side} className="flex-1 items-center gap-2">
-            <Text
-              numberOfLines={1}
-              className={`font-display-bold text-lg uppercase ${match.mySide === side ? 'text-brand' : 'text-ink'}`}
-            >
-              {sideLabel((side === 'A' ? match.sideA : match.sideB)?.name, side)}
-              {match.mySide === side ? ' · toi' : ''}
-            </Text>
-            {manages.size > 0 ? (
+  const validate = useValidateMatch(match.id!);
+  const remove = useDeleteMatch(match.id!);
+  const status = matchStatus({
+    validatedAt: stored.validatedAt,
+    validatesAt: stored.validatesAt,
+    score: stored.score?.periods,
+  });
+  const locked = status.tone === 'done';
+  // The score and the stats can be entered by a manager, until the match is validated.
+  const editing = manages.size > 0 && !locked;
+  const scoreChanged = savedScore?.a !== score.a || savedScore?.b !== score.b;
+
+  const doValidate = async () => {
+    const error = await validate
+      .mutateAsync()
+      .catch(() => 'Pas de connexion au serveur. Réessaie.');
+    if (error === null) show('Match validé');
+  };
+  const doDelete = async () => {
+    const error = await remove.mutateAsync().catch(() => 'Pas de connexion au serveur. Réessaie.');
+    if (error === null) router.replace('/matches');
+  };
+
+  const statusStyle = {
+    done: 'border-fair-play bg-fair-play-soft text-fair-play',
+    pending: 'border-brand bg-raised text-brand',
+    todo: 'border-line bg-raised text-ink-muted',
+  }[status.tone];
+
+  // The scoreboard (#35): the teams on each side, the score huge in the middle, like the
+  // board of a stadium; the counters sit in it while the score can still be entered.
+  const sideHead = (side: Side) => {
+    const view = side === 'A' ? match.sideA : match.sideB;
+    const players = view?.players ?? [];
+    return (
+      <View className={`min-w-0 flex-1 gap-2 ${side === 'A' ? 'items-start' : 'items-end'}`}>
+        <Text
+          numberOfLines={1}
+          className={`font-display text-2xl uppercase ${match.mySide === side ? 'text-brand' : 'text-ink'}`}
+        >
+          {sideLabel(view?.name, side)}
+        </Text>
+        <Text className="font-body text-xs text-ink-muted">
+          {players.length} joueur{players.length > 1 ? 's' : ''}
+          {match.mySide === side ? ' · ton équipe' : ''}
+        </Text>
+      </View>
+    );
+  };
+
+  const board = (
+    <View className="gap-4 overflow-hidden rounded-[28px] border-2 border-brand bg-surface p-5">
+      <View className="flex-row flex-wrap items-center justify-between gap-2">
+        <Text className="font-body-semibold text-sm text-ink-muted">
+          {matchWhen(match.playedAt)}
+          {match.location ? ` · ${match.location}` : ''} · {match.playersPerSide} c.{' '}
+          {match.playersPerSide}
+        </Text>
+        <Text
+          className={`rounded-md border px-2.5 py-1 font-display-bold text-sm uppercase ${statusStyle}`}
+        >
+          {status.label}
+        </Text>
+      </View>
+      <View className="flex-row items-center gap-4">
+        {sideHead('A')}
+        <View className="items-center">
+          {editing ? (
+            <View className="flex-row items-center gap-3">
               <Stepper
-                label={`Buts de l’${sideLabel(null, side).toLowerCase()}`}
-                value={side === 'A' ? score.a : score.b}
-                onChange={(value) => setScore({ ...score, [side === 'A' ? 'a' : 'b']: value })}
+                label="Buts de l’équipe A"
+                value={score.a}
+                onChange={(value) => setScore({ ...score, a: value })}
                 size="lg"
               />
-            ) : (
-              <Text className="font-display text-6xl text-ink">
-                {savedScore ? (side === 'A' ? savedScore.a : savedScore.b) : '–'}
-              </Text>
-            )}
-          </View>
-        ))}
+              <Text className="font-display text-4xl text-ink-muted">–</Text>
+              <Stepper
+                label="Buts de l’équipe B"
+                value={score.b}
+                onChange={(value) => setScore({ ...score, b: value })}
+                size="lg"
+              />
+            </View>
+          ) : (
+            <Text className="font-display text-8xl leading-[96px] text-ink">
+              {savedScore ? savedScore.a : '–'}
+              <Text className="text-ink-muted"> – </Text>
+              {savedScore ? savedScore.b : '–'}
+            </Text>
+          )}
+          <Text className="font-body-bold text-[11px] uppercase tracking-widest text-ink-muted">
+            Score final
+          </Text>
+        </View>
+        {sideHead('B')}
       </View>
-      {manages.size > 0 ? (
-        <View className="gap-2">
+      {editing ? (
+        <View className="flex-row flex-wrap items-center justify-center gap-3">
           <Text className="font-body text-xs text-ink-muted">
             {savedScore
-              ? 'Tu t’es trompé ? Change les chiffres (− / + ou tape-les), puis corrige le score.'
+              ? 'Tu t’es trompé ? Change les chiffres (− / + ou tape-les), puis corrige.'
               : 'Avec − / +, ou tape directement les chiffres.'}
           </Text>
-          {recordScore.data ? <Notice tone="error" message={recordScore.data} /> : null}
           <Button
             label={savedScore ? 'Corriger le score' : 'Enregistrer le score'}
+            size="sm"
             onPress={saveScore}
             loading={recordScore.isPending}
-            disabled={
-              scoreProblem(score) !== null ||
-              (savedScore?.a === score.a && savedScore?.b === score.b)
-            }
+            disabled={scoreProblem(score) !== null || !scoreChanged}
           />
         </View>
-      ) : !savedScore ? (
-        <Text className="font-body text-sm text-ink-muted">
-          En attente du score : le référent de chaque équipe, ou le créateur du match, le saisit.
-        </Text>
       ) : null}
-    </Panel>
+      {recordScore.data ? <Notice tone="error" message={recordScore.data} /> : null}
+    </View>
   );
 
   const statsOf = (side: Side) => {
     const view = side === 'A' ? match.sideA : match.sideB;
-    const managed = manages.has(side);
+    const managed = manages.has(side) && !locked;
     const problem = managed ? statsProblem(lines, side, savedScore) : null;
     const changes = changedStats(lines, savedStats, side);
     const scored = savedScore ? (side === 'A' ? savedScore.a : savedScore.b) : null;
     return (
       <Panel
         key={side}
-        title={`Stats · ${sideLabel(view?.name, side)}`}
+        dense
+        title={sideLabel(view?.name, side)}
         hint={
           scored === null
-            ? 'Après le score.'
+            ? 'Stats après le score.'
             : `${sideGoals(lines, side)} / ${scored} buts répartis`
         }
       >
-        {(view?.players ?? []).map((player) => {
-          const line = lines.find((candidate) => candidate.playerId === player.id);
-          return (
-            <View
-              key={player.id}
-              className="flex-row flex-wrap items-center gap-3 rounded-xl border border-line bg-canvas px-3 py-2"
-            >
-              <Avatar
-                name={player.displayName ?? '?'}
-                photoUri={apiUrl(player.photoUrl)}
-                size={36}
-              />
-              <Text
-                numberOfLines={1}
-                className="min-w-[90px] flex-1 font-body-semibold text-sm text-ink"
+        <View className="gap-1.5">
+          {(view?.players ?? []).map((player) => {
+            const line = lines.find((candidate) => candidate.playerId === player.id);
+            return (
+              <View
+                key={player.id}
+                className="flex-row items-center gap-2 rounded-lg border border-line bg-canvas px-2 py-1"
               >
-                {player.displayName}
-                {player.guest ? <Text className="text-ink-muted"> · invité</Text> : null}
-              </Text>
-              {statCodes.map(({ code, name }) => (
-                <View key={code} className="items-center">
-                  <Text className="font-body-bold text-[10px] uppercase tracking-widest text-ink-muted">
-                    {statLabel(code, name)}
-                  </Text>
-                  {managed && savedScore ? (
-                    <Stepper
-                      label={`${statLabel(code, name)} de ${player.displayName}`}
-                      value={line?.stats[code] ?? null}
-                      onChange={(value) => setStat(player.id ?? '', code, value)}
-                      max={code === GOALS ? (scored ?? 0) : 99}
-                    />
-                  ) : (
-                    <Text className="font-display text-2xl text-ink">
-                      {savedStats[player.id ?? '']?.[code] ?? '–'}
+                <Avatar
+                  name={player.displayName ?? '?'}
+                  photoUri={apiUrl(player.photoUrl)}
+                  size={28}
+                />
+                <Text
+                  numberOfLines={1}
+                  className="min-w-0 flex-1 font-body-semibold text-sm text-ink"
+                >
+                  {player.displayName}
+                  {player.guest ? <Text className="text-ink-muted"> · invité</Text> : null}
+                </Text>
+                {statCodes.map(({ code, name }) => (
+                  <View key={code} className="items-center">
+                    <Text className="font-body-bold text-[9px] uppercase tracking-widest text-ink-muted">
+                      {statLabel(code, name)}
                     </Text>
-                  )}
-                </View>
-              ))}
-            </View>
-          );
-        })}
+                    {managed && savedScore ? (
+                      <Stepper
+                        label={`${statLabel(code, name)} de ${player.displayName}`}
+                        value={line?.stats[code] ?? null}
+                        onChange={(value) => setStat(player.id ?? '', code, value)}
+                        max={code === GOALS ? (scored ?? 0) : 99}
+                        size="sm"
+                      />
+                    ) : (
+                      <Text className="font-display text-xl text-ink">
+                        {savedStats[player.id ?? '']?.[code] ?? '–'}
+                      </Text>
+                    )}
+                  </View>
+                ))}
+              </View>
+            );
+          })}
+        </View>
         {managed && savedScore ? (
           <View className="gap-2">
             <Text className="font-body text-xs text-ink-muted">
-              Remplis seulement les joueurs dont tu connais les stats ; tu pourras compléter ou
-              corriger plus tard.
+              {problem ??
+                'Remplis seulement les joueurs dont tu connais les stats ; complète ou corrige jusqu’à la validation.'}
             </Text>
-            {problem ? (
-              <Text className="font-body-semibold text-sm text-ink-muted">{problem}</Text>
-            ) : null}
             {recordStats.data ? <Notice tone="error" message={recordStats.data} /> : null}
             <Button
               label="Enregistrer les stats"
+              size="sm"
               onPress={() => saveStats(side)}
               loading={recordStats.isPending}
               disabled={problem !== null || changes.length === 0}
@@ -265,14 +347,48 @@ function Sheet({
     );
   };
 
+  // The creator's decisions, apart and confirmed: validating locks the result, deleting
+  // removes the match with its stats and the ratings given on it.
+  const creatorActions = match.createdByMe ? (
+    <View className="gap-3 rounded-2xl border border-line bg-surface p-4">
+      {!locked ? (
+        <View className="gap-2">
+          <Text className="font-body text-sm text-ink">
+            <Text className="font-body-bold">
+              Une fois validé, le score et les stats ne pourront plus être modifiés.
+            </Text>{' '}
+            Sans validation, le match se valide seul 72 h après sa création.
+          </Text>
+          <ConfirmButton
+            label="Valider le match"
+            question="Valider définitivement le score et les stats ?"
+            confirmLabel="Valider"
+            icon="check"
+            size="sm"
+            loading={validate.isPending}
+            disabled={!savedScore}
+            onConfirm={doValidate}
+          />
+          {validate.data ? <Notice tone="error" message={validate.data} /> : null}
+        </View>
+      ) : null}
+      <ConfirmButton
+        label="Supprimer le match"
+        question="Supprimer le match, ses stats et les notes données ? Les badges et succès qu’il débloquait disparaissent aussi."
+        confirmLabel="Supprimer"
+        variant="danger"
+        size="sm"
+        loading={remove.isPending}
+        onConfirm={doDelete}
+      />
+      {remove.data ? <Notice tone="error" message={remove.data} /> : null}
+    </View>
+  ) : null;
+
   return (
     <Screen insideTabs>
       <View className="flex-row flex-wrap items-center justify-between gap-3">
-        <Title
-          subtitle={`${matchWhen(match.playedAt)}${match.location ? ` · ${match.location}` : ''}`}
-        >
-          Le match
-        </Title>
+        <Title subtitle="Résultat du match">Le match</Title>
         <Button
           label="Mes matchs"
           variant="secondary"
@@ -281,11 +397,12 @@ function Sheet({
         />
       </View>
       {toast}
+      {board}
       <Columns>
-        <>{scoreBoard}</>
+        <>{statsOf('A')}</>
         <>
-          {statsOf('A')}
           {statsOf('B')}
+          {creatorActions}
         </>
       </Columns>
     </Screen>

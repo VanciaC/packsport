@@ -40,3 +40,26 @@ export function outcome(
   if (mine === other) return 'Nul';
   return mine > other ? 'Victoire' : 'Défaite';
 }
+
+/**
+ * Where the match stands (US-16, #35), for its page and its card: "Validé", or how long until it
+ * validates itself (72 h after its creation), or "Score à saisir" first.
+ */
+export function matchStatus(
+  match: {
+    validatedAt?: string | null;
+    validatesAt?: string | null;
+    score?: readonly unknown[] | null;
+  },
+  now: Date = new Date(),
+): { label: string; tone: 'done' | 'pending' | 'todo' } {
+  if (match.validatedAt) return { label: 'Match validé', tone: 'done' };
+  if (!match.score || match.score.length === 0) return { label: 'Score à saisir', tone: 'todo' };
+  const hours = match.validatesAt
+    ? Math.max(0, Math.ceil((Date.parse(match.validatesAt) - now.getTime()) / 3_600_000))
+    : null;
+  return {
+    label: hours === null ? 'En attente de validation' : `Validation auto dans ${hours} h`,
+    tone: 'pending',
+  };
+}
