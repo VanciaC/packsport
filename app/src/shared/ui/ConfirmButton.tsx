@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { Modal, Pressable, Text, View } from 'react-native';
 
+import { ThemeScope } from '@/shared/theme';
+
 import { Button } from './Button';
 import type { IconName } from './Icon';
 
@@ -52,44 +54,48 @@ export function ConfirmButton({
         onPress={() => setAsking(true)}
       />
       <Modal visible={asking} transparent animationType="fade" onRequestClose={close}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Annuler"
-          onPress={close}
-          className="flex-1 items-center justify-center bg-canvas/80 p-4"
-        >
-          {/* A Pressable of its own, so a tap inside the window does not cancel. */}
-          <Pressable
-            accessibilityRole="alert"
-            onPress={() => {}}
-            className={`w-full max-w-md gap-4 rounded-2xl border-2 bg-surface p-5 ${
-              danger ? 'border-danger' : 'border-brand'
-            }`}
-          >
-            <View className="gap-2">
-              <Text
-                accessibilityRole="header"
-                className={`font-display-bold text-2xl uppercase ${danger ? 'text-danger' : 'text-ink'}`}
-              >
-                {title}
-              </Text>
-              <Text className="font-body text-sm leading-5 text-ink-muted">{message}</Text>
+        {/* The theme's colours again: on the web the Modal is drawn outside the app's root. */}
+        <ThemeScope>
+          <View className="flex-1 items-center justify-center p-4">
+            {/* The darkened page, beside the window rather than around it: a button may not
+                hold other buttons on the web. A tap on it cancels. */}
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Annuler"
+              onPress={close}
+              className="absolute inset-0 bg-canvas/80"
+            />
+            <View
+              accessibilityRole="alert"
+              className={`w-full max-w-md gap-4 rounded-2xl border-2 bg-surface p-5 ${
+                danger ? 'border-danger' : 'border-brand'
+              }`}
+            >
+              <View className="gap-2">
+                <Text
+                  accessibilityRole="header"
+                  className={`font-display-bold text-2xl uppercase ${danger ? 'text-danger' : 'text-ink'}`}
+                >
+                  {title}
+                </Text>
+                <Text className="font-body text-sm leading-5 text-ink-muted">{message}</Text>
+              </View>
+              <View className="flex-row flex-wrap justify-end gap-3">
+                <Button label="Annuler" variant="secondary" size="sm" onPress={close} />
+                <Button
+                  label={confirmLabel}
+                  variant={danger ? 'danger' : 'primary'}
+                  icon={icon}
+                  size="sm"
+                  onPress={() => {
+                    close();
+                    onConfirm();
+                  }}
+                />
+              </View>
             </View>
-            <View className="flex-row flex-wrap justify-end gap-3">
-              <Button label="Annuler" variant="secondary" size="sm" onPress={close} />
-              <Button
-                label={confirmLabel}
-                variant={danger ? 'danger' : 'primary'}
-                icon={icon}
-                size="sm"
-                onPress={() => {
-                  close();
-                  onConfirm();
-                }}
-              />
-            </View>
-          </Pressable>
-        </Pressable>
+          </View>
+        </ThemeScope>
       </Modal>
     </>
   );
