@@ -19,8 +19,8 @@ export function usePressScale(pressedScale = 0.96) {
       bounciness: value === 1 ? 8 : 0,
       useNativeDriver: NATIVE_DRIVER,
     }).start();
-  return {
-    style: { transform: [{ scale }] },
-    handlers: reduced ? {} : { onPressIn: () => to(pressedScale), onPressOut: () => to(1) },
-  };
+  const handlers: { onPressIn?: () => void; onPressOut?: () => void } = reduced
+    ? {}
+    : { onPressIn: () => to(pressedScale), onPressOut: () => to(1) };
+  return { style: { transform: [{ scale }] }, handlers };
 }

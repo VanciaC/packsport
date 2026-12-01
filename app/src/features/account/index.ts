@@ -9,6 +9,7 @@ export { accountKeys } from './api/queryKeys';
 export { useMe } from './api/useMe';
 export { useResendConfirmation } from './api/useResendConfirmation';
 export { MyAvatarLink } from './components/MyAvatarLink';
+export { SideNavProfile } from './components/SideNavProfile';
 export { ConfirmEmailScreen } from './screens/ConfirmEmailScreen';
 export { ForgotPasswordScreen } from './screens/ForgotPasswordScreen';
 export { LoginScreen } from './screens/LoginScreen';

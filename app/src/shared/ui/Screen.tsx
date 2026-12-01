@@ -1,7 +1,8 @@
-import type { ReactNode } from 'react';
-import { ScrollView, View } from 'react-native';
+import { useEffect, useState, type ReactNode } from 'react';
+import { Animated, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { ENTER_MS, NATIVE_DRIVER, useReducedMotion } from './motion';
 import { useWideLayout } from './useWideLayout';
 
 /**
@@ -9,7 +10,8 @@ import { useWideLayout } from './useWideLayout';
  * content column. `insideTabs`: the tab bar under the screen already keeps clear of the home
  * bar, so the screen leaves out the bottom safe area. On a wide window (desktop layout, #123),
  * a screen of the signed-in area uses the width next to the sidebar; the others (login...)
- * keep their narrow, centered column.
+ * keep their narrow, centered column. The content rises into place when the screen opens
+ * (#146): short, like a player stepping onto the pitch, skipped when motion is reduced.
  */
 export function Screen({
   children,
@@ -19,6 +21,20 @@ export function Screen({
   insideTabs?: boolean;
 }) {
   const wide = useWideLayout() && insideTabs;
+  const reduced = useReducedMotion();
+  const [enter] = useState(() => new Animated.Value(0));
+  useEffect(() => {
+    if (reduced) {
+      enter.setValue(1);
+      return;
+    }
+    Animated.timing(enter, {
+      toValue: 1,
+      duration: ENTER_MS + 60,
+      useNativeDriver: NATIVE_DRIVER,
+    }).start();
+  }, [enter, reduced]);
+  const rise = enter.interpolate({ inputRange: [0, 1], outputRange: [14, 0] });
   return (
     <SafeAreaView
       edges={insideTabs ? ['top', 'left', 'right'] : ['top', 'left', 'right', 'bottom']}
@@ -30,9 +46,19 @@ export function Screen({
         }`}
         keyboardShouldPersistTaps="handled"
       >
-        <View className={`w-full self-center ${wide ? 'max-w-6xl gap-6' : 'max-w-md gap-5'}`}>
+        {/* Styled inline: className is not applied to Animated views. */}
+        <Animated.View
+          style={{
+            width: '100%',
+            alignSelf: 'center',
+            maxWidth: wide ? 1152 : 448,
+            gap: wide ? 24 : 20,
+            opacity: enter,
+            transform: [{ translateY: rise }],
+          }}
+        >
           {children}
-        </View>
+        </Animated.View>
       </ScrollView>
     </SafeAreaView>
   );

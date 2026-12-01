@@ -1,9 +1,20 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Text, View } from 'react-native';
 
 import { positionLabel, useSport } from '@/features/sport';
 import { DEFAULT_SPORT } from '@/shared/config';
-import { Button, ChoiceChips, Notice, Segmented, TextField, Toast, Toggle } from '@/shared/ui';
+import {
+  Button,
+  ChoiceList,
+  Columns,
+  Notice,
+  Panel,
+  Segmented,
+  TextField,
+  Toast,
+  Toggle,
+  useWideLayout,
+} from '@/shared/ui';
 
 import { useSaveProfile } from '../api/useSaveProfile';
 import {
@@ -26,7 +37,18 @@ import { STRONG_FEET } from '../model/strongFoot';
  * The form keeps only the edits, over the saved values: once saved and refetched, the edits
  * are dropped and the form shows the API's values again, with nothing to reconcile.
  */
-export function ProfileForm({ saved }: { saved: ProfileDraft }) {
+export function ProfileForm({
+  saved,
+  photo,
+  extras,
+}: {
+  saved: ProfileDraft;
+  /** The photo block, first of the page. */
+  photo: ReactNode;
+  /** What follows the form: the self-assessment, the logout. */
+  extras: ReactNode;
+}) {
+  const wide = useWideLayout();
   const sport = useSport(DEFAULT_SPORT);
   const save = useSaveProfile(DEFAULT_SPORT);
   const [edits, setEdits] = useState<Partial<ProfileDraft>>({});
@@ -47,8 +69,16 @@ export function ProfileForm({ saved }: { saved: ProfileDraft }) {
     code ? [{ value: code, label: positionLabel(code, name) }] : [],
   );
   // Unlocked atouts only: achievements will unlock the others (#56).
-  const atouts = (sport.data?.atouts ?? []).flatMap(({ code, title, starter }) =>
-    code && title && starter ? [{ value: code, label: title }] : [],
+  const atouts = (sport.data?.atouts ?? []).flatMap(({ code, title, starter, positionCode }) =>
+    code && title && starter
+      ? [
+          {
+            value: code,
+            label: title,
+            detail: positionCode ? `Idéal pour : ${positionLabel(positionCode)}` : undefined,
+          },
+        ]
+      : [],
   );
 
   const submit = async () => {
@@ -66,9 +96,8 @@ export function ProfileForm({ saved }: { saved: ProfileDraft }) {
   };
   const busy = save.isPending;
 
-  return (
-    <View className="w-full gap-5">
-      <Text className="font-display-bold text-xl uppercase text-ink">Mon identité</Text>
+  const identity = (
+    <Panel title="Mon identité" hint="Comme les autres joueurs te voient et te retrouvent.">
       <TextField
         label="Pseudo"
         value={draft.nickname}
@@ -98,10 +127,13 @@ export function ProfileForm({ saved }: { saved: ProfileDraft }) {
         onChangeText={(tag) => edit({ tag: tag.toUpperCase() })}
       />
       {problem ? <Notice tone="error" message={problem} /> : null}
+    </Panel>
+  );
 
-      <Text className="font-display-bold text-xl uppercase text-ink">Sur le terrain</Text>
-      <Field title="Poste préféré">
-        <ChoiceChips
+  const field = (
+    <>
+      <Panel title="Poste préféré">
+        <ChoiceList
           label="Poste préféré"
           options={positions}
           value={draft.position}
@@ -114,8 +146,8 @@ export function ProfileForm({ saved }: { saved: ProfileDraft }) {
           disabled={busy}
           onChange={(showPosition) => edit({ showPosition })}
         />
-      </Field>
-      <Field title="Pied fort">
+      </Panel>
+      <Panel title="Pied fort">
         <Segmented
           label="Pied fort"
           options={STRONG_FEET}
@@ -129,12 +161,12 @@ export function ProfileForm({ saved }: { saved: ProfileDraft }) {
           disabled={busy}
           onChange={(showStrongFoot) => edit({ showStrongFoot })}
         />
-      </Field>
-      <Field
+      </Panel>
+      <Panel
         title="Mon atout"
         hint="Ce qui te distingue, sous ton nom sur ta carte. D’autres atouts se débloqueront avec les succès."
       >
-        <ChoiceChips
+        <ChoiceList
           label="Mon atout"
           options={atouts}
           value={draft.atout}
@@ -147,47 +179,63 @@ export function ProfileForm({ saved }: { saved: ProfileDraft }) {
           disabled={busy}
           onChange={(showAtout) => edit({ showAtout })}
         />
-      </Field>
+      </Panel>
+    </>
+  );
 
+  const actions = (
+    <View className="gap-3">
       {save.data ? <Notice tone="error" message={save.data} /> : null}
       {toast !== null ? (
         <Toast message="Modifications enregistrées" id={toast} onHide={() => setToast(null)} />
       ) : null}
-      <View className="gap-3">
-        <Button
-          label="Enregistrer"
-          onPress={submit}
-          loading={busy}
-          disabled={!dirty || problem !== null}
-        />
-        <Button
-          label="Annuler les modifications"
-          variant="secondary"
-          onPress={() => {
-            save.reset();
-            setEdits({});
-          }}
-          disabled={!dirty || busy}
-        />
-      </View>
+      {dirty && !busy ? (
+        <Text className="font-body-semibold text-sm text-brand">
+          Modifications non enregistrées
+        </Text>
+      ) : null}
+      <Button
+        label="Enregistrer"
+        onPress={submit}
+        loading={busy}
+        disabled={!dirty || problem !== null}
+      />
+      <Button
+        label="Annuler les modifications"
+        variant="secondary"
+        onPress={() => {
+          save.reset();
+          setEdits({});
+        }}
+        disabled={!dirty || busy}
+      />
     </View>
   );
-}
 
-function Field({
-  title,
-  hint,
-  children,
-}: {
-  title: string;
-  hint?: string;
-  children: React.ReactNode;
-}) {
+  // Wide (#146): who the player is on the left, how they play on the right, the save buttons
+  // under it. On a phone, one column, the extras (self-assessment, logout) at the very end.
+  if (wide) {
+    return (
+      <Columns>
+        <>
+          {photo}
+          {identity}
+          {extras}
+        </>
+        <>
+          {field}
+          {actions}
+        </>
+      </Columns>
+    );
+  }
   return (
-    <View className="gap-2">
-      <Text className="font-body-semibold text-sm text-ink-muted">{title}</Text>
-      {hint ? <Text className="font-body text-xs text-ink-muted">{hint}</Text> : null}
-      {children}
+    <View className="w-full gap-5">
+      {photo}
+      {identity}
+      {field}
+      {actions}
+      {extras}
     </View>
   );
 }

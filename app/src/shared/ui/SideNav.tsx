@@ -15,14 +15,28 @@ import { Logo } from './Logo';
  * expo-router's `TabList asChild` hands its own row style to its child; the sidebar is a
  * column, so that style is not applied.
  */
-export function SideNav({ children, footer }: { children: ReactNode; footer?: ReactNode }) {
+export function SideNav({
+  children,
+  footer,
+  subtitle,
+}: {
+  children: ReactNode;
+  footer?: ReactNode;
+  /** A line under the logo, e.g. the sport. */
+  subtitle?: string;
+}) {
   return (
     <View
       accessibilityRole="tablist"
       className="w-60 shrink-0 gap-1.5 border-r border-line bg-surface px-4 py-6"
     >
-      <View className="px-2.5 pb-4">
+      <View className="gap-1 px-2.5 pb-4">
         <Logo />
+        {subtitle ? (
+          <Text className="font-body-bold text-[11px] uppercase tracking-widest text-ink-muted">
+            {subtitle}
+          </Text>
+        ) : null}
       </View>
       {children}
       <View className="min-h-6 flex-1" />
@@ -61,12 +75,23 @@ export function SideNavItem({
         isFocused ? 'bg-raised' : 'active:bg-raised'
       } ${soon ? 'opacity-50' : ''}`}
     >
+      {/* The yellow edge of the open section, like the stripe of a team's kit. */}
+      <View
+        className={`absolute bottom-2 left-0 top-2 w-1 rounded-full ${isFocused ? 'bg-brand' : 'bg-transparent'}`}
+      />
       <Icon name={icon} size={20} color={isFocused ? colors.brand : colors['ink-muted']} />
+      {/* flex-1: the label starts next to the icon whatever style the router hands the row. */}
       <Text
-        className={`text-sm ${isFocused ? 'font-body-bold text-brand' : 'font-body-medium text-ink-muted'}`}
+        numberOfLines={1}
+        className={`flex-1 text-left text-[15px] ${isFocused ? 'font-body-bold text-brand' : 'font-body-medium text-ink-muted'}`}
       >
         {label}
       </Text>
+      {soon ? (
+        <Text className="font-body-bold text-[10px] uppercase tracking-widest text-ink-muted">
+          Bientôt
+        </Text>
+      ) : null}
       {badge > 0 ? (
         <View className="ml-auto">
           <CountBadge count={badge} />

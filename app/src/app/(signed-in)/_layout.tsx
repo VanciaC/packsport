@@ -1,8 +1,8 @@
-import { Redirect } from 'expo-router';
+import { Redirect, usePathname } from 'expo-router';
 import { TabList, Tabs, TabSlot, TabTrigger } from 'expo-router/ui';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 
-import { useAuth } from '@/features/account';
+import { SideNavProfile, useAuth } from '@/features/account';
 import { useLeftToRate } from '@/features/rating';
 import { useSport } from '@/features/sport';
 import { DEFAULT_SPORT } from '@/shared/config';
@@ -24,6 +24,8 @@ export default function SignedInLayout() {
   const { colors } = useTheme();
   const wide = useWideLayout();
   const leftToRate = useLeftToRate(status === 'signedIn');
+  const sport = useSport(DEFAULT_SPORT);
+  const pathname = usePathname();
   if (status === 'loading') {
     return (
       <View className="flex-1 items-center justify-center bg-canvas">
@@ -39,7 +41,10 @@ export default function SignedInLayout() {
     return (
       <Tabs style={{ flex: 1, flexDirection: 'row', backgroundColor: colors.canvas }}>
         <TabList asChild>
-          <SideNav footer={<SportBlock />}>
+          <SideNav
+            subtitle={sport.data?.name}
+            footer={<SideNavProfile active={pathname === '/profile'} />}
+          >
             <TabTrigger name="index" href="/" asChild>
               <SideNavItem label="Accueil" icon="home" />
             </TabTrigger>
@@ -90,17 +95,3 @@ export default function SignedInLayout() {
  * trigger only declares the route to the tabs.
  */
 const HIDDEN = { display: 'none' } as const;
-
-/** The bottom of the sidebar: the sport of the MVP, the others announced. */
-function SportBlock() {
-  const sport = useSport(DEFAULT_SPORT);
-  return (
-    <View className="rounded-2xl border border-line bg-canvas p-3">
-      <Text className="font-body-bold text-[11px] uppercase tracking-widest text-ink-muted">
-        Sport
-      </Text>
-      <Text className="mt-0.5 font-body-bold text-[15px] text-ink">{sport.data?.name ?? '…'}</Text>
-      <Text className="font-body text-xs text-ink-muted">D’autres sports bientôt</Text>
-    </View>
-  );
-}

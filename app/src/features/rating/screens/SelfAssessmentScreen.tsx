@@ -1,11 +1,11 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 
 import { useSport } from '@/features/sport';
 import { DEFAULT_SPORT } from '@/shared/config';
 import { useTheme } from '@/shared/theme';
-import { Button, Notice, Screen, TextField, Title } from '@/shared/ui';
+import { Button, Columns, Notice, Panel, Screen, TextField, Title } from '@/shared/ui';
 
 import { useSaveSelfAssessment, useSelfAssessments } from '../api/useSelfAssessment';
 import { RatingSlider } from '../components/RatingSlider';
@@ -77,39 +77,44 @@ function Form({
   return (
     <Screen insideTabs>
       <Header />
-      <Text className="font-body text-base text-ink-muted">
-        Note-toi honnêtement : ça ne compte pas dans ta note. Ta carte montrera ton ressenti à côté
-        de ce que pensent les autres joueurs.
-      </Text>
-      <View className="gap-3">
-        {categories.map((category) => (
-          <RatingSlider
-            key={category.code}
-            code={category.code}
-            apiName={category.name}
-            inRadar={category.inRadar}
-            value={scores[category.code]!}
-            onChange={(value) => setScores({ ...scores, [category.code]: value })}
+      <Columns>
+        <Panel title="Tes catégories" hint="De 1 à 10, par demi-points.">
+          <View className="gap-3">
+            {categories.map((category) => (
+              <RatingSlider
+                key={category.code}
+                code={category.code}
+                apiName={category.name}
+                inRadar={category.inRadar}
+                value={scores[category.code]!}
+                onChange={(value) => setScores({ ...scores, [category.code]: value })}
+              />
+            ))}
+          </View>
+        </Panel>
+        <Panel
+          title="Ton ressenti"
+          hint="Note-toi honnêtement : ça ne compte pas dans ta note. Ta carte montrera ton ressenti à côté de ce que pensent les autres joueurs."
+        >
+          <TextField
+            label="Un mot sur ton jeu (facultatif)"
+            value={comment}
+            maxLength={COMMENT_MAX}
+            multiline
+            onChangeText={setComment}
           />
-        ))}
-      </View>
-      <TextField
-        label="Un mot sur ton jeu (facultatif)"
-        value={comment}
-        maxLength={COMMENT_MAX}
-        multiline
-        onChangeText={setComment}
-      />
-      {save.data ? <Notice tone="error" message={save.data} /> : null}
-      <View className="gap-3">
-        <Button label="Enregistrer mon ressenti" onPress={submit} loading={save.isPending} />
-        <Button
-          label="Plus tard"
-          variant="secondary"
-          onPress={() => router.replace('/')}
-          disabled={save.isPending}
-        />
-      </View>
+          {save.data ? <Notice tone="error" message={save.data} /> : null}
+          <View className="gap-3">
+            <Button label="Enregistrer mon ressenti" onPress={submit} loading={save.isPending} />
+            <Button
+              label="Plus tard"
+              variant="secondary"
+              onPress={() => router.replace('/')}
+              disabled={save.isPending}
+            />
+          </View>
+        </Panel>
+      </Columns>
     </Screen>
   );
 }
