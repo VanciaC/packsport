@@ -45,13 +45,15 @@ public class PlayerCardService {
     private final PlayerDirectory players;
     private final SportCatalog sports;
     private final MatchDirectory matches;
+    private final ManOfTheMatchService manOfTheMatch;
 
     public PlayerCardService(PlayerRatingRepository ratings, PlayerDirectory players, SportCatalog sports,
-            MatchDirectory matches) {
+            MatchDirectory matches, ManOfTheMatchService manOfTheMatch) {
         this.ratings = ratings;
         this.players = players;
         this.sports = sports;
         this.matches = matches;
+        this.manOfTheMatch = manOfTheMatch;
     }
 
     /** The all-time card, the default one. */
@@ -98,7 +100,10 @@ public class PlayerCardService {
             List<PlayedMatch> played = playedInPeriod(matches.playedBy(playerId, sport.code()), period, selection);
             return new PlayerCard(profile, sport.code(), period, selection.periodStart(), ratedBy, matchesRated,
                     overall, RatingCalculator.change(overall, earlier.summary().overall()), categories, fairPlay,
-                    atoutTitle(sport, profile.cardAtout(sport.code())), played.size(), statTotals(sport, played));
+                    atoutTitle(sport, profile.cardAtout(sport.code())), played.size(), statTotals(sport, played),
+                    profile.showManOfTheMatch()
+                            ? manOfTheMatch.titlesOf(playerId, played.stream().map(PlayedMatch::matchId).toList())
+                            : null);
         });
     }
 

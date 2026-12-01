@@ -27,6 +27,8 @@ import java.util.OptionalDouble;
  * @param atout         the title of the atout the player shows (US-56), e.g. "Le mur"; null if none or hidden
  * @param matchesPlayed matches of the period the player played in, rated or not (US-33)
  * @param statTotals    each stat of the sport added up over those matches, e.g. GOALS → 7 (US-33)
+ * @param manOfTheMatch how many of those matches the player was man of the match in (US-25); null if
+ *                      the player hides it
  */
 public record PlayerCard(
         PlayerProfile player,
@@ -41,7 +43,8 @@ public record PlayerCard(
         Line fairPlay,
         String atout,
         int matchesPlayed,
-        Map<String, Integer> statTotals) {
+        Map<String, Integer> statTotals,
+        Integer manOfTheMatch) {
 
     public PlayerCard {
         categories = List.copyOf(categories);

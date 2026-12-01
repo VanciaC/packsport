@@ -143,9 +143,9 @@ public class PlayerService {
      */
     @Transactional
     public boolean changeCardDisplay(UUID playerId, boolean showPosition, boolean showStrongFoot,
-            boolean showAtout) {
+            boolean showAtout, Boolean showManOfTheMatch) {
         return players.findById(playerId).map(player -> {
-            player.changeCardDisplay(showPosition, showStrongFoot, showAtout);
+            player.changeCardDisplay(showPosition, showStrongFoot, showAtout, showManOfTheMatch);
             return true;
         }).orElse(false);
     }

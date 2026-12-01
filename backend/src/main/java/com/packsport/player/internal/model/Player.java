@@ -88,6 +88,10 @@ public class Player {
     @Column(name = "show_strong_foot", nullable = false)
     private boolean showStrongFoot = true;
 
+    /** US-25: whether the card shows how many times the player was man of the match. */
+    @Column(name = "show_man_of_the_match", nullable = false)
+    private boolean showManOfTheMatch = true;
+
     /** US-56: whether the card shows the atout; the choice is kept either way. */
     @Column(name = "show_atout", nullable = false)
     private boolean showAtout = true;
@@ -263,11 +267,20 @@ public class Player {
         return showAtout;
     }
 
+    public boolean isShowManOfTheMatch() {
+        return showManOfTheMatch;
+    }
+
     /** US-03, US-56: what the card shows. Hiding something keeps the choice for later. */
-    public void changeCardDisplay(boolean showPosition, boolean showStrongFoot, boolean showAtout) {
+    public void changeCardDisplay(boolean showPosition, boolean showStrongFoot, boolean showAtout,
+            Boolean showManOfTheMatch) {
         this.showPosition = showPosition;
         this.showStrongFoot = showStrongFoot;
         this.showAtout = showAtout;
+        // Optional: an older app does not send it, the choice then stays as it is.
+        if (showManOfTheMatch != null) {
+            this.showManOfTheMatch = showManOfTheMatch;
+        }
     }
 
     /** Sport code to atout code, for the sports the player picked an atout in. */

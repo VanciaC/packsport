@@ -18,6 +18,7 @@ import java.util.UUID;
  * @param showStrongFoot whether the card shows the strong foot (US-03)
  * @param atouts         the atout of each sport's card, sport code to atout code (US-56)
  * @param showAtout      whether the card shows the atout (US-56)
+ * @param showManOfTheMatch whether the card shows the man-of-the-match titles (US-25)
  */
 public record PlayerProfile(
         UUID id,
@@ -33,7 +34,8 @@ public record PlayerProfile(
         boolean showPosition,
         boolean showStrongFoot,
         Map<String, String> atouts,
-        boolean showAtout) {
+        boolean showAtout,
+        boolean showManOfTheMatch) {
 
     public PlayerProfile {
         positions = Map.copyOf(positions);
