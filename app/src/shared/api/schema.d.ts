@@ -324,6 +324,22 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/me/matches': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['myMatches'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/me/matches-to-rate': {
     parameters: {
       query?: never;
@@ -695,6 +711,24 @@ export interface components {
       /** @enum {string} */
       role?: 'CAPTAIN' | 'MEMBER';
     };
+    MyMatchResponse: {
+      canManage?: ('A' | 'B')[];
+      /** Format: date-time */
+      createdAt?: string;
+      /** Format: uuid */
+      id?: string;
+      location?: string;
+      /** @enum {string} */
+      mySide?: 'A' | 'B';
+      /** Format: date-time */
+      playedAt?: string;
+      /** Format: int32 */
+      playersPerSide?: number;
+      score?: components['schemas']['PeriodScore'][];
+      sideA?: components['schemas']['SideView'];
+      sideB?: components['schemas']['SideView'];
+      sportCode?: string;
+    };
     NewPasswordRequest: {
       newPassword: string;
       token: string;
@@ -786,6 +820,14 @@ export interface components {
       /** Format: uuid */
       id?: string;
     };
+    PlayerView: {
+      displayName?: string;
+      guest?: boolean;
+      handle?: string;
+      /** Format: uuid */
+      id?: string;
+      photoUrl?: string;
+    };
     Position: {
       code?: string;
       name?: string;
@@ -868,6 +910,10 @@ export interface components {
       playerIds?: string[];
       /** Format: uuid */
       referentId?: string;
+    };
+    SideView: {
+      name?: string;
+      players?: components['schemas']['PlayerView'][];
     };
     SportConfig: {
       atouts?: components['schemas']['Atout'][];
@@ -1433,6 +1479,26 @@ export interface operations {
       };
     };
   };
+  myMatches: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['MyMatchResponse'][];
+        };
+      };
+    };
+  };
   list_2: {
     parameters: {
       query?: never;
@@ -1617,7 +1683,9 @@ export interface operations {
   };
   list_1: {
     parameters: {
-      query?: never;
+      query?: {
+        q?: string;
+      };
       header?: never;
       path?: never;
       cookie?: never;

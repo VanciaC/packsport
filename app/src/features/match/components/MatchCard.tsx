@@ -1,0 +1,108 @@
+import { Text, View } from 'react-native';
+
+import { apiUrl } from '@/shared/config';
+import { Avatar } from '@/shared/ui';
+
+import type { MyMatch } from '../api/useMyMatches';
+import { matchWhen, outcome, sideLabel, totals } from '../model/matchDisplay';
+
+/** The faces of a side, overlapping like a team photo: at most five, then "+3". */
+function Faces({ players }: { players: NonNullable<MyMatch['sideA']>['players'] }) {
+  const list = players ?? [];
+  const shown = list.slice(0, 5);
+  return (
+    <View className="flex-row items-center">
+      {shown.map((player, index) => (
+        <View key={player.id} style={{ marginLeft: index === 0 ? 0 : -10 }}>
+          <Avatar
+            name={player.displayName ?? '?'}
+            photoUri={apiUrl(player.photoUrl)}
+            size={30}
+            ring="surface"
+          />
+        </View>
+      ))}
+      {list.length > shown.length ? (
+        <Text className="ml-1.5 font-body-bold text-xs text-ink-muted">
+          +{list.length - shown.length}
+        </Text>
+      ) : null}
+    </View>
+  );
+}
+
+/**
+ * One match of "Mes matchs" (#32), like a scoreboard: when and where, both sides with their
+ * faces and the score in the middle; the player's side is marked, and the result for them.
+ * Without a score, "Score à saisir" when the player manages a side, else "En attente du score".
+ */
+export function MatchCard({ match }: { match: MyMatch }) {
+  const sum = totals(match.score);
+  const result = outcome(match.score, match.mySide);
+  const toScore = !sum && (match.canManage?.length ?? 0) > 0;
+  const resultStyle =
+    result === 'Victoire'
+      ? 'bg-fair-play-soft text-fair-play'
+      : result === 'Défaite'
+        ? 'bg-danger-soft text-danger'
+        : 'bg-raised text-ink-muted';
+
+  const side = (key: 'A' | 'B') => {
+    const view = key === 'A' ? match.sideA : match.sideB;
+    const mine = match.mySide === key;
+    return (
+      <View className={`min-w-0 flex-1 gap-2 ${key === 'B' ? 'items-end' : ''}`}>
+        <Text
+          numberOfLines={1}
+          className={`font-display-bold text-lg uppercase ${mine ? 'text-brand' : 'text-ink'}`}
+        >
+          {sideLabel(view?.name, key)}
+          {mine ? ' · toi' : ''}
+        </Text>
+        <Faces players={view?.players ?? []} />
+      </View>
+    );
+  };
+
+  return (
+    <View className="gap-3 rounded-2xl border border-line bg-surface p-4">
+      <View className="flex-row items-center justify-between gap-2">
+        <Text numberOfLines={1} className="flex-1 font-body-semibold text-sm text-ink-muted">
+          {matchWhen(match.playedAt)}
+          {match.location ? ` · ${match.location}` : ''}
+        </Text>
+        {result ? (
+          <Text
+            className={`rounded-md px-2 py-0.5 font-display-bold text-sm uppercase ${resultStyle}`}
+          >
+            {result}
+          </Text>
+        ) : null}
+      </View>
+      <View className="flex-row items-center gap-3">
+        {side('A')}
+        <View className="items-center">
+          {sum ? (
+            <Text className="font-display text-4xl text-ink">
+              {sum.a}
+              <Text className="text-ink-muted"> – </Text>
+              {sum.b}
+            </Text>
+          ) : (
+            <Text
+              className={`rounded-md px-2 py-1 font-display-bold text-sm uppercase ${
+                toScore ? 'bg-brand text-on-brand' : 'bg-raised text-ink-muted'
+              }`}
+            >
+              {toScore ? 'Score à saisir' : 'En attente'}
+            </Text>
+          )}
+          <Text className="font-body text-[11px] text-ink-muted">
+            {match.playersPerSide} contre {match.playersPerSide}
+          </Text>
+        </View>
+        {side('B')}
+      </View>
+    </View>
+  );
+}
