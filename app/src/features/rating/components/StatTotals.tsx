@@ -2,7 +2,7 @@ import { Text, View } from 'react-native';
 
 import type { components } from '@/shared/api/schema';
 import { useTheme } from '@/shared/theme';
-import { CountUp, Icon } from '@/shared/ui';
+import { CountUp, Icon, type IconName } from '@/shared/ui';
 
 import { statTotals } from '../model/cardDisplay';
 
@@ -18,83 +18,52 @@ type PlayerCard = components['schemas']['PlayerCardResponse'];
 export function StatTotals({ card, tone }: { card: PlayerCard; tone: 'surface' | 'highlight' }) {
   const { colors } = useTheme();
   const onYellow = tone === 'highlight';
-  const items = statTotals(card.stats);
   const number = onYellow ? 'text-on-highlight' : 'text-ink';
   const label = onYellow ? 'text-on-highlight' : 'text-ink-muted';
-  const played = card.matchesPlayed ?? 0;
+  const items: { key: string; icon: IconName; total: number; label: string }[] = statTotals(
+    card.stats,
+  ).flatMap((item) =>
+    item.icon ? [{ key: item.code, icon: item.icon, total: item.total, label: item.label }] : [],
+  );
+  // US-25: the man-of-the-match titles, unless the player hides them (null).
+  if (card.manOfTheMatch != null) {
+    items.push({ key: 'MOTM', icon: 'trophy', total: card.manOfTheMatch, label: 'Homme du match' });
+  }
 
+  // Equal columns: the same room for each icon and number, whatever their width (#45).
   return (
-    <View className="flex-row flex-wrap items-end gap-4">
+    <View className="flex-row gap-2">
       {items.map((item) => (
         <View
-          key={item.code}
+          key={item.key}
           accessible
           accessibilityLabel={`${item.total} ${item.label}`}
-          className="flex-row items-center gap-2.5"
-        >
-          {item.icon ? (
-            <View
-              className={`h-11 w-11 items-center justify-center rounded-lg ${onYellow ? 'bg-on-highlight' : 'bg-brand'}`}
-              style={{ transform: [{ skewX: '-10deg' }, { rotate: '-4deg' }] }}
-            >
-              <View style={{ transform: [{ rotate: '4deg' }, { skewX: '10deg' }] }}>
-                <Icon
-                  name={item.icon}
-                  size={26}
-                  strokeWidth={2.2}
-                  color={onYellow ? colors.highlight : colors['on-brand']}
-                />
-              </View>
-            </View>
-          ) : null}
-          <View>
-            <CountUp
-              value={item.total}
-              className={`font-display text-5xl leading-[48px] ${number}`}
-            />
-            <Text className={`font-body-bold text-[11px] uppercase tracking-widest ${label}`}>
-              {item.label}
-            </Text>
-          </View>
-        </View>
-      ))}
-      {/* US-25: the man-of-the-match titles, unless the player hides them (null). */}
-      {card.manOfTheMatch != null ? (
-        <View
-          accessible
-          accessibilityLabel={`${card.manOfTheMatch} fois homme du match`}
-          className="flex-row items-center gap-2.5"
+          className="min-w-0 flex-1 flex-row items-center gap-2"
         >
           <View
-            className={`h-11 w-11 items-center justify-center rounded-lg ${onYellow ? 'bg-on-highlight' : 'bg-brand'}`}
+            className={`h-10 w-10 items-center justify-center rounded-lg ${onYellow ? 'bg-on-highlight' : 'bg-brand'}`}
             style={{ transform: [{ skewX: '-10deg' }, { rotate: '-4deg' }] }}
           >
             <View style={{ transform: [{ rotate: '4deg' }, { skewX: '10deg' }] }}>
               <Icon
-                name="trophy"
-                size={26}
+                name={item.icon}
+                size={24}
                 strokeWidth={2.2}
                 color={onYellow ? colors.highlight : colors['on-brand']}
               />
             </View>
           </View>
-          <View>
-            <CountUp
-              value={card.manOfTheMatch}
-              className={`font-display text-5xl leading-[48px] ${number}`}
-            />
-            <Text className={`font-body-bold text-[11px] uppercase tracking-widest ${label}`}>
-              Homme du match
+          <View className="min-w-0 flex-1">
+            <CountUp value={item.total} className={`font-display text-4xl leading-10 ${number}`} />
+            <Text
+              numberOfLines={1}
+              className={`font-body-bold text-[10px] uppercase tracking-wider ${label}`}
+            >
+              {item.label}
             </Text>
           </View>
         </View>
-      ) : null}
-      <View accessible accessibilityLabel={`${played} matchs joués`} className="ml-auto items-end">
-        <CountUp value={played} className={`font-display text-3xl leading-8 ${number}`} />
-        <Text className={`font-body-bold text-[11px] uppercase tracking-widest ${label}`}>
-          {played > 1 ? 'Matchs joués' : 'Match joué'}
-        </Text>
-      </View>
+      ))}
     </View>
   );
 }

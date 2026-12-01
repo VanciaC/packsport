@@ -88,6 +88,10 @@ export function IdentityCard({
           <StatTotals card={card} tone="surface" />
         </View>
         <View className="mt-1 flex-row gap-2">
+          <Counter
+            value={String(card.matchesPlayed ?? 0)}
+            label={(card.matchesPlayed ?? 0) > 1 ? 'Matchs joués' : 'Match joué'}
+          />
           <Counter value={String(matchesRated)} label="Matchs notés" />
           <Counter value={String(ratedBy)} label={ratedBy > 1 ? 'Votants' : 'Votant'} />
           <Counter value={formatRating(fairPlay?.value)} label="Fair-play" />

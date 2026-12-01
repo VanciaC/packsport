@@ -38,7 +38,7 @@ export function ProgressAvatars({
         </Text>
       </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-        <View className="flex-row gap-2 px-0.5 py-1">
+        <View className="flex-row gap-2 px-1 pb-2 pt-3">
           {players.map((player, index) => (
             <PlayerTile
               key={player.id}
