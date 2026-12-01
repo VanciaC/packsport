@@ -1,21 +1,21 @@
-import { useEffect, useState } from 'react';
-import { Text, View } from 'react-native';
+import { useState } from 'react';
+import { Modal, Pressable, Text, View } from 'react-native';
 
 import { Button } from './Button';
 import type { IconName } from './Icon';
 
-/** How long the question waits for an answer before going back to the plain button, in ms. */
-const ASK_MS = 6000;
-
 /**
- * A button for what can't be undone (validate a match, delete it): the first tap asks
- * `question`, in a bubble under "Oui" and "Non" shown in place (React Native's Alert does nothing on the web), and
- * goes back by itself without an answer. Like the logout button (#148).
+ * A button for what can't be undone (validate a match, delete it), #45: the first tap opens a
+ * confirmation window over a darkened page, with a title saying what will happen, the details,
+ * and two buttons saying what they do ("Annuler", "Supprimer le match") rather than "Oui" and
+ * "Non". Tapping beside the window, or Escape on the web, cancels. React Native's Alert does
+ * nothing on the web, hence a Modal.
  */
 export function ConfirmButton({
   label,
-  question,
-  confirmLabel = 'Oui',
+  title,
+  message,
+  confirmLabel,
   variant = 'primary',
   icon,
   size = 'md',
@@ -24,9 +24,12 @@ export function ConfirmButton({
   onConfirm,
 }: {
   label: string;
-  /** What the player confirms, e.g. "Valider définitivement ?" */
-  question: string;
-  confirmLabel?: string;
+  /** The question, in a few words: "Supprimer ce match ?" */
+  title: string;
+  /** What it changes, in a sentence or two. */
+  message: string;
+  /** The action again, on the confirm button: "Supprimer le match". */
+  confirmLabel: string;
   variant?: 'primary' | 'secondary' | 'danger';
   icon?: IconName;
   size?: 'md' | 'sm';
@@ -35,14 +38,10 @@ export function ConfirmButton({
   onConfirm: () => void;
 }) {
   const [asking, setAsking] = useState(false);
-  useEffect(() => {
-    if (!asking) return;
-    const timer = setTimeout(() => setAsking(false), ASK_MS);
-    return () => clearTimeout(timer);
-  }, [asking]);
-
-  if (!asking || loading) {
-    return (
+  const close = () => setAsking(false);
+  const danger = variant === 'danger';
+  return (
+    <>
       <Button
         label={label}
         variant={variant}
@@ -52,35 +51,46 @@ export function ConfirmButton({
         disabled={disabled}
         onPress={() => setAsking(true)}
       />
-    );
-  }
-  // The answers take the button's place, the question floats in a bubble under them (#45):
-  // the row the button sits in keeps its height, nothing beside it moves.
-  return (
-    <View accessibilityRole="alert">
-      <View className="flex-row gap-2">
-        <Button
-          label={confirmLabel}
-          variant={variant === 'danger' ? 'danger' : 'primary'}
-          size="sm"
-          onPress={() => {
-            setAsking(false);
-            onConfirm();
-          }}
-        />
-        <Button label="Non" variant="secondary" size="sm" onPress={() => setAsking(false)} />
-      </View>
-      <View
-        className={`absolute right-0 top-full z-20 mt-2 w-64 rounded-xl border bg-surface px-3 py-2 ${
-          variant === 'danger' ? 'border-danger' : 'border-brand'
-        }`}
-      >
-        <Text
-          className={`font-body-semibold text-sm ${variant === 'danger' ? 'text-danger' : 'text-ink'}`}
+      <Modal visible={asking} transparent animationType="fade" onRequestClose={close}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Annuler"
+          onPress={close}
+          className="flex-1 items-center justify-center bg-canvas/80 p-4"
         >
-          {question}
-        </Text>
-      </View>
-    </View>
+          {/* A Pressable of its own, so a tap inside the window does not cancel. */}
+          <Pressable
+            accessibilityRole="alert"
+            onPress={() => {}}
+            className={`w-full max-w-md gap-4 rounded-2xl border-2 bg-surface p-5 ${
+              danger ? 'border-danger' : 'border-brand'
+            }`}
+          >
+            <View className="gap-2">
+              <Text
+                accessibilityRole="header"
+                className={`font-display-bold text-2xl uppercase ${danger ? 'text-danger' : 'text-ink'}`}
+              >
+                {title}
+              </Text>
+              <Text className="font-body text-sm leading-5 text-ink-muted">{message}</Text>
+            </View>
+            <View className="flex-row flex-wrap justify-end gap-3">
+              <Button label="Annuler" variant="secondary" size="sm" onPress={close} />
+              <Button
+                label={confirmLabel}
+                variant={danger ? 'danger' : 'primary'}
+                icon={icon}
+                size="sm"
+                onPress={() => {
+                  close();
+                  onConfirm();
+                }}
+              />
+            </View>
+          </Pressable>
+        </Pressable>
+      </Modal>
+    </>
   );
 }

@@ -384,8 +384,9 @@ function Sheet({
       {!locked ? (
         <ConfirmButton
           label="Valider le match"
-          question="Figer le score et les stats maintenant ?"
-          confirmLabel="Valider"
+          title="Valider le match ?"
+          message="Le score et les stats seront figés tout de suite, sans attendre la validation automatique. Plus personne ne pourra les modifier."
+          confirmLabel="Valider le match"
           icon="check"
           size="sm"
           loading={validate.isPending}
@@ -395,8 +396,9 @@ function Sheet({
       ) : null}
       <ConfirmButton
         label="Supprimer"
-        question="Supprimer le match, ses stats et les notes données ? Les badges et succès qu’il débloquait disparaissent aussi."
-        confirmLabel="Supprimer"
+        title="Supprimer ce match ?"
+        message="Le match, ses stats et les notes données dessus seront effacés, avec les badges et succès qu’il débloquait. C’est définitif."
+        confirmLabel="Supprimer le match"
         variant="danger"
         size="sm"
         loading={remove.isPending}
@@ -407,9 +409,7 @@ function Sheet({
 
   return (
     <Screen insideTabs>
-      {/* Above the board (z-10): the confirm bubble of the creator's buttons floats over it.
-          React Native Web gives every View a z-index of 0, which would keep it underneath. */}
-      <View className="z-10 flex-row flex-wrap items-center justify-between gap-3">
+      <View className="flex-row flex-wrap items-center justify-between gap-3">
         <View className="flex-row items-center gap-3">
           <BackButton label="Retour à mes matchs" onPress={backToMatches} />
           <Title subtitle="Résultat du match">Le match</Title>
