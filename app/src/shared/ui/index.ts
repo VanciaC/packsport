@@ -21,4 +21,5 @@ export { TextField } from './TextField';
 export { Toast } from './Toast';
 export { Toggle } from './Toggle';
 export { Label, Title } from './Title';
+export { useDebouncedValue } from './useDebouncedValue';
 export { isWide, useWideLayout, WIDE_MIN_WIDTH } from './useWideLayout';

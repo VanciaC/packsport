@@ -54,11 +54,14 @@ export default function SignedInLayout() {
             <TabTrigger name="rate" href="/rate" asChild>
               <SideNavItem label="Noter" icon="star" badge={leftToRate} />
             </TabTrigger>
-            <SideNavItem label="Mes matchs" icon="calendar" soon />
+            <TabTrigger name="matches" href="/matches" asChild>
+              <SideNavItem label="Mes matchs" icon="calendar" />
+            </TabTrigger>
             <SideNavItem label="Mes équipes" icon="team" soon />
             <SideNavItem label="Badges" icon="trophy" soon />
             <TabTrigger name="profile" href="/profile" style={HIDDEN} />
             <TabTrigger name="self-assessment" href="/self-assessment" style={HIDDEN} />
+            <TabTrigger name="new-match" href="/new-match" style={HIDDEN} />
           </SideNav>
         </TabList>
         <TabSlot style={SLOT} />
@@ -74,7 +77,9 @@ export default function SignedInLayout() {
           <TabTrigger name="index" href="/" asChild>
             <Tab label="Accueil" icon="home" />
           </TabTrigger>
-          <Tab label="Matchs" icon="calendar" soon />
+          <TabTrigger name="matches" href="/matches" asChild>
+            <Tab label="Matchs" icon="calendar" />
+          </TabTrigger>
           <TabTrigger name="rate" href="/rate" asChild>
             <TabAction label="Noter un match" icon="star" badge={leftToRate} />
           </TabTrigger>
@@ -84,6 +89,7 @@ export default function SignedInLayout() {
           <Tab label="Badges" icon="trophy" soon />
           <TabTrigger name="profile" href="/profile" style={HIDDEN} />
           <TabTrigger name="self-assessment" href="/self-assessment" style={HIDDEN} />
+          <TabTrigger name="new-match" href="/new-match" style={HIDDEN} />
         </TabBar>
       </TabList>
     </Tabs>
