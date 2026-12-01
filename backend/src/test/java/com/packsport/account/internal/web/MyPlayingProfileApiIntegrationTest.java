@@ -79,6 +79,9 @@ class MyPlayingProfileApiIntegrationTest {
         MvcTestResult me = mvc.get().uri("/api/me").header(HttpHeaders.AUTHORIZATION, bearer).exchange();
         assertThat(me).bodyJson().extractingPath("$.strongFoot").isEqualTo("BOTH");
         assertThat(me).bodyJson().extractingPath("$.positions").isEqualTo(Map.of("FOOTBALL", "FORWARD"));
+        // Shown on the card until the player hides them.
+        assertThat(me).bodyJson().extractingPath("$.showPosition").isEqualTo(true);
+        assertThat(me).bodyJson().extractingPath("$.showStrongFoot").isEqualTo(true);
     }
 
     @Test
@@ -132,6 +135,36 @@ class MyPlayingProfileApiIntegrationTest {
     }
 
     @Test
+    void theCardShowsTheStrongFootToo() {
+        put("/api/me/strong-foot", "{\"strongFoot\":\"LEFT\"}");
+
+        assertThat(card()).bodyJson().extractingPath("$.strongFoot").isEqualTo("LEFT");
+    }
+
+    @Test
+    void hidingFromTheCardKeepsTheChoices() {
+        put("/api/me/strong-foot", "{\"strongFoot\":\"LEFT\"}");
+        put("/api/me/positions/FOOTBALL", "{\"positionCode\":\"MIDFIELDER\"}");
+
+        MvcTestResult hidden = put("/api/me/card-display", "{\"showPosition\":false,\"showStrongFoot\":false}");
+
+        assertThat(hidden).hasStatus(HttpStatus.NO_CONTENT);
+        assertThat(card()).bodyJson().extractingPath("$.position").isNull();
+        assertThat(card()).bodyJson().extractingPath("$.strongFoot").isNull();
+        assertThat(me()).bodyJson().extractingPath("$.strongFoot").isEqualTo("LEFT");
+        assertThat(me()).bodyJson().extractingPath("$.positions").isEqualTo(Map.of("FOOTBALL", "MIDFIELDER"));
+
+        put("/api/me/card-display", "{\"showPosition\":true,\"showStrongFoot\":false}");
+        assertThat(card()).bodyJson().extractingPath("$.position").isEqualTo("MIDFIELDER");
+        assertThat(card()).bodyJson().extractingPath("$.strongFoot").isNull();
+    }
+
+    @Test
+    void theCardDisplayNeedsBothSwitches() {
+        assertThat(put("/api/me/card-display", "{\"showPosition\":false}")).hasStatus(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
     void needsALoggedInPlayer() {
         MvcTestResult anonymous = mvc.put().uri("/api/me/strong-foot").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"strongFoot\":\"LEFT\"}").exchange();
@@ -142,6 +175,11 @@ class MyPlayingProfileApiIntegrationTest {
     /** The player as GET /api/players/{id} gives it: test players have no account, so no /api/me. */
     private MvcTestResult me() {
         return mvc.get().uri("/api/players/{id}", player)
+                .header(HttpHeaders.AUTHORIZATION, testPlayers.bearer(player)).exchange();
+    }
+
+    private MvcTestResult card() {
+        return mvc.get().uri("/api/players/{id}/card?sportCode=FOOTBALL", player)
                 .header(HttpHeaders.AUTHORIZATION, testPlayers.bearer(player)).exchange();
     }
 

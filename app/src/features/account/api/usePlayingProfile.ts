@@ -23,6 +23,22 @@ export function useChangeStrongFoot() {
   });
 }
 
+/** What the card shows (PUT /api/me/card-display); hiding something keeps the choice. */
+export type CardDisplay = { showPosition: boolean; showStrongFoot: boolean };
+
+export function useChangeCardDisplay() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (display: CardDisplay) => {
+      const { response } = await api.PUT('/api/me/card-display', { body: display });
+      return response.ok ? null : 'Ton choix n’a pas pu être enregistré. Réessaie.';
+    },
+    onSuccess: (message) => {
+      if (message === null) void queryClient.invalidateQueries();
+    },
+  });
+}
+
 export function useChangePosition(sportCode: string) {
   const queryClient = useQueryClient();
   return useMutation({

@@ -36,6 +36,13 @@ describe('cardSubtitle', () => {
     expect(cardSubtitle('Zizou#K7Q', 'MIDFIELDER')).toBe('@Zizou#K7Q · Milieu');
   });
 
+  test('then the strong foot', () => {
+    expect(cardSubtitle('Zizou#K7Q', 'MIDFIELDER', 'LEFT')).toBe(
+      '@Zizou#K7Q · Milieu · Pied gauche',
+    );
+    expect(cardSubtitle('Zizou#K7Q', null, 'BOTH')).toBe('@Zizou#K7Q · Deux pieds');
+  });
+
   test('either one alone', () => {
     expect(cardSubtitle('Zizou#K7Q', null)).toBe('@Zizou#K7Q');
     expect(cardSubtitle(null, 'GOALKEEPER')).toBe('Gardien');

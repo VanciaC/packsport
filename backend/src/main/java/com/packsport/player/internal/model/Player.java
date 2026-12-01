@@ -72,6 +72,14 @@ public class Player {
      * position code. Like a Laravel pivot table read as a key/value array: JPA loads and saves
      * the player_position rows with the player.
      */
+    /** US-03: whether the card shows the favourite position; the choice is kept either way. */
+    @Column(name = "show_position", nullable = false)
+    private boolean showPosition = true;
+
+    /** US-03: whether the card shows the strong foot; the choice is kept either way. */
+    @Column(name = "show_strong_foot", nullable = false)
+    private boolean showStrongFoot = true;
+
     @ElementCollection
     @CollectionTable(name = "player_position", joinColumns = @JoinColumn(name = "player_id"))
     @MapKeyColumn(name = "sport_code")
@@ -174,6 +182,20 @@ public class Player {
     /** @param strongFoot null to remove it */
     public void changeStrongFoot(StrongFoot strongFoot) {
         this.strongFoot = strongFoot;
+    }
+
+    public boolean isShowPosition() {
+        return showPosition;
+    }
+
+    public boolean isShowStrongFoot() {
+        return showStrongFoot;
+    }
+
+    /** US-03: what the card shows. Hiding something keeps the choice for later. */
+    public void changeCardDisplay(boolean showPosition, boolean showStrongFoot) {
+        this.showPosition = showPosition;
+        this.showStrongFoot = showStrongFoot;
     }
 
     /** Sport code to position code, for the sports the player picked a position in. */

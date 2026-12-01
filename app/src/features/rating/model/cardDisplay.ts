@@ -28,9 +28,26 @@ export function cardAtout(atout: string | null | undefined): string | null {
   return title ? title : null;
 }
 
-/** "@Zizou#K7Q · Milieu": the handle, then the favourite position (US-03) when chosen. */
-export function cardSubtitle(handle?: string | null, position?: string | null): string {
-  return [handle ? `@${handle}` : null, position ? positionLabel(position) : null]
+const FOOT_LABELS: Record<string, string> = {
+  RIGHT: 'Pied droit',
+  LEFT: 'Pied gauche',
+  BOTH: 'Deux pieds',
+};
+
+/**
+ * "@Zizou#K7Q · Milieu · Pied gauche": the handle, then the favourite position and the strong
+ * foot (US-03) when the player chose them and shows them (the API sends null otherwise).
+ */
+export function cardSubtitle(
+  handle?: string | null,
+  position?: string | null,
+  strongFoot?: string | null,
+): string {
+  return [
+    handle ? `@${handle}` : null,
+    position ? positionLabel(position) : null,
+    strongFoot ? (FOOT_LABELS[strongFoot] ?? null) : null,
+  ]
     .filter(Boolean)
     .join(' · ');
 }

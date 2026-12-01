@@ -14,5 +14,6 @@ export { SideNav, SideNavItem } from './SideNav';
 export { Slider } from './Slider';
 export { CountBadge, Tab, TabAction, TabBar } from './TabBar';
 export { TextField } from './TextField';
+export { Toggle } from './Toggle';
 export { Label, Title } from './Title';
 export { isWide, useWideLayout, WIDE_MIN_WIDTH } from './useWideLayout';

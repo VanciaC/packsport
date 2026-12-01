@@ -9,7 +9,8 @@ import java.util.UUID;
 /**
  * The logged-in player, as returned by GET /api/me. The apps remind them to confirm their email
  * while {@code emailVerified} is false; {@code photoUrl} and {@code strongFoot} are null until
- * set; {@code positions} maps a sport code to the favourite position in it (US-03).
+ * set; {@code positions} maps a sport code to the favourite position in it (US-03);
+ * {@code showPosition} and {@code showStrongFoot} say whether the card shows them.
  */
 record MeResponse(
         UUID playerId,
@@ -22,10 +23,13 @@ record MeResponse(
         String handle,
         String photoUrl,
         StrongFoot strongFoot,
-        Map<String, String> positions) {
+        Map<String, String> positions,
+        boolean showPosition,
+        boolean showStrongFoot) {
 
     static MeResponse from(PlayerProfile player, String email, boolean emailVerified) {
         return new MeResponse(player.id(), email, emailVerified, player.nickname(), player.fullName(), player.displayName(),
-                player.tag(), player.handle(), player.photoUrl(), player.strongFoot(), player.positions());
+                player.tag(), player.handle(), player.photoUrl(), player.strongFoot(), player.positions(),
+                player.showPosition(), player.showStrongFoot());
     }
 }

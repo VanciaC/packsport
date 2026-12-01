@@ -1100,6 +1100,45 @@
           ]
         },
         {
+          "name": "Hide my strong foot from my card",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/card-display",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "card-display"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"showPosition\": true,\n  \"showStrongFoot\": false\n}"
+            },
+            "description": "US-03 (#20): what the card shows; both switches are required. Hiding keeps the choice."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "Me with my foot and position",
           "request": {
             "method": "GET",
@@ -1125,7 +1164,11 @@
                   "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
                   "const body = pm.response.json();",
                   "pm.test(\"strong foot\", () => pm.expect(body.strongFoot).to.eql(\"LEFT\"));",
-                  "pm.test(\"position in football\", () => pm.expect(body.positions.FOOTBALL).to.eql(\"MIDFIELDER\"));"
+                  "pm.test(\"position in football\", () => pm.expect(body.positions.FOOTBALL).to.eql(\"MIDFIELDER\"));",
+                  "pm.test(\"position shown, foot hidden\", () => {",
+                  "  pm.expect(body.showPosition).to.eql(true);",
+                  "  pm.expect(body.showStrongFoot).to.eql(false);",
+                  "});"
                 ]
               }
             }

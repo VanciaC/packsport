@@ -77,9 +77,9 @@ export function BigCard({ card }: { card: PlayerCard }) {
         >
           {displayName}
         </Text>
-        {handle || card.position ? (
+        {handle || card.position || card.strongFoot ? (
           <Text numberOfLines={1} className="font-body-semibold text-sm text-on-highlight">
-            {cardSubtitle(handle, card.position)}
+            {cardSubtitle(handle, card.position, card.strongFoot)}
           </Text>
         ) : null}
         {atout ? (
