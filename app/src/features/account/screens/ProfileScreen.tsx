@@ -2,7 +2,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { useState } from 'react';
 import { ActivityIndicator, Image, Text, View } from 'react-native';
 
-import { apiUrl } from '@/shared/config';
+import { apiUrl, DEFAULT_SPORT } from '@/shared/config';
 import { useTheme } from '@/shared/theme';
 import { Avatar, Button, Notice, Screen, Title } from '@/shared/ui';
 
@@ -158,10 +158,10 @@ export function ProfileScreen() {
             ) : null}
           </View>
           <PlayingProfile
-            strongFoot={me.data.strongFoot ?? null}
-            positions={me.data.positions ?? {}}
-            atouts={me.data.atouts ?? {}}
-            display={{
+            saved={{
+              position: me.data.positions?.[DEFAULT_SPORT] ?? null,
+              strongFoot: me.data.strongFoot ?? null,
+              atout: me.data.atouts?.[DEFAULT_SPORT] ?? null,
               showPosition: me.data.showPosition ?? true,
               showStrongFoot: me.data.showStrongFoot ?? true,
               showAtout: me.data.showAtout ?? true,

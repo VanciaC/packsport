@@ -7,6 +7,7 @@ import { useTheme } from '@/shared/theme';
 import { Avatar } from '@/shared/ui';
 
 import { cardAtout, cardSubtitle, formatRating } from '../model/cardDisplay';
+import { CategoryGrid } from './CategoryGrid';
 
 type PlayerCard = components['schemas']['PlayerCardResponse'];
 
@@ -61,9 +62,12 @@ export function IdentityCard({ card }: { card: PlayerCard }) {
             numberOfLines={1}
             className="font-body-bold text-xs uppercase tracking-wide text-brand"
           >
-            Atout · {atout}
+            {atout}
           </Text>
         ) : null}
+        <View className="mt-1">
+          <CategoryGrid categories={card.categories ?? []} tone="surface" />
+        </View>
         <View className="mt-1 flex-row gap-2">
           <Counter value={String(matchesRated)} label="Matchs notés" />
           <Counter value={String(ratedBy)} label={ratedBy > 1 ? 'Votants' : 'Votant'} />
