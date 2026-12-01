@@ -1,11 +1,15 @@
-import { Animated, Pressable, Text, View } from 'react-native';
+import { useState } from 'react';
+import { Animated, Pressable, Text, TextInput, View } from 'react-native';
+
+import { useTheme } from '@/shared/theme';
 
 import { usePressScale } from './usePressScale';
 
 /**
- * A number set with − and +, like a scoreboard (#156): goals, assists. The value is big in the
- * display font; `null` shows a dash until the first tap (a goal count not given yet). Read as
- * an adjustable element, moved one at a time.
+ * A number set with − and +, or typed straight in, like a scoreboard (#156): goals, assists.
+ * The value is big in the display font; `null` shows a dash until something is given (a goal
+ * count not entered yet). Tap the number to type it: only digits are kept, and the value stays
+ * between `min` and `max`.
  */
 export function Stepper({
   label,
@@ -26,37 +30,64 @@ export function Stepper({
   size?: 'md' | 'lg';
   disabled?: boolean;
 }) {
+  const { colors } = useTheme();
   const current = value ?? min;
   const set = (next: number) => onChange(Math.min(max, Math.max(min, next)));
   const big = size === 'lg';
+  // What is being typed, while the field has the focus; otherwise the value itself.
+  const [typing, setTyping] = useState<string | null>(null);
+  const shown = typing ?? (value === null ? '' : String(value));
+
   return (
     <View
-      accessible
-      accessibilityRole="adjustable"
-      accessibilityLabel={label}
-      accessibilityValue={{ text: value === null ? 'non saisi' : String(value) }}
-      accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
-      onAccessibilityAction={(event) =>
-        set(event.nativeEvent.actionName === 'increment' ? current + 1 : current - 1)
-      }
       className={`flex-row items-center ${big ? 'gap-3' : 'gap-1.5'} ${disabled ? 'opacity-50' : ''}`}
     >
       <StepButton
         sign="−"
+        label={`${label} : un de moins`}
         big={big}
         disabled={disabled || (value !== null && current <= min)}
-        onPress={() => set(value === null ? min : current - 1)}
+        onPress={() => {
+          setTyping(null);
+          set(value === null ? min : current - 1);
+        }}
       />
-      <Text
-        className={`text-center font-display text-ink ${big ? 'w-16 text-6xl leading-[64px]' : 'w-8 text-2xl'}`}
-      >
-        {value === null ? '–' : value}
-      </Text>
+      <TextInput
+        accessibilityLabel={label}
+        value={shown}
+        placeholder="–"
+        placeholderTextColor={colors['ink-muted']}
+        editable={!disabled}
+        inputMode="numeric"
+        keyboardType="number-pad"
+        selectTextOnFocus
+        maxLength={String(max).length}
+        onFocus={() => setTyping(shown)}
+        onBlur={() => setTyping(null)}
+        onChangeText={(text) => {
+          const digits = text.replace(/\D/g, '');
+          if (digits === '') {
+            setTyping('');
+            return;
+          }
+          // Shown as it will be kept: 5 typed where 3 is the most becomes 3 at once.
+          const next = Math.min(max, Math.max(min, Number(digits)));
+          setTyping(String(next));
+          onChange(next);
+        }}
+        className={`rounded-md text-center font-display text-ink focus:bg-raised ${
+          big ? 'h-16 w-20 text-6xl' : 'h-10 w-10 text-2xl'
+        }`}
+      />
       <StepButton
         sign="+"
+        label={`${label} : un de plus`}
         big={big}
         disabled={disabled || current >= max}
-        onPress={() => set(value === null ? min + 1 : current + 1)}
+        onPress={() => {
+          setTyping(null);
+          set(value === null ? min + 1 : current + 1);
+        }}
       />
     </View>
   );
@@ -64,11 +95,13 @@ export function Stepper({
 
 function StepButton({
   sign,
+  label,
   big,
   disabled,
   onPress,
 }: {
   sign: '−' | '+';
+  label: string;
   big: boolean;
   disabled: boolean;
   onPress: () => void;
@@ -82,8 +115,8 @@ function StepButton({
     >
       <Pressable
         {...press.handlers}
-        importantForAccessibility="no"
-        accessibilityElementsHidden
+        accessibilityRole="button"
+        accessibilityLabel={label}
         disabled={disabled}
         onPress={onPress}
         className={`items-center justify-center rounded-md ${big ? 'h-12 w-12' : 'h-9 w-9'} ${

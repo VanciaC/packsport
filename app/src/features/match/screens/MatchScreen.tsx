@@ -162,6 +162,11 @@ function Sheet({
       </View>
       {manages.size > 0 ? (
         <View className="gap-2">
+          <Text className="font-body text-xs text-ink-muted">
+            {savedScore
+              ? 'Tu t’es trompé ? Change les chiffres (− / + ou tape-les), puis corrige le score.'
+              : 'Avec − / +, ou tape directement les chiffres.'}
+          </Text>
           {recordScore.data ? <Notice tone="error" message={recordScore.data} /> : null}
           <Button
             label={savedScore ? 'Corriger le score' : 'Enregistrer le score'}
