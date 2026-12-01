@@ -1971,6 +1971,38 @@
           ]
         },
         {
+          "name": "Man of the match ballot",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/matches/{{matchId}}/man-of-the-match",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "matches",
+                "{{matchId}}",
+                "man-of-the-match"
+              ]
+            },
+            "description": "US-25 (#45): candidates (winning side, everyone after a draw, never you) with their stats and votes, your vote, the leaders."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"a ballot\", () => pm.expect(pm.response.json().candidates).to.be.an(\"array\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "Validate the match",
           "request": {
             "method": "POST",

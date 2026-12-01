@@ -153,8 +153,8 @@ public class PlayerDirectory {
      */
     @Transactional
     public boolean changeCardDisplay(UUID playerId, boolean showPosition, boolean showStrongFoot,
-            boolean showAtout) {
-        return playerService.changeCardDisplay(playerId, showPosition, showStrongFoot, showAtout);
+            boolean showAtout, Boolean showManOfTheMatch) {
+        return playerService.changeCardDisplay(playerId, showPosition, showStrongFoot, showAtout, showManOfTheMatch);
     }
 
     /**
@@ -185,6 +185,7 @@ public class PlayerDirectory {
         return new PlayerProfile(player.getId(), player.getNickname(), player.getFullName(),
                 player.getDisplayName(), player.getTag(), player.getHandle(), player.isGuest(),
                 ImageLibrary.urlOf(player.getPhotoImageId()), player.getStrongFoot(), player.getPositions(),
-                player.isShowPosition(), player.isShowStrongFoot(), player.getAtouts(), player.isShowAtout());
+                player.isShowPosition(), player.isShowStrongFoot(), player.getAtouts(), player.isShowAtout(),
+                player.isShowManOfTheMatch());
     }
 }

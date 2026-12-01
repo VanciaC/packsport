@@ -28,6 +28,8 @@ import java.util.UUID;
  * @param atout the title of the atout the player shows (US-56), e.g. "Le mur"; null if none or hidden
  * @param matchesPlayed matches of the period the player played in, rated or not (US-33)
  * @param stats         each stat of the sport added up over those matches (goals, assists), in order
+ * @param manOfTheMatch how many of those matches the player was man of the match in (US-25); null if
+ *                      the player hides it
  */
 record PlayerCardResponse(
         UUID playerId,
@@ -49,7 +51,8 @@ record PlayerCardResponse(
         FairPlayResponse fairPlay,
         String atout,
         int matchesPlayed,
-        List<StatTotalResponse> stats) {
+        List<StatTotalResponse> stats,
+        Integer manOfTheMatch) {
 
     /** @param total the stat added up over the matches of the period, e.g. 7 goals */
     record StatTotalResponse(String code, int total) {
@@ -79,7 +82,8 @@ record PlayerCardResponse(
                 cardRating(card.overallChange()), categories, fairPlay, card.atout(), card.matchesPlayed(),
                 card.statTotals().entrySet().stream()
                         .map(total -> new StatTotalResponse(total.getKey(), total.getValue()))
-                        .toList());
+                        .toList(),
+                card.manOfTheMatch());
     }
 
     private static Double cardRating(OptionalDouble value) {

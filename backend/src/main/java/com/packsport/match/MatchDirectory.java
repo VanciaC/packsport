@@ -62,6 +62,14 @@ public class MatchDirectory {
                 .toList();
     }
 
+    /** Each player's stats in one match, by player id (US-17); players without stats are left out. */
+    public Map<UUID, Map<String, Integer>> statsOf(UUID matchId) {
+        return matches.findById(matchId)
+                .map(match -> match.getStats().stream().collect(Collectors.groupingBy(PlayerStat::getPlayerId,
+                        Collectors.toMap(PlayerStat::getStatCode, PlayerStat::getValue))))
+                .orElse(Map.of());
+    }
+
     /** Matches the player attended whose score was entered after {@code since}, latest played first. */
     public List<MatchSummary> findAttendedWithScoreEnteredAfter(UUID playerId, Instant since) {
         return matches.findAttendedWithScoreEnteredAfter(playerId, since).stream()

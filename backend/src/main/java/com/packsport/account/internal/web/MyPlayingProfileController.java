@@ -64,7 +64,7 @@ class MyPlayingProfileController {
             @Valid @RequestBody CardDisplayRequest request) {
         return noContentOrNotFound(
                 players.changeCardDisplay(playerId, request.showPosition(), request.showStrongFoot(),
-                        request.showAtout()));
+                        request.showAtout(), request.showManOfTheMatch()));
     }
 
     /** {@code {"atoutCode": "WALL"}}: one of the sport's atouts (GET /api/sports) the player unlocked. */
@@ -97,8 +97,9 @@ class MyPlayingProfileController {
     record PositionRequest(String positionCode) {
     }
 
+    /** @param showManOfTheMatch optional (US-25): left out, the choice stays as it is */
     record CardDisplayRequest(@NotNull Boolean showPosition, @NotNull Boolean showStrongFoot,
-            @NotNull Boolean showAtout) {
+            @NotNull Boolean showAtout, Boolean showManOfTheMatch) {
     }
 
     record AtoutRequest(String atoutCode) {

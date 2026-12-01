@@ -28,11 +28,13 @@ record MeResponse(
         boolean showPosition,
         boolean showStrongFoot,
         Map<String, String> atouts,
-        boolean showAtout) {
+        boolean showAtout,
+        boolean showManOfTheMatch) {
 
     static MeResponse from(PlayerProfile player, String email, boolean emailVerified) {
         return new MeResponse(player.id(), email, emailVerified, player.nickname(), player.fullName(), player.displayName(),
                 player.tag(), player.handle(), player.photoUrl(), player.strongFoot(), player.positions(),
-                player.showPosition(), player.showStrongFoot(), player.atouts(), player.showAtout());
+                player.showPosition(), player.showStrongFoot(), player.atouts(), player.showAtout(),
+                player.showManOfTheMatch());
     }
 }
