@@ -305,6 +305,39 @@ class PlayerCardApiIntegrationTest {
     }
 
     @Test
+    void goalsAndAssistsAddUpOverThePeriod() {
+        String recent = createMatchWithScore(daysAgo(5));
+        String old = createMatchWithScore(daysAgo(45));
+        putStats(recent, "{\"GOALS\": 2, \"ASSISTS\": 1}");
+        putStats(old, "{\"GOALS\": 1}");
+        rateByThree(recent, scores(8, 7, 9));
+        rateByThree(old, scores(6, 7, 6));
+
+        MvcTestResult all = card(target, "ALL_TIME");
+        assertThat(all).bodyJson().extractingPath("$.matchesPlayed").isEqualTo(2);
+        assertThat(all).bodyJson().extractingPath("$.stats[*].code").asArray().containsExactly("GOALS", "ASSISTS");
+        assertThat(all).bodyJson().extractingPath("$.stats[*].total").asArray().containsExactly(3, 1);
+
+        MvcTestResult month = card(target, "LAST_30_DAYS");
+        assertThat(month).bodyJson().extractingPath("$.matchesPlayed").isEqualTo(1);
+        assertThat(month).bodyJson().extractingPath("$.stats[*].total").asArray().containsExactly(2, 1);
+
+        MvcTestResult last = card(target, "LAST_MATCH");
+        assertThat(last).bodyJson().extractingPath("$.stats[*].total").asArray().containsExactly(2, 1);
+    }
+
+    @Test
+    void aMatchPlayedButNotRatedStillCountsAsPlayed() {
+        createMatchWithScore(daysAgo(3));
+
+        MvcTestResult card = card(target);
+
+        assertThat(card).bodyJson().extractingPath("$.matchesPlayed").isEqualTo(1);
+        assertThat(card).bodyJson().extractingPath("$.matchesRated").isEqualTo(0);
+        assertThat(card).bodyJson().extractingPath("$.stats[*].total").asArray().containsExactly(0, 0);
+    }
+
+    @Test
     void anUnknownPeriodIsRejected() {
         assertThat(card(target, "LAST_WEEK")).hasStatus(HttpStatus.BAD_REQUEST);
     }
@@ -400,6 +433,16 @@ class PlayerCardApiIntegrationTest {
         } catch (Exception e) {
             throw new IllegalStateException(e);
         }
+    }
+
+    /** The target's stats in a match, entered by the first teammate, who manages both sides. */
+    private void putStats(String matchId, String stats) {
+        MvcTestResult result = mvc.put().uri("/api/matches/" + matchId + "/players/" + target + "/stats")
+                .header(HttpHeaders.AUTHORIZATION, testPlayers.bearer(teammates.get(0)))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"stats\": " + stats + "}")
+                .exchange();
+        assertThat(result).hasStatusOk();
     }
 
     private void putScore(String matchId) {

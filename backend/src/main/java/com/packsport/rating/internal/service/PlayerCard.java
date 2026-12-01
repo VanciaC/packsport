@@ -4,7 +4,10 @@ import com.packsport.player.PlayerProfile;
 import com.packsport.rating.internal.model.CardPeriod;
 
 import java.time.Instant;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.OptionalDouble;
 
 /**
@@ -22,6 +25,8 @@ import java.util.OptionalDouble;
  * @param categories    radar categories in display order (RG-12)
  * @param fairPlay      rated apart from the radar (§4.1); null if the sport has no fair-play category
  * @param atout         the title of the atout the player shows (US-56), e.g. "Le mur"; null if none or hidden
+ * @param matchesPlayed matches of the period the player played in, rated or not (US-33)
+ * @param statTotals    each stat of the sport added up over those matches, e.g. GOALS → 7 (US-33)
  */
 public record PlayerCard(
         PlayerProfile player,
@@ -34,10 +39,14 @@ public record PlayerCard(
         OptionalDouble overallChange,
         List<Line> categories,
         Line fairPlay,
-        String atout) {
+        String atout,
+        int matchesPlayed,
+        Map<String, Integer> statTotals) {
 
     public PlayerCard {
         categories = List.copyOf(categories);
+        // Kept in the sport's order (goals, then assists): a LinkedHashMap, not Map.copyOf.
+        statTotals = Collections.unmodifiableMap(new LinkedHashMap<>(statTotals));
     }
 
     /**

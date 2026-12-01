@@ -1,6 +1,7 @@
 package com.packsport.rating.internal.service;
 
 import com.packsport.match.MatchDirectory;
+import com.packsport.match.PlayedMatch;
 import com.packsport.player.PlayerDirectory;
 import com.packsport.rating.internal.model.CardPeriod;
 import com.packsport.rating.internal.model.CategoryScore;
@@ -17,6 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -93,9 +95,10 @@ public class PlayerCardService {
             int ratedBy = (int) received.stream().map(PlayerRating::getRaterId).distinct().count();
             int matchesRated = (int) received.stream().map(PlayerRating::getMatchId).distinct().count();
             OptionalDouble overall = current.summary().overall();
+            List<PlayedMatch> played = playedInPeriod(matches.playedBy(playerId, sport.code()), period, selection);
             return new PlayerCard(profile, sport.code(), period, selection.periodStart(), ratedBy, matchesRated,
                     overall, RatingCalculator.change(overall, earlier.summary().overall()), categories, fairPlay,
-                    atoutTitle(sport, profile.cardAtout(sport.code())));
+                    atoutTitle(sport, profile.cardAtout(sport.code())), played.size(), statTotals(sport, played));
         });
     }
 
@@ -104,7 +107,8 @@ public class PlayerCardService {
      *
      * @param periodStart first instant counted, or the date of the match for LAST_MATCH; null if none
      */
-    private record Selection(List<PlayerRating> received, List<PlayerRating> before, Instant periodStart) {
+    private record Selection(List<PlayerRating> received, List<PlayerRating> before, Instant periodStart,
+            UUID lastMatchId) {
     }
 
     /**
@@ -120,7 +124,7 @@ public class PlayerCardService {
         List<PlayerRating> before = received.stream()
                 .filter(rating -> playedAt(rating, playedAt).isBefore(evolutionStart))
                 .toList();
-        return new Selection(received, before, periodStart.orElse(null));
+        return new Selection(received, before, periodStart.orElse(null), null);
     }
 
     /**
@@ -135,14 +139,36 @@ public class PlayerCardService {
                 .reversed();
         List<UUID> rated = all.stream().map(PlayerRating::getMatchId).distinct().sorted(latestFirst).toList();
         if (rated.isEmpty()) {
-            return new Selection(List.of(), List.of(), null);
+            return new Selection(List.of(), List.of(), null, null);
         }
         UUID last = rated.get(0);
         UUID previous = rated.size() > 1 ? rated.get(1) : null;
         return new Selection(
                 all.stream().filter(rating -> rating.getMatchId().equals(last)).toList(),
                 all.stream().filter(rating -> rating.getMatchId().equals(previous)).toList(),
-                playedAt.get(last));
+                playedAt.get(last),
+                last);
+    }
+
+    /**
+     * US-33: the matches of the period the player played in, whether rated or not: since its
+     * start, or for LAST_MATCH the very match the card shows (none without a rated match).
+     */
+    private static List<PlayedMatch> playedInPeriod(List<PlayedMatch> played, CardPeriod period, Selection selection) {
+        if (period == CardPeriod.LAST_MATCH) {
+            return played.stream().filter(match -> match.matchId().equals(selection.lastMatchId())).toList();
+        }
+        Instant start = selection.periodStart();
+        return start == null ? played : played.stream().filter(match -> !match.playedAt().isBefore(start)).toList();
+    }
+
+    /** Each stat of the sport added up over the matches (goals, assists), in the sport's order. */
+    private static Map<String, Integer> statTotals(SportConfig sport, List<PlayedMatch> played) {
+        Map<String, Integer> totals = new LinkedHashMap<>();
+        for (SportConfig.Stat stat : sport.stats()) {
+            totals.put(stat.code(), played.stream().mapToInt(match -> match.stats().getOrDefault(stat.code(), 0)).sum());
+        }
+        return totals;
     }
 
     /** The scores of a set of ratings: radar categories and overall, and fair play. */

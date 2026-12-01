@@ -51,3 +51,30 @@ export function cardSubtitle(
     .filter(Boolean)
     .join(' · ');
 }
+
+/** How the card shows a stat total (US-33, #54): French name and icon, by code. */
+const STAT_DISPLAY: Record<string, { label: string; icon: 'ball' | 'assist' }> = {
+  GOALS: { label: 'Buts', icon: 'ball' },
+  ASSISTS: { label: 'Passes déc.', icon: 'assist' },
+};
+
+/**
+ * The stat totals of the card in the order the API sends them, with their French name and icon;
+ * a stat the app does not know keeps its code and has no icon.
+ */
+export function statTotals(
+  stats: readonly { code?: string; total?: number }[] | null | undefined,
+): { code: string; label: string; icon: 'ball' | 'assist' | null; total: number }[] {
+  return (stats ?? []).flatMap(({ code, total }) =>
+    code
+      ? [
+          {
+            code,
+            label: STAT_DISPLAY[code]?.label ?? code,
+            icon: STAT_DISPLAY[code]?.icon ?? null,
+            total: total ?? 0,
+          },
+        ]
+      : [],
+  );
+}

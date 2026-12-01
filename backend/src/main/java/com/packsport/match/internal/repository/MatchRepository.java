@@ -33,4 +33,12 @@ public interface MatchRepository extends JpaRepository<Match, UUID> {
             order by m.playedAt desc, m.createdAt desc
             """)
     List<Match> findPlayedOrCreatedBy(UUID playerId);
+
+    /** The matches of a sport the player played in, latest played first (US-33). */
+    @Query("""
+            select distinct m from Match m join m.players p
+            where p.playerId = :playerId and m.sportCode = :sportCode
+            order by m.playedAt desc
+            """)
+    List<Match> findPlayedInSport(UUID playerId, String sportCode);
 }
