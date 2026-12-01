@@ -14,6 +14,7 @@ export { Screen } from './Screen';
 export { Segmented, type SegmentedOption } from './Segmented';
 export { SideNav, SideNavItem } from './SideNav';
 export { Slider } from './Slider';
+export { Stepper } from './Stepper';
 export { NATIVE_DRIVER, useReducedMotion } from './motion';
 export { usePressScale } from './usePressScale';
 export { CountBadge, Tab, TabAction, TabBar } from './TabBar';

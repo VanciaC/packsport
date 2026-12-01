@@ -62,6 +62,7 @@ export default function SignedInLayout() {
             <TabTrigger name="profile" href="/profile" style={HIDDEN} />
             <TabTrigger name="self-assessment" href="/self-assessment" style={HIDDEN} />
             <TabTrigger name="new-match" href="/new-match" style={HIDDEN} />
+            <TabTrigger name="match" href="/match" style={HIDDEN} />
           </SideNav>
         </TabList>
         <TabSlot style={SLOT} />
@@ -90,6 +91,7 @@ export default function SignedInLayout() {
           <TabTrigger name="profile" href="/profile" style={HIDDEN} />
           <TabTrigger name="self-assessment" href="/self-assessment" style={HIDDEN} />
           <TabTrigger name="new-match" href="/new-match" style={HIDDEN} />
+          <TabTrigger name="match" href="/match" style={HIDDEN} />
         </TabBar>
       </TabList>
     </Tabs>
