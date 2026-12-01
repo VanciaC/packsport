@@ -17,14 +17,24 @@ type PlayerCard = components['schemas']['PlayerCardResponse'];
  * the ball faintly in the corner. On a phone, `IdentityCard` shows the same data in a compact
  * row.
  */
-export function BigCard({ card }: { card: PlayerCard }) {
+export function BigCard({
+  card,
+  selected,
+  onSelect,
+}: {
+  card: PlayerCard;
+  /** The branch chosen on the radar chart: the matching tile is filled. */
+  selected?: number;
+  /** Tapping a category tile selects that branch on the radar chart (#140). */
+  onSelect?: (index: number) => void;
+}) {
   const { colors } = useTheme();
   const { overallValue, matchesRated = 0, ratedBy = 0, fairPlay, displayName, handle } = card;
   const unlocked = overallValue !== null && overallValue !== undefined;
   const atout = cardAtout(card.atout);
 
   return (
-    <View className="relative min-h-[380px] justify-between overflow-hidden rounded-[28px] bg-highlight p-7">
+    <View className="relative min-h-[380px] flex-1 justify-between overflow-hidden rounded-[28px] bg-highlight p-7">
       <View
         pointerEvents="none"
         className="absolute -right-16 -top-12 opacity-10"
@@ -92,7 +102,12 @@ export function BigCard({ card }: { card: PlayerCard }) {
           </Text>
         ) : null}
         <View className="mt-4">
-          <CategoryGrid categories={card.categories ?? []} tone="highlight" />
+          <CategoryGrid
+            categories={card.categories ?? []}
+            tone="highlight"
+            selected={selected}
+            onSelect={onSelect}
+          />
         </View>
         <View className="mt-3 flex-row gap-2 border-t-2 border-on-highlight pt-3.5">
           <Counter value={String(matchesRated)} label="Matchs notés" />

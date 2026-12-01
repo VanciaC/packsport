@@ -17,7 +17,17 @@ type PlayerCard = components['schemas']['PlayerCardResponse'];
  * corner. The ball is the default background; a player's own background comes with US-57
  * (#114).
  */
-export function IdentityCard({ card }: { card: PlayerCard }) {
+export function IdentityCard({
+  card,
+  selected,
+  onSelect,
+}: {
+  card: PlayerCard;
+  /** The branch chosen on the radar chart: the matching tile is filled. */
+  selected?: number;
+  /** Tapping a category tile selects that branch on the radar chart (#140). */
+  onSelect?: (index: number) => void;
+}) {
   const { overallValue, matchesRated = 0, ratedBy = 0, fairPlay, displayName, handle } = card;
   const unlocked = overallValue !== null && overallValue !== undefined;
   const atout = cardAtout(card.atout);
@@ -66,7 +76,12 @@ export function IdentityCard({ card }: { card: PlayerCard }) {
           </Text>
         ) : null}
         <View className="mt-1">
-          <CategoryGrid categories={card.categories ?? []} tone="surface" />
+          <CategoryGrid
+            categories={card.categories ?? []}
+            tone="surface"
+            selected={selected}
+            onSelect={onSelect}
+          />
         </View>
         <View className="mt-1 flex-row gap-2">
           <Counter value={String(matchesRated)} label="Matchs notés" />
