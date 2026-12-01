@@ -2,7 +2,9 @@ package com.packsport.match.internal.web;
 
 import com.packsport.account.CurrentPlayer;
 import com.packsport.match.internal.model.Match;
+import com.packsport.match.MatchValidatedException;
 import com.packsport.match.internal.service.MatchService;
+import com.packsport.match.internal.service.NotMatchCreatorException;
 import com.packsport.match.internal.service.UnknownPlayersException;
 import com.packsport.sport.InvalidScoreException;
 import com.packsport.sport.InvalidStatsException;
@@ -12,6 +14,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -69,6 +72,33 @@ class MatchController {
             @Valid @RequestBody RecordPlayerStatsRequest request) {
         return ResponseEntity.of(matchService.recordPlayerStats(id, playerId, request.toCommand(currentPlayerId))
                 .map(MatchResponse::from));
+    }
+
+    /** US-16: the creator validates the score and the stats; they can't change afterwards. */
+    @PostMapping("/{id}/validation")
+    ResponseEntity<MatchResponse> validate(@CurrentPlayer UUID playerId, @PathVariable UUID id) {
+        return ResponseEntity.of(matchService.validate(id, playerId).map(MatchResponse::from));
+    }
+
+    /**
+     * US-16: the creator deletes the match, validated or not, with its players present, their
+     * stats and the ratings given on it. 204, 403 for another player, 404 if unknown.
+     */
+    @DeleteMapping("/{id}")
+    ResponseEntity<Void> delete(@CurrentPlayer UUID playerId, @PathVariable UUID id) {
+        return matchService.delete(id, playerId)
+                ? ResponseEntity.noContent().build()
+                : ResponseEntity.notFound().build();
+    }
+
+    @ExceptionHandler(MatchValidatedException.class)
+    ProblemDetail handleValidated(MatchValidatedException ex) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
+    }
+
+    @ExceptionHandler(NotMatchCreatorException.class)
+    ProblemDetail handleNotCreator(NotMatchCreatorException ex) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, ex.getMessage());
     }
 
     /**

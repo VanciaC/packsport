@@ -1,5 +1,6 @@
 package com.packsport.match.internal.model;
 
+import com.packsport.match.MatchValidatedException;
 import com.packsport.sport.Score;
 import com.packsport.sport.Side;
 import jakarta.persistence.CollectionTable;
@@ -14,6 +15,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.OrderColumn;
 import jakarta.persistence.Table;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -42,6 +44,9 @@ public class Match {
 
     public static final int LOCATION_MAX_LENGTH = 100;
     public static final int SIDE_NAME_MAX_LENGTH = 30;
+
+    /** US-16: without the creator's validation, a match validates itself this long after it was created. */
+    public static final Duration VALIDATION_DELAY = Duration.ofHours(72);
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -97,6 +102,13 @@ public class Match {
 
     @Column(name = "score_entered_at")
     private Instant scoreEnteredAt;
+
+    /** US-16: when the creator validated it; null otherwise (it may still be validated by the delay). */
+    @Column(name = "validated_at")
+    private Instant validatedAt;
+
+    @Column(name = "validated_by")
+    private UUID validatedBy;
 
     // A Set, like the players: Hibernate can fetch several eager Sets in one query.
     @ElementCollection(fetch = FetchType.EAGER)
@@ -185,15 +197,16 @@ public class Match {
     /**
      * Records the final score, replacing any previous one (US-15). The sport's rules
      * must have validated the score, and the stats against it, before: the entity
-     * does not know them. Editable as long as the match exists; score validation
-     * (US-16) will lock it.
+     * does not know them. Editable until the match is validated (US-16).
      *
      * @param enteredBy the manager of one of the sides
      * @param now       when the score is entered
      * @throws IllegalArgumentException if the player manages no side or the match is not played yet
+     * @throws MatchValidatedException  once the match is validated
      */
     public void recordScore(Score score, UUID enteredBy, Instant now) {
         Objects.requireNonNull(score, "score");
+        requireNotValidated(now);
         if (!manages(enteredBy, Side.A) && !manages(enteredBy, Side.B)) {
             throw new IllegalArgumentException("Only a side referent, or the creator for a side without one, "
                     + "can enter the score");
@@ -227,6 +240,7 @@ public class Match {
      *                    does not know the sport's rules, so the caller passes them.
      * @throws IllegalArgumentException if the player did not attend, the author does not manage
      *                                  the player's side, the score is missing or a value is negative
+     * @throws MatchValidatedException  once the match is validated
      */
     public void recordPlayerStats(
             UUID playerId,
@@ -234,6 +248,7 @@ public class Match {
             UUID enteredBy,
             Instant now,
             BiConsumer<Score, Map<Side, Map<String, Integer>>> checkTotals) {
+        requireNotValidated(now);
         Side side = sideOf(playerId)
                 .orElseThrow(() -> new IllegalArgumentException("Player " + playerId + " did not attend this match"));
         if (!manages(enteredBy, side)) {
@@ -247,6 +262,51 @@ public class Match {
         checkTotals.accept(score, statTotalsWith(playerId, stats));
         this.stats.removeIf(stat -> stat.getPlayerId().equals(playerId));
         stats.forEach((code, value) -> this.stats.add(new PlayerStat(playerId, code, value, enteredBy, now)));
+    }
+
+    /** US-16: when the match validates itself if its creator does not do it before. */
+    public Instant validatesAt() {
+        return createdAt.plus(VALIDATION_DELAY);
+    }
+
+    /**
+     * When the match was validated, by its creator or by the delay; empty while it is not.
+     * Like a Laravel accessor: nothing stored for the automatic validation, it follows the clock.
+     */
+    public Optional<Instant> validatedAt(Instant now) {
+        if (validatedAt != null) {
+            return Optional.of(validatedAt);
+        }
+        Instant automatic = validatesAt();
+        return now.isBefore(automatic) ? Optional.empty() : Optional.of(automatic);
+    }
+
+    public boolean isValidated(Instant now) {
+        return validatedAt(now).isPresent();
+    }
+
+    /**
+     * US-16: the creator validates the score and the stats; they can't change afterwards.
+     *
+     * @throws IllegalArgumentException if the player is not the creator or there is no score yet
+     * @throws MatchValidatedException  if the match is already validated
+     */
+    public void validate(UUID by, Instant now) {
+        if (!createdBy.equals(by)) {
+            throw new IllegalArgumentException("Only the creator of the match can validate it");
+        }
+        requireNotValidated(now);
+        if (scorePeriods.isEmpty()) {
+            throw new IllegalArgumentException("Enter the score before validating the match");
+        }
+        this.validatedAt = now;
+        this.validatedBy = by;
+    }
+
+    private void requireNotValidated(Instant now) {
+        if (isValidated(now)) {
+            throw new MatchValidatedException();
+        }
     }
 
     /** Stats of every player who has some, as entered. */

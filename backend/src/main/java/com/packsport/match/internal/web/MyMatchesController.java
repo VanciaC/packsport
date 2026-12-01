@@ -50,7 +50,10 @@ class MyMatchesController {
      *
      * @param mySide    A or B, the side the player played on; null if they only created it
      * @param canManage the sides whose score and stats the player enters (US-15, US-17)
-     * @param score     null until somebody enters it
+     * @param score       null until somebody enters it
+     * @param createdByMe the player created it: they validate it and may delete it (US-16)
+     * @param validatedAt when it was validated, by its creator or by the delay; null while not
+     * @param validatesAt when it validates itself if its creator does not (72 h after creation)
      */
     record MyMatchResponse(
             UUID id,
@@ -63,6 +66,9 @@ class MyMatchesController {
             Side mySide,
             List<Side> canManage,
             List<PeriodScore> score,
+            boolean createdByMe,
+            Instant validatedAt,
+            Instant validatesAt,
             Instant createdAt) {
 
         static MyMatchResponse from(Match match, UUID playerId, Map<UUID, PlayerProfile> profiles) {
@@ -70,7 +76,9 @@ class MyMatchesController {
             return new MyMatchResponse(match.getId(), match.getSportCode(), match.getPlayedAt(), match.getLocation(),
                     match.getPlayersPerSide(), side(match, Side.A, profiles), side(match, Side.B, profiles),
                     match.sideOf(playerId).orElse(null), canManage,
-                    match.score().map(score -> score.periods()).orElse(null), match.getCreatedAt());
+                    match.score().map(score -> score.periods()).orElse(null),
+                    match.getCreatedBy().equals(playerId), match.validatedAt(Instant.now()).orElse(null),
+                    match.validatesAt(), match.getCreatedAt());
         }
 
         private static SideView side(Match match, Side side, Map<UUID, PlayerProfile> profiles) {
