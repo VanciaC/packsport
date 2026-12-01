@@ -20,6 +20,9 @@ const readablePairs: [ColorToken, ColorToken][] = [
   ['on-brand', 'brand'], // primary button label
   ['danger', 'danger-soft'], // error notice
   ['danger', 'surface'],
+  ['surface', 'danger'], // urgent deadline badge (#45)
+  ['success', 'success-soft'], // the winning score (#45)
+  ['success', 'surface'],
   ['ink', 'raised'], // avatars, selected items
   ['ink-muted', 'raised'],
   ['brand', 'raised'], // active sidebar entry, selected category bar (#123)

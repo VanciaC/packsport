@@ -26,6 +26,17 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 }
 
 /**
+ * The theme's CSS variables again, for what is drawn outside the root view (#45): on the web a
+ * Modal is put at the end of the page, out of ThemeProvider's view, where `bg-surface` and the
+ * other classes would find no colour.
+ */
+export function ThemeScope({ children }: { children: ReactNode }) {
+  const { scheme } = useTheme();
+  const variables = useMemo(() => vars(cssVariables(palette[scheme])), [scheme]);
+  return <View style={[{ flex: 1 }, variables]}>{children}</View>;
+}
+
+/**
  * The current scheme and its colours, for the few props that take a raw colour instead of a
  * class: `<ActivityIndicator color={colors.brand} />`. Prefer classes everywhere else.
  */

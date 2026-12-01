@@ -28,7 +28,7 @@ describe('matchStatus', () => {
 
   test('validated, by the creator or by the delay', () => {
     expect(matchStatus({ validatedAt: '2026-12-01T10:00:00Z', score: [{}] }, now)).toEqual({
-      label: 'Match validé',
+      label: 'Score définitif',
       tone: 'done',
     });
   });

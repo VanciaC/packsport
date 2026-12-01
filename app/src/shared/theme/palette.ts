@@ -27,6 +27,8 @@ export const colorTokens = [
   'self',
   'danger',
   'danger-soft',
+  'success',
+  'success-soft',
   'fair-play',
   'fair-play-soft',
 ] as const;
@@ -52,6 +54,8 @@ export const palette: Record<Scheme, Colors> = {
     self: '#0A6493', // the player's view of themselves
     danger: '#B4234A', // errors, a stat going down, a defeat
     'danger-soft': '#FDE8EE',
+    success: '#0E6E43', // a victory, the winning score
+    'success-soft': '#E1F6EA',
     'fair-play': '#0E6E43', // fair play, rated apart from the radar
     'fair-play-soft': '#E1F6EA',
   },
@@ -71,6 +75,8 @@ export const palette: Record<Scheme, Colors> = {
     self: '#4FC3FF',
     danger: '#FF8A9E',
     'danger-soft': '#3B1F3F',
+    success: '#6EE7A8',
+    'success-soft': '#15352F',
     'fair-play': '#6EE7A8',
     'fair-play-soft': '#15352F',
   },

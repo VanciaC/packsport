@@ -1,9 +1,11 @@
 import {
+  afterSave,
   closesIn,
-  deadline,
   FAIR_PLAY_START_VALUE,
   firstToRate,
+  matchOutcome,
   nextToRate,
+  playedOn,
   radarAverage,
   scoreLine,
   snapToScale,
@@ -141,31 +143,62 @@ describe('teamName', () => {
   });
 });
 
-describe('deadline', () => {
-  const now = new Date('2026-12-01T12:00:00Z');
-
-  test('hours left, calm', () => {
-    expect(deadline('2026-12-04T11:30:00Z', now)).toEqual({
-      left: '71 h',
-      urgent: false,
-      closed: false,
-    });
+describe('afterSave', () => {
+  test('goes to the next teammate still to do', () => {
+    expect(afterSave(['rated', 'todo', 'rated', 'todo'], 1)).toBe(3);
   });
 
-  test('under 12 h it is urgent, under an hour in minutes', () => {
-    expect(deadline('2026-12-01T20:00:00Z', now).urgent).toBe(true);
-    expect(deadline('2026-12-01T12:45:00Z', now)).toEqual({
-      left: '45 min',
-      urgent: true,
-      closed: false,
-    });
+  test('wraps around to a teammate still to do', () => {
+    expect(afterSave(['todo', 'rated', 'rated'], 2)).toBe(0);
   });
 
-  test('closed once the time is over', () => {
-    expect(deadline('2026-12-01T11:00:00Z', now)).toEqual({
-      left: '0 min',
-      urgent: true,
-      closed: true,
-    });
+  test('with everyone rated, goes on to the next teammate to change their ratings', () => {
+    expect(afterSave(['rated', 'rated', 'skipped'], 0)).toBe(1);
+  });
+
+  test('with everyone rated, stays on the last teammate', () => {
+    expect(afterSave(['rated', 'rated', 'rated'], 2)).toBeNull();
+  });
+});
+
+describe('matchOutcome', () => {
+  test('one period: the goals decide', () => {
+    expect(matchOutcome([{ mine: 9, other: 1 }])).toBe('win');
+    expect(matchOutcome([{ mine: 2, other: 4 }])).toBe('loss');
+    expect(matchOutcome([{ mine: 3, other: 3 }])).toBe('draw');
+  });
+
+  test('several periods: the periods won decide, not the points', () => {
+    expect(
+      matchOutcome([
+        { mine: 21, other: 10 },
+        { mine: 19, other: 21 },
+        { mine: 20, other: 22 },
+      ]),
+    ).toBe('loss');
+    expect(
+      matchOutcome([
+        { mine: 21, other: 18 },
+        { mine: 18, other: 21 },
+      ]),
+    ).toBe('draw');
+  });
+
+  test('a missing value counts as 0', () => {
+    expect(matchOutcome([{ mine: 1 }])).toBe('win');
+  });
+
+  test('no score, no outcome', () => {
+    expect(matchOutcome([])).toBeNull();
+  });
+});
+
+describe('playedOn', () => {
+  test('the day of the match, in French', () => {
+    expect(playedOn('2026-11-19T19:30:00')).toMatch(/jeu\.? 19 nov/);
+  });
+
+  test('empty without a date', () => {
+    expect(playedOn(undefined)).toBe('');
   });
 });

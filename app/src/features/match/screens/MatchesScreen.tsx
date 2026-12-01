@@ -3,7 +3,7 @@ import { ActivityIndicator, Text, View } from 'react-native';
 
 import { MyAvatarLink, useMe } from '@/features/account';
 import { useTheme } from '@/shared/theme';
-import { Button, Notice, Screen, Title, useWideLayout } from '@/shared/ui';
+import { Button, EqualGrid, Notice, Screen, Title, useWideLayout } from '@/shared/ui';
 
 import { useMatchDraft, useWriteMatchDraft } from '../api/useMatchDraft';
 import { useMyMatches } from '../api/useMyMatches';
@@ -66,13 +66,12 @@ export function MatchesScreen() {
           message="Aucun match pour l’instant. Crée le premier : la date, le lieu et qui a joué."
         />
       ) : (
-        <View className="flex-row flex-wrap gap-4">
+        // Two equal columns on a wide window: every card has the same size (#45).
+        <EqualGrid columns={wide ? 2 : 1}>
           {list.map((match) => (
-            <View key={match.id} className={wide ? 'min-w-[340px] flex-1 basis-[45%]' : 'w-full'}>
-              <MatchCard match={match} />
-            </View>
+            <MatchCard key={match.id} match={match} />
           ))}
-        </View>
+        </EqualGrid>
       )}
     </Screen>
   );
