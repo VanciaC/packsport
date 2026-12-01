@@ -1,5 +1,6 @@
 package com.packsport.player.internal.service;
 
+import com.packsport.media.CropArea;
 import com.packsport.media.ImageFormat;
 import com.packsport.media.ImageLibrary;
 import com.packsport.media.StoredImage;
@@ -69,12 +70,13 @@ public class PlayerService {
      * US-03: stores the upload as the player's photo and deletes the previous one. A rejected
      * upload changes nothing: the old photo stays.
      *
+     * @param crop the area the player framed; null to crop around the center
      * @return the new photo's URL, or empty if no player has this id
      */
     @Transactional
-    public Optional<String> changePhoto(UUID playerId, byte[] upload) {
+    public Optional<String> changePhoto(UUID playerId, byte[] upload, CropArea crop) {
         return players.findById(playerId).map(player -> {
-            StoredImage photo = images.store(upload, ImageFormat.PROFILE_PHOTO);
+            StoredImage photo = images.store(upload, ImageFormat.PROFILE_PHOTO, crop);
             UUID previous = player.changePhoto(photo.id());
             if (previous != null) {
                 images.delete(previous);

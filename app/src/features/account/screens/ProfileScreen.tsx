@@ -1,16 +1,27 @@
 import * as ImagePicker from 'expo-image-picker';
 import { useState } from 'react';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { ActivityIndicator, Image, Text, View } from 'react-native';
 
 import { apiUrl } from '@/shared/config';
 import { useTheme } from '@/shared/theme';
 import { Avatar, Button, Notice, Screen, Title } from '@/shared/ui';
 
-import { useChangePhoto, useRemovePhoto } from '../api/usePhoto';
+import { useChangePhoto, useRemovePhoto, type PhotoAsset } from '../api/usePhoto';
+import { PhotoFramer } from '../components/PhotoFramer';
+import type { CropArea, Size } from '../model/framing';
 import { useMe } from '../api/useMe';
 import { photoProblem } from '../model/photo';
 
 type Message = { tone: 'error' | 'success'; text: string };
+
+/** The chosen photo, waiting to be framed. */
+type Chosen = { asset: PhotoAsset; size: Size };
+
+/** The picker gives the size; should it not, read it from the image. */
+async function sizeOf(asset: ImagePicker.ImagePickerAsset): Promise<Size> {
+  if (asset.width > 0 && asset.height > 0) return { width: asset.width, height: asset.height };
+  return Image.getSize(asset.uri);
+}
 
 /**
  * The message after a change: the API's refusal, or `done`. The hooks resolve with a refusal;
@@ -27,8 +38,9 @@ async function outcome(request: Promise<string | null>, done: string): Promise<M
 
 /**
  * "Mon profil" (US-03, #20), opened from the avatar of the screen headers. For now the
- * profile photo: picked from the phone's gallery or, on the web, a file; the API crops it
- * square (#92). Position, strong foot and name changes come with the rest of US-03.
+ * profile photo: picked from the phone's gallery or, on the web, a file, then framed by the
+ * player; the API crops it there (#92). Position, strong foot and name changes come with the
+ * rest of US-03.
  */
 export function ProfileScreen() {
   const { colors } = useTheme();
@@ -36,6 +48,7 @@ export function ProfileScreen() {
   const change = useChangePhoto();
   const remove = useRemovePhoto();
   const [message, setMessage] = useState<Message | null>(null);
+  const [chosen, setChosen] = useState<Chosen | null>(null);
   const busy = change.isPending || remove.isPending;
 
   if (me.isPending) {
@@ -62,10 +75,9 @@ export function ProfileScreen() {
     setMessage(null);
     const picked = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ['images'],
-      // On a phone the player frames the square the card shows; the web has no editor and
-      // the API crops around the center.
-      allowsEditing: true,
-      aspect: [1, 1],
+      // No system editor: the web has none, so the player frames the photo in ours, the same
+      // on every platform.
+      allowsEditing: false,
       quality: 0.85,
     });
     const asset = picked.canceled ? undefined : picked.assets[0];
@@ -75,7 +87,25 @@ export function ProfileScreen() {
       setMessage({ tone: 'error', text: problem });
       return;
     }
-    setMessage(await outcome(change.mutateAsync(asset), 'Photo enregistrée.'));
+    try {
+      setChosen({ asset, size: await sizeOf(asset) });
+    } catch {
+      setMessage({
+        tone: 'error',
+        text: 'Cette photo n’a pas pu être ouverte. Choisis-en une autre.',
+      });
+    }
+  };
+
+  const save = async (crop: CropArea) => {
+    if (!chosen) return;
+    const result = await outcome(
+      change.mutateAsync({ asset: chosen.asset, crop }),
+      'Photo enregistrée.',
+    );
+    setMessage(result);
+    // A refused photo stays in the frame: the message says why, the player can cancel.
+    if (result.tone === 'success') setChosen(null);
   };
 
   const drop = async () => {
@@ -86,32 +116,48 @@ export function ProfileScreen() {
   return (
     <Screen insideTabs>
       <Title subtitle={me.data.handle ? `@${me.data.handle}` : undefined}>Mon profil</Title>
-      <View className="w-full max-w-md items-center gap-5 self-center">
-        <Avatar name={name} photoUri={apiUrl(me.data.photoUrl)} size={140} />
-        <Text className="font-display-bold text-3xl uppercase text-ink">{name}</Text>
-        <Text className="text-center font-body text-sm text-ink-muted">
-          Ta photo apparaît sur ta carte et quand tes potes te notent. JPEG, PNG ou WebP, 5 Mo
-          maximum, recadrée en carré.
-        </Text>
-        {message ? <Notice tone={message.tone} message={message.text} /> : null}
-        <View className="w-full gap-3">
-          <Button
-            label={hasPhoto ? 'Changer ma photo' : 'Choisir une photo'}
-            onPress={choose}
-            loading={change.isPending}
-            disabled={busy}
+      {chosen ? (
+        <View className="w-full max-w-md items-center gap-5 self-center">
+          {message ? <Notice tone={message.tone} message={message.text} /> : null}
+          <PhotoFramer
+            uri={chosen.asset.uri}
+            photo={chosen.size}
+            saving={change.isPending}
+            onCancel={() => {
+              setChosen(null);
+              setMessage(null);
+            }}
+            onConfirm={save}
           />
-          {hasPhoto ? (
+        </View>
+      ) : (
+        <View className="w-full max-w-md items-center gap-5 self-center">
+          <Avatar name={name} photoUri={apiUrl(me.data.photoUrl)} size={140} />
+          <Text className="font-display-bold text-3xl uppercase text-ink">{name}</Text>
+          <Text className="text-center font-body text-sm text-ink-muted">
+            Ta photo apparaît sur ta carte et quand tes potes te notent. JPEG, PNG ou WebP, 5 Mo
+            maximum ; tu la cadres avant de l’enregistrer.
+          </Text>
+          {message ? <Notice tone={message.tone} message={message.text} /> : null}
+          <View className="w-full gap-3">
             <Button
-              label="Retirer ma photo"
-              variant="secondary"
-              onPress={drop}
-              loading={remove.isPending}
+              label={hasPhoto ? 'Changer ma photo' : 'Choisir une photo'}
+              onPress={choose}
+              loading={change.isPending}
               disabled={busy}
             />
-          ) : null}
+            {hasPhoto ? (
+              <Button
+                label="Retirer ma photo"
+                variant="secondary"
+                onPress={drop}
+                loading={remove.isPending}
+                disabled={busy}
+              />
+            ) : null}
+          </View>
         </View>
-      </View>
+      )}
     </Screen>
   );
 }

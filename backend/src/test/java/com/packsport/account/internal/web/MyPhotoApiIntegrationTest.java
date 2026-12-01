@@ -19,6 +19,8 @@ import org.springframework.test.web.servlet.assertj.MvcTestResult;
 import org.springframework.transaction.annotation.Transactional;
 
 import javax.imageio.ImageIO;
+import java.awt.Color;
+import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -80,6 +82,44 @@ class MyPhotoApiIntegrationTest {
         assertThat(mvc.get().uri("/api/players/{id}/card?sportCode=FOOTBALL", player)
                 .header(HttpHeaders.AUTHORIZATION, testPlayers.bearer(player)))
                 .bodyJson().extractingPath("$.photoUrl").isEqualTo(url);
+    }
+
+    @Test
+    void keepsTheAreaThePlayerFramed() throws IOException {
+        // 800 x 400, left half red and right half blue; the player framed the right half.
+        MvcTestResult upload = mvc.put().uri("/api/me/photo").multipart()
+                .file(new MockMultipartFile("file", "me.png", "image/png", redThenBlue(800, 400)))
+                .param("cropX", "0.5").param("cropY", "0").param("cropWidth", "0.5").param("cropHeight", "1")
+                .header(HttpHeaders.AUTHORIZATION, testPlayers.bearer(player))
+                .exchange();
+
+        assertThat(upload).hasStatusOk();
+        MvcTestResult image = mvc.get().uri(photoUrl(upload)).exchange();
+        BufferedImage stored = ImageIO.read(new ByteArrayInputStream(image.getResponse().getContentAsByteArray()));
+        assertThat(stored.getWidth()).isEqualTo(400);
+        Color left = new Color(stored.getRGB(5, 200));
+        assertThat(left.getBlue()).isGreaterThan(200);
+        assertThat(left.getRed()).isLessThan(50);
+    }
+
+    @Test
+    void refusesAnIncompleteOrOutsideFraming() throws IOException {
+        MvcTestResult incomplete = mvc.put().uri("/api/me/photo").multipart()
+                .file(new MockMultipartFile("file", "me.png", "image/png", png(100, 100)))
+                .param("cropX", "0.5")
+                .header(HttpHeaders.AUTHORIZATION, testPlayers.bearer(player))
+                .exchange();
+        MvcTestResult outside = mvc.put().uri("/api/me/photo").multipart()
+                .file(new MockMultipartFile("file", "me.png", "image/png", png(100, 100)))
+                .param("cropX", "0.8").param("cropY", "0").param("cropWidth", "0.5").param("cropHeight", "0.5")
+                .header(HttpHeaders.AUTHORIZATION, testPlayers.bearer(player))
+                .exchange();
+
+        assertThat(incomplete).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(incomplete).bodyJson().extractingPath("$.detail")
+                .isEqualTo("The crop area needs cropX, cropY, cropWidth and cropHeight");
+        assertThat(outside).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(outside).bodyJson().extractingPath("$.detail").isEqualTo("The crop area must lie inside the image");
     }
 
     @Test
@@ -154,6 +194,19 @@ class MyPhotoApiIntegrationTest {
     private static String photoUrl(MvcTestResult result) throws IOException {
         String json = result.getResponse().getContentAsString();
         return json.replaceAll(".*\"photoUrl\"\\s*:\\s*\"([^\"]+)\".*", "$1");
+    }
+
+    private static byte[] redThenBlue(int width, int height) throws IOException {
+        BufferedImage image = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
+        Graphics2D g = image.createGraphics();
+        g.setColor(Color.RED);
+        g.fillRect(0, 0, width / 2, height);
+        g.setColor(Color.BLUE);
+        g.fillRect(width / 2, 0, width - width / 2, height);
+        g.dispose();
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        ImageIO.write(image, "png", out);
+        return out.toByteArray();
     }
 
     private static byte[] png(int width, int height) throws IOException {

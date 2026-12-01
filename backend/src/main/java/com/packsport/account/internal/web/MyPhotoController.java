@@ -1,6 +1,7 @@
 package com.packsport.account.internal.web;
 
 import com.packsport.account.CurrentPlayer;
+import com.packsport.media.CropArea;
 import com.packsport.player.PlayerDirectory;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -28,12 +29,19 @@ class MyPhotoController {
 
     /**
      * Sends a JPEG, PNG or WebP photo of at most 5 MB as the {@code file} part of a multipart
-     * form. It is cropped square around its center and replaces the previous photo.
+     * form. It replaces the previous photo, cropped square: around the area the player framed
+     * when the request has {@code cropX}, {@code cropY}, {@code cropWidth} and {@code cropHeight}
+     * (fractions of the upright picture, from its top left corner), else around its center.
+     * Spring reads them from the query string or from form fields alike; the OpenAPI document
+     * lists them in the query, where the app sends them.
      */
     @PutMapping(value = "/api/me/photo", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    ResponseEntity<PhotoResponse> changeMyPhoto(@CurrentPlayer UUID playerId, @RequestParam("file") MultipartFile file)
+    ResponseEntity<PhotoResponse> changeMyPhoto(@CurrentPlayer UUID playerId, @RequestParam("file") MultipartFile file,
+            @RequestParam(required = false) Double cropX, @RequestParam(required = false) Double cropY,
+            @RequestParam(required = false) Double cropWidth, @RequestParam(required = false) Double cropHeight)
             throws IOException {
-        return ResponseEntity.of(players.changePhoto(playerId, file.getBytes()).map(PhotoResponse::new));
+        CropArea crop = CropArea.of(cropX, cropY, cropWidth, cropHeight);
+        return ResponseEntity.of(players.changePhoto(playerId, file.getBytes(), crop).map(PhotoResponse::new));
     }
 
     @DeleteMapping("/api/me/photo")

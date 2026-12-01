@@ -1,5 +1,6 @@
 package com.packsport.media.internal.service;
 
+import com.packsport.media.CropArea;
 import com.packsport.media.ImageFormat;
 import com.packsport.media.internal.model.Image;
 import com.packsport.media.internal.repository.ImageRepository;
@@ -31,8 +32,8 @@ public class ImageService {
     }
 
     @Transactional
-    public UUID store(byte[] upload, ImageFormat format) {
-        ImageProcessor.ProcessedImage processed = processor.process(upload, format);
+    public UUID store(byte[] upload, ImageFormat format, CropArea crop) {
+        ImageProcessor.ProcessedImage processed = processor.process(upload, format, crop);
         Image image = images.saveAndFlush(new Image(format, processed.contentType(), processed.width(),
                 processed.height(), processed.content().length));
         storage.put(image.storageKey(), processed.content(), processed.contentType());
