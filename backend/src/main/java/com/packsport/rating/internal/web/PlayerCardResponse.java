@@ -30,6 +30,7 @@ import java.util.UUID;
  * @param stats         each stat of the sport added up over those matches (goals, assists), in order
  * @param manOfTheMatch how many of those matches the player was man of the match in (US-25); null if
  *                      the player hides it
+ * @param record        won, drawn and lost matches of the period (US-33)
  */
 record PlayerCardResponse(
         UUID playerId,
@@ -52,7 +53,12 @@ record PlayerCardResponse(
         String atout,
         int matchesPlayed,
         List<StatTotalResponse> stats,
-        Integer manOfTheMatch) {
+        Integer manOfTheMatch,
+        RecordResponse record) {
+
+    /** Won, drawn and lost matches of the period (US-33); a match without a score counts in none. */
+    record RecordResponse(int wins, int draws, int losses) {
+    }
 
     /** @param total the stat added up over the matches of the period, e.g. 7 goals */
     record StatTotalResponse(String code, int total) {
@@ -83,7 +89,8 @@ record PlayerCardResponse(
                 card.statTotals().entrySet().stream()
                         .map(total -> new StatTotalResponse(total.getKey(), total.getValue()))
                         .toList(),
-                card.manOfTheMatch());
+                card.manOfTheMatch(),
+                new RecordResponse(card.record().wins(), card.record().draws(), card.record().losses()));
     }
 
     private static Double cardRating(OptionalDouble value) {

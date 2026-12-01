@@ -857,6 +857,7 @@ export interface components {
       position?: string;
       /** Format: int32 */
       ratedBy?: number;
+      record?: components['schemas']['RecordResponse'];
       sportCode?: string;
       stats?: components['schemas']['StatTotalResponse'][];
       /** @enum {string} */
@@ -935,6 +936,14 @@ export interface components {
       stats: {
         [key: string]: number;
       };
+    };
+    RecordResponse: {
+      /** Format: int32 */
+      draws?: number;
+      /** Format: int32 */
+      losses?: number;
+      /** Format: int32 */
+      wins?: number;
     };
     RecordScoreRequest: {
       periods: components['schemas']['PeriodRequest'][];

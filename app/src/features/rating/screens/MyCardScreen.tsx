@@ -12,6 +12,7 @@ import { usePlayerCard } from '../api/usePlayerCard';
 import { BigCard } from '../components/BigCard';
 import { IdentityCard } from '../components/IdentityCard';
 import { RadarChart } from '../components/RadarChart';
+import { RecordPanel } from '../components/RecordPanel';
 import { formatRating } from '../model/cardDisplay';
 import {
   CARD_PERIODS,
@@ -127,7 +128,7 @@ export function MyCardScreen() {
               showSelf={selfShown}
               selected={selected}
               onSelect={setSelected}
-              size={320}
+              size={280}
             />
             {toggle}
             {chosen ? (
@@ -135,6 +136,9 @@ export function MyCardScreen() {
                 <CategoryDetails line={chosen} showSelf={selfShown} period={period} />
               </View>
             ) : null}
+            <View className="w-full">
+              <RecordPanel card={card.data} />
+            </View>
           </View>
         </View>
       </Screen>
@@ -168,6 +172,7 @@ export function MyCardScreen() {
       </View>
 
       {chosen ? <CategoryDetails line={chosen} showSelf={selfShown} period={period} /> : null}
+      <RecordPanel card={card.data} />
     </Screen>
   );
 }
