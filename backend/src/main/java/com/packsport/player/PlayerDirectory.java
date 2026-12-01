@@ -9,6 +9,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Collection;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
@@ -69,6 +71,24 @@ public class PlayerDirectory {
 
     public Optional<PlayerProfile> findProfile(UUID id) {
         return players.findById(id).map(PlayerDirectory::toProfile);
+    }
+
+    /** The profiles of these players, by id; unknown ids are left out. */
+    public Map<UUID, PlayerProfile> findProfiles(Collection<UUID> ids) {
+        Map<UUID, PlayerProfile> profiles = new HashMap<>();
+        players.findAllById(ids).forEach(player -> profiles.put(player.getId(), toProfile(player)));
+        return profiles;
+    }
+
+    /**
+     * Players with an account to add to a match (US-13, US-14): {@code query} matches a part of
+     * the nickname or of the real name, ignoring case ("zi" finds Zizou), or a handle when it
+     * has a # ("Zizou#K7" finds Zizou#K7Q). Guests are never found: they belong to one match.
+     *
+     * @param limit at most this many, by display name
+     */
+    public List<PlayerProfile> search(String query, int limit) {
+        return playerService.search(query, limit).stream().map(PlayerDirectory::toProfile).toList();
     }
 
     /** True if this id is a guest, a player without an account. False for unknown ids. */

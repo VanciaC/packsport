@@ -153,6 +153,11 @@ public class MatchService {
         });
     }
 
+    /** "Mes matchs" (US-13): the matches the player played in or created, latest first. */
+    public List<Match> findPlayedOrCreatedBy(UUID playerId) {
+        return matches.findPlayedOrCreatedBy(playerId);
+    }
+
     public Optional<Match> findById(UUID id) {
         return matches.findById(id);
     }

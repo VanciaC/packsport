@@ -14,11 +14,14 @@ import com.packsport.sport.SportCatalog;
 import com.packsport.sport.SportConfig;
 import com.packsport.sport.UnknownSportException;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -62,6 +65,31 @@ public class PlayerService {
             }
         }
         throw new IllegalStateException("No free tag found for " + nickname + " / " + fullName);
+    }
+
+    /**
+     * Players with an account matching {@code query}: a part of the nickname or of the real
+     * name, ignoring case, or a handle when it has a # ("Zizou#K7"). Empty for a blank query.
+     *
+     * @param limit at most this many, by display name
+     */
+    public List<Player> search(String query, int limit) {
+        String text = query == null ? "" : query.strip();
+        if (text.isEmpty()) {
+            return List.of();
+        }
+        Pageable page = PageRequest.of(0, limit);
+        int hash = text.indexOf('#');
+        if (hash >= 0) {
+            String tagPrefix = text.substring(hash + 1).strip().toUpperCase(Locale.ROOT);
+            return players.searchByHandle(text.substring(0, hash).strip(), escapeLike(tagPrefix) + "%", page);
+        }
+        return players.searchByName("%" + escapeLike(text.toLowerCase(Locale.ROOT)) + "%", page);
+    }
+
+    /** A typed % or _ is a character, not a wildcard (PostgreSQL escapes with a backslash). */
+    static String escapeLike(String text) {
+        return text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
     }
 
     public List<Player> findAll() {
