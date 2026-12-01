@@ -9,7 +9,7 @@ const ASK_MS = 6000;
 
 /**
  * A button for what can't be undone (validate a match, delete it): the first tap asks
- * `question` with "Oui" and "Non" in place (React Native's Alert does nothing on the web), and
+ * `question`, in a bubble under "Oui" and "Non" shown in place (React Native's Alert does nothing on the web), and
  * goes back by itself without an answer. Like the logout button (#148).
  */
 export function ConfirmButton({
@@ -54,28 +54,32 @@ export function ConfirmButton({
       />
     );
   }
+  // The answers take the button's place, the question floats in a bubble under them (#45):
+  // the row the button sits in keeps its height, nothing beside it moves.
   return (
-    <View accessibilityRole="alert" className="gap-2">
-      <Text
-        className={`font-body-semibold text-sm ${variant === 'danger' ? 'text-danger' : 'text-ink'}`}
-      >
-        {question}
-      </Text>
+    <View accessibilityRole="alert">
       <View className="flex-row gap-2">
-        <View className="flex-1">
-          <Button
-            label={confirmLabel}
-            variant={variant === 'danger' ? 'danger' : 'primary'}
-            size="sm"
-            onPress={() => {
-              setAsking(false);
-              onConfirm();
-            }}
-          />
-        </View>
-        <View className="flex-1">
-          <Button label="Non" variant="secondary" size="sm" onPress={() => setAsking(false)} />
-        </View>
+        <Button
+          label={confirmLabel}
+          variant={variant === 'danger' ? 'danger' : 'primary'}
+          size="sm"
+          onPress={() => {
+            setAsking(false);
+            onConfirm();
+          }}
+        />
+        <Button label="Non" variant="secondary" size="sm" onPress={() => setAsking(false)} />
+      </View>
+      <View
+        className={`absolute right-0 top-full z-20 mt-2 w-64 rounded-xl border bg-surface px-3 py-2 ${
+          variant === 'danger' ? 'border-danger' : 'border-brand'
+        }`}
+      >
+        <Text
+          className={`font-body-semibold text-sm ${variant === 'danger' ? 'text-danger' : 'text-ink'}`}
+        >
+          {question}
+        </Text>
       </View>
     </View>
   );
