@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Animated, Pressable, Text, View } from 'react-native';
+import { Animated, Easing, Pressable, Text, View } from 'react-native';
 
 import type { components } from '@/shared/api/schema';
+import { useTheme } from '@/shared/theme';
 import { NATIVE_DRIVER, usePressScale, useReducedMotion } from '@/shared/ui';
 
 import { categoryLabel } from '../model/categoryLabel';
@@ -110,6 +111,12 @@ const TILE = {
   },
 } as const;
 
+/** The theme colour of a tile's gauge, by card and by state. */
+const GAUGE = {
+  surface: { idle: 'brand', active: 'on-brand' },
+  highlight: { idle: 'on-highlight', active: 'highlight' },
+} as const;
+
 function Tile({
   category,
   tone,
@@ -123,10 +130,33 @@ function Tile({
   entrance: Animated.Value | undefined;
   onPress?: () => void;
 }) {
+  const theme = useTheme();
+  const reduced = useReducedMotion();
   const press = usePressScale(0.94);
   const label = categoryLabel(category.code, category.name);
   const colors = TILE[tone][active ? 'active' : 'idle'];
+  const gauge = theme.colors[GAUGE[tone][active ? 'active' : 'idle']];
   const shown = category.shown ?? false;
+  const ratio = shown && category.value != null ? Math.min(1, Math.max(0, category.value / 10)) : 0;
+
+  // The gauge fills up to the value, like a power bar in a sports game (#148). Width is not
+  // animated by the native driver, so this one runs on the JavaScript side: six tiles, cheap.
+  const [fill] = useState(() => new Animated.Value(reduced ? ratio : 0));
+  useEffect(() => {
+    if (reduced) {
+      fill.setValue(ratio);
+      return;
+    }
+    fill.setValue(0);
+    Animated.timing(fill, {
+      toValue: ratio,
+      duration: 700,
+      delay: 120,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: false,
+    }).start();
+  }, [ratio, reduced, fill]);
+
   const enter = entrance
     ? {
         opacity: entrance,
@@ -147,16 +177,38 @@ function Tile({
           accessibilityRole="button"
           accessibilityState={{ selected: active }}
           accessibilityLabel={`${label.name} : ${shown ? `${formatRating(category.value)} sur 10` : 'pas encore assez de notes'}`}
-          className={`items-center rounded-xl border-2 px-1 py-2 ${colors.box}`}
+          className={`gap-1.5 rounded-xl border-2 px-2.5 pb-2.5 pt-1.5 ${colors.box}`}
         >
-          <Text className={`font-body-bold text-[11px] tracking-widest ${colors.name}`}>
-            {label.short}
-          </Text>
-          <Text
-            className={`font-display-bold text-2xl leading-7 ${colors.value} ${shown ? '' : 'opacity-60'}`}
+          <View className="flex-row items-baseline justify-between gap-1">
+            <Text className={`font-display-bold text-sm tracking-widest ${colors.name}`}>
+              {label.short}
+            </Text>
+            <Text
+              className={`font-display text-3xl leading-8 ${colors.value} ${shown ? '' : 'opacity-60'}`}
+            >
+              {formatRating(category.value)}
+            </Text>
+          </View>
+          {/* Slanted like the buttons: the track, and the value filling it. */}
+          <View
+            style={{
+              height: 6,
+              borderRadius: 2,
+              overflow: 'hidden',
+              transform: [{ skewX: '-20deg' }],
+            }}
           >
-            {formatRating(category.value)}
-          </Text>
+            <View
+              style={{ position: 'absolute', inset: 0, backgroundColor: gauge, opacity: 0.2 }}
+            />
+            <Animated.View
+              style={{
+                height: '100%',
+                backgroundColor: gauge,
+                width: fill.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }),
+              }}
+            />
+          </View>
         </Pressable>
       </Animated.View>
     </Animated.View>

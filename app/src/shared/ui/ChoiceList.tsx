@@ -26,6 +26,7 @@ export function ChoiceList<T extends string>({
   onChange,
   label,
   disabled = false,
+  dense = false,
 }: {
   options: readonly ChoiceOption<T>[];
   /** Null while nothing is chosen. */
@@ -34,6 +35,8 @@ export function ChoiceList<T extends string>({
   /** What the choice is about, read before the options, e.g. "Poste préféré". */
   label: string;
   disabled?: boolean;
+  /** Shorter rows, for pages that should fit on one screen. */
+  dense?: boolean;
 }) {
   return (
     <View accessibilityRole="radiogroup" accessibilityLabel={label} className="gap-2">
@@ -43,6 +46,7 @@ export function ChoiceList<T extends string>({
           option={option}
           selected={option.value === value}
           disabled={disabled}
+          dense={dense}
           onPress={() => onChange(option.value)}
         />
       ))}
@@ -54,11 +58,13 @@ function Row<T extends string>({
   option,
   selected,
   disabled,
+  dense,
   onPress,
 }: {
   option: ChoiceOption<T>;
   selected: boolean;
   disabled: boolean;
+  dense: boolean;
   onPress: () => void;
 }) {
   const { colors } = useTheme();
@@ -88,15 +94,19 @@ function Row<T extends string>({
         accessibilityState={{ checked: selected, disabled }}
         disabled={disabled}
         onPress={onPress}
-        className={`min-h-14 flex-row items-center gap-3 rounded-xl border-2 px-4 py-2.5 ${
+        className={`flex-row items-center gap-3 rounded-xl border-2 px-4 ${
+          dense ? 'min-h-11 py-1.5' : 'min-h-14 py-2.5'
+        } ${
           selected ? 'border-brand bg-raised' : 'border-line bg-surface active:bg-raised'
         } ${disabled ? 'opacity-60' : ''}`}
       >
         {/* A bar on the left edge of the chosen row, as on a scoreboard line. */}
-        <View className={`h-8 w-1 rounded-full ${selected ? 'bg-brand' : 'bg-line'}`} />
+        <View
+          className={`w-1 rounded-full ${dense ? 'h-6' : 'h-8'} ${selected ? 'bg-brand' : 'bg-line'}`}
+        />
         <View className="flex-1">
           <Text
-            className={`font-display-bold text-lg uppercase tracking-wide ${
+            className={`font-display-bold uppercase tracking-wide ${dense ? 'text-base' : 'text-lg'} ${
               selected ? 'text-brand' : 'text-ink'
             }`}
           >

@@ -61,14 +61,14 @@ export default function SignedInLayout() {
             <TabTrigger name="self-assessment" href="/self-assessment" style={HIDDEN} />
           </SideNav>
         </TabList>
-        <TabSlot />
+        <TabSlot style={SLOT} />
       </Tabs>
     );
   }
 
   return (
     <Tabs style={{ flex: 1, backgroundColor: colors.canvas }}>
-      <TabSlot />
+      <TabSlot style={SLOT} />
       <TabList asChild>
         <TabBar>
           <TabTrigger name="index" href="/" asChild>
@@ -95,3 +95,11 @@ export default function SignedInLayout() {
  * trigger only declares the route to the tabs.
  */
 const HIDDEN = { display: 'none' } as const;
+
+/**
+ * The screens' container must not grow past the window: expo-router gives it flexShrink 0 and
+ * no basis, so in the phone's column it took the whole height of the page, the screen's
+ * ScrollView never scrolled and the tab bar was pushed out of view (#148). Grow into the space
+ * left, shrink to it, and let the screen scroll inside.
+ */
+const SLOT = { flex: 1, flexShrink: 1, flexBasis: 0, minHeight: 0, minWidth: 0 } as const;

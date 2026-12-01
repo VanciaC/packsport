@@ -5,8 +5,8 @@ import { useTheme } from '@/shared/theme';
 import { Card, Notice } from '@/shared/ui';
 
 import { usePlayerCard } from '../api/usePlayerCard';
-import { categoryLabel } from '../model/categoryLabel';
 import { formatRating } from '../model/cardDisplay';
+import { CategoryGrid } from './CategoryGrid';
 
 /**
  * The player card in short, for the home screen: the yellow block of the mock-ups with the
@@ -65,21 +65,8 @@ export function CardPreview({ playerId, sportCode }: { playerId?: string; sportC
         </View>
       </Card>
 
-      <View className="flex-row flex-wrap gap-2">
-        {categories.map((category) => (
-          <View
-            key={category.code}
-            className="min-w-[30%] flex-1 gap-0.5 rounded-2xl border border-line bg-surface px-3 py-2"
-          >
-            <Text numberOfLines={1} className="font-body-bold text-xs text-ink-muted">
-              {categoryLabel(category.code, category.name).name}
-            </Text>
-            <Text className="font-display-bold text-2xl text-ink">
-              {formatRating(category.value)}
-            </Text>
-          </View>
-        ))}
-      </View>
+      {/* The same tiles as on the card, gauges included (#148). */}
+      <CategoryGrid categories={categories} tone="surface" />
     </View>
   );
 }

@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { Text, View } from 'react-native';
+import { Text, useWindowDimensions, View } from 'react-native';
 
 import { positionLabel, useSport } from '@/features/sport';
 import { DEFAULT_SPORT } from '@/shared/config';
@@ -49,6 +49,10 @@ export function ProfileForm({
   extras: ReactNode;
 }) {
   const wide = useWideLayout();
+  // From 1280 px, three columns: the whole page fits on one screen of a computer (#148).
+  const { width } = useWindowDimensions();
+  const three = wide && width >= 1280;
+  const dense = wide;
   const sport = useSport(DEFAULT_SPORT);
   const save = useSaveProfile(DEFAULT_SPORT);
   const [edits, setEdits] = useState<Partial<ProfileDraft>>({});
@@ -97,7 +101,7 @@ export function ProfileForm({
   const busy = save.isPending;
 
   const identity = (
-    <Panel title="Mon identité" hint="Comme les autres joueurs te voient et te retrouvent.">
+    <Panel dense={dense} title="Mon identité">
       <TextField
         label="Pseudo"
         value={draft.nickname}
@@ -109,7 +113,7 @@ export function ProfileForm({
       />
       <TextField
         label="Nom"
-        hint="Ton vrai nom, si tu veux que tes potes te retrouvent. Le pseudo ou le nom suffit."
+        hint="Facultatif si tu as un pseudo."
         value={draft.fullName}
         maxLength={FULL_NAME_MAX}
         autoComplete="name"
@@ -130,10 +134,11 @@ export function ProfileForm({
     </Panel>
   );
 
-  const field = (
+  const play = (
     <>
-      <Panel title="Poste préféré">
+      <Panel dense={dense} title="Poste préféré">
         <ChoiceList
+          dense={dense}
           label="Poste préféré"
           options={positions}
           value={draft.position}
@@ -147,7 +152,7 @@ export function ProfileForm({
           onChange={(showPosition) => edit({ showPosition })}
         />
       </Panel>
-      <Panel title="Pied fort">
+      <Panel dense={dense} title="Pied fort">
         <Segmented
           label="Pied fort"
           options={STRONG_FEET}
@@ -162,79 +167,133 @@ export function ProfileForm({
           onChange={(showStrongFoot) => edit({ showStrongFoot })}
         />
       </Panel>
-      <Panel
-        title="Mon atout"
-        hint="Ce qui te distingue, sous ton nom sur ta carte. D’autres atouts se débloqueront avec les succès."
-      >
-        <ChoiceList
-          label="Mon atout"
-          options={atouts}
-          value={draft.atout}
-          disabled={busy}
-          onChange={(atout) => edit({ atout })}
-        />
-        <Toggle
-          label="Afficher mon atout sur ma carte"
-          value={draft.showAtout}
-          disabled={busy}
-          onChange={(showAtout) => edit({ showAtout })}
-        />
-      </Panel>
     </>
   );
 
-  const actions = (
-    <View className="gap-3">
+  const atout = (
+    <Panel
+      dense={dense}
+      title="Mon atout"
+      hint="Sous ton nom sur ta carte. D’autres se débloqueront avec les succès."
+    >
+      <ChoiceList
+        dense={dense}
+        label="Mon atout"
+        options={atouts}
+        value={draft.atout}
+        disabled={busy}
+        onChange={(atout) => edit({ atout })}
+      />
+      <Toggle
+        label="Afficher mon atout sur ma carte"
+        value={draft.showAtout}
+        disabled={busy}
+        onChange={(showAtout) => edit({ showAtout })}
+      />
+    </Panel>
+  );
+
+  const feedback = (
+    <>
       {save.data ? <Notice tone="error" message={save.data} /> : null}
       {toast !== null ? (
         <Toast message="Modifications enregistrées" id={toast} onHide={() => setToast(null)} />
       ) : null}
-      {dirty && !busy ? (
-        <Text className="font-body-semibold text-sm text-brand">
-          Modifications non enregistrées
-        </Text>
-      ) : null}
-      <Button
-        label="Enregistrer"
-        onPress={submit}
-        loading={busy}
-        disabled={!dirty || problem !== null}
-      />
-      <Button
-        label="Annuler les modifications"
-        variant="secondary"
-        onPress={() => {
-          save.reset();
-          setEdits({});
-        }}
-        disabled={!dirty || busy}
-      />
-    </View>
+    </>
   );
+  const cancel = () => {
+    save.reset();
+    setEdits({});
+  };
 
-  // Wide (#146): who the player is on the left, how they play on the right, the save buttons
-  // under it. On a phone, one column, the extras (self-assessment, logout) at the very end.
+  // On a computer (#148): a bar on top with the save buttons, always in view, then the page in
+  // columns, dense enough to fit on one screen: three from 1280 px, else two.
   if (wide) {
     return (
-      <Columns>
-        <>
-          {photo}
-          {identity}
-          {extras}
-        </>
-        <>
-          {field}
-          {actions}
-        </>
-      </Columns>
+      <View className="gap-4">
+        <View className="flex-row items-center gap-3 rounded-2xl border border-line bg-surface px-4 py-3">
+          <Text
+            className={`flex-1 font-body-semibold text-sm ${dirty ? 'text-brand' : 'text-ink-muted'}`}
+          >
+            {busy
+              ? 'Enregistrement…'
+              : dirty
+                ? 'Modifications non enregistrées'
+                : 'Tout est enregistré'}
+          </Text>
+          <Button
+            label="Annuler"
+            variant="secondary"
+            size="sm"
+            onPress={cancel}
+            disabled={!dirty || busy}
+          />
+          <Button
+            label="Enregistrer"
+            size="sm"
+            onPress={submit}
+            loading={busy}
+            disabled={!dirty || problem !== null}
+          />
+        </View>
+        {feedback}
+        {three ? (
+          <Columns>
+            <>
+              {photo}
+              {identity}
+            </>
+            <>{play}</>
+            <>
+              {atout}
+              {extras}
+            </>
+          </Columns>
+        ) : (
+          <Columns>
+            <>
+              {photo}
+              {identity}
+              {extras}
+            </>
+            <>
+              {play}
+              {atout}
+            </>
+          </Columns>
+        )}
+      </View>
     );
   }
+
+  // On a phone: one column, the save buttons after the form, the extras (self-assessment,
+  // logout) at the very end.
   return (
     <View className="w-full gap-5">
       {photo}
       {identity}
-      {field}
-      {actions}
+      {play}
+      {atout}
+      <View className="gap-3">
+        {feedback}
+        {dirty && !busy ? (
+          <Text className="font-body-semibold text-sm text-brand">
+            Modifications non enregistrées
+          </Text>
+        ) : null}
+        <Button
+          label="Enregistrer"
+          onPress={submit}
+          loading={busy}
+          disabled={!dirty || problem !== null}
+        />
+        <Button
+          label="Annuler les modifications"
+          variant="secondary"
+          onPress={cancel}
+          disabled={!dirty || busy}
+        />
+      </View>
       {extras}
     </View>
   );

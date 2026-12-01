@@ -5,13 +5,13 @@ import { ActivityIndicator, Image, Text, View } from 'react-native';
 
 import { apiUrl, DEFAULT_SPORT } from '@/shared/config';
 import { useTheme } from '@/shared/theme';
-import { Avatar, Button, Notice, Panel, Screen, Title } from '@/shared/ui';
+import { Avatar, Button, Notice, Panel, Screen, Title, useWideLayout } from '@/shared/ui';
 
 import { useChangePhoto, useRemovePhoto, type PhotoAsset } from '../api/usePhoto';
+import { LogoutButton } from '../components/LogoutButton';
 import { PhotoFramer } from '../components/PhotoFramer';
 import { ProfileForm } from '../components/ProfileForm';
 import type { CropArea, Size } from '../model/framing';
-import { useAuth } from '../api/AuthProvider';
 import { useMe } from '../api/useMe';
 import { photoProblem } from '../model/photo';
 
@@ -48,7 +48,7 @@ async function outcome(request: Promise<string | null>, done: string): Promise<M
 export function ProfileScreen() {
   const { colors } = useTheme();
   const me = useMe();
-  const { signOut } = useAuth();
+  const wide = useWideLayout();
   const change = useChangePhoto();
   const remove = useRemovePhoto();
   const [message, setMessage] = useState<Message | null>(null);
@@ -148,53 +148,62 @@ export function ProfileScreen() {
             showAtout: me.data.showAtout ?? true,
           }}
           photo={
-            <Panel title="Ma photo">
-              <View className="items-center gap-3">
-                <Avatar name={name} photoUri={apiUrl(me.data.photoUrl)} size={128} />
-                <View className="items-center">
-                  <Text className="font-display-bold text-3xl uppercase text-ink">{name}</Text>
-                  {me.data.handle ? (
-                    <Text className="font-body text-sm text-ink-muted">@{me.data.handle}</Text>
-                  ) : null}
+            <Panel dense={wide} title="Ma photo">
+              {/* Side by side on a computer, to keep the page on one screen (#148). */}
+              <View className={wide ? 'flex-row items-center gap-4' : 'items-center gap-3'}>
+                <Avatar name={name} photoUri={apiUrl(me.data.photoUrl)} size={wide ? 88 : 128} />
+                <View className={wide ? 'min-w-0 flex-1 gap-2' : 'items-center gap-3'}>
+                  <View className={wide ? '' : 'items-center'}>
+                    <Text
+                      numberOfLines={1}
+                      className="font-display-bold text-3xl uppercase text-ink"
+                    >
+                      {name}
+                    </Text>
+                    {me.data.handle ? (
+                      <Text className="font-body text-sm text-ink-muted">@{me.data.handle}</Text>
+                    ) : null}
+                  </View>
+                  <View className={wide ? 'flex-row flex-wrap gap-2' : 'w-full gap-3'}>
+                    <Button
+                      label={hasPhoto ? 'Changer' : 'Choisir une photo'}
+                      size={wide ? 'sm' : 'md'}
+                      onPress={choose}
+                      loading={change.isPending}
+                      disabled={busy}
+                    />
+                    {hasPhoto ? (
+                      <Button
+                        label="Retirer"
+                        variant="secondary"
+                        size={wide ? 'sm' : 'md'}
+                        onPress={drop}
+                        loading={remove.isPending}
+                        disabled={busy}
+                      />
+                    ) : null}
+                  </View>
                 </View>
-                <Text className="text-center font-body text-xs text-ink-muted">
-                  Sur ta carte et quand tes potes te notent. JPEG, PNG ou WebP, 5 Mo maximum ; tu la
-                  cadres avant de l’enregistrer.
-                </Text>
               </View>
               {message ? <Notice tone={message.tone} message={message.text} /> : null}
-              <View className="gap-3">
-                <Button
-                  label={hasPhoto ? 'Changer ma photo' : 'Choisir une photo'}
-                  onPress={choose}
-                  loading={change.isPending}
-                  disabled={busy}
-                />
-                {hasPhoto ? (
-                  <Button
-                    label="Retirer ma photo"
-                    variant="secondary"
-                    onPress={drop}
-                    loading={remove.isPending}
-                    disabled={busy}
-                  />
-                ) : null}
-              </View>
             </Panel>
           }
           extras={
             <>
               <Panel
+                dense={wide}
                 title="Mon ressenti"
-                hint="Ton auto-évaluation, posée sur le graphique de ta carte à côté de ce que pensent les autres. Refais-la quand ton jeu a changé."
+                hint="Ton auto-évaluation, sur le graphique de ta carte."
               >
                 <Button
                   label="Faire mon auto-évaluation"
                   variant="secondary"
+                  size={wide ? 'sm' : 'md'}
                   onPress={() => router.push('/self-assessment')}
                 />
               </Panel>
-              <Button label="Se déconnecter" variant="secondary" onPress={signOut} />
+              {/* The sidebar already has it on a computer; a phone has no sidebar. */}
+              {wide ? null : <LogoutButton />}
             </>
           }
         />

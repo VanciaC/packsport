@@ -3,15 +3,22 @@ import { ActivityIndicator, Animated, Pressable, Text, View } from 'react-native
 
 import { useTheme } from '@/shared/theme';
 
-import { Icon } from './Icon';
+import { Icon, type IconName } from './Icon';
 import { NATIVE_DRIVER, useReducedMotion } from './motion';
 import { usePressScale } from './usePressScale';
 
 type Props = {
   label: string;
   onPress: () => void;
-  /** primary: the one action of the screen, filled. secondary: outlined, for the others. */
-  variant?: 'primary' | 'secondary';
+  /**
+   * primary: the one action of the screen, filled. secondary: outlined, for the others.
+   * danger: outlined in red, for what can't be undone in one tap (logout).
+   */
+  variant?: 'primary' | 'secondary' | 'danger';
+  /** sm: a compact button for dense pages and toolbars (40 px high). */
+  size?: 'md' | 'sm';
+  /** An icon before the label. */
+  icon?: IconName;
   loading?: boolean;
   disabled?: boolean;
 };
@@ -32,6 +39,8 @@ export function Button({
   label,
   onPress,
   variant = 'primary',
+  size = 'md',
+  icon,
   loading = false,
   disabled = false,
 }: Props) {
@@ -73,10 +82,14 @@ export function Button({
         accessibilityState={{ disabled: inactive, busy: loading }}
         disabled={inactive}
         onPress={onPress}
-        className={`min-h-[52px] items-center justify-center rounded-md px-6 ${
+        className={`items-center justify-center rounded-md ${
+          size === 'sm' ? 'min-h-10 px-4' : 'min-h-[52px] px-6'
+        } ${
           primary
             ? 'bg-brand active:bg-brand-dark'
-            : 'border-2 border-brand bg-transparent active:bg-brand-soft'
+            : variant === 'danger'
+              ? 'border-2 border-danger bg-transparent active:bg-danger-soft'
+              : 'border-2 border-brand bg-transparent active:bg-brand-soft'
         } ${inactive ? 'opacity-50' : ''}`}
       >
         <View
@@ -87,10 +100,24 @@ export function Button({
             <ActivityIndicator color={primary ? colors['on-brand'] : colors.brand} />
           ) : (
             <>
+              {icon ? (
+                <Icon
+                  name={icon}
+                  size={size === 'sm' ? 16 : 20}
+                  strokeWidth={2.5}
+                  color={
+                    primary
+                      ? colors['on-brand']
+                      : variant === 'danger'
+                        ? colors.danger
+                        : colors.brand
+                  }
+                />
+              ) : null}
               <Text
-                className={`font-display-bold text-lg uppercase tracking-wider ${
-                  primary ? 'text-on-brand' : 'text-brand'
-                }`}
+                className={`font-display-bold uppercase tracking-wider ${
+                  size === 'sm' ? 'text-base' : 'text-lg'
+                } ${primary ? 'text-on-brand' : variant === 'danger' ? 'text-danger' : 'text-brand'}`}
               >
                 {label}
               </Text>
