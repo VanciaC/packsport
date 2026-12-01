@@ -1,14 +1,27 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Text, View } from 'react-native';
 
 import { useMe } from '@/features/account';
 import { useSport } from '@/features/sport';
 import { DEFAULT_SPORT } from '@/shared/config';
-import { Button, Columns, Notice, Panel, Screen, Segmented, TextField, Title } from '@/shared/ui';
+import { useTheme } from '@/shared/theme';
+import {
+  Button,
+  Columns,
+  Notice,
+  Panel,
+  Screen,
+  Segmented,
+  TextField,
+  Title,
+  useDebouncedValue,
+} from '@/shared/ui';
 
+import { useMatchDraft, useWriteMatchDraft } from '../api/useMatchDraft';
 import { useCreateMatch } from '../api/useMyMatches';
 import { SidePicker } from '../components/SidePicker';
+import { isWorthKeeping, type MatchDraft } from '../model/draft';
 import {
   formatDay,
   LOCATION_MAX,
@@ -25,33 +38,78 @@ const EMPTY: SideDraft = { players: [], guests: [] };
  * side, players of the app or guests. The rules of the API are checked while filling (side
  * sizes, nobody on both sides), so "Créer le match" is only active once it would be accepted.
  * The player starts in side A: they can take themselves out if they only organised.
+ *
+ * The form is kept as a draft on the device while it is filled (#153): leaving the page loses
+ * nothing, and it opens again where the player left it, for 3 days.
  */
 export function NewMatchScreen() {
+  const { colors } = useTheme();
   const me = useMe();
-  const sport = useSport(DEFAULT_SPORT);
-  const create = useCreateMatch();
-  const formats = sport.data?.formats ?? [5];
-  const maxSubstitutes = sport.data?.maxSubstitutes ?? 0;
+  const draft = useMatchDraft(me.data?.playerId);
+  if (me.isPending || draft.isPending) {
+    return (
+      <Screen insideTabs>
+        <Title subtitle="Quand, où, et qui a joué">Nouveau match</Title>
+        <ActivityIndicator color={colors.brand} accessibilityLabel="Chargement" />
+      </Screen>
+    );
+  }
+  return <Form playerId={me.data?.playerId} me={me.data} draft={draft.data ?? null} />;
+}
 
-  const [form, setForm] = useState<NewMatchForm>(() => ({
+type Me = ReturnType<typeof useMe>['data'];
+
+/** A new form: today, 19:00, the sport's default format, the player alone in side A. */
+function freshForm(me: Me, playersPerSide: number): NewMatchForm {
+  return {
     date: formatDay(new Date()),
     time: '19:00',
     location: '',
-    playersPerSide: sport.data?.playersPerSide ?? 5,
-    sideA: me.data?.playerId
+    playersPerSide,
+    sideA: me?.playerId
       ? {
-          players: [
-            {
-              id: me.data.playerId,
-              displayName: me.data.displayName ?? '',
-              photoUrl: me.data.photoUrl,
-            },
-          ],
+          players: [{ id: me.playerId, displayName: me.displayName ?? '', photoUrl: me.photoUrl }],
           guests: [],
         }
       : EMPTY,
     sideB: EMPTY,
-  }));
+  };
+}
+
+const SAVED_AT = new Intl.DateTimeFormat('fr-FR', {
+  day: 'numeric',
+  month: 'short',
+  hour: '2-digit',
+  minute: '2-digit',
+});
+
+function Form({
+  playerId,
+  me,
+  draft,
+}: {
+  playerId: string | undefined;
+  me: Me;
+  draft: MatchDraft | null;
+}) {
+  const sport = useSport(DEFAULT_SPORT);
+  const create = useCreateMatch();
+  const write = useWriteMatchDraft(playerId);
+  const formats = sport.data?.formats ?? [5];
+  const maxSubstitutes = sport.data?.maxSubstitutes ?? 0;
+  const [fresh] = useState(() => freshForm(me, sport.data?.playersPerSide ?? 5));
+  const [form, setForm] = useState<NewMatchForm>(() => draft?.form ?? fresh);
+  // The draft this form was opened from, shown in the banner until it is deleted.
+  const [resumed, setResumed] = useState<MatchDraft | null>(draft);
+  const created = useRef(false);
+
+  // Saved half a second after the last change; a form only opened is not kept.
+  const settled = useDebouncedValue(form, 500);
+  const { mutate: writeDraft } = write;
+  useEffect(() => {
+    if (created.current) return;
+    if (isWorthKeeping(settled, fresh)) writeDraft(settled);
+  }, [settled, fresh, writeDraft]);
   const set = (change: Partial<NewMatchForm>) => {
     create.reset();
     setForm((current) => ({ ...current, ...change }));
@@ -70,12 +128,31 @@ export function NewMatchScreen() {
     } catch {
       error = 'Pas de connexion au serveur. Réessaie.';
     }
-    if (error === null) router.replace('/matches');
+    if (error === null) {
+      created.current = true;
+      write.mutate(null);
+      router.replace('/matches');
+    }
   }
+
+  const dropDraft = () => {
+    write.mutate(null);
+    setResumed(null);
+    setForm(fresh);
+  };
 
   return (
     <Screen insideTabs>
       <Title subtitle="Quand, où, et qui a joué">Nouveau match</Title>
+      {resumed ? (
+        <View className="flex-row flex-wrap items-center gap-3 rounded-2xl border border-brand bg-raised px-4 py-3">
+          <Text className="min-w-[200px] flex-1 font-body-semibold text-sm text-ink">
+            Brouillon repris, enregistré le {SAVED_AT.format(new Date(resumed.savedAt))}. Il est
+            gardé 3 jours sur cet appareil.
+          </Text>
+          <Button label="Supprimer le brouillon" variant="danger" size="sm" onPress={dropDraft} />
+        </View>
+      ) : null}
       <Columns>
         <>
           <Panel title="Le match">
@@ -150,6 +227,11 @@ export function NewMatchScreen() {
               disabled={problem !== null}
             />
             <Button label="Annuler" variant="secondary" onPress={() => router.back()} />
+            {write.data && !resumed ? (
+              <Text className="font-body text-xs text-ink-muted">
+                Brouillon enregistré sur cet appareil : tu peux quitter la page et revenir.
+              </Text>
+            ) : null}
           </View>
         </>
         <>
