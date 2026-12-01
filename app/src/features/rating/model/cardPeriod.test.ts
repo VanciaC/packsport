@@ -1,11 +1,12 @@
-import { CARD_PERIODS, cardBasis } from './cardPeriod';
+import { CARD_PERIODS, cardBasis, evolutionText, signed } from './cardPeriod';
 
 describe('CARD_PERIODS', () => {
-  test('lists the three periods of RG-18, all time first', () => {
+  test('lists the periods of RG-18 and the last match, all time first', () => {
     expect(CARD_PERIODS.map((period) => period.value)).toEqual([
       'ALL_TIME',
       'SEASON',
       'LAST_30_DAYS',
+      'LAST_MATCH',
     ]);
   });
 });
@@ -16,5 +17,34 @@ describe('cardBasis', () => {
     expect(cardBasis(4, 'SEASON')).toBe('Calculée sur 4 matchs notés cette saison');
     expect(cardBasis(1, 'LAST_30_DAYS')).toBe('Calculée sur 1 match noté ces 30 derniers jours');
     expect(cardBasis(0, 'SEASON')).toBe('Calculée sur 0 match noté cette saison');
+  });
+
+  test('dates the last match, in Paris time', () => {
+    // 23:30 UTC on 22 November is already the 23rd in Paris.
+    expect(cardBasis(1, 'LAST_MATCH', '2026-11-22T23:30:00Z')).toBe(
+      'Ton dernier match noté, le 23 nov.',
+    );
+    expect(cardBasis(0, 'LAST_MATCH', null)).toBe('Aucun match noté pour l’instant');
+  });
+});
+
+describe('evolutionText', () => {
+  test('over 30 days, with its sign', () => {
+    expect(evolutionText(0.4, 'ALL_TIME')).toBe('+0.4 en 30 jours');
+    expect(evolutionText(-1.5, 'SEASON')).toBe('−1.5 en 30 jours');
+    expect(evolutionText(null, 'LAST_30_DAYS')).toBe('Pas encore d’évolution sur 30 jours');
+  });
+
+  test('against the previous match for the last match', () => {
+    expect(evolutionText(2, 'LAST_MATCH')).toBe('+2.0 par rapport au match d’avant');
+    expect(evolutionText(null, 'LAST_MATCH')).toBe('Pas de match d’avant à comparer');
+  });
+});
+
+describe('signed', () => {
+  test('always writes the sign, with a real minus', () => {
+    expect(signed(1.44)).toBe('+1.4');
+    expect(signed(-0.5)).toBe('−0.5');
+    expect(signed(0.04)).toBe('0.0');
   });
 });

@@ -16,6 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -29,6 +30,7 @@ import java.util.stream.Collectors;
  * Self-assessments are never read here: they don't count in the rating given by others (US-04).
  * A period keeps the matches played since its start (RG-18); each value comes with its
  * evolution over 30 days (RG-17), computed the same way without the matches of the last 30 days.
+ * "Last match" keeps one match and compares it with the previous one.
  */
 @Service
 @Transactional(readOnly = true)
@@ -69,20 +71,13 @@ public class PlayerCardService {
             List<PlayerRating> all = ratings.findByRatedIdAndSportCode(playerId, sport.code());
             Map<UUID, Instant> playedAt = matches.playedAt(
                     all.stream().map(PlayerRating::getMatchId).collect(Collectors.toSet()));
-            Optional<Instant> periodStart = period.start(now, sport.seasonStartMonth());
-
-            // RG-18: the matches played since the start of the period.
-            List<PlayerRating> received = all.stream()
-                    .filter(rating -> periodStart.isEmpty() || !playedAt(rating, playedAt).isBefore(periodStart.get()))
-                    .toList();
-            // RG-17: the same card as it was 30 days ago, without the matches played since.
-            Instant evolutionStart = now.minus(CardPeriod.EVOLUTION_SPAN);
-            List<PlayerRating> before = received.stream()
-                    .filter(rating -> playedAt(rating, playedAt).isBefore(evolutionStart))
-                    .toList();
+            Selection selection = period == CardPeriod.LAST_MATCH
+                    ? lastMatch(all, playedAt)
+                    : sincePeriodStart(all, playedAt, period.start(now, sport.seasonStartMonth()), now);
+            List<PlayerRating> received = selection.received();
 
             Snapshot current = snapshot(sport, received);
-            Snapshot earlier = snapshot(sport, before);
+            Snapshot earlier = snapshot(sport, selection.before());
 
             List<SportConfig.Category> radar = sport.radarCategories();
             List<PlayerCard.Line> categories = new ArrayList<>();
@@ -98,9 +93,55 @@ public class PlayerCardService {
             int ratedBy = (int) received.stream().map(PlayerRating::getRaterId).distinct().count();
             int matchesRated = (int) received.stream().map(PlayerRating::getMatchId).distinct().count();
             OptionalDouble overall = current.summary().overall();
-            return new PlayerCard(profile, sport.code(), period, periodStart.orElse(null), ratedBy, matchesRated,
+            return new PlayerCard(profile, sport.code(), period, selection.periodStart(), ratedBy, matchesRated,
                     overall, RatingCalculator.change(overall, earlier.summary().overall()), categories, fairPlay);
         });
+    }
+
+    /**
+     * The ratings the card counts, and those it is compared with for the evolution (RG-17).
+     *
+     * @param periodStart first instant counted, or the date of the match for LAST_MATCH; null if none
+     */
+    private record Selection(List<PlayerRating> received, List<PlayerRating> before, Instant periodStart) {
+    }
+
+    /**
+     * RG-18: the matches played since the start of the period (every match without a start),
+     * compared with the same card as it was 30 days ago, without the matches played since.
+     */
+    private static Selection sincePeriodStart(List<PlayerRating> all, Map<UUID, Instant> playedAt,
+            Optional<Instant> periodStart, Instant now) {
+        List<PlayerRating> received = all.stream()
+                .filter(rating -> periodStart.isEmpty() || !playedAt(rating, playedAt).isBefore(periodStart.get()))
+                .toList();
+        Instant evolutionStart = now.minus(CardPeriod.EVOLUTION_SPAN);
+        List<PlayerRating> before = received.stream()
+                .filter(rating -> playedAt(rating, playedAt).isBefore(evolutionStart))
+                .toList();
+        return new Selection(received, before, periodStart.orElse(null));
+    }
+
+    /**
+     * The latest match played in which the player was rated, compared with the one before it
+     * ("+0.5 since the previous match"). Two matches at the same time are ordered by id, so the
+     * choice never changes between two requests.
+     */
+    private static Selection lastMatch(List<PlayerRating> all, Map<UUID, Instant> playedAt) {
+        Comparator<UUID> latestFirst = Comparator
+                .comparing((UUID matchId) -> playedAt.getOrDefault(matchId, Instant.EPOCH))
+                .thenComparing(Comparator.naturalOrder())
+                .reversed();
+        List<UUID> rated = all.stream().map(PlayerRating::getMatchId).distinct().sorted(latestFirst).toList();
+        if (rated.isEmpty()) {
+            return new Selection(List.of(), List.of(), null);
+        }
+        UUID last = rated.get(0);
+        UUID previous = rated.size() > 1 ? rated.get(1) : null;
+        return new Selection(
+                all.stream().filter(rating -> rating.getMatchId().equals(last)).toList(),
+                all.stream().filter(rating -> rating.getMatchId().equals(previous)).toList(),
+                playedAt.get(last));
     }
 
     /** The scores of a set of ratings: radar categories and overall, and fair play. */

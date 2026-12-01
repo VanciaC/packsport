@@ -26,7 +26,8 @@ class PlayerCardController {
 
     /**
      * Any logged-in player can see a card; profile privacy comes with US-05 (V1.1).
-     * {@code period} (RG-18): ALL_TIME (default), SEASON or LAST_30_DAYS; another value is a 400.
+     * {@code period} (RG-18): ALL_TIME (default), SEASON, LAST_30_DAYS or LAST_MATCH; another value
+     * is a 400.
      */
     @GetMapping("/api/players/{playerId}/card")
     ResponseEntity<PlayerCardResponse> card(

@@ -12,11 +12,13 @@ import java.util.OptionalDouble;
  * the web layer rounds them with {@link CardScale}.
  *
  * @param period        which matches count (RG-18)
- * @param periodStart   first instant counted; null for {@link CardPeriod#ALL_TIME}
+ * @param periodStart   first instant counted, or when the match was played for
+ *                      {@link CardPeriod#LAST_MATCH}; null for ALL_TIME or without a rated match
  * @param ratedBy       distinct players who rated this player in this sport and period
  * @param matchesRated  matches of the period in which this player received ratings
  * @param overall       mean of the radar categories (RG-11); empty until every one of them is shown
- * @param overallChange evolution of the overall rating over 30 days (RG-17); empty if unknown
+ * @param overallChange evolution of the overall rating over 30 days (RG-17), or since the previous
+ *                      match for LAST_MATCH; empty if unknown
  * @param categories    radar categories in display order (RG-12)
  * @param fairPlay      rated apart from the radar (§4.1); null if the sport has no fair-play category
  */

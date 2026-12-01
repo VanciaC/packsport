@@ -21,6 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -259,6 +260,48 @@ class PlayerCardApiIntegrationTest {
         assertThat(card).bodyJson().extractingPath("$.categories[0].rating").isEqualTo(8.0);
         assertThat(card).bodyJson().extractingPath("$.categories[0].change").isNull();
         assertThat(card).bodyJson().extractingPath("$.overallChange").isNull();
+    }
+
+    @Test
+    void lastMatchOnlyCountsTheLatestMatchPlayed() {
+        Instant recent = daysAgo(5);
+        // Created first but played last: "last" follows the date played, not the creation order.
+        rateByThree(createMatchWithScore(recent), scores(8, 7, 9));
+        rateByThree(createMatchWithScore(daysAgo(45)), scores(6, 7, 6));
+
+        MvcTestResult card = card(target, "LAST_MATCH");
+
+        assertThat(card).bodyJson().extractingPath("$.period").isEqualTo("LAST_MATCH");
+        assertThat(card).bodyJson().extractingPath("$.matchesRated").isEqualTo(1);
+        assertThat(card).bodyJson().extractingPath("$.periodStart").asString()
+                .satisfies(start -> assertThat(Instant.parse(start)).isCloseTo(recent, within(1, ChronoUnit.MILLIS)));
+        assertThat(card).bodyJson().extractingPath("$.categories[0].rating").isEqualTo(8.0);
+        // Compared with the match before: SPEED 6 then 8, fair play 6 then 9.
+        assertThat(card).bodyJson().extractingPath("$.categories[0].change").isEqualTo(2.0);
+        assertThat(card).bodyJson().extractingPath("$.categories[1].change").isEqualTo(0.0);
+        assertThat(card).bodyJson().extractingPath("$.fairPlay.change").isEqualTo(3.0);
+        // Overall: (6 + 5 × 7) ÷ 6 = 6.833 then (8 + 5 × 7) ÷ 6 = 7.167, +0.333 shown as +0.3.
+        assertThat(card).bodyJson().extractingPath("$.overallChange").isEqualTo(0.3);
+    }
+
+    @Test
+    void aSingleRatedMatchHasNothingToCompareWith() {
+        rateByThree(createMatchWithScore(daysAgo(5)), scores(8, 7, 9));
+
+        MvcTestResult card = card(target, "LAST_MATCH");
+
+        assertThat(card).bodyJson().extractingPath("$.categories[0].rating").isEqualTo(8.0);
+        assertThat(card).bodyJson().extractingPath("$.categories[0].change").isNull();
+    }
+
+    @Test
+    void lastMatchWithoutRatingsIsAnEmptyCard() {
+        MvcTestResult card = card(target, "LAST_MATCH");
+
+        assertThat(card).hasStatusOk();
+        assertThat(card).bodyJson().extractingPath("$.matchesRated").isEqualTo(0);
+        assertThat(card).bodyJson().extractingPath("$.periodStart").isNull();
+        assertThat(card).bodyJson().extractingPath("$.overall").isNull();
     }
 
     @Test

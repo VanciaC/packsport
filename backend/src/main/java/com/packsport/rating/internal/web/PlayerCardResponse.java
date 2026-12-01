@@ -15,10 +15,11 @@ import java.util.UUID;
  * {@code overallValue}), which the radar chart uses (RG-13: branches graduated from 0 to 10).
  * A value is null while it has fewer than three raters (RG-09).
  *
- * @param period        which matches count (RG-18): ALL_TIME, SEASON or LAST_30_DAYS
- * @param periodStart   first instant counted; null for ALL_TIME
- * @param overallChange evolution of the overall rating over 30 days (RG-17), one decimal,
- *                      signed; null when the rating now or 30 days ago is hidden
+ * @param period        which matches count (RG-18): ALL_TIME, SEASON, LAST_30_DAYS or LAST_MATCH
+ * @param periodStart   first instant counted, or when the match was played for LAST_MATCH; null for
+ *                      ALL_TIME or without a rated match
+ * @param overallChange evolution of the overall rating over 30 days (RG-17), or since the previous
+ *                      match for LAST_MATCH; one decimal, signed; null when either value is hidden
  * @param photoUrl the profile photo (US-03), relative to the API; null if none
  * @param atout always null for now: filled by US-56 (#102), the card keeps the slot
  */

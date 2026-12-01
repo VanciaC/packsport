@@ -1573,7 +1573,7 @@
                 }
               ]
             },
-            "description": "RG-18: `period` is ALL_TIME (default), SEASON (since 1 September in football) or LAST_30_DAYS; only the matches played since the start count. Each value also comes with its evolution over 30 days (`change`, `overallChange`, RG-17): the card now minus the same card without the matches of the last 30 days, null when either is hidden."
+            "description": "RG-18: `period` is ALL_TIME (default), SEASON (since 1 September in football), LAST_30_DAYS, or LAST_MATCH (only the latest match played in which the player was rated, `periodStart` = its date). Each value also comes with its evolution (`change`, `overallChange`, RG-17): over 30 days, the card now minus the same card without the matches of the last 30 days; for LAST_MATCH, against the previous match. Null when either value is hidden."
           },
           "event": [
             {
