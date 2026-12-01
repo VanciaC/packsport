@@ -14,37 +14,44 @@ export function ScoreBoxes({
   periods: readonly ScorePeriod[];
   size?: 'sm' | 'md' | 'lg' | 'xl';
 }) {
+  // The frame is a View of fixed height that centres the number; the text has no line height
+  // of its own (#45), so the display font's tall line does not push the digit off centre.
   const box = {
-    sm: 'min-w-9 rounded-md px-2 text-2xl leading-8',
-    md: 'min-w-11 rounded-lg px-2.5 text-3xl leading-10',
-    lg: 'min-w-12 rounded-lg px-3 text-4xl leading-[44px]',
-    xl: 'min-w-20 rounded-xl px-4 text-7xl leading-[80px]',
+    sm: { frame: 'h-9 min-w-9 rounded-md px-2', text: 'text-2xl' },
+    md: { frame: 'h-11 min-w-11 rounded-lg px-2.5', text: 'text-3xl' },
+    lg: { frame: 'h-14 min-w-12 rounded-lg px-3', text: 'text-4xl' },
+    xl: { frame: 'h-20 min-w-20 rounded-xl px-4', text: 'text-7xl' },
   }[size];
   const tone = (mine: number, other: number) =>
     mine > other
-      ? 'border-success bg-success-soft text-success'
+      ? { frame: 'border-success bg-success-soft', text: 'text-success' }
       : mine < other
-        ? 'border-danger bg-danger-soft text-danger'
-        : 'border-raised bg-raised text-ink';
+        ? { frame: 'border-danger bg-danger-soft', text: 'text-danger' }
+        : { frame: 'border-raised bg-raised', text: 'text-ink' };
+  const number = (value: number, other: number) => {
+    const colours = tone(value, other);
+    return (
+      <View className={`items-center justify-center border-2 ${box.frame} ${colours.frame}`}>
+        <Text
+          className={`text-center font-display leading-none ${box.text} ${colours.text}`}
+          style={{ includeFontPadding: false, textAlignVertical: 'center' }}
+        >
+          {value}
+        </Text>
+      </View>
+    );
+  };
   return (
     <View className={`flex-row items-center ${size === 'sm' ? 'gap-2' : 'gap-4'}`}>
       {periods.map((period, index) => (
         <View key={index} className={`flex-row items-center ${size === 'sm' ? 'gap-1' : 'gap-2'}`}>
-          <Text
-            className={`border-2 text-center font-display ${box} ${tone(period.left, period.right)}`}
-          >
-            {period.left}
-          </Text>
+          {number(period.left, period.right)}
           <Text
             className={`font-display text-ink-muted ${size === 'xl' ? 'text-5xl' : size === 'lg' ? 'text-3xl' : 'text-lg'}`}
           >
             –
           </Text>
-          <Text
-            className={`border-2 text-center font-display ${box} ${tone(period.right, period.left)}`}
-          >
-            {period.right}
-          </Text>
+          {number(period.right, period.left)}
         </View>
       ))}
     </View>

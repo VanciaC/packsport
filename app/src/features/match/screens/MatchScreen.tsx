@@ -407,7 +407,9 @@ function Sheet({
 
   return (
     <Screen insideTabs>
-      <View className="flex-row flex-wrap items-center justify-between gap-3">
+      {/* Above the board (z-10): the confirm bubble of the creator's buttons floats over it.
+          React Native Web gives every View a z-index of 0, which would keep it underneath. */}
+      <View className="z-10 flex-row flex-wrap items-center justify-between gap-3">
         <View className="flex-row items-center gap-3">
           <BackButton label="Retour à mes matchs" onPress={backToMatches} />
           <Title subtitle="Résultat du match">Le match</Title>
