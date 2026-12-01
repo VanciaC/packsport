@@ -174,7 +174,7 @@ export interface paths {
     get: operations['get_3'];
     put?: never;
     post?: never;
-    delete?: never;
+    delete: operations['delete'];
     options?: never;
     head?: never;
     patch?: never;
@@ -206,6 +206,22 @@ export interface paths {
     get?: never;
     put: operations['recordScore'];
     post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/matches/{id}/validation': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['validate'];
     delete?: never;
     options?: never;
     head?: never;
@@ -663,6 +679,10 @@ export interface components {
       sideA?: components['schemas']['SideResponse'];
       sideB?: components['schemas']['SideResponse'];
       sportCode?: string;
+      /** Format: date-time */
+      validatedAt?: string;
+      /** Format: date-time */
+      validatesAt?: string;
     };
     MatchToRateResponse: {
       /** Format: date-time */
@@ -715,6 +735,7 @@ export interface components {
       canManage?: ('A' | 'B')[];
       /** Format: date-time */
       createdAt?: string;
+      createdByMe?: boolean;
       /** Format: uuid */
       id?: string;
       location?: string;
@@ -728,6 +749,10 @@ export interface components {
       sideA?: components['schemas']['SideView'];
       sideB?: components['schemas']['SideView'];
       sportCode?: string;
+      /** Format: date-time */
+      validatedAt?: string;
+      /** Format: date-time */
+      validatesAt?: string;
     };
     NewPasswordRequest: {
       newPassword: string;
@@ -1245,6 +1270,26 @@ export interface operations {
       };
     };
   };
+  delete: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
   recordPlayerStats: {
     parameters: {
       query?: never;
@@ -1286,6 +1331,28 @@ export interface operations {
         'application/json': components['schemas']['RecordScoreRequest'];
       };
     };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['MatchResponse'];
+        };
+      };
+    };
+  };
+  validate: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
     responses: {
       /** @description OK */
       200: {

@@ -78,6 +78,11 @@ export function MatchCard({ match }: { match: MyMatch }) {
           {matchWhen(match.playedAt)}
           {match.location ? ` · ${match.location}` : ''}
         </Text>
+        {match.validatedAt ? (
+          <Text className="rounded-md border border-fair-play bg-fair-play-soft px-2 py-0.5 font-display-bold text-sm uppercase text-fair-play">
+            Validé
+          </Text>
+        ) : null}
         {result ? (
           <Text
             className={`rounded-md px-2 py-0.5 font-display-bold text-sm uppercase ${resultStyle}`}

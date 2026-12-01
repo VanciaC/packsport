@@ -4,6 +4,7 @@ export { Button } from './Button';
 export { Card } from './Card';
 export { ChoiceList, type ChoiceOption } from './ChoiceList';
 export { Columns } from './Columns';
+export { ConfirmButton } from './ConfirmButton';
 export { Icon } from './Icon';
 export type { IconName } from './Icon';
 export { initials } from './initials';
