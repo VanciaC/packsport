@@ -12,7 +12,9 @@ export type IconName =
   | 'arrow-right'
   | 'logout'
   | 'chevron-right'
-  | 'clock';
+  | 'clock'
+  | 'ball'
+  | 'assist';
 
 export function Icon({
   name,
@@ -64,6 +66,25 @@ export function Icon({
       {name === 'check' ? <Path {...stroke} d="M5 12.5l4.5 4.5L19 7.5" /> : null}
       {name === 'arrow-right' ? <Path {...stroke} d="M4 12h15M13 6l6 6-6 6" /> : null}
       {name === 'chevron-right' ? <Path {...stroke} d="M9 5l7 7-7 7" /> : null}
+      {/* A football: the pentagon in the middle and its seams (goals, #54). */}
+      {name === 'ball' ? (
+        <>
+          <Circle {...stroke} cx={12} cy={12} r={9} />
+          <Path {...stroke} d="M12 8l3.3 2.4-1.3 3.9h-4l-1.3-3.9z" />
+          <Path
+            {...stroke}
+            d="M12 8V3.5M15.3 10.4l4.2-1.4M14 14.3l2.6 3.5M10 14.3l-2.6 3.5M8.7 10.4L4.5 9"
+          />
+        </>
+      ) : null}
+      {/* A pass: the ball's curved path to a teammate, an arrow at its end (assists, #54). */}
+      {name === 'assist' ? (
+        <>
+          <Circle {...stroke} cx={5} cy={18} r={2} />
+          <Path {...stroke} d="M7 16.5C10 9 14 6.5 20 6" />
+          <Path {...stroke} d="M16.5 3.5L20 6l-2.6 3.3" />
+        </>
+      ) : null}
       {name === 'clock' ? (
         <>
           <Circle {...stroke} cx={12} cy={13} r={8} />

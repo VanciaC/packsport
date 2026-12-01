@@ -8,6 +8,7 @@ import { Avatar } from '@/shared/ui';
 
 import { cardAtout, cardSubtitle, formatRating } from '../model/cardDisplay';
 import { CategoryGrid } from './CategoryGrid';
+import { StatTotals } from './StatTotals';
 
 type PlayerCard = components['schemas']['PlayerCardResponse'];
 
@@ -82,6 +83,9 @@ export function IdentityCard({
             selected={selected}
             onSelect={onSelect}
           />
+        </View>
+        <View className="mt-1">
+          <StatTotals card={card} tone="surface" />
         </View>
         <View className="mt-1 flex-row gap-2">
           <Counter value={String(matchesRated)} label="Matchs notés" />

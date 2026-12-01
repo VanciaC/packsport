@@ -1909,7 +1909,12 @@
                   "pm.test(\"six radar categories\", () => pm.expect(card.categories).to.have.length(6));",
                   "pm.test(\"ratings out of 100\", () => card.categories.filter(c => c.shown).forEach(c => pm.expect(c.rating).to.be.within(10, 99)));",
                   "pm.test(\"fair play as stars\", () => pm.expect(card.fairPlay).to.have.property(\"stars\"));",
-                  "pm.test(\"no atout yet\", () => pm.expect(card.atout).to.be.null);"
+                  "pm.test(\"no atout yet\", () => pm.expect(card.atout).to.be.null);",
+                  "pm.test(\"goals and assists over the period\", () => {",
+                  "  const card = pm.response.json();",
+                  "  pm.expect(card.matchesPlayed).to.be.a(\"number\");",
+                  "  pm.expect(card.stats.map((s) => s.code)).to.eql([\"GOALS\", \"ASSISTS\"]);",
+                  "});"
                 ]
               }
             }
@@ -1954,7 +1959,12 @@
                   "const card = pm.response.json();",
                   "pm.test(\"is the season card\", () => pm.expect(card.period).to.eql(\"SEASON\"));",
                   "pm.test(\"starts on 1 September\", () => pm.expect(new Date(card.periodStart).getUTCMonth()).to.be.oneOf([7, 8]));",
-                  "pm.test(\"each category has an evolution field\", () => card.categories.forEach(c => pm.expect(c).to.have.property(\"change\")));"
+                  "pm.test(\"each category has an evolution field\", () => card.categories.forEach(c => pm.expect(c).to.have.property(\"change\")));",
+                  "pm.test(\"goals and assists over the period\", () => {",
+                  "  const card = pm.response.json();",
+                  "  pm.expect(card.matchesPlayed).to.be.a(\"number\");",
+                  "  pm.expect(card.stats.map((s) => s.code)).to.eql([\"GOALS\", \"ASSISTS\"]);",
+                  "});"
                 ]
               }
             }

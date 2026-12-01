@@ -1,4 +1,4 @@
-import { cardAtout, cardSubtitle, formatRating, HIDDEN_VALUE } from './cardDisplay';
+import { cardAtout, cardSubtitle, formatRating, HIDDEN_VALUE, statTotals } from './cardDisplay';
 
 describe('formatRating', () => {
   test.each([
@@ -46,5 +46,26 @@ describe('cardSubtitle', () => {
   test('either one alone', () => {
     expect(cardSubtitle('Zizou#K7Q', null)).toBe('@Zizou#K7Q');
     expect(cardSubtitle(null, 'GOALKEEPER')).toBe('Gardien');
+  });
+});
+
+describe('statTotals', () => {
+  test('goals and assists with their names and icons, in the API order', () => {
+    expect(
+      statTotals([
+        { code: 'GOALS', total: 7 },
+        { code: 'ASSISTS', total: 3 },
+      ]),
+    ).toEqual([
+      { code: 'GOALS', label: 'Buts', icon: 'ball', total: 7 },
+      { code: 'ASSISTS', label: 'Passes déc.', icon: 'assist', total: 3 },
+    ]);
+  });
+
+  test('an unknown stat keeps its code, nothing without stats', () => {
+    expect(statTotals([{ code: 'ACES' }])).toEqual([
+      { code: 'ACES', label: 'ACES', icon: null, total: 0 },
+    ]);
+    expect(statTotals(null)).toEqual([]);
   });
 });

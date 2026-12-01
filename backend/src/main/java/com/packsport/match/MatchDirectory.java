@@ -1,6 +1,7 @@
 package com.packsport.match;
 
 import com.packsport.match.internal.model.Match;
+import com.packsport.match.internal.model.PlayerStat;
 import com.packsport.match.internal.repository.MatchRepository;
 import com.packsport.sport.Score;
 import com.packsport.sport.Side;
@@ -14,6 +15,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 /**
  * Public entry point of the match module for other modules, which get a read-only
@@ -46,6 +48,18 @@ public class MatchDirectory {
         Map<UUID, Instant> playedAt = new HashMap<>();
         matches.findAllById(matchIds).forEach(match -> playedAt.put(match.getId(), match.getPlayedAt()));
         return playedAt;
+    }
+
+    /**
+     * The matches of a sport the player played in, latest first, with their own stats in each
+     * (US-33): the card adds them up over its period.
+     */
+    public List<PlayedMatch> playedBy(UUID playerId, String sportCode) {
+        return matches.findPlayedInSport(playerId, sportCode).stream()
+                .map(match -> new PlayedMatch(match.getId(), match.getPlayedAt(), match.getStats().stream()
+                        .filter(stat -> stat.getPlayerId().equals(playerId))
+                        .collect(Collectors.toMap(PlayerStat::getStatCode, PlayerStat::getValue))))
+                .toList();
     }
 
     /** Matches the player attended whose score was entered after {@code since}, latest played first. */

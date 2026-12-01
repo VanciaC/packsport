@@ -790,6 +790,8 @@ export interface components {
       guest?: boolean;
       handle?: string;
       /** Format: int32 */
+      matchesPlayed?: number;
+      /** Format: int32 */
       matchesRated?: number;
       /** Format: double */
       overall?: number;
@@ -808,6 +810,7 @@ export interface components {
       /** Format: int32 */
       ratedBy?: number;
       sportCode?: string;
+      stats?: components['schemas']['StatTotalResponse'][];
       /** @enum {string} */
       strongFoot?: 'RIGHT' | 'LEFT' | 'BOTH';
     };
@@ -958,6 +961,11 @@ export interface components {
     Stat: {
       code?: string;
       name?: string;
+    };
+    StatTotalResponse: {
+      code?: string;
+      /** Format: int32 */
+      total?: number;
     };
     StrongFootRequest: {
       /** @enum {string} */

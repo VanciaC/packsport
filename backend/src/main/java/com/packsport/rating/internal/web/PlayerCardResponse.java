@@ -26,6 +26,8 @@ import java.util.UUID;
  *                 positions (GET /api/sports); null if the player picked none or hides it
  * @param strongFoot RIGHT, LEFT or BOTH (US-03); null if the player picked none or hides it
  * @param atout the title of the atout the player shows (US-56), e.g. "Le mur"; null if none or hidden
+ * @param matchesPlayed matches of the period the player played in, rated or not (US-33)
+ * @param stats         each stat of the sport added up over those matches (goals, assists), in order
  */
 record PlayerCardResponse(
         UUID playerId,
@@ -45,7 +47,13 @@ record PlayerCardResponse(
         Double overallChange,
         List<CategoryResponse> categories,
         FairPlayResponse fairPlay,
-        String atout) {
+        String atout,
+        int matchesPlayed,
+        List<StatTotalResponse> stats) {
+
+    /** @param total the stat added up over the matches of the period, e.g. 7 goals */
+    record StatTotalResponse(String code, int total) {
+    }
 
     /** @param change evolution over 30 days (RG-17), like {@code overallChange} */
     record CategoryResponse(
@@ -68,7 +76,10 @@ record PlayerCardResponse(
                 card.player().photoUrl(), card.player().cardPosition(card.sportCode()),
                 card.player().cardStrongFoot(), card.player().guest(), card.sportCode(), card.period(), card.periodStart(),
                 card.ratedBy(), card.matchesRated(), cardRating(card.overall()), raw(card.overall()),
-                cardRating(card.overallChange()), categories, fairPlay, card.atout());
+                cardRating(card.overallChange()), categories, fairPlay, card.atout(), card.matchesPlayed(),
+                card.statTotals().entrySet().stream()
+                        .map(total -> new StatTotalResponse(total.getKey(), total.getValue()))
+                        .toList());
     }
 
     private static Double cardRating(OptionalDouble value) {
