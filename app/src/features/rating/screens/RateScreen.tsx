@@ -17,6 +17,7 @@ import {
   Avatar,
   BackButton,
   Button,
+  CountdownBadge,
   EqualGrid,
   Icon,
   Label,
@@ -32,7 +33,6 @@ import {
 } from '@/shared/ui';
 
 import { useMatchesToRate, useRatePlayer } from '../api/useMatchesToRate';
-import { DeadlineBadge } from '../components/DeadlineBadge';
 import { ManOfTheMatchVote } from '../components/ManOfTheMatchVote';
 import { ProgressAvatars } from '../components/ProgressAvatars';
 import { RadarChart } from '../components/RadarChart';
@@ -204,7 +204,14 @@ function MatchTop({ when, closesAt }: { when: string; closesAt?: string }) {
       >
         {when || 'Match'}
       </Text>
-      {closesAt ? <DeadlineBadge closesAt={closesAt} /> : null}
+      {closesAt ? (
+        <CountdownBadge
+          until={closesAt}
+          prefix="Plus que"
+          closedLabel="Notes fermées"
+          what="pour noter"
+        />
+      ) : null}
     </View>
   );
 }

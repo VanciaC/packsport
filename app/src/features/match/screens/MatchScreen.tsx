@@ -11,6 +11,8 @@ import {
   Button,
   Columns,
   ConfirmButton,
+  CountdownBadge,
+  Icon,
   Notice,
   Panel,
   ScoreBoxes,
@@ -102,6 +104,7 @@ function Sheet({
   onSaved: (text: string) => void;
   toast: ReactNode;
 }) {
+  const { colors } = useTheme();
   const sport = useSport(DEFAULT_SPORT);
   const recordScore = useRecordScore(match.id!);
   const recordStats = useRecordStats(match.id!);
@@ -146,7 +149,10 @@ function Sheet({
       .catch(() => 'Pas de connexion au serveur. Réessaie.');
     if (error === null) show('Score enregistré');
   };
+  // The side of the last stats save: its error shows on that panel only, not on both (#45).
+  const [statsSide, setStatsSide] = useState<Side | null>(null);
   const saveStats = async (side: Side) => {
+    setStatsSide(side);
     const error = await recordStats
       .mutateAsync(changedStats(lines, savedStats, side))
       .catch(() => 'Pas de connexion au serveur. Réessaie.');
@@ -176,20 +182,38 @@ function Sheet({
     if (error === null) router.replace('/matches');
   };
 
-  const statusStyle = {
-    // Outlined and grey (#45): not to be read as a result, like "Victoire".
-    done: 'border-line bg-transparent text-ink-muted',
-    pending: 'border-brand bg-raised text-brand',
-    todo: 'border-line bg-raised text-ink-muted',
-  }[status.tone];
+  // Where the match stands, top right of the board like the other pages (#45): the countdown
+  // to the automatic validation as the same red badge as "Noter", "Score définitif" once
+  // validated, else "Score à saisir".
+  const statusBadge =
+    status.tone === 'pending' && stored.validatesAt ? (
+      <CountdownBadge
+        until={stored.validatesAt}
+        prefix="Validation auto dans"
+        closedLabel="Score définitif"
+      />
+    ) : status.tone === 'done' ? (
+      <View
+        accessible
+        accessibilityLabel="Score définitif : il ne peut plus changer"
+        className="flex-row items-center gap-1 rounded-md border border-line px-2 py-0.5"
+      >
+        <Icon name="check" size={13} strokeWidth={3} color={colors['ink-muted']} />
+        <Text className="font-display-bold text-sm uppercase text-ink-muted">Score définitif</Text>
+      </View>
+    ) : (
+      <Text className="rounded-md bg-raised px-2 py-0.5 font-display-bold text-sm uppercase text-ink-muted">
+        {status.label}
+      </Text>
+    );
 
-  // The scoreboard (#35): the teams on each side, the score huge in the middle, like the
-  // board of a stadium; the counters sit in it while the score can still be entered.
+  // The scoreboard (#35): the teams on each side, the score in the middle, like the board of
+  // a stadium; the counters sit in it while the score can still be entered.
   const sideHead = (side: Side) => {
     const view = side === 'A' ? match.sideA : match.sideB;
     const players = view?.players ?? [];
     return (
-      <View className={`min-w-0 flex-1 gap-2 ${side === 'A' ? 'items-start' : 'items-end'}`}>
+      <View className={`min-w-0 flex-1 gap-1 ${side === 'A' ? 'items-start' : 'items-end'}`}>
         <Text
           numberOfLines={1}
           className={`font-display text-2xl uppercase ${match.mySide === side ? 'text-brand' : 'text-ink'}`}
@@ -205,66 +229,55 @@ function Sheet({
   };
 
   const board = (
-    <View className="gap-4 overflow-hidden rounded-[28px] border-2 border-brand bg-surface p-5">
+    <View className="gap-3 rounded-[24px] border-2 border-brand bg-surface px-5 py-4">
       <View className="flex-row flex-wrap items-center justify-between gap-2">
-        <Text className="font-body-semibold text-sm text-ink-muted">
+        <Text
+          numberOfLines={1}
+          className="min-w-0 flex-1 font-body-bold text-xs uppercase tracking-widest text-ink-muted"
+        >
           {matchWhen(match.playedAt)}
           {match.location ? ` · ${match.location}` : ''} · {match.playersPerSide} c.{' '}
           {match.playersPerSide}
         </Text>
-        <Text
-          className={`rounded-md border px-2.5 py-1 font-display-bold text-sm uppercase ${statusStyle}`}
-        >
-          {status.label}
-        </Text>
+        {statusBadge}
       </View>
       <View className="flex-row items-center gap-4">
         {sideHead('A')}
         <View className="items-center gap-2">
           {editing ? (
-            <View className="flex-row items-center gap-3">
-              <Stepper
-                label="Buts de l’équipe A"
-                value={score.a}
-                onChange={(value) => setScore({ ...score, a: value })}
-                size="lg"
+            <>
+              <View className="flex-row items-center gap-3">
+                <Stepper
+                  label="Buts de l’équipe A"
+                  value={score.a}
+                  onChange={(value) => setScore({ ...score, a: value })}
+                  size="lg"
+                />
+                <Text className="font-display text-4xl text-ink-muted">–</Text>
+                <Stepper
+                  label="Buts de l’équipe B"
+                  value={score.b}
+                  onChange={(value) => setScore({ ...score, b: value })}
+                  size="lg"
+                />
+              </View>
+              <Button
+                label={savedScore ? 'Corriger le score' : 'Enregistrer le score'}
+                size="sm"
+                onPress={saveScore}
+                loading={recordScore.isPending}
+                disabled={scoreProblem(score) !== null || !scoreChanged}
               />
-              <Text className="font-display text-4xl text-ink-muted">–</Text>
-              <Stepper
-                label="Buts de l’équipe B"
-                value={score.b}
-                onChange={(value) => setScore({ ...score, b: value })}
-                size="lg"
-              />
-            </View>
+            </>
           ) : savedScore ? (
             // The winning score in green, the losing one in red, like everywhere else (#45).
             <ScoreBoxes periods={[{ left: savedScore.a, right: savedScore.b }]} size="xl" />
           ) : (
             <Text className="font-display text-7xl leading-[80px] text-ink-muted">– –</Text>
           )}
-          <Text className="font-body-bold text-[11px] uppercase tracking-widest text-ink-muted">
-            Score final
-          </Text>
         </View>
         {sideHead('B')}
       </View>
-      {editing ? (
-        <View className="flex-row flex-wrap items-center justify-center gap-3">
-          <Text className="font-body text-xs text-ink-muted">
-            {savedScore
-              ? 'Tu t’es trompé ? Change les chiffres (− / + ou tape-les), puis corrige.'
-              : 'Avec − / +, ou tape directement les chiffres.'}
-          </Text>
-          <Button
-            label={savedScore ? 'Corriger le score' : 'Enregistrer le score'}
-            size="sm"
-            onPress={saveScore}
-            loading={recordScore.isPending}
-            disabled={scoreProblem(score) !== null || !scoreChanged}
-          />
-        </View>
-      ) : null}
       {recordScore.data ? <Notice tone="error" message={recordScore.data} /> : null}
     </View>
   );
@@ -286,7 +299,18 @@ function Sheet({
             : `${sideGoals(lines, side)} / ${scored} buts répartis`
         }
       >
-        <View className="gap-1.5">
+        <View className="gap-1">
+          {/* The stats' names once, above the rows (#45), not repeated on each player. */}
+          <View className="flex-row items-center gap-2 px-2">
+            <View className="min-w-0 flex-1" />
+            {statCodes.map(({ code, name }) => (
+              <View key={code} className={STAT_COLUMN}>
+                <Text className="font-body-bold text-[9px] uppercase tracking-widest text-ink-muted">
+                  {statLabel(code, name)}
+                </Text>
+              </View>
+            ))}
+          </View>
           {(view?.players ?? []).map((player) => {
             const line = lines.find((candidate) => candidate.playerId === player.id);
             return (
@@ -297,7 +321,7 @@ function Sheet({
                 <Avatar
                   name={player.displayName ?? '?'}
                   photoUri={apiUrl(player.photoUrl)}
-                  size={28}
+                  size={26}
                 />
                 <Text
                   numberOfLines={1}
@@ -307,10 +331,7 @@ function Sheet({
                   {player.guest ? <Text className="text-ink-muted"> · invité</Text> : null}
                 </Text>
                 {statCodes.map(({ code, name }) => (
-                  <View key={code} className="items-center">
-                    <Text className="font-body-bold text-[9px] uppercase tracking-widest text-ink-muted">
-                      {statLabel(code, name)}
-                    </Text>
+                  <View key={code} className={STAT_COLUMN}>
                     {managed && savedScore ? (
                       <Stepper
                         label={`${statLabel(code, name)} de ${player.displayName}`}
@@ -331,50 +352,49 @@ function Sheet({
           })}
         </View>
         {managed && savedScore ? (
+          // What is wrong (or a short hint) and the button on one line.
           <View className="gap-2">
-            <Text className="font-body text-xs text-ink-muted">
-              {problem ??
-                'Remplis seulement les joueurs dont tu connais les stats ; complète ou corrige jusqu’à la validation.'}
-            </Text>
-            {recordStats.data ? <Notice tone="error" message={recordStats.data} /> : null}
-            <Button
-              label="Enregistrer les stats"
-              size="sm"
-              onPress={() => saveStats(side)}
-              loading={recordStats.isPending}
-              disabled={problem !== null || changes.length === 0}
-            />
+            {recordStats.data && statsSide === side ? (
+              <Notice tone="error" message={recordStats.data} />
+            ) : null}
+            <View className="flex-row flex-wrap items-center justify-between gap-3">
+              <Text
+                className={`min-w-[160px] flex-1 font-body text-xs ${problem ? 'text-danger' : 'text-ink-muted'}`}
+              >
+                {problem ?? 'Remplis ceux que tu connais, le reste plus tard.'}
+              </Text>
+              <Button
+                label="Enregistrer les stats"
+                size="sm"
+                onPress={() => saveStats(side)}
+                loading={recordStats.isPending && statsSide === side}
+                disabled={problem !== null || changes.length === 0}
+              />
+            </View>
           </View>
         ) : null}
       </Panel>
     );
   };
 
-  // The creator's decisions, apart and confirmed: validating locks the result, deleting
-  // removes the match with its stats and the ratings given on it.
+  // The creator's decisions, in the header like "Changer de match" on "Noter" (#45): validating
+  // locks the result, deleting removes the match with its stats and the ratings given on it.
   const creatorActions = match.createdByMe ? (
-    <View className="gap-3 rounded-2xl border border-line bg-surface p-4">
+    <View className="flex-row flex-wrap items-center gap-2">
       {!locked ? (
-        <View className="gap-2">
-          <Text className="font-body text-sm text-ink">
-            Valider fige le score et les stats tout de suite, sans attendre la validation
-            automatique (72 h après la création).
-          </Text>
-          <ConfirmButton
-            label="Valider le match"
-            question="Valider définitivement le score et les stats ?"
-            confirmLabel="Valider"
-            icon="check"
-            size="sm"
-            loading={validate.isPending}
-            disabled={!savedScore}
-            onConfirm={doValidate}
-          />
-          {validate.data ? <Notice tone="error" message={validate.data} /> : null}
-        </View>
+        <ConfirmButton
+          label="Valider le match"
+          question="Figer le score et les stats maintenant ?"
+          confirmLabel="Valider"
+          icon="check"
+          size="sm"
+          loading={validate.isPending}
+          disabled={!savedScore}
+          onConfirm={doValidate}
+        />
       ) : null}
       <ConfirmButton
-        label="Supprimer le match"
+        label="Supprimer"
         question="Supprimer le match, ses stats et les notes données ? Les badges et succès qu’il débloquait disparaissent aussi."
         confirmLabel="Supprimer"
         variant="danger"
@@ -382,7 +402,6 @@ function Sheet({
         loading={remove.isPending}
         onConfirm={doDelete}
       />
-      {remove.data ? <Notice tone="error" message={remove.data} /> : null}
     </View>
   ) : null;
 
@@ -393,27 +412,24 @@ function Sheet({
           <BackButton label="Retour à mes matchs" onPress={backToMatches} />
           <Title subtitle="Résultat du match">Le match</Title>
         </View>
-        <Button
-          label="Mes matchs"
-          variant="secondary"
-          size="sm"
-          onPress={() => router.replace('/matches')}
-        />
+        {creatorActions}
       </View>
+      {validate.data ? <Notice tone="error" message={validate.data} /> : null}
+      {remove.data ? <Notice tone="error" message={remove.data} /> : null}
       {toast}
       {board}
       {/* Under the board, where the score and the stats are entered (#45). */}
       <ValidationNote stage={locked ? 'validated' : 'open'} validatesAt={stored.validatesAt} />
       <Columns>
         <>{statsOf('A')}</>
-        <>
-          {statsOf('B')}
-          {creatorActions}
-        </>
+        <>{statsOf('B')}</>
       </Columns>
     </Screen>
   );
 }
+
+/** A stat column: the same width in the heading and in every row, so they line up (#45). */
+const STAT_COLUMN = 'w-[112px] items-center';
 
 /**
  * Back to "Mes matchs" (#45). Not router.back(): the pages are sibling tabs, and going back

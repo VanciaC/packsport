@@ -104,25 +104,6 @@ export function closesIn(closesAt: string, now: Date = new Date()): string {
   return `Notes fermées dans ${Math.floor(minutes / 60)} h`;
 }
 
-/** Under this many hours left, the deadline turns red: time to rate before it closes. */
-export const URGENT_HOURS = 12;
-
-/**
- * The time left to rate, for the deadline block (#153): "71 h" or "45 min", and whether it is
- * urgent (under 12 h). `closed` once the window is over.
- */
-export function deadline(
-  closesAt: string,
-  now: Date = new Date(),
-): { left: string; urgent: boolean; closed: boolean } {
-  const minutes = Math.max(0, Math.floor((Date.parse(closesAt) - now.getTime()) / 60_000));
-  return {
-    left: minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} h`,
-    urgent: minutes < URGENT_HOURS * 60,
-    closed: minutes === 0,
-  };
-}
-
 /** "5 – 3", the player's side first; several periods (sets) are joined: "21 – 18 · 19 – 21". */
 export function scoreLine(periods: readonly { mine?: number; other?: number }[]): string {
   return periods.map((period) => `${period.mine ?? 0} – ${period.other ?? 0}`).join(' · ');

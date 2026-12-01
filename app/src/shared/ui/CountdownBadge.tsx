@@ -2,18 +2,32 @@ import { useEffect, useState } from 'react';
 import { Animated, Text, View } from 'react-native';
 
 import { useTheme } from '@/shared/theme';
-import { Icon, NATIVE_DRIVER, useReducedMotion } from '@/shared/ui';
 
-import { deadline } from '../model/rateMatch';
+import { countdown } from './countdown';
+import { Icon } from './Icon';
+import { NATIVE_DRIVER, useReducedMotion } from './motion';
 
 /**
- * How long the player has left to rate (#45), as a notification: a small red pill in the top
- * right corner of a card, "Plus que 71 h". Under 12 h it fills in red and beats softly.
+ * A countdown as a notification (#45): a small red pill in the top right corner of a card,
+ * "Plus que 71 h" to rate, "Validation auto dans 71 h" for a match. Under 12 h it fills in red
+ * and beats softly; once over, it shows `closedLabel`.
  */
-export function DeadlineBadge({ closesAt }: { closesAt: string }) {
+export function CountdownBadge({
+  until,
+  prefix,
+  closedLabel,
+  what,
+}: {
+  until: string;
+  /** Before the time left: "Plus que", "Validation auto dans". */
+  prefix: string;
+  closedLabel: string;
+  /** Read after the time by screen readers: "pour noter". */
+  what?: string;
+}) {
   const { colors } = useTheme();
   const reduced = useReducedMotion();
-  const { left, urgent, closed } = deadline(closesAt);
+  const { left, urgent, closed } = countdown(until);
   const [beat] = useState(() => new Animated.Value(1));
 
   useEffect(() => {
@@ -36,7 +50,7 @@ export function DeadlineBadge({ closesAt }: { closesAt: string }) {
     <Animated.View style={{ opacity: beat }}>
       <View
         accessible
-        accessibilityLabel={closed ? 'Notes fermées' : `Plus que ${left} pour noter`}
+        accessibilityLabel={closed ? closedLabel : `${prefix} ${left}${what ? ` ${what}` : ''}`}
         className={`flex-row items-center gap-1.5 rounded-full border-2 border-danger px-3 py-1 ${
           urgent ? 'bg-danger' : 'bg-danger-soft'
         }`}
@@ -52,7 +66,7 @@ export function DeadlineBadge({ closesAt }: { closesAt: string }) {
             urgent ? 'text-surface' : 'text-danger'
           }`}
         >
-          {closed ? 'Notes fermées' : `Plus que ${left}`}
+          {closed ? closedLabel : `${prefix} ${left}`}
         </Text>
       </View>
     </Animated.View>
