@@ -43,6 +43,41 @@ export function cardBasis(
   return `Calculée sur ${counted}${when}`;
 }
 
+const FULL_DATE = new Intl.DateTimeFormat('fr-FR', {
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+  timeZone: 'Europe/Paris',
+});
+
+/** The dates a period covers, shown under the period selector (#140). */
+export type PeriodRange = { from: string; to: string } | { on: string };
+
+/**
+ * "1 sept. 2026 → 31 août 2027" for the season (it runs from the 1st of September to the 31st
+ * of August, RG-18), "2 nov. 2026 → 1 déc. 2026" for the last 30 days, "23 nov. 2026" for the
+ * last match; null for all time, or when the API gave no start (no rated match yet).
+ * `periodStart` is the API's: the first instant counted, midnight in Paris for a season.
+ */
+export function periodRange(
+  period: CardPeriod,
+  periodStart: string | null | undefined,
+  now: Date = new Date(),
+): PeriodRange | null {
+  if (period === 'ALL_TIME' || !periodStart) return null;
+  const start = new Date(periodStart);
+  if (period === 'LAST_MATCH') return { on: FULL_DATE.format(start) };
+  if (period === 'LAST_30_DAYS')
+    return { from: FULL_DATE.format(start), to: FULL_DATE.format(now) };
+  // The season ends just before the next one starts, a year later.
+  const nextSeason = new Date(start);
+  nextSeason.setUTCFullYear(nextSeason.getUTCFullYear() + 1);
+  return {
+    from: FULL_DATE.format(start),
+    to: FULL_DATE.format(new Date(nextSeason.getTime() - 1)),
+  };
+}
+
 /**
  * RG-17, under a branch's details: "+0.4 en 30 jours", or against the previous match for
  * "Dernier match"; otherwise why there is none (the value is new or hidden).

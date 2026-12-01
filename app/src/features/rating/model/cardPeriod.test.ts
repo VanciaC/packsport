@@ -1,4 +1,4 @@
-import { CARD_PERIODS, cardBasis, evolutionText, signed } from './cardPeriod';
+import { CARD_PERIODS, cardBasis, evolutionText, periodRange, signed } from './cardPeriod';
 
 describe('CARD_PERIODS', () => {
   test('lists the periods of RG-18 and the last match, all time first', () => {
@@ -46,5 +46,30 @@ describe('signed', () => {
     expect(signed(1.44)).toBe('+1.4');
     expect(signed(-0.5)).toBe('−0.5');
     expect(signed(0.04)).toBe('0.0');
+  });
+});
+
+describe('periodRange', () => {
+  test('a season runs from the 1st of September to the 31st of August', () => {
+    // Midnight in Paris on 1 September 2026 is 22:00 UTC the day before (summer time).
+    expect(periodRange('SEASON', '2026-08-31T22:00:00Z')).toEqual({
+      from: '1 sept. 2026',
+      to: '31 août 2027',
+    });
+  });
+
+  test('the last 30 days end today', () => {
+    expect(
+      periodRange('LAST_30_DAYS', '2026-11-01T10:00:00Z', new Date('2026-12-01T10:00:00Z')),
+    ).toEqual({ from: '1 nov. 2026', to: '1 déc. 2026' });
+  });
+
+  test('the last match is one day', () => {
+    expect(periodRange('LAST_MATCH', '2026-11-22T23:30:00Z')).toEqual({ on: '23 nov. 2026' });
+  });
+
+  test('nothing for all time or without a start', () => {
+    expect(periodRange('ALL_TIME', '2026-08-31T22:00:00Z')).toBeNull();
+    expect(periodRange('SEASON', null)).toBeNull();
   });
 });

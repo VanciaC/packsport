@@ -5,7 +5,7 @@ import { MyAvatarLink, useMe } from '@/features/account';
 import { useSport } from '@/features/sport';
 import { DEFAULT_SPORT } from '@/shared/config';
 import { useTheme } from '@/shared/theme';
-import { Logo, Notice, Screen, Segmented, Title, useWideLayout } from '@/shared/ui';
+import { Icon, Logo, Notice, Screen, Segmented, Title, useWideLayout } from '@/shared/ui';
 
 import { useCardComparison } from '../api/useCardComparison';
 import { usePlayerCard } from '../api/usePlayerCard';
@@ -19,6 +19,7 @@ import {
   cardBasis,
   DEFAULT_PERIOD,
   evolutionText,
+  periodRange,
   type CardPeriod,
 } from '../model/cardPeriod';
 import { formatGap, hasSelfView, radarLines, type RadarLine } from '../model/myCard';
@@ -90,8 +91,12 @@ export function MyCardScreen() {
   const selfAvailable = hasSelfView(lines);
   const chosen = lines[Math.min(selected, lines.length - 1)];
   const selfShown = selfAvailable && showSelf;
+  const range = periodRange(period, card.data.periodStart);
   const periods = (
-    <Segmented options={CARD_PERIODS} value={period} onChange={setPeriod} label="Période" />
+    <View className="gap-2">
+      <Segmented options={CARD_PERIODS} value={period} onChange={setPeriod} label="Période" />
+      {range ? <PeriodDates range={range} /> : null}
+    </View>
   );
   const toggle = selfAvailable ? (
     <SelfToggle shown={showSelf} onToggle={() => setShowSelf(!showSelf)} />
@@ -101,12 +106,14 @@ export function MyCardScreen() {
     return (
       <Screen insideTabs>
         {header}
-        <View className="w-full max-w-md">{periods}</View>
-        <View className="flex-row flex-wrap gap-6">
-          <View className="min-w-[300px] flex-1">
-            <BigCard card={card.data} />
+        {/* Two columns of the same width and height (#140): the period selector and the card,
+            then the radar panel. */}
+        <View className="flex-row flex-wrap items-stretch gap-6">
+          <View className="min-w-[340px] flex-1 gap-4">
+            {periods}
+            <BigCard card={card.data} selected={selected} onSelect={setSelected} />
           </View>
-          <View className="min-w-[560px] flex-[2] flex-row flex-wrap items-center gap-6 rounded-[28px] border border-line bg-surface p-6">
+          <View className="min-w-[340px] flex-1 flex-row flex-wrap items-center justify-center gap-6 rounded-[28px] border border-line bg-surface p-6">
             <View className="min-w-[300px] flex-1 items-center gap-3">
               <RadarChart
                 lines={lines}
@@ -137,7 +144,7 @@ export function MyCardScreen() {
   return (
     <Screen insideTabs>
       {header}
-      <IdentityCard card={card.data} />
+      <IdentityCard card={card.data} selected={selected} onSelect={setSelected} />
       {periods}
 
       <View className="flex-row items-center justify-between">
@@ -162,6 +169,26 @@ export function MyCardScreen() {
 
       {chosen ? <CategoryDetails line={chosen} showSelf={selfShown} period={period} /> : null}
     </Screen>
+  );
+}
+
+/**
+ * The dates the chosen period covers, under the selector (#140): "1 sept. 2026 → 31 août 2027"
+ * for the season, so its bounds are seen rather than guessed.
+ */
+function PeriodDates({ range }: { range: NonNullable<ReturnType<typeof periodRange>> }) {
+  const { colors } = useTheme();
+  const text = 'on' in range ? range.on : `${range.from} → ${range.to}`;
+  const spoken = 'on' in range ? `Le ${range.on}` : `Du ${range.from} au ${range.to}`;
+  return (
+    <View
+      accessible
+      accessibilityLabel={spoken}
+      className="flex-row items-center justify-center gap-2 self-center rounded-full bg-raised px-3 py-1.5"
+    >
+      <Icon name="calendar" color={colors['ink-muted']} size={16} />
+      <Text className="font-body-semibold text-sm text-ink">{text}</Text>
+    </View>
   );
 }
 
