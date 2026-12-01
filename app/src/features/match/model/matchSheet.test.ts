@@ -37,12 +37,22 @@ describe('statsProblem', () => {
     expect(statsProblem(lines, 'A', null)).toBe(
       'Enregistre d’abord le score : les stats viennent après.',
     );
-    expect(statsProblem(lines, 'B', { a: 3, b: 1 })).toBe(
-      'Indique les buts de chaque joueur, même zéro.',
+    const assistOnly: StatLine[] = [
+      { playerId: 'p3', side: 'B', stats: { GOALS: null, ASSISTS: 1 } },
+    ];
+    expect(statsProblem(assistOnly, 'B', { a: 3, b: 1 })).toBe(
+      'Un joueur rempli a besoin de ses buts, même zéro.',
     );
     expect(statsProblem(lines, 'A', { a: 2, b: 1 })).toBe(
       '3 buts pour tes joueurs, mais l’équipe n’en a marqué que 2.',
     );
+  });
+});
+
+describe('a side filled in part', () => {
+  test('players left empty are neither checked nor sent', () => {
+    expect(statsProblem(lines, 'B', { a: 3, b: 1 })).toBeNull();
+    expect(changedStats(lines, {}, 'B')).toEqual([]);
   });
 });
 

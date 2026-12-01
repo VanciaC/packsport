@@ -245,6 +245,10 @@ function Sheet({
         })}
         {managed && savedScore ? (
           <View className="gap-2">
+            <Text className="font-body text-xs text-ink-muted">
+              Remplis seulement les joueurs dont tu connais les stats ; tu pourras compléter ou
+              corriger plus tard.
+            </Text>
             {problem ? (
               <Text className="font-body-semibold text-sm text-ink-muted">{problem}</Text>
             ) : null}
