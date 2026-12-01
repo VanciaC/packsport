@@ -2,12 +2,14 @@
 export { Avatar } from './Avatar';
 export { Button } from './Button';
 export { Card } from './Card';
-export { ChoiceChips } from './ChoiceChips';
+export { ChoiceList, type ChoiceOption } from './ChoiceList';
+export { Columns } from './Columns';
 export { Icon } from './Icon';
 export type { IconName } from './Icon';
 export { initials } from './initials';
 export { Logo } from './Logo';
 export { Notice } from './Notice';
+export { Panel } from './Panel';
 export { Screen } from './Screen';
 export { Segmented, type SegmentedOption } from './Segmented';
 export { SideNav, SideNavItem } from './SideNav';

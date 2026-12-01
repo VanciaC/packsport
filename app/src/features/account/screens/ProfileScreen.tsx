@@ -5,12 +5,13 @@ import { ActivityIndicator, Image, Text, View } from 'react-native';
 
 import { apiUrl, DEFAULT_SPORT } from '@/shared/config';
 import { useTheme } from '@/shared/theme';
-import { Avatar, Button, Notice, Screen, Title } from '@/shared/ui';
+import { Avatar, Button, Notice, Panel, Screen, Title } from '@/shared/ui';
 
 import { useChangePhoto, useRemovePhoto, type PhotoAsset } from '../api/usePhoto';
 import { PhotoFramer } from '../components/PhotoFramer';
 import { ProfileForm } from '../components/ProfileForm';
 import type { CropArea, Size } from '../model/framing';
+import { useAuth } from '../api/AuthProvider';
 import { useMe } from '../api/useMe';
 import { photoProblem } from '../model/photo';
 
@@ -47,6 +48,7 @@ async function outcome(request: Promise<string | null>, done: string): Promise<M
 export function ProfileScreen() {
   const { colors } = useTheme();
   const me = useMe();
+  const { signOut } = useAuth();
   const change = useChangePhoto();
   const remove = useRemovePhoto();
   const [message, setMessage] = useState<Message | null>(null);
@@ -117,7 +119,7 @@ export function ProfileScreen() {
 
   return (
     <Screen insideTabs>
-      <Title subtitle={me.data.handle ? `@${me.data.handle}` : undefined}>Mon profil</Title>
+      <Title subtitle="Ta photo, ton identité et ce que montre ta carte">Mon profil</Title>
       {chosen ? (
         <View className="w-full max-w-md items-center gap-5 self-center">
           {message ? <Notice tone={message.tone} message={message.text} /> : null}
@@ -133,57 +135,69 @@ export function ProfileScreen() {
           />
         </View>
       ) : (
-        <View className="w-full max-w-md items-center gap-5 self-center">
-          <Avatar name={name} photoUri={apiUrl(me.data.photoUrl)} size={140} />
-          <Text className="font-display-bold text-3xl uppercase text-ink">{name}</Text>
-          <Text className="text-center font-body text-sm text-ink-muted">
-            Ta photo apparaît sur ta carte et quand tes potes te notent. JPEG, PNG ou WebP, 5 Mo
-            maximum ; tu la cadres avant de l’enregistrer.
-          </Text>
-          {message ? <Notice tone={message.tone} message={message.text} /> : null}
-          <View className="w-full gap-3">
-            <Button
-              label={hasPhoto ? 'Changer ma photo' : 'Choisir une photo'}
-              onPress={choose}
-              loading={change.isPending}
-              disabled={busy}
-            />
-            {hasPhoto ? (
-              <Button
-                label="Retirer ma photo"
-                variant="secondary"
-                onPress={drop}
-                loading={remove.isPending}
-                disabled={busy}
-              />
-            ) : null}
-          </View>
-          <ProfileForm
-            saved={{
-              nickname: me.data.nickname ?? '',
-              fullName: me.data.fullName ?? '',
-              tag: me.data.tag ?? '',
-              position: me.data.positions?.[DEFAULT_SPORT] ?? null,
-              strongFoot: me.data.strongFoot ?? null,
-              atout: me.data.atouts?.[DEFAULT_SPORT] ?? null,
-              showPosition: me.data.showPosition ?? true,
-              showStrongFoot: me.data.showStrongFoot ?? true,
-              showAtout: me.data.showAtout ?? true,
-            }}
-          />
-          <View className="w-full gap-2">
-            <Text className="font-display-bold text-xl uppercase text-ink">Mon ressenti</Text>
-            <Text className="font-body text-sm text-ink-muted">
-              Ton auto-évaluation, posée sur le graphique de ta carte à côté de ce que pensent les
-              autres. Refais-la quand tu sens que ton jeu a changé.
-            </Text>
-            <Button
-              label="Faire mon auto-évaluation"
-              variant="secondary"
-              onPress={() => router.push('/self-assessment')}
-            />
-          </View>
-        </View>
+        <ProfileForm
+          saved={{
+            nickname: me.data.nickname ?? '',
+            fullName: me.data.fullName ?? '',
+            tag: me.data.tag ?? '',
+            position: me.data.positions?.[DEFAULT_SPORT] ?? null,
+            strongFoot: me.data.strongFoot ?? null,
+            atout: me.data.atouts?.[DEFAULT_SPORT] ?? null,
+            showPosition: me.data.showPosition ?? true,
+            showStrongFoot: me.data.showStrongFoot ?? true,
+            showAtout: me.data.showAtout ?? true,
+          }}
+          photo={
+            <Panel title="Ma photo">
+              <View className="items-center gap-3">
+                <Avatar name={name} photoUri={apiUrl(me.data.photoUrl)} size={128} />
+                <View className="items-center">
+                  <Text className="font-display-bold text-3xl uppercase text-ink">{name}</Text>
+                  {me.data.handle ? (
+                    <Text className="font-body text-sm text-ink-muted">@{me.data.handle}</Text>
+                  ) : null}
+                </View>
+                <Text className="text-center font-body text-xs text-ink-muted">
+                  Sur ta carte et quand tes potes te notent. JPEG, PNG ou WebP, 5 Mo maximum ; tu la
+                  cadres avant de l’enregistrer.
+                </Text>
+              </View>
+              {message ? <Notice tone={message.tone} message={message.text} /> : null}
+              <View className="gap-3">
+                <Button
+                  label={hasPhoto ? 'Changer ma photo' : 'Choisir une photo'}
+                  onPress={choose}
+                  loading={change.isPending}
+                  disabled={busy}
+                />
+                {hasPhoto ? (
+                  <Button
+                    label="Retirer ma photo"
+                    variant="secondary"
+                    onPress={drop}
+                    loading={remove.isPending}
+                    disabled={busy}
+                  />
+                ) : null}
+              </View>
+            </Panel>
+          }
+          extras={
+            <>
+              <Panel
+                title="Mon ressenti"
+                hint="Ton auto-évaluation, posée sur le graphique de ta carte à côté de ce que pensent les autres. Refais-la quand ton jeu a changé."
+              >
+                <Button
+                  label="Faire mon auto-évaluation"
+                  variant="secondary"
+                  onPress={() => router.push('/self-assessment')}
+                />
+              </Panel>
+              <Button label="Se déconnecter" variant="secondary" onPress={signOut} />
+            </>
+          }
+        />
       )}
     </Screen>
   );

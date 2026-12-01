@@ -6,7 +6,7 @@ import { useSport } from '@/features/sport';
 import type { components } from '@/shared/api/schema';
 import { apiUrl, DEFAULT_SPORT } from '@/shared/config';
 import { useTheme } from '@/shared/theme';
-import { Avatar, Button, Label, Notice, Screen, Title } from '@/shared/ui';
+import { Avatar, Button, Label, Notice, Screen, Title, useWideLayout } from '@/shared/ui';
 
 import { useMatchesToRate, useRatePlayer } from '../api/useMatchesToRate';
 import { ProgressAvatars } from '../components/ProgressAvatars';
@@ -89,15 +89,16 @@ export function RateScreen() {
           message="Rien à noter pour l’instant. Dès que le score d’un de tes matchs est saisi, tu as 72 h pour noter tes coéquipiers."
         />
       ) : (
-        <View className="w-full max-w-xl gap-3 self-center">
+        <View className="w-full gap-3">
           <Label>Choisis un match</Label>
-          {list.map((match) => (
-            <MatchRow
-              key={match.matchId}
-              match={match}
-              onPress={() => setChosenId(match.matchId ?? null)}
-            />
-          ))}
+          {/* On a wide window, the matches as a grid of the page's two columns (#146). */}
+          <View className="flex-row flex-wrap gap-3">
+            {list.map((match) => (
+              <View key={match.matchId} className="min-w-[300px] flex-1 basis-[45%]">
+                <MatchRow match={match} onPress={() => setChosenId(match.matchId ?? null)} />
+              </View>
+            ))}
+          </View>
         </View>
       )}
     </Screen>
@@ -183,7 +184,7 @@ function RateMatch({
     return (
       <Screen insideTabs>
         <Header subtitle={subtitle} />
-        <View className="w-full max-w-xl gap-4 self-center">
+        <View className="w-full gap-4">
           <Notice
             tone="success"
             message={
@@ -207,7 +208,7 @@ function RateMatch({
   return (
     <Screen insideTabs>
       <Header subtitle={subtitle} />
-      <View className="w-full max-w-xl gap-5 self-center">
+      <View className="w-full gap-5">
         <View className="flex-row items-center justify-between">
           <Text className="font-body text-sm text-ink-muted">
             {match.closesAt ? closesIn(match.closesAt) : ''}
@@ -264,6 +265,7 @@ function TeammateForm({
   onSubmit: (scores: Scores) => void;
   onSkip: () => void;
 }) {
+  const wide = useWideLayout();
   const [scores, setScores] = useState<Scores>(() => startingScores(categories, teammate.given));
   const name = teammate.displayName ?? '';
   const radar = categories.filter((category) => category.inRadar);
@@ -280,36 +282,40 @@ function TeammateForm({
     change: null,
   }));
 
-  return (
-    <View className="gap-5 rounded-[28px] border border-line bg-surface p-5">
-      <View className="flex-row items-center gap-4">
-        <Avatar name={name} photoUri={apiUrl(teammate.photoUrl)} size={56} />
-        <View className="flex-1 gap-0.5">
-          <Text className="font-display-bold text-2xl uppercase text-ink">{name}</Text>
-          {teammate.handle && teammate.handle !== name ? (
-            <Text className="font-body text-sm text-ink-muted">{teammate.handle}</Text>
-          ) : null}
-        </View>
-        <View className="items-center">
-          <View style={{ width: 96 }}>
-            <RadarChart
-              lines={lines}
-              showSelf={false}
-              selected={-1}
-              onSelect={() => {}}
-              size={96}
-              labels={false}
-            />
-          </View>
-          <Text className="font-body text-xs text-ink-muted">
-            Moyenne{' '}
-            <Text className="font-display-bold text-base text-brand">
-              {formatRating(radarAverage(categories, scores))}
-            </Text>
-          </Text>
-        </View>
+  // Who is rated, with the radar drawing itself as the sliders move. On a wide window (#146) it
+  // takes the left column, big, and the sliders the right one.
+  const who = (
+    <View className={wide ? 'items-center gap-4' : 'flex-row items-center gap-4'}>
+      <Avatar name={name} photoUri={apiUrl(teammate.photoUrl)} size={wide ? 96 : 56} />
+      <View className={wide ? 'items-center gap-0.5' : 'flex-1 gap-0.5'}>
+        <Text className="font-display-bold text-2xl uppercase text-ink">{name}</Text>
+        {teammate.handle && teammate.handle !== name ? (
+          <Text className="font-body text-sm text-ink-muted">{teammate.handle}</Text>
+        ) : null}
       </View>
+      <View className="items-center">
+        <View style={{ width: wide ? 260 : 96 }}>
+          <RadarChart
+            lines={lines}
+            showSelf={false}
+            selected={-1}
+            onSelect={() => {}}
+            size={wide ? 260 : 96}
+            labels={wide}
+          />
+        </View>
+        <Text className="font-body text-xs text-ink-muted">
+          Moyenne{' '}
+          <Text className="font-display-bold text-base text-brand">
+            {formatRating(radarAverage(categories, scores))}
+          </Text>
+        </Text>
+      </View>
+    </View>
+  );
 
+  const form = (
+    <View className="gap-5">
       <View className="gap-3">
         {categories.map((category) => (
           <RatingSlider
@@ -337,6 +343,24 @@ function TeammateForm({
           />
         </View>
       </View>
+    </View>
+  );
+
+  return (
+    <View
+      className={`gap-5 rounded-[28px] border border-line bg-surface p-5 ${wide ? 'flex-row gap-8 p-8' : ''}`}
+    >
+      {wide ? (
+        <>
+          <View className="min-w-0 flex-1 justify-center">{who}</View>
+          <View className="min-w-0 flex-1">{form}</View>
+        </>
+      ) : (
+        <>
+          {who}
+          {form}
+        </>
+      )}
     </View>
   );
 }

@@ -1,7 +1,17 @@
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 
 /** The line icons of the mock-ups, 24-unit grid, drawn with the text colour passed in. */
-export type IconName = 'home' | 'calendar' | 'star' | 'card' | 'trophy' | 'team' | 'check';
+export type IconName =
+  | 'home'
+  | 'calendar'
+  | 'star'
+  | 'card'
+  | 'trophy'
+  | 'team'
+  | 'check'
+  | 'arrow-right'
+  | 'logout'
+  | 'chevron-right';
 
 export function Icon({
   name,
@@ -51,6 +61,14 @@ export function Icon({
         </>
       ) : null}
       {name === 'check' ? <Path {...stroke} d="M5 12.5l4.5 4.5L19 7.5" /> : null}
+      {name === 'arrow-right' ? <Path {...stroke} d="M4 12h15M13 6l6 6-6 6" /> : null}
+      {name === 'chevron-right' ? <Path {...stroke} d="M9 5l7 7-7 7" /> : null}
+      {name === 'logout' ? (
+        <>
+          <Path {...stroke} d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4" />
+          <Path {...stroke} d="M10 16l-4-4 4-4M6 12h10" />
+        </>
+      ) : null}
       {name === 'trophy' ? (
         <>
           <Path {...stroke} d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z" />

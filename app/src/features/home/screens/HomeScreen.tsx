@@ -1,68 +1,141 @@
-import { View } from 'react-native';
+import { router, type Href } from 'expo-router';
+import { Pressable, Text, View } from 'react-native';
 
-import { MyAvatarLink, useAuth, useMe, useResendConfirmation } from '@/features/account';
-import { CardPreview } from '@/features/rating';
+import { MyAvatarLink, useMe, useResendConfirmation } from '@/features/account';
+import { CardPreview, useLeftToRate } from '@/features/rating';
 import { DEFAULT_SPORT } from '@/shared/config';
-import { Button, Logo, Notice, Screen, Title, useWideLayout } from '@/shared/ui';
+import { useTheme } from '@/shared/theme';
+import {
+  Button,
+  Columns,
+  CountBadge,
+  Icon,
+  Logo,
+  Notice,
+  Panel,
+  Screen,
+  Title,
+  useWideLayout,
+  type IconName,
+} from '@/shared/ui';
 
 /**
- * Home of a logged-in player, after the "Accueil" mock-up. It shows what the API serves
- * today: the greeting, the email reminder and the player card. The mock-up's match to rate,
- * next match, form and badge blocks come with their stories (#37, #39, #52, #56).
- * On a wide window (#123), the sidebar holds the logo and the blocks keep a readable width.
+ * Home of a logged-in player, after the "Accueil" mock-up: the greeting, the email reminder,
+ * the player card in short and the next things to do. On a wide window (#146) the card and
+ * the shortcuts sit in the two columns every page shares; the logout is in the sidebar and in
+ * "Mon profil". The mock-up's next match, form and badge blocks come with their stories (#37,
+ * #39, #52, #56).
  */
 export function HomeScreen() {
-  const { signOut } = useAuth();
   const me = useMe();
   const resend = useResendConfirmation();
+  const leftToRate = useLeftToRate(true);
   const wide = useWideLayout();
   const name = me.data?.displayName ?? '';
-  const avatar = <MyAvatarLink />;
   const greeting = <Title subtitle={me.data?.handle}>Salut {name || '…'}</Title>;
 
   return (
     <Screen insideTabs>
       {wide ? (
-        <View className="flex-row items-center justify-between">
-          {greeting}
-          {avatar}
-        </View>
+        greeting
       ) : (
         <>
           <View className="flex-row items-center justify-between">
             <Logo />
-            {avatar}
+            <MyAvatarLink />
           </View>
           {greeting}
         </>
       )}
 
-      <View className={wide ? 'w-full max-w-2xl gap-5' : 'gap-5'}>
-        {me.data && !me.data.emailVerified ? (
-          <View className="gap-3">
-            <Notice
-              tone="info"
-              message={
-                resend.data
-                  ? `Email envoyé à ${me.data.email}. Clique sur le lien pour confirmer.`
-                  : `Confirme ton email (${me.data.email}) avec le lien reçu à l’inscription.`
-              }
-            />
-            {!resend.data ? (
+      {me.data && !me.data.emailVerified ? (
+        <View className="gap-3">
+          <Notice
+            tone="info"
+            message={
+              resend.data
+                ? `Email envoyé à ${me.data.email}. Clique sur le lien pour confirmer.`
+                : `Confirme ton email (${me.data.email}) avec le lien reçu à l’inscription.`
+            }
+          />
+          {!resend.data ? (
+            <View className="self-start">
               <Button
                 label="Renvoyer l’email"
                 variant="secondary"
                 loading={resend.isPending}
                 onPress={() => resend.mutate()}
               />
-            ) : null}
-          </View>
-        ) : null}
+            </View>
+          ) : null}
+        </View>
+      ) : null}
 
+      <Columns>
         <CardPreview playerId={me.data?.playerId} sportCode={DEFAULT_SPORT} />
-
-        <Button label="Se déconnecter" variant="secondary" onPress={signOut} />
-      </View>
+        <Panel title="À faire">
+          <Shortcut
+            icon="star"
+            label="Noter mes coéquipiers"
+            detail={
+              leftToRate > 0
+                ? `${leftToRate} ${leftToRate > 1 ? 'joueurs attendent' : 'joueur attend'} ta note`
+                : 'Rien à noter pour l’instant'
+            }
+            badge={leftToRate}
+            href="/rate"
+          />
+          <Shortcut
+            icon="card"
+            label="Voir ma carte"
+            detail="Ton radar et tes stats"
+            href="/card"
+          />
+          <Shortcut
+            icon="check"
+            label="Mon auto-évaluation"
+            detail="Comment tu te vois, sur le graphique de ta carte"
+            href="/self-assessment"
+          />
+        </Panel>
+      </Columns>
     </Screen>
+  );
+}
+
+/** One row of "À faire": an icon, what to do, a line about it, and a chevron. */
+function Shortcut({
+  icon,
+  label,
+  detail,
+  badge = 0,
+  href,
+}: {
+  icon: IconName;
+  label: string;
+  detail: string;
+  badge?: number;
+  href: Href;
+}) {
+  const { colors } = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="link"
+      accessibilityLabel={`${label}. ${detail}`}
+      onPress={() => router.push(href)}
+      className="flex-row items-center gap-3 rounded-xl border border-line bg-canvas px-3 py-3 active:border-brand active:bg-raised"
+    >
+      <View className="h-10 w-10 items-center justify-center rounded-lg bg-raised">
+        <Icon name={icon} color={colors.brand} size={20} />
+      </View>
+      <View className="min-w-0 flex-1">
+        <Text className="font-display-bold text-lg uppercase leading-5 text-ink">{label}</Text>
+        <Text numberOfLines={1} className="font-body text-xs text-ink-muted">
+          {detail}
+        </Text>
+      </View>
+      {badge > 0 ? <CountBadge count={badge} /> : null}
+      <Icon name="chevron-right" color={colors['ink-muted']} size={18} />
+    </Pressable>
   );
 }
