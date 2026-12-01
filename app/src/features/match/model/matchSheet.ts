@@ -1,0 +1,78 @@
+/**
+ * The sheet of a played match (#156): the score, then each player's stats (US-15, US-17),
+ * without React. The rules are the API's (FootballRules), checked first in the player's words.
+ */
+
+export type Side = 'A' | 'B';
+
+/** A score being typed: goals of each side, null while empty. */
+export type ScoreDraft = { a: number | null; b: number | null };
+
+/** The stats of one player, by code ("GOALS", "ASSISTS"); a missing code was not entered. */
+export type StatLine = { playerId: string; side: Side; stats: Record<string, number | null> };
+
+export const GOALS = 'GOALS';
+
+/** French names of the stats, by code; an unknown code keeps the API's name. */
+export function statLabel(code: string, apiName?: string): string {
+  return { GOALS: 'Buts', ASSISTS: 'Passes déc.' }[code] ?? apiName ?? code;
+}
+
+/** Why the score can't be saved, or null. */
+export function scoreProblem(score: ScoreDraft): string | null {
+  if (score.a === null || score.b === null) return 'Indique les buts des deux équipes.';
+  return null;
+}
+
+/** Goals of a side's players, as typed. */
+export function sideGoals(lines: readonly StatLine[], side: Side): number {
+  return lines
+    .filter((line) => line.side === side)
+    .reduce((sum, line) => sum + (line.stats[GOALS] ?? 0), 0);
+}
+
+/**
+ * Why the stats of a side can't be saved, or null: the score first, goals for each player
+ * (zero allowed), and no more goals than the side scored.
+ */
+export function statsProblem(
+  lines: readonly StatLine[],
+  side: Side,
+  score: { a: number; b: number } | null,
+): string | null {
+  if (!score) return 'Enregistre d’abord le score : les stats viennent après.';
+  const ofSide = lines.filter((line) => line.side === side);
+  if (ofSide.some((line) => line.stats[GOALS] === null || line.stats[GOALS] === undefined)) {
+    return 'Indique les buts de chaque joueur, même zéro.';
+  }
+  const scored = side === 'A' ? score.a : score.b;
+  const goals = sideGoals(lines, side);
+  if (goals > scored) {
+    return `${goals} buts pour tes joueurs, mais l’équipe n’en a marqué que ${scored}.`;
+  }
+  return null;
+}
+
+/**
+ * The stats to send for a side: the lines that changed since `saved`, without the empty
+ * optional ones (an assist left blank is not sent).
+ */
+export function changedStats(
+  lines: readonly StatLine[],
+  saved: Readonly<Record<string, Record<string, number>>>,
+  side: Side,
+): { playerId: string; stats: Record<string, number> }[] {
+  return lines
+    .filter((line) => line.side === side)
+    .map((line) => ({
+      playerId: line.playerId,
+      stats: Object.fromEntries(
+        Object.entries(line.stats).filter((entry): entry is [string, number] => entry[1] !== null),
+      ),
+    }))
+    .filter(({ playerId, stats }) => {
+      const before = saved[playerId] ?? {};
+      const keys = new Set([...Object.keys(before), ...Object.keys(stats)]);
+      return [...keys].some((key) => before[key] !== stats[key]);
+    });
+}

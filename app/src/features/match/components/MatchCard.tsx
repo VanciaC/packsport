@@ -1,4 +1,5 @@
-import { Text, View } from 'react-native';
+import { router } from 'expo-router';
+import { Pressable, Text, View } from 'react-native';
 
 import { apiUrl } from '@/shared/config';
 import { Avatar } from '@/shared/ui';
@@ -35,6 +36,7 @@ function Faces({ players }: { players: NonNullable<MyMatch['sideA']>['players'] 
  * One match of "Mes matchs" (#32), like a scoreboard: when and where, both sides with their
  * faces and the score in the middle; the player's side is marked, and the result for them.
  * Without a score, "Score à saisir" when the player manages a side, else "En attente du score".
+ * Tapping it opens the match's page, to enter the score and the stats (#156).
  */
 export function MatchCard({ match }: { match: MyMatch }) {
   const sum = totals(match.score);
@@ -65,7 +67,12 @@ export function MatchCard({ match }: { match: MyMatch }) {
   };
 
   return (
-    <View className="gap-3 rounded-2xl border border-line bg-surface p-4">
+    <Pressable
+      accessibilityRole="link"
+      accessibilityLabel={`Le match du ${matchWhen(match.playedAt)}`}
+      onPress={() => router.push({ pathname: '/match', params: { id: match.id ?? '' } })}
+      className="gap-3 rounded-2xl border border-line bg-surface p-4 active:border-brand active:bg-raised"
+    >
       <View className="flex-row items-center justify-between gap-2">
         <Text numberOfLines={1} className="flex-1 font-body-semibold text-sm text-ink-muted">
           {matchWhen(match.playedAt)}
@@ -103,6 +110,6 @@ export function MatchCard({ match }: { match: MyMatch }) {
         </View>
         {side('B')}
       </View>
-    </View>
+    </Pressable>
   );
 }
