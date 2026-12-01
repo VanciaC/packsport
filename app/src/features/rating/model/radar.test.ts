@@ -1,4 +1,13 @@
-import { labelPoint, pointOn, polygonPoints, radius, ringPoints, type RadarFrame } from './radar';
+import {
+  labelPoint,
+  nearestBranch,
+  pointOn,
+  polygonPoints,
+  radius,
+  ringPoints,
+  type RadarFrame,
+  valueOnBranch,
+} from './radar';
 
 // A 240-point square with 20 of margin: center (120, 120), branches 100 long.
 const frame: RadarFrame = { size: 240, margin: 20 };
@@ -48,5 +57,28 @@ describe('radar geometry', () => {
   test('a label sits past the tip of its branch', () => {
     expect(labelPoint(frame, 6, 0)).toEqual({ x: 120, y: 9 });
     expect(labelPoint(frame, 6, 3)).toEqual({ x: 120, y: 231 });
+  });
+});
+
+describe('dragging a tip', () => {
+  // 220 points, 10 of margin: the center is at 110, a branch is 100 long.
+  const frame = { size: 220, margin: 10 };
+
+  test('the branch closest to the finger', () => {
+    expect(nearestBranch(frame, 6, { x: 110, y: 20 })).toBe(0);
+    expect(nearestBranch(frame, 6, { x: 200, y: 60 })).toBe(1);
+    expect(nearestBranch(frame, 6, { x: 105, y: 210 })).toBe(3);
+  });
+
+  test('the value along the branch, by half points', () => {
+    // Straight up, 72 points from the center: 7.2, rounded to 7.0.
+    expect(valueOnBranch(frame, 6, 0, { x: 110, y: 38 })).toBe(7);
+    // A little to the side still counts along the branch.
+    expect(valueOnBranch(frame, 6, 0, { x: 125, y: 35 })).toBe(7.5);
+  });
+
+  test('never below 1 nor above 10', () => {
+    expect(valueOnBranch(frame, 6, 0, { x: 110, y: 110 })).toBe(1);
+    expect(valueOnBranch(frame, 6, 0, { x: 110, y: -40 })).toBe(10);
   });
 });

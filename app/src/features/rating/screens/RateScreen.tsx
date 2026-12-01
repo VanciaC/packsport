@@ -357,14 +357,23 @@ function TeammateForm({
         </View>
       </View>
       <View className={wide ? 'items-center gap-3' : 'flex-row items-center justify-between gap-4'}>
-        <View style={{ width: wide ? 230 : 120 }}>
+        <View style={{ width: wide ? 260 : 120 }}>
           <RadarChart
             lines={lines}
             showSelf={false}
             selected={-1}
             onSelect={() => {}}
-            size={wide ? 230 : 120}
+            size={wide ? 260 : 120}
             labels={wide}
+            // On a computer the tips can be dragged to rate (#45); the sliders follow.
+            onChange={
+              wide
+                ? (index, value) => {
+                    const code = radar[index]?.code;
+                    if (code) setScores({ ...scores, [code]: value });
+                  }
+                : undefined
+            }
           />
         </View>
         <View className="items-center rounded-xl bg-highlight px-5 py-2">
