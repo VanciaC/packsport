@@ -1,16 +1,19 @@
-import { Pressable, Text, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Animated, Pressable, ScrollView, Text, View } from 'react-native';
 
 import { useTheme } from '@/shared/theme';
-import { Avatar, Icon } from '@/shared/ui';
+import { Avatar, Icon, NATIVE_DRIVER, useReducedMotion } from '@/shared/ui';
 
 import type { TeammateStatus } from '../model/rateMatch';
 
 export type ProgressPlayer = { id: string; name: string; photoUri: string | null };
 
 /**
- * The teammates of the rating flow in a row (#128, mock-up): the current one larger and ringed,
- * the rated ones with a yellow check, the skipped ones faded. Tapping one goes to them, to
- * change a rating or come back to a skipped player.
+ * The teammates to rate, as the squad screen of a sports game (#128, #153): one tile each, the
+ * current one raised and framed in yellow with a spring, the rated ones ticked, the skipped
+ * ones faded; a bar of segments under them shows the progress. Tapping a tile goes to that
+ * teammate, to change a rating or come back to a skipped one. Scrolls sideways when the squad
+ * is large.
  */
 export function ProgressAvatars({
   players,
@@ -23,39 +26,109 @@ export function ProgressAvatars({
   current: number;
   onSelect: (index: number) => void;
 }) {
-  const { colors } = useTheme();
+  const rated = statuses.filter((status) => status === 'rated').length;
   return (
-    <View className="flex-row flex-wrap items-center justify-center gap-3">
-      {players.map((player, index) => {
-        const status = statuses[index];
-        const active = index === current;
-        const state = { rated: 'noté', skipped: 'passé', todo: 'à noter' }[status ?? 'todo'];
-        return (
-          <Pressable
-            key={player.id}
-            accessibilityRole="button"
-            accessibilityLabel={`${player.name}, ${state}`}
-            accessibilityState={{ selected: active }}
-            onPress={() => onSelect(index)}
-            className={`items-center gap-1 ${status === 'skipped' && !active ? 'opacity-40' : ''}`}
-          >
-            <View className={`rounded-full ${active ? 'border-2 border-ink p-0.5' : ''}`}>
-              <Avatar name={player.name} photoUri={player.photoUri} size={active ? 52 : 40} />
-              {status === 'rated' ? (
-                <View className="absolute -bottom-0.5 -right-0.5 h-5 w-5 items-center justify-center rounded-full border-2 border-canvas bg-highlight">
-                  <Icon name="check" size={11} strokeWidth={3} color={colors['on-highlight']} />
-                </View>
-              ) : null}
-            </View>
-            <Text
-              numberOfLines={1}
-              className={`max-w-16 text-[11px] ${active ? 'font-body-bold text-ink' : 'font-body text-ink-muted'}`}
-            >
-              {player.name}
-            </Text>
-          </Pressable>
-        );
-      })}
+    <View className="gap-3">
+      <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+        <View className="flex-row gap-2 px-0.5 py-2">
+          {players.map((player, index) => (
+            <PlayerTile
+              key={player.id}
+              player={player}
+              status={statuses[index] ?? 'todo'}
+              active={index === current}
+              onPress={() => onSelect(index)}
+            />
+          ))}
+        </View>
+      </ScrollView>
+      <View className="flex-row items-center gap-3">
+        <View className="flex-1 flex-row gap-1">
+          {statuses.map((status, index) => (
+            <View
+              key={index}
+              className={`h-1.5 flex-1 rounded-full ${
+                index === current
+                  ? 'bg-ink'
+                  : status === 'rated'
+                    ? 'bg-brand'
+                    : status === 'skipped'
+                      ? 'bg-ink-muted'
+                      : 'bg-line'
+              }`}
+              style={{ transform: [{ skewX: '-20deg' }] }}
+            />
+          ))}
+        </View>
+        <Text className="font-display-bold text-base uppercase text-ink">
+          {rated}/{players.length} notés
+        </Text>
+      </View>
     </View>
+  );
+}
+
+function PlayerTile({
+  player,
+  status,
+  active,
+  onPress,
+}: {
+  player: ProgressPlayer;
+  status: TeammateStatus;
+  active: boolean;
+  onPress: () => void;
+}) {
+  const { colors } = useTheme();
+  const reduced = useReducedMotion();
+  const [lift] = useState(() => new Animated.Value(active ? 1 : 0));
+  useEffect(() => {
+    if (reduced) {
+      lift.setValue(active ? 1 : 0);
+      return;
+    }
+    Animated.spring(lift, {
+      toValue: active ? 1 : 0,
+      speed: 16,
+      bounciness: 10,
+      useNativeDriver: NATIVE_DRIVER,
+    }).start();
+  }, [active, reduced, lift]);
+
+  const state = { rated: 'noté', skipped: 'passé', todo: 'à noter' }[status];
+  return (
+    <Animated.View
+      style={{
+        transform: [
+          { scale: lift.interpolate({ inputRange: [0, 1], outputRange: [1, 1.08] }) },
+          { translateY: lift.interpolate({ inputRange: [0, 1], outputRange: [0, -3] }) },
+        ],
+      }}
+    >
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`${player.name}, ${state}`}
+        accessibilityState={{ selected: active }}
+        onPress={onPress}
+        className={`w-20 items-center gap-1 rounded-xl border-2 px-1 py-2 ${
+          active ? 'border-brand bg-raised' : 'border-line bg-surface'
+        } ${status === 'skipped' && !active ? 'opacity-40' : ''}`}
+      >
+        <View>
+          <Avatar name={player.name} photoUri={player.photoUri} size={44} />
+          {status === 'rated' ? (
+            <View className="absolute -bottom-0.5 -right-0.5 h-5 w-5 items-center justify-center rounded-full border-2 border-surface bg-highlight">
+              <Icon name="check" size={11} strokeWidth={3} color={colors['on-highlight']} />
+            </View>
+          ) : null}
+        </View>
+        <Text
+          numberOfLines={1}
+          className={`max-w-full text-xs ${active ? 'font-body-bold text-brand' : 'font-body text-ink-muted'}`}
+        >
+          {player.name}
+        </Text>
+      </Pressable>
+    </Animated.View>
   );
 }

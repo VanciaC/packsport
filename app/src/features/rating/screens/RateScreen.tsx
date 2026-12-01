@@ -1,14 +1,27 @@
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
-import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, Animated, Pressable, Text, View } from 'react-native';
 
 import { useSport } from '@/features/sport';
 import type { components } from '@/shared/api/schema';
 import { apiUrl, DEFAULT_SPORT } from '@/shared/config';
 import { useTheme } from '@/shared/theme';
-import { Avatar, Button, Label, Notice, Screen, Title, useWideLayout } from '@/shared/ui';
+import {
+  Avatar,
+  Button,
+  Icon,
+  Label,
+  NATIVE_DRIVER,
+  Notice,
+  Panel,
+  Screen,
+  Title,
+  useReducedMotion,
+  useWideLayout,
+} from '@/shared/ui';
 
 import { useMatchesToRate, useRatePlayer } from '../api/useMatchesToRate';
+import { DeadlineBlock } from '../components/DeadlineBlock';
 import { ProgressAvatars } from '../components/ProgressAvatars';
 import { RadarChart } from '../components/RadarChart';
 import { RatingSlider } from '../components/RatingSlider';
@@ -16,7 +29,6 @@ import { categoryLabel } from '../model/categoryLabel';
 import { formatRating } from '../model/cardDisplay';
 import type { RadarLine } from '../model/myCard';
 import {
-  closesIn,
   firstToRate,
   nextToRate,
   radarAverage,
@@ -109,21 +121,25 @@ function Header({ subtitle }: { subtitle?: string }) {
   return <Title subtitle={subtitle}>Note tes potes</Title>;
 }
 
-/** One open match in the list: the score, the time left, and how many teammates are left. */
+/** One open match in the list, as a scoreboard: the score, the clock, who is left to rate. */
 function MatchRow({ match, onPress }: { match: MatchToRate; onPress: () => void }) {
+  const { colors } = useTheme();
   const left = match.leftToRate ?? 0;
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={`${matchLine(match)}, ${left === 0 ? 'tout est noté' : `${left} à noter`}`}
       onPress={onPress}
-      className="gap-1 rounded-2xl border border-line bg-surface p-4 active:bg-raised"
+      className="gap-3 rounded-2xl border border-line bg-surface p-4 active:border-brand active:bg-raised"
     >
-      <Text className="font-display-bold text-xl uppercase text-ink">{matchLine(match)}</Text>
-      <Text className="font-body text-sm text-ink-muted">
-        {match.closesAt ? closesIn(match.closesAt) : ''}
-        {' · '}
-        {left === 0 ? 'Tout est noté' : `${left} à noter`}
-      </Text>
+      <Text className="font-display-bold text-2xl uppercase text-ink">{matchLine(match)}</Text>
+      <View className="flex-row flex-wrap items-center gap-3">
+        {match.closesAt ? <DeadlineBlock closesAt={match.closesAt} compact /> : null}
+        <Text className="flex-1 font-display-bold text-lg uppercase text-brand">
+          {left === 0 ? 'Tout est noté' : `${left} à noter`}
+        </Text>
+        <Icon name="chevron-right" color={colors['ink-muted']} size={20} />
+      </View>
     </Pressable>
   );
 }
@@ -147,7 +163,13 @@ function RateMatch({
   const [statuses, setStatuses] = useState<TeammateStatus[]>(() =>
     teammates.map((teammate) => (teammate.given ? 'rated' : 'todo')),
   );
-  const [current, setCurrent] = useState(() => firstToRate(statuses));
+  const [current, setCurrentIndex] = useState(() => firstToRate(statuses));
+  // Which way the next teammate slides in: from the right going on, from the left going back.
+  const [direction, setDirection] = useState<1 | -1>(1);
+  const setCurrent = (index: number) => {
+    setDirection(index >= current ? 1 : -1);
+    setCurrentIndex(index);
+  };
   const [finished, setFinished] = useState(false);
   const rate = useRatePlayer();
   const [error, setError] = useState<string | null>(null);
@@ -179,27 +201,38 @@ function RateMatch({
     moveOn(statuses.map((status, index) => (index === current ? 'skipped' : status)));
 
   const subtitle = `${matchLine(match)} · Notes anonymes`;
+  const header = (
+    <View className="flex-row flex-wrap items-center justify-between gap-4">
+      <Header subtitle={subtitle} />
+      <View className="flex-row flex-wrap items-center gap-3">
+        {match.closesAt ? <DeadlineBlock closesAt={match.closesAt} /> : null}
+        {onBack ? (
+          <Button label="Changer de match" variant="secondary" size="sm" onPress={onBack} />
+        ) : null}
+      </View>
+    </View>
+  );
+
   if (finished || teammates.length === 0) {
     const rated = statuses.filter((status) => status === 'rated').length;
     return (
       <Screen insideTabs>
-        <Header subtitle={subtitle} />
-        <View className="w-full gap-4">
-          <Notice
-            tone="success"
-            message={
-              rated === 0
-                ? 'Aucune note envoyée pour ce match.'
-                : `Merci ! ${rated} ${rated > 1 ? 'coéquipiers notés' : 'coéquipier noté'}. Tu peux changer tes notes jusqu’à la fermeture.`
-            }
-          />
-          <Button label="Voir ma carte" onPress={() => router.push('/card')} />
-          <Button
-            label={onBack ? 'Noter un autre match' : 'Revoir mes notes'}
-            variant="secondary"
-            onPress={() => (onBack ? onBack() : setFinished(false))}
-          />
-        </View>
+        {header}
+        <Panel title={rated === 0 ? 'Rien d’envoyé' : 'Match noté !'}>
+          <Text className="font-body text-base text-ink">
+            {rated === 0
+              ? 'Aucune note envoyée pour ce match.'
+              : `Merci ! ${rated} ${rated > 1 ? 'coéquipiers notés' : 'coéquipier noté'}. Tu peux changer tes notes jusqu’à la fermeture.`}
+          </Text>
+          <View className="flex-row flex-wrap gap-3">
+            <Button label="Voir ma carte" onPress={() => router.push('/card')} />
+            <Button
+              label={onBack ? 'Noter un autre match' : 'Revoir mes notes'}
+              variant="secondary"
+              onPress={() => (onBack ? onBack() : setFinished(false))}
+            />
+          </View>
+        </Panel>
       </Screen>
     );
   }
@@ -207,49 +240,47 @@ function RateMatch({
   const isLast = statuses.filter((status) => status === 'todo').length <= 1;
   return (
     <Screen insideTabs>
-      <Header subtitle={subtitle} />
-      <View className="w-full gap-5">
-        <View className="flex-row items-center justify-between">
-          <Text className="font-body text-sm text-ink-muted">
-            {match.closesAt ? closesIn(match.closesAt) : ''}
-          </Text>
-          <Text className="font-body-bold text-sm text-ink">
-            {current + 1}/{teammates.length}
-          </Text>
-        </View>
-        <ProgressAvatars
-          players={teammates.map((teammate) => ({
-            id: teammate.playerId ?? '',
-            name: teammate.displayName ?? '',
-            photoUri: apiUrl(teammate.photoUrl),
-          }))}
-          statuses={statuses}
-          current={current}
-          onSelect={(index) => {
-            setError(null);
-            setCurrent(index);
-          }}
-        />
-        <TeammateForm
-          // A new teammate starts from their own values.
-          key={teammates[current]?.playerId}
-          teammate={teammates[current]!}
-          categories={categories}
-          isLast={isLast}
-          sending={rate.isPending}
-          error={error}
-          onSubmit={submit}
-          onSkip={skip}
-        />
-        {onBack ? <Button label="Changer de match" variant="secondary" onPress={onBack} /> : null}
-      </View>
+      {header}
+      <ProgressAvatars
+        players={teammates.map((teammate) => ({
+          id: teammate.playerId ?? '',
+          name: teammate.displayName ?? '',
+          photoUri: apiUrl(teammate.photoUrl),
+        }))}
+        statuses={statuses}
+        current={current}
+        onSelect={(index) => {
+          setError(null);
+          setCurrent(index);
+        }}
+      />
+      <TeammateForm
+        // A new teammate starts from their own values, and slides in.
+        key={teammates[current]?.playerId}
+        teammate={teammates[current]!}
+        position={`${current + 1}/${teammates.length}`}
+        direction={direction}
+        categories={categories}
+        isLast={isLast}
+        sending={rate.isPending}
+        error={error}
+        onSubmit={submit}
+        onSkip={skip}
+      />
     </Screen>
   );
 }
 
-/** The sheet of one teammate: who, the live mini radar, one slider per category, the buttons. */
+/**
+ * The sheet of one teammate (#153), like a player picked in a sports game: on the left their
+ * card (photo, name, the radar drawing itself as the sliders move, the average in a yellow
+ * block like the card's overall rating), on the right one slider per category and the buttons.
+ * It slides in from the side the player is going to, with a spring.
+ */
 function TeammateForm({
   teammate,
+  position,
+  direction,
   categories,
   isLast,
   sending,
@@ -258,6 +289,9 @@ function TeammateForm({
   onSkip,
 }: {
   teammate: Teammate;
+  /** "3/9": where this teammate is in the squad. */
+  position: string;
+  direction: 1 | -1;
   categories: Category[];
   isLast: boolean;
   sending: boolean;
@@ -266,6 +300,7 @@ function TeammateForm({
   onSkip: () => void;
 }) {
   const wide = useWideLayout();
+  const reduced = useReducedMotion();
   const [scores, setScores] = useState<Scores>(() => startingScores(categories, teammate.given));
   const name = teammate.displayName ?? '';
   const radar = categories.filter((category) => category.inRadar);
@@ -282,41 +317,71 @@ function TeammateForm({
     change: null,
   }));
 
-  // Who is rated, with the radar drawing itself as the sliders move. On a wide window (#146) it
-  // takes the left column, big, and the sliders the right one.
-  const who = (
-    <View className={wide ? 'items-center gap-4' : 'flex-row items-center gap-4'}>
-      <Avatar name={name} photoUri={apiUrl(teammate.photoUrl)} size={wide ? 96 : 56} />
-      <View className={wide ? 'items-center gap-0.5' : 'flex-1 gap-0.5'}>
-        <Text className="font-display-bold text-2xl uppercase text-ink">{name}</Text>
-        {teammate.handle && teammate.handle !== name ? (
-          <Text className="font-body text-sm text-ink-muted">{teammate.handle}</Text>
-        ) : null}
+  // The entrance: from the side the player is going to, with a small overshoot.
+  const [enter] = useState(() => new Animated.Value(reduced ? 1 : 0));
+  useEffect(() => {
+    if (reduced) return;
+    Animated.spring(enter, {
+      toValue: 1,
+      speed: 14,
+      bounciness: 7,
+      useNativeDriver: NATIVE_DRIVER,
+    }).start();
+  }, [enter, reduced]);
+  const slide = {
+    opacity: enter,
+    transform: [
+      {
+        translateX: enter.interpolate({ inputRange: [0, 1], outputRange: [48 * direction, 0] }),
+      },
+    ],
+  };
+
+  const card = (
+    <View className={wide ? 'items-center gap-4' : 'gap-4'}>
+      <View className={wide ? 'items-center gap-2' : 'flex-row items-center gap-4'}>
+        <Avatar name={name} photoUri={apiUrl(teammate.photoUrl)} size={wide ? 104 : 64} />
+        <View className={wide ? 'items-center' : 'flex-1'}>
+          <Text className="font-body-bold text-xs uppercase tracking-widest text-ink-muted">
+            Joueur {position}
+          </Text>
+          <Text
+            numberOfLines={1}
+            className={`font-display uppercase text-ink ${wide ? 'text-4xl' : 'text-3xl'}`}
+          >
+            {name}
+          </Text>
+          {teammate.handle && teammate.handle !== name ? (
+            <Text className="font-body text-sm text-ink-muted">{teammate.handle}</Text>
+          ) : null}
+        </View>
       </View>
-      <View className="items-center">
-        <View style={{ width: wide ? 260 : 96 }}>
+      <View className={wide ? 'items-center gap-3' : 'flex-row items-center justify-between gap-4'}>
+        <View style={{ width: wide ? 230 : 120 }}>
           <RadarChart
             lines={lines}
             showSelf={false}
             selected={-1}
             onSelect={() => {}}
-            size={wide ? 260 : 96}
+            size={wide ? 230 : 120}
             labels={wide}
           />
         </View>
-        <Text className="font-body text-xs text-ink-muted">
-          Moyenne{' '}
-          <Text className="font-display-bold text-base text-brand">
+        <View className="items-center rounded-xl bg-highlight px-5 py-2">
+          <Text className="font-display text-4xl leading-10 text-on-highlight">
             {formatRating(radarAverage(categories, scores))}
           </Text>
-        </Text>
+          <Text className="font-body-bold text-[10px] uppercase tracking-widest text-on-highlight">
+            Moyenne
+          </Text>
+        </View>
       </View>
     </View>
   );
 
   const form = (
-    <View className="gap-5">
-      <View className="gap-3">
+    <View className="gap-4">
+      <View className="gap-2.5">
         {categories.map((category) => (
           <RatingSlider
             key={category.code}
@@ -328,9 +393,7 @@ function TeammateForm({
           />
         ))}
       </View>
-
       {error ? <Notice tone="error" message={error} /> : null}
-
       <View className="flex-row gap-3">
         <View className="flex-1">
           <Button label="Pas assez vu" variant="secondary" onPress={onSkip} disabled={sending} />
@@ -347,20 +410,24 @@ function TeammateForm({
   );
 
   return (
-    <View
-      className={`gap-5 rounded-[28px] border border-line bg-surface p-5 ${wide ? 'flex-row gap-8 p-8' : ''}`}
-    >
-      {wide ? (
-        <>
-          <View className="min-w-0 flex-1 justify-center">{who}</View>
-          <View className="min-w-0 flex-1">{form}</View>
-        </>
-      ) : (
-        <>
-          {who}
-          {form}
-        </>
-      )}
-    </View>
+    <Animated.View style={slide}>
+      <View
+        className={`rounded-[28px] border border-line bg-surface ${
+          wide ? 'flex-row gap-8 p-6' : 'gap-5 p-5'
+        }`}
+      >
+        {wide ? (
+          <>
+            <View className="min-w-0 flex-1 justify-center">{card}</View>
+            <View className="min-w-0 flex-[1.3]">{form}</View>
+          </>
+        ) : (
+          <>
+            {card}
+            {form}
+          </>
+        )}
+      </View>
+    </Animated.View>
   );
 }
