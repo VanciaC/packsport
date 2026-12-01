@@ -29,6 +29,7 @@ import java.util.OptionalDouble;
  * @param statTotals    each stat of the sport added up over those matches, e.g. GOALS → 7 (US-33)
  * @param manOfTheMatch how many of those matches the player was man of the match in (US-25); null if
  *                      the player hides it
+ * @param record        how those matches ended for the player's side (US-33); without a score, none
  */
 public record PlayerCard(
         PlayerProfile player,
@@ -44,7 +45,12 @@ public record PlayerCard(
         String atout,
         int matchesPlayed,
         Map<String, Integer> statTotals,
-        Integer manOfTheMatch) {
+        Integer manOfTheMatch,
+        Record record) {
+
+    /** Won, drawn and lost matches of the period (US-33). */
+    public record Record(int wins, int draws, int losses) {
+    }
 
     public PlayerCard {
         categories = List.copyOf(categories);

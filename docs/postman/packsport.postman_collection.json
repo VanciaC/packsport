@@ -1914,6 +1914,10 @@
                   "  const card = pm.response.json();",
                   "  pm.expect(card.matchesPlayed).to.be.a(\"number\");",
                   "  pm.expect(card.stats.map((s) => s.code)).to.eql([\"GOALS\", \"ASSISTS\"]);",
+                  "});",
+                  "pm.test(\"the record of the period\", () => {",
+                  "  const record = pm.response.json().record;",
+                  "  pm.expect(record.wins + record.draws + record.losses).to.be.at.most(pm.response.json().matchesPlayed);",
                   "});"
                 ]
               }
@@ -1964,6 +1968,10 @@
                   "  const card = pm.response.json();",
                   "  pm.expect(card.matchesPlayed).to.be.a(\"number\");",
                   "  pm.expect(card.stats.map((s) => s.code)).to.eql([\"GOALS\", \"ASSISTS\"]);",
+                  "});",
+                  "pm.test(\"the record of the period\", () => {",
+                  "  const record = pm.response.json().record;",
+                  "  pm.expect(record.wins + record.draws + record.losses).to.be.at.most(pm.response.json().matchesPlayed);",
                   "});"
                 ]
               }

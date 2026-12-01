@@ -1,6 +1,7 @@
 package com.packsport.rating.internal.service;
 
 import com.packsport.match.MatchDirectory;
+import com.packsport.match.MatchResult;
 import com.packsport.match.PlayedMatch;
 import com.packsport.player.PlayerDirectory;
 import com.packsport.rating.internal.model.CardPeriod;
@@ -103,7 +104,8 @@ public class PlayerCardService {
                     atoutTitle(sport, profile.cardAtout(sport.code())), played.size(), statTotals(sport, played),
                     profile.showManOfTheMatch()
                             ? manOfTheMatch.titlesOf(playerId, played.stream().map(PlayedMatch::matchId).toList())
-                            : null);
+                            : null,
+                    record(played));
         });
     }
 
@@ -165,6 +167,14 @@ public class PlayerCardService {
         }
         Instant start = selection.periodStart();
         return start == null ? played : played.stream().filter(match -> !match.playedAt().isBefore(start)).toList();
+    }
+
+    /** How the period's matches ended for the player (US-33); a match without a score counts in none. */
+    private static PlayerCard.Record record(List<PlayedMatch> played) {
+        return new PlayerCard.Record(
+                (int) played.stream().filter(match -> match.result() == MatchResult.WIN).count(),
+                (int) played.stream().filter(match -> match.result() == MatchResult.DRAW).count(),
+                (int) played.stream().filter(match -> match.result() == MatchResult.LOSS).count());
     }
 
     /** Each stat of the sport added up over the matches (goals, assists), in the sport's order. */

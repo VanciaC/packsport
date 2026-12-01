@@ -338,6 +338,30 @@ class PlayerCardApiIntegrationTest {
     }
 
     @Test
+    void theRecordCountsWinsDrawsAndLosses() {
+        createMatchWithScore(daysAgo(10));
+        String draw = createMatchWithScore(daysAgo(5));
+        MvcTestResult drawn = mvc.put().uri("/api/matches/" + draw + "/score")
+                .header(HttpHeaders.AUTHORIZATION, testPlayers.bearer(teammates.get(0)))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"periods\": [{\"sideA\": 1, \"sideB\": 1}]}")
+                .exchange();
+        assertThat(drawn).hasStatusOk();
+        // Played but no score yet: in no column.
+        create("""
+                {"sportCode": "FOOTBALL", "playedAt": "%s",
+                 "sideA": {"playerIds": %s}, "sideB": {"playerIds": %s}}
+                """.formatted(daysAgo(2), json(withTarget()), json(opponents)));
+
+        MvcTestResult card = card(target);
+
+        assertThat(card).bodyJson().extractingPath("$.matchesPlayed").isEqualTo(3);
+        assertThat(card).bodyJson().extractingPath("$.record.wins").isEqualTo(1);
+        assertThat(card).bodyJson().extractingPath("$.record.draws").isEqualTo(1);
+        assertThat(card).bodyJson().extractingPath("$.record.losses").isEqualTo(0);
+    }
+
+    @Test
     void anUnknownPeriodIsRejected() {
         assertThat(card(target, "LAST_WEEK")).hasStatus(HttpStatus.BAD_REQUEST);
     }
@@ -443,6 +467,12 @@ class PlayerCardApiIntegrationTest {
                 .content("{\"stats\": " + stats + "}")
                 .exchange();
         assertThat(result).hasStatusOk();
+    }
+
+    private List<String> withTarget() {
+        List<String> sideA = new ArrayList<>(teammates);
+        sideA.add(target);
+        return sideA;
     }
 
     private void putScore(String matchId) {

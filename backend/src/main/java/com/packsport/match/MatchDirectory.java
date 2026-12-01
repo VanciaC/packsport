@@ -5,6 +5,7 @@ import com.packsport.match.internal.model.PlayerStat;
 import com.packsport.match.internal.repository.MatchRepository;
 import com.packsport.sport.Score;
 import com.packsport.sport.Side;
+import com.packsport.sport.SportCatalog;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -26,9 +27,11 @@ import java.util.stream.Collectors;
 public class MatchDirectory {
 
     private final MatchRepository matches;
+    private final SportCatalog sports;
 
-    public MatchDirectory(MatchRepository matches) {
+    public MatchDirectory(MatchRepository matches, SportCatalog sports) {
         this.matches = matches;
+        this.sports = sports;
     }
 
     public Optional<MatchSummary> findSummary(UUID matchId) {
@@ -58,8 +61,21 @@ public class MatchDirectory {
         return matches.findPlayedInSport(playerId, sportCode).stream()
                 .map(match -> new PlayedMatch(match.getId(), match.getPlayedAt(), match.getStats().stream()
                         .filter(stat -> stat.getPlayerId().equals(playerId))
-                        .collect(Collectors.toMap(PlayerStat::getStatCode, PlayerStat::getValue))))
+                        .collect(Collectors.toMap(PlayerStat::getStatCode, PlayerStat::getValue)),
+                        resultFor(match, playerId)))
                 .toList();
+    }
+
+    /** Won, drawn or lost by the player's side, by the sport's rules; null without a score. */
+    private MatchResult resultFor(Match match, UUID playerId) {
+        Optional<Side> side = match.sideOf(playerId);
+        Optional<Score> score = match.score();
+        if (side.isEmpty() || score.isEmpty()) {
+            return null;
+        }
+        return sports.rulesFor(match.getSportCode()).winner(score.get())
+                .map(winner -> winner == side.get() ? MatchResult.WIN : MatchResult.LOSS)
+                .orElse(MatchResult.DRAW);
     }
 
     /** Each player's stats in one match, by player id (US-17); players without stats are left out. */
