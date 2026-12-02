@@ -16,7 +16,8 @@ export type IconName =
   | 'clock'
   | 'ball'
   | 'assist'
-  | 'boot';
+  | 'boot'
+  | 'user-plus';
 
 export function Icon({
   name,
@@ -63,6 +64,12 @@ export function Icon({
         <>
           <Circle {...stroke} cx={9} cy={8} r={4} />
           <Path {...stroke} d="M2 21c0-4 3-6 7-6s7 2 7 6M17 4a4 4 0 0 1 0 8M22 21c0-3-2-5-4-5.5" />
+        </>
+      ) : null}
+      {name === 'user-plus' ? (
+        <>
+          <Circle {...stroke} cx={10} cy={8} r={4} />
+          <Path {...stroke} d="M3 21c0-4 3-6 7-6s7 2 7 6M19 8v6M16 11h6" />
         </>
       ) : null}
       {name === 'check' ? <Path {...stroke} d="M5 12.5l4.5 4.5L19 7.5" /> : null}

@@ -1,11 +1,12 @@
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 
-import { SEARCH_MIN, usePlayerSearch } from '@/features/player';
+import { pickableFriends, useFriends } from '@/features/friend';
 import { apiUrl } from '@/shared/config';
 import { agreeAll } from '@/shared/grammar';
 import { useTheme } from '@/shared/theme';
-import { Avatar, Button, Icon, Panel, TextField, useDebouncedValue } from '@/shared/ui';
+import { Avatar, Button, Icon, Panel, TextField } from '@/shared/ui';
 
 import {
   sideSize,
@@ -16,10 +17,13 @@ import {
 } from '../model/newMatch';
 
 /**
- * One side of "Nouveau match" (US-14, #33): who played on it. Players with the app are found by
- * a search (a part of the name, or a handle); players without it are added as guests by name
- * (US-12). The count shows against the format, so the captain sees when the side is complete.
+ * One side of "Nouveau match" (US-14, #33): who played on it. Players with the app are picked
+ * among the player's friends (#86), filtered by a part of the name or the handle; players
+ * without it are added as guests by name (US-12). The count shows against the format, so the captain sees when the side is complete.
  */
+/** Friends offered at once; typing narrows them down. */
+const SHOWN = 6;
+
 export function SidePicker({
   title,
   side,
@@ -39,13 +43,16 @@ export function SidePicker({
   const { colors } = useTheme();
   const [query, setQuery] = useState('');
   const [guest, setGuest] = useState('');
-  const search = usePlayerSearch(useDebouncedValue(query));
+  const friends = useFriends();
   const size = sideSize(side);
   const full = size >= maxPlayers;
   const picked = new Set(side.players.map((player) => player.id));
-  const results = (search.data ?? []).filter(
-    (player) => player.id && !picked.has(player.id) && !taken.has(player.id),
-  );
+  // #86: only friends are picked; the ones already on either side are left out.
+  const results = pickableFriends(
+    friends.data?.friends ?? [],
+    query,
+    new Set([...picked, ...taken]),
+  ).slice(0, SHOWN);
 
   // #183: "joueuses" when every one on the side is a woman; a guest has no sex, so masculine.
   const sexes = [...side.players.map((player) => player.sex), ...side.guests.map(() => null)];
@@ -93,58 +100,73 @@ export function SidePicker({
       ) : (
         <>
           <TextField
-            label="Ajouter un joueur de l’app"
-            hint={`Son pseudo, son nom ou son identifiant (Zizou#K7Q), ${SEARCH_MIN} lettres minimum.`}
+            label="Ajouter un ami"
+            hint="Seuls tes amis de l’app peuvent être ajoutés. Son pseudo, son nom ou son identifiant."
             value={query}
             onChangeText={setQuery}
             autoCapitalize="none"
             autoCorrect={false}
           />
-          {query.trim().length >= SEARCH_MIN ? (
-            <View className="gap-1.5">
-              {search.isFetching && results.length === 0 ? (
-                <ActivityIndicator color={colors.brand} accessibilityLabel="Recherche" />
-              ) : null}
-              {!search.isFetching && results.length === 0 ? (
-                <Text className="font-body text-sm text-ink-muted">
-                  Personne trouvé. Pas sur l’app ? Ajoute-le comme invité.
+          <View className="gap-1.5">
+            {friends.isPending ? (
+              <ActivityIndicator color={colors.brand} accessibilityLabel="Chargement de tes amis" />
+            ) : null}
+            {!friends.isPending && (friends.data?.friends?.length ?? 0) === 0 ? (
+              <View className="flex-row flex-wrap items-center gap-2">
+                <Text className="min-w-[200px] flex-1 font-body text-sm text-ink-muted">
+                  Pas encore d’amis sur l’app : ajoute-les d’abord, ou mets un invité.
                 </Text>
-              ) : null}
-              {results.map((player) => (
-                <Pressable
-                  key={player.id}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Ajouter ${player.handle ?? player.displayName}`}
-                  onPress={() =>
-                    add({
-                      id: player.id!,
-                      displayName: player.displayName ?? '',
-                      photoUrl: player.photoUrl,
-                      sex: player.sex,
-                    })
-                  }
-                  className="flex-row items-center gap-3 rounded-xl border border-line bg-canvas px-3 py-2 active:border-brand active:bg-raised"
-                >
-                  <Avatar
-                    name={player.displayName ?? '?'}
-                    photoUri={apiUrl(player.photoUrl)}
-                    size={34}
-                  />
-                  <View className="min-w-0 flex-1">
-                    <Text numberOfLines={1} className="font-body-semibold text-sm text-ink">
-                      {player.displayName}
-                    </Text>
-                    <Text numberOfLines={1} className="font-body text-xs text-ink-muted">
-                      @{player.handle}
-                    </Text>
-                  </View>
-                  <View className="h-8 w-8 items-center justify-center rounded-lg bg-brand">
-                    <Text className="font-display-bold text-xl leading-6 text-on-brand">+</Text>
-                  </View>
-                </Pressable>
-              ))}
-            </View>
-          ) : null}
+                <Button
+                  label="Mes amis"
+                  variant="secondary"
+                  size="sm"
+                  onPress={() => router.push('/friends')}
+                />
+              </View>
+            ) : null}
+            {!friends.isPending &&
+            (friends.data?.friends?.length ?? 0) > 0 &&
+            results.length === 0 ? (
+              <Text className="font-body text-sm text-ink-muted">
+                {query.trim()
+                  ? 'Aucun ami trouvé. Pas sur l’app ? Ajoute-le comme invité.'
+                  : 'Tous tes amis sont déjà dans le match.'}
+              </Text>
+            ) : null}
+            {results.map((player) => (
+              <Pressable
+                key={player.playerId}
+                accessibilityRole="button"
+                accessibilityLabel={`Ajouter ${player.handle ?? player.displayName}`}
+                onPress={() =>
+                  add({
+                    id: player.playerId!,
+                    displayName: player.displayName ?? '',
+                    photoUrl: player.photoUrl,
+                    sex: player.sex,
+                  })
+                }
+                className="flex-row items-center gap-3 rounded-xl border border-line bg-canvas px-3 py-2 active:border-brand active:bg-raised"
+              >
+                <Avatar
+                  name={player.displayName ?? '?'}
+                  photoUri={apiUrl(player.photoUrl)}
+                  size={34}
+                />
+                <View className="min-w-0 flex-1">
+                  <Text numberOfLines={1} className="font-body-semibold text-sm text-ink">
+                    {player.displayName}
+                  </Text>
+                  <Text numberOfLines={1} className="font-body text-xs text-ink-muted">
+                    @{player.handle}
+                  </Text>
+                </View>
+                <View className="h-8 w-8 items-center justify-center rounded-lg bg-brand">
+                  <Text className="font-display-bold text-xl leading-6 text-on-brand">+</Text>
+                </View>
+              </Pressable>
+            ))}
+          </View>
           <View className="flex-row items-end gap-2">
             <View className="flex-1">
               <TextField

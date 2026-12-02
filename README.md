@@ -25,10 +25,12 @@ Early development. The web version comes first, mobile after V1.
 - Phone: a bottom tab bar (home, "Noter", "Matchs", "Ma carte"; badges shown but inactive until their screen exists). The avatar in a screen header opens "Mon profil".
 - An unconfirmed email shows a notice on the home page with "Renvoyer l’email" inside it.
 - Badges: "Noter" counts the players left to rate; "Ma carte" gets a beating "NEW" sticker when a new card or new ratings arrived since you last looked at it (#188).
+- "Mes amis" and "Mes équipes" (#86): in the sidebar on a wide window, with the friend requests and team invitations waiting as badges; on a phone, from the home page shortcuts.
 - Wide window (1024 px and more): the desktop layout of the mock-ups. A sidebar holds the sport under the logo, the player at the bottom (opens "Mon profil") and, apart, a red logout button that asks for a confirmation. Every screen uses the same two columns.
 
 **Home**
-- The card and the "À faire" shortcuts.
+- The invitations waiting for an answer (#86): to a match ("Je viens" puts you on the side, "Pas dispo" frees the spot) and into a team ("Rejoindre", "Refuser").
+- The card and the "À faire" shortcuts, "Mes amis" (with the requests to accept) and "Mes équipes" included.
 - "Ma progression" (#52): a chart of your ratings match after match over all matches, the season or 30 days, with a scale and the dates under it. The legend is the control: tap a category (VIT, TEC, FRA...) to draw its line next to the overall rating, in its own colour, tap again to take it away; each entry shows its value at the picked match. Tap the chart to pick a match (the latest by default): the leading line's value is shown big with its change over the period. Locked matches and values under 3 raters are left out.
 
 **"Noter" (rate the teammates, US-20)**
@@ -64,7 +66,14 @@ Early development. The web version comes first, mobile after V1.
 - A match's result page: the scoreboard, the status ("Score à saisir", a red "Validation auto dans 48 h" badge, "Score définitif"), a note on what validation locks, then each team's stats side by side.
   - The manager of a side (its referent, or the creator) enters the final score, then each player's goals and assists with − / + counters that stop at what the side's score allows.
   - The creator validates the match (otherwise it validates itself 72 h after its creation) or deletes it with its stats and ratings. Both ask for a confirmation whose buttons say what they do.
-- "Nouveau match": date ("Aujourd'hui" / "Hier"), time, place in free text, format, then each side's players found by name or handle, or added as guests; side sizes are checked while filling. The form is kept as a draft on the device (SecureStore on a phone, localStorage on the web), offered again, deletable, and dropped after 3 days or once the match is created.
+- "Inviter un ami" on a match not played yet (US-54, #86): pick a side (its free spots shown), then one of your friends. An invitation holds a spot until they answer; the ones waiting are listed, and the player who sent one, or the creator, can cancel it. Once the match is played, they expire.
+- "Nouveau match": date ("Aujourd'hui" / "Hier"), time, place in free text, format, then each side's players picked among your friends (#86), by name or handle, or added as guests; side sizes are checked while filling. The form is kept as a draft on the device (SecureStore on a phone, localStorage on the web), offered again, deletable, and dropped after 3 days or once the match is created.
+
+**"Mes amis" (#86)**
+- Find a player of the app by name or handle and send a request; accept or decline the requests received; your friends, with "Retirer"; the requests sent, with "Annuler". Only friends can be invited to a team or a match, or picked for a new match.
+
+**"Mes équipes" (US-07, #86)**
+- The invitations received, then your teams with their members (captains marked). A captain sees the friends invited, can cancel an invitation, and invites more among their friends. "Créer une équipe" makes you its captain.
 
 **Look and feel**
 - Texts agree with the player's sex (#183): "Notée", "Valider cette joueuse", "Femme du match" for a woman; a group is feminine only when every one is a woman ("5 joueuses"), masculine otherwise and when the sex is not defined. The sex is never shown on the card; anonymous raters ("Noté par 4 joueurs") stay masculine.
@@ -103,8 +112,9 @@ The backend is a modular monolith. Each direct sub-package of `com.packsport` is
 | `account` | Sign-up, login and tokens (JWT access token, refresh token); `@CurrentPlayer` gives controllers the logged-in player |
 | `player` | Players and their identity (nickname, real name, tag, sex set once), photo, strong foot and favourite position per sport, including guests (players without an account) |
 | `sport` | Sports and their configuration (rating categories, stats, positions) stored as data and served to the apps; scoring rules per sport behind `SportRules` |
-| `match` | Matches: format, sides and the players present on each side; `MatchDirectory` gives other modules a read-only `MatchSummary` |
-| `team` | Teams of one sport, their members and captains |
+| `match` | Matches: format, sides and the players present on each side, and the friends invited to a side (US-54); `MatchDirectory` gives other modules a read-only `MatchSummary` |
+| `team` | Teams of one sport, their members and captains; a captain invites friends, who join on accepting |
+| `friend` | Friend requests and friendships; `FriendDirectory` tells the other modules who are friends, since only friends can be invited to a team or a match |
 | `media` | Uploaded images: checked, cropped and re-encoded (`ImageProcessor`), stored in a local folder or an S3 bucket behind `ImageStorage`, served at a public URL. Other modules keep an image id through `ImageLibrary` |
 | `rating` | Ratings players give each other after a match, self-assessments, the player card, and the rating rules in one place (`RatingCalculator`): 1 to 10 scale by half points, median per match, card value as the mean of the match medians from 3 distinct raters, overall rating as the mean of the radar categories |
 
@@ -165,7 +175,7 @@ The player app lives in `app/`: Expo (React Native + TypeScript), run in the bro
 
 ### Demo data
 
-`make api` and `make api-fresh` run the API with the Spring profile `dev`. At startup, dev-only seeders (`internal/dev/` in each module) fill an empty database with 12 players who can log in (`alice@packsport.dev` to `lea@packsport.dev`, password `packsport-dev1`), 2 teams and 7 past 5v5 football matches: six with a score over about three months (one 100 days ago, last season; two in the last 30 days; one also with its goals and a referent on side B), and the latest one, completed by 2 guests, still waiting for its score. Alice, the demo login, played all six. In the matches with a score, every player rates every other one, so player cards are filled from the start; the ratings rise from match to match with a dip, each category a little apart, so the progress curve and the card history have a shape (#52). Except Bob in the latest scored match: he still has it to rate, and his card leaves it out until he rates two players (RG-04, #43), then shows it as a new card. One rater in three signs their ratings (US-58), so the match cards show signed ratings. Alice last looked at her card before that match, so she logs in to the "NEW" sticker and a new card to reveal (#188). They go through the domain services, so the demo data follows the same rules as the API. Each seeder does nothing if its data already exists; if your database predates a change to the demo data (players created before accounts existed, for instance), `make db-reset` gives you a clean demo. Tests and production never activate the `dev` profile.
+`make api` and `make api-fresh` run the API with the Spring profile `dev`. At startup, dev-only seeders (`internal/dev/` in each module) fill an empty database with 12 players who can log in (`alice@packsport.dev` to `lea@packsport.dev`, password `packsport-dev1`), 2 teams and 7 past 5v5 football matches: six with a score over about three months (one 100 days ago, last season; two in the last 30 days; one also with its goals and a referent on side B), and the latest one, completed by 2 guests, still waiting for its score. Alice, the demo login, played all six. In the matches with a score, every player rates every other one, so player cards are filled from the start; the ratings rise from match to match with a dip, each category a little apart, so the progress curve and the card history have a shape (#52). Except Bob in the latest scored match: he still has it to rate, and his card leaves it out until he rates two players (RG-04, #43), then shows it as a new card. One rater in three signs their ratings (US-58), so the match cards show signed ratings. Alice is friends with the next six players, has a friend request to answer and one sent (#86); Farid, captain of FC Boulot, has invited her into his team, and she, captain of Les Bleus, has invited Bob. Alice last looked at her card before that match, so she logs in to the "NEW" sticker and a new card to reveal (#188). They go through the domain services, so the demo data follows the same rules as the API. Each seeder does nothing if its data already exists; if your database predates a change to the demo data (players created before accounts existed, for instance), `make db-reset` gives you a clean demo. Tests and production never activate the `dev` profile.
 
 `docker-compose.yml` pins the Compose project name (`packsports`), so `make api` from a git worktree reuses the same containers and database instead of clashing with them.
 
@@ -210,6 +220,18 @@ Browsers only let the web player app call the API from an allowed origin (CORS):
 | `GET` | `/api/matches/{id}` | Get one match |
 | `POST` | `/api/teams` | Create a team: `sportCode`, `name`, optional `color` from a fixed palette (`RED`, `BLUE`...). The logged-in player becomes captain |
 | `GET` | `/api/teams/{id}` | Get one team with its members and their role |
+| `PUT` | `/api/teams/{id}/invitations/{playerId}` | A captain invites one of their friends (#86); answers the team as the captain sees it (`members` with names, `invited`). Twice changes nothing. Not a friend or already in: `400`; not a captain: `403` |
+| `DELETE` | `/api/teams/{id}/invitations/{playerId}` | A captain takes an invitation back |
+| `GET` | `/api/me/teams` | Your teams by name: `myRole`, `members` (`displayName`, `photoUrl`, `role`...), and for a captain the friends `invited` |
+| `GET` | `/api/me/team-invitations` | The invitations into a team you have not answered: `teamName`, `memberCount`, `invitedByName` |
+| `PUT` / `DELETE` | `/api/me/team-invitations/{teamId}` | Accept (join as a member; answers the team) or decline |
+| `GET` | `/api/me/friends` | Your `friends`, the requests received (`incoming`) and sent (`outgoing`), each by name (#86) |
+| `PUT` | `/api/me/friends/{playerId}` | Ask a player to be friends (`status`: `REQUESTED`), or accept their request (`FRIEND`). A guest, yourself or an unknown player: `400` |
+| `DELETE` | `/api/me/friends/{playerId}` | Decline a request, cancel one sent, or end a friendship |
+| `PUT` | `/api/matches/{id}/invitations/{playerId}` | Invite a friend to a side, `{"side": "B"}` (US-54): by the creator or a player of the match, not played yet. A pending invitation holds a spot, so a side never goes over its size. Not a friend, already playing, side full: `400`; played: `409` |
+| `DELETE` | `/api/matches/{id}/invitations/{playerId}` | The player who invited, or the creator, takes it back |
+| `GET` | `/api/me/match-invitations` | The invitations to a match you can still answer: date, place, `side`, `sideName`, who invited; expired ones (match played) left out |
+| `PUT` / `DELETE` | `/api/me/match-invitations/{matchId}` | Accept (join the side; answers the match) or decline (the spot is free again) |
 | `PUT` | `/api/matches/{id}/score` | Enter or replace the final score, as periods (one in football). The logged-in player must manage a side |
 | `POST` | `/api/matches/{id}/validation` | The creator validates the score and the stats (US-16): `400` for another player or without a score, `409` if already validated. Without it, the match validates itself 72 h after its creation (`validatesAt`). A validated match answers `409` to any score or stats change |
 | `DELETE` | `/api/matches/{id}` | The creator deletes a leisure match, validated or not, with its players present, their stats and the ratings given on it (the database cascades). `204`, `403` for another player |
@@ -217,7 +239,7 @@ Browsers only let the web player app call the API from an allowed origin (CORS):
 | `PUT` | `/api/matches/{id}/man-of-the-match` | Vote, or change your vote: `{"playerId": "…"}`. `400` for yourself, a player outside the candidates or if you did not play; `409` before the score or once the vote is over |
 | `PUT` | `/api/matches/{id}/players/{playerId}/stats` | Enter or replace one player's stats, e.g. `{"GOALS": 2, "ASSISTS": 1}`, after the score. The logged-in player must manage the player's side |
 | `PUT` | `/api/matches/{id}/ratings/{playerId}` | Rate a teammate or an opponent: `scores`, one value from 1 to 10 by half points (7, 7.5...) per category of the sport, and optional `signed` (US-58): `true` so the rated player sees your name, `false` for anonymous; left out, the choice already made stays (anonymous for a new rating). Sending again replaces the rating |
-| `GET` | `/api/me/matches` | Your matches (played in or created), latest played first: date, place, format, each side with its players (`displayName`, `handle`, `photoUrl`, `guest`), `mySide` (null if you only created it), `canManage` (the sides whose score and stats you enter), `score` (null until entered) |
+| `GET` | `/api/me/matches` | Your matches (played in or created), latest played first: date, place, format, each side with its players (`displayName`, `handle`, `photoUrl`, `guest`), `mySide` (null if you only created it), `canManage` (the sides whose score and stats you enter), `score` (null until entered), each side's `invited` friends waiting for an answer, `maxPlayersPerSide` and `canInvite` (US-54) |
 | `GET` | `/api/me/matches-to-rate` | The matches you can still rate (score entered, window open), latest first: the score with your side first (`mine`, `other`), `closesAt`, `leftToRate`, and your teammates with what you already gave them (`given`, `null` until rated; `signed`) |
 | `GET` | `/api/matches/{id}/ratings/mine` | The ratings the logged-in player gave in this match, `closesAt` and whether rating is still `open` |
 | `POST` | `/api/me/self-assessments` | Rate yourself in a sport: `sportCode`, `scores` (one value from 1 to 10 by half points per category) and an optional `comment` (200 characters at most). Each one is kept |

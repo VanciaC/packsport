@@ -32,6 +32,7 @@ import {
   useValidateMatch,
 } from '../api/useMatchSheet';
 import { useMyMatches, type MyMatch } from '../api/useMyMatches';
+import { MatchInvitePanel } from '../components/MatchInvitePanel';
 import { ValidationNote } from '../components/ValidationNote';
 import { matchStatus, matchWhen, outcome, sideLabel } from '../model/matchDisplay';
 import {
@@ -437,6 +438,8 @@ function Sheet({
         <>{statsOf(leftKey)}</>
         <>{statsOf(rightKey)}</>
       </Columns>
+      {/* US-54: before the match, its players invite their friends to a side. */}
+      {match.canInvite ? <MatchInvitePanel match={match} /> : null}
     </Screen>
   );
 }

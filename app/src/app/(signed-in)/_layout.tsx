@@ -3,8 +3,10 @@ import { TabList, Tabs, TabSlot, TabTrigger } from 'expo-router/ui';
 import { ActivityIndicator, View } from 'react-native';
 
 import { SideNavProfile, useAuth } from '@/features/account';
+import { useFriends } from '@/features/friend';
 import { useCardNewsLabel, useLeftToRate } from '@/features/rating';
 import { useSport } from '@/features/sport';
+import { useTeamInvitations } from '@/features/team';
 import { DEFAULT_SPORT } from '@/shared/config';
 import { useTheme } from '@/shared/theme';
 import { SideNav, SideNavItem, Tab, TabAction, TabBar, useWideLayout } from '@/shared/ui';
@@ -25,6 +27,9 @@ export default function SignedInLayout() {
   const wide = useWideLayout();
   const leftToRate = useLeftToRate(status === 'signedIn');
   const cardNews = useCardNewsLabel(DEFAULT_SPORT, status === 'signedIn');
+  // #86: friend requests and team invitations waiting for an answer.
+  const friendRequests = useFriends(status === 'signedIn').data?.incoming?.length ?? 0;
+  const teamInvitations = useTeamInvitations(status === 'signedIn').data?.length ?? 0;
   const sport = useSport(DEFAULT_SPORT);
   const pathname = usePathname();
   if (status === 'loading') {
@@ -58,7 +63,12 @@ export default function SignedInLayout() {
             <TabTrigger name="matches" href="/matches" asChild>
               <SideNavItem label="Mes matchs" icon="calendar" />
             </TabTrigger>
-            <SideNavItem label="Mes équipes" icon="team" soon />
+            <TabTrigger name="teams" href="/teams" asChild>
+              <SideNavItem label="Mes équipes" icon="team" badge={teamInvitations} />
+            </TabTrigger>
+            <TabTrigger name="friends" href="/friends" asChild>
+              <SideNavItem label="Mes amis" icon="user-plus" badge={friendRequests} />
+            </TabTrigger>
             <SideNavItem label="Badges" icon="trophy" soon />
             <TabTrigger name="profile" href="/profile" style={HIDDEN} />
             <TabTrigger name="self-assessment" href="/self-assessment" style={HIDDEN} />
@@ -97,6 +107,8 @@ export default function SignedInLayout() {
           <TabTrigger name="match" href="/match" style={HIDDEN} />
           <TabTrigger name="card-history" href="/card-history" style={HIDDEN} />
           <TabTrigger name="match-card" href="/match-card" style={HIDDEN} />
+          <TabTrigger name="teams" href="/teams" style={HIDDEN} />
+          <TabTrigger name="friends" href="/friends" style={HIDDEN} />
         </TabBar>
       </TabList>
     </Tabs>
