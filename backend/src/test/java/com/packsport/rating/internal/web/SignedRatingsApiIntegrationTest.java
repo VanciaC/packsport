@@ -125,6 +125,29 @@ class SignedRatingsApiIntegrationTest {
     }
 
     @Test
+    void aSharedProfileShowsTheAveragesButNoRatingOfItsOwn() {
+        String match = createMatchWithScore();
+        unlock(match);
+        rate(match, teammates.get(0), target, true);
+        rate(match, teammates.get(1), target, false);
+        rate(match, teammates.get(2), target, false);
+
+        // US-61: opened from a link, without an account.
+        MvcTestResult shared = mvc.get()
+                .uri("/api/public/players/" + target + "/card?sportCode=FOOTBALL")
+                .exchange();
+
+        assertThat(shared).hasStatusOk();
+        assertThat(shared).bodyJson().extractingPath("$.ratedBy").isEqualTo(3);
+        assertThat(shared).bodyJson().extractingPath("$.overall").isEqualTo(8.0);
+        assertThat(shared).bodyJson().extractingPath("$.categories.length()").isEqualTo(6);
+        // Never a signed rating, an anonymous one waiting, or a locked match (RG-09, US-58, RG-04).
+        assertThat(shared).bodyJson().doesNotHavePath("$.signedRatings");
+        assertThat(shared).bodyJson().doesNotHavePath("$.anonymousWaiting");
+        assertThat(shared).bodyJson().doesNotHavePath("$.lockedMatch");
+    }
+
+    @Test
     void aLoneAnonymousRatingWaitsForAnotherOne() {
         String match = createMatchWithScore();
         unlock(match);

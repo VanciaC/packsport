@@ -17,7 +17,8 @@ export type IconName =
   | 'ball'
   | 'assist'
   | 'boot'
-  | 'user-plus';
+  | 'user-plus'
+  | 'share';
 
 export function Icon({
   name,
@@ -70,6 +71,14 @@ export function Icon({
         <>
           <Circle {...stroke} cx={10} cy={8} r={4} />
           <Path {...stroke} d="M3 21c0-4 3-6 7-6s7 2 7 6M19 8v6M16 11h6" />
+        </>
+      ) : null}
+      {name === 'share' ? (
+        <>
+          <Circle {...stroke} cx={18} cy={5} r={3} />
+          <Circle {...stroke} cx={6} cy={12} r={3} />
+          <Circle {...stroke} cx={18} cy={19} r={3} />
+          <Path {...stroke} d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4" />
         </>
       ) : null}
       {name === 'check' ? <Path {...stroke} d="M5 12.5l4.5 4.5L19 7.5" /> : null}

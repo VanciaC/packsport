@@ -87,6 +87,7 @@ function TeamPanel({ team }: { team: TeamDetails }) {
           name={member.displayName ?? ''}
           detail={memberDetail(member)}
           photoUrl={member.photoUrl}
+          profileId={member.guest ? null : member.playerId}
         >
           {captain && member.role !== 'CAPTAIN' ? (
             // Confirmed first: "Retirer" sits next to the names and is easy to hit by mistake.
@@ -117,6 +118,7 @@ function TeamPanel({ team }: { team: TeamDetails }) {
               name={player.displayName ?? ''}
               detail={agree(player.sex, 'Invité · en attente', 'Invitée · en attente')}
               photoUrl={player.photoUrl}
+              profileId={player.playerId}
             >
               <Button
                 label="Annuler"

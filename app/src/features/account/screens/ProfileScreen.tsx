@@ -5,7 +5,16 @@ import { ActivityIndicator, Image, Text, View } from 'react-native';
 
 import { apiUrl, DEFAULT_SPORT } from '@/shared/config';
 import { useTheme } from '@/shared/theme';
-import { Avatar, Button, Notice, Panel, Screen, Title, useWideLayout } from '@/shared/ui';
+import {
+  Avatar,
+  Button,
+  Notice,
+  Panel,
+  Screen,
+  ShareLinkButton,
+  Title,
+  useWideLayout,
+} from '@/shared/ui';
 
 import { useChangePhoto, useRemovePhoto, type PhotoAsset } from '../api/usePhoto';
 import { LogoutButton } from '../components/LogoutButton';
@@ -166,6 +175,14 @@ export function ProfileScreen() {
                       <Text className="font-body text-sm text-ink-muted">@{me.data.handle}</Text>
                     ) : null}
                   </View>
+                  {me.data.playerId ? (
+                    // US-61: the card as others see it, even without an account.
+                    <ShareLinkButton
+                      path={`/players/${me.data.playerId}`}
+                      title="Mon profil sur PackSport"
+                      label="Partager mon profil"
+                    />
+                  ) : null}
                   <View className={wide ? 'flex-row flex-wrap gap-2' : 'w-full gap-3'}>
                     <Button
                       label={hasPhoto ? 'Changer' : 'Choisir une photo'}
