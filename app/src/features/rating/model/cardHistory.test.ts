@@ -1,5 +1,13 @@
 import { HIDDEN_VALUE } from './cardDisplay';
-import { historyCount, historyLink, historyRow, type HistoryEntry } from './cardHistory';
+import {
+  changeText,
+  historyCount,
+  historyLink,
+  historyRow,
+  historySummary,
+  ratingChanges,
+  type HistoryEntry,
+} from './cardHistory';
 
 const entry: HistoryEntry = {
   matchId: 'm1',
@@ -56,5 +64,60 @@ describe('historyRow', () => {
     const row = historyRow({ ...entry, score: [], result: null });
     expect(row.score).toBeNull();
     expect(row.result).toBeNull();
+  });
+});
+
+describe('ratingChanges', () => {
+  const at = (overall: number | null, locked = false): HistoryEntry => ({
+    ...entry,
+    overall,
+    locked,
+  });
+
+  test('compares each match with the one rated before it', () => {
+    // Latest first: 7.4 after 7.0 after 6.5.
+    expect(ratingChanges([at(7.4), at(7.0), at(6.5)])).toEqual([0.4, 0.5, null]);
+  });
+
+  test('skips the hidden and locked ratings', () => {
+    expect(ratingChanges([at(7.4), at(null), at(8.0, true), at(6.9)])).toEqual([
+      0.5,
+      null,
+      null,
+      null,
+    ]);
+  });
+
+  test('writes the change', () => {
+    expect(changeText(0.4)).toBe('+0.4 sur le match d’avant');
+    expect(changeText(-1.2)).toBe('−1.2 sur le match d’avant');
+    expect(changeText(null)).toBeNull();
+  });
+});
+
+describe('historySummary', () => {
+  const at = (overall: number | null, locked = false): HistoryEntry => ({
+    ...entry,
+    overall,
+    locked,
+  });
+
+  test('counts every match, averages the shown ratings, oldest first for the bars', () => {
+    expect(historySummary([at(8.0), at(null), at(6.5), at(7.0, true)])).toEqual({
+      count: 4,
+      average: 7.3,
+      best: 8.0,
+      ratings: [6.5, 8.0],
+    });
+  });
+
+  test('no shown rating, no average', () => {
+    expect(historySummary([at(null)])).toEqual({
+      count: 1,
+      average: null,
+      best: null,
+      ratings: [],
+    });
+    expect(historySummary([])).toEqual({ count: 0, average: null, best: null, ratings: [] });
   });
 });
