@@ -8,9 +8,8 @@ describe('withCount', () => {
 });
 
 describe('withNews', () => {
-  test('reads the news with the label, singular or plural', () => {
-    expect(withNews('Ma carte', 3)).toBe('Ma carte, 3 nouveautés');
-    expect(withNews('Ma carte', 1)).toBe('Ma carte, 1 nouveauté');
-    expect(withNews('Ma carte', 0)).toBe('Ma carte');
+  test('reads the news with the label', () => {
+    expect(withNews('Ma carte', 'nouvelle carte')).toBe('Ma carte, nouvelle carte');
+    expect(withNews('Ma carte', null)).toBe('Ma carte');
   });
 });

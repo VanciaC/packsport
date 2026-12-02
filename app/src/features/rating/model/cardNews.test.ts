@@ -1,18 +1,18 @@
-import { cardBadge, hasNews } from './cardNews';
+import { cardNewsLabel, hasNews } from './cardNews';
 
-describe('cardBadge', () => {
-  test('counts the new ratings', () => {
-    expect(cardBadge({ newRatings: 11, newMatchCard: true })).toBe(11);
-    expect(cardBadge({ newRatings: 2, newMatchCard: false })).toBe(2);
+describe('cardNewsLabel', () => {
+  test('a new match card comes first', () => {
+    expect(cardNewsLabel({ newRatings: 10, newMatchCard: true })).toBe('nouvelle carte');
+    expect(cardNewsLabel({ newRatings: 0, newMatchCard: true })).toBe('nouvelle carte');
   });
 
-  test('shows one for a new match card without new ratings', () => {
-    expect(cardBadge({ newRatings: 0, newMatchCard: true })).toBe(1);
+  test('new ratings on the card already seen', () => {
+    expect(cardNewsLabel({ newRatings: 2, newMatchCard: false })).toBe('nouvelles notes');
   });
 
-  test('hides the badge when nothing is new or while it loads', () => {
-    expect(cardBadge({ newRatings: 0, newMatchCard: false })).toBe(0);
-    expect(cardBadge(undefined)).toBe(0);
+  test('nothing new, or still loading', () => {
+    expect(cardNewsLabel({ newRatings: 0, newMatchCard: false })).toBeNull();
+    expect(cardNewsLabel(undefined)).toBeNull();
     expect(hasNews(null)).toBe(false);
     expect(hasNews({ newRatings: 1, newMatchCard: false })).toBe(true);
   });

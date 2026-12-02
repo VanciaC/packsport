@@ -16,6 +16,7 @@ export { Icon } from './Icon';
 export type { IconName } from './Icon';
 export { initials } from './initials';
 export { Logo } from './Logo';
+export { NewBadge } from './NewBadge';
 export { Notice } from './Notice';
 export { Panel } from './Panel';
 export { Scoreboard, type ScoreboardSide } from './Scoreboard';

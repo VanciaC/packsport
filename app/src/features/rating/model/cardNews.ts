@@ -2,16 +2,16 @@
 export type CardNews = { newRatings: number; newMatchCard: boolean };
 
 /**
- * The count on "Ma carte": the new ratings, or 1 for a new match card whose ratings were already
- * counted (a match that just unlocked, RG-04). 0 hides the badge.
+ * What the "NEW" sticker on "Ma carte" stands for, read out by screen readers: a new match
+ * card first (the big news), else new ratings on the card already seen; null hides it.
  */
-export function cardBadge(news: CardNews | null | undefined): number {
-  if (!news) return 0;
-  if (news.newRatings > 0) return news.newRatings;
-  return news.newMatchCard ? 1 : 0;
+export function cardNewsLabel(news: CardNews | null | undefined): string | null {
+  if (!news) return null;
+  if (news.newMatchCard) return 'nouvelle carte';
+  return news.newRatings > 0 ? 'nouvelles notes' : null;
 }
 
 /** Whether there is anything new to show on "Dernier match": a dot on that period. */
 export function hasNews(news: CardNews | null | undefined): boolean {
-  return cardBadge(news) > 0;
+  return cardNewsLabel(news) !== null;
 }

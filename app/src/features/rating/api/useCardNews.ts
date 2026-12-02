@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { api } from '@/shared/api/client';
 
-import { cardBadge, type CardNews } from '../model/cardNews';
+import { cardNewsLabel, type CardNews } from '../model/cardNews';
 import { ratingKeys } from './usePlayerCard';
 
 /**
@@ -21,9 +21,9 @@ export function useCardNews(sportCode: string, enabled = true) {
   });
 }
 
-/** The count on "Ma carte" in the tab bar and the sidebar; 0 hides it. */
-export function useCardBadge(sportCode: string, enabled = true): number {
-  return cardBadge(useCardNews(sportCode, enabled).data);
+/** What the "NEW" sticker on "Ma carte" stands for (tab bar and sidebar); null hides it. */
+export function useCardNewsLabel(sportCode: string, enabled = true): string | null {
+  return cardNewsLabel(useCardNews(sportCode, enabled).data);
 }
 
 /**

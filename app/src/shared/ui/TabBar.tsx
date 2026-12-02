@@ -13,6 +13,7 @@ import { useTheme } from '@/shared/theme';
 
 import { withCount, withNews } from './badgeLabel';
 import { Icon, type IconName } from './Icon';
+import { NewBadge } from './NewBadge';
 
 /**
  * The bottom navigation bar of the mock-ups. Generic: the routes layout says which tabs exist
@@ -39,8 +40,8 @@ type TabProps = Omit<PressableProps, 'children'> & {
   isFocused?: boolean;
   /** A tab whose screen does not exist yet: shown, so the bar keeps its final shape, but inactive. */
   soon?: boolean;
-  /** A count on the icon (new ratings on the card), hidden at 0. */
-  badge?: number;
+  /** What is new behind the tab, e.g. "nouvelle carte": a "NEW" sticker on the icon; null for none. */
+  news?: string | null;
 };
 
 export function Tab({
@@ -48,7 +49,7 @@ export function Tab({
   icon,
   isFocused = false,
   soon = false,
-  badge = 0,
+  news = null,
   ...pressable
 }: TabProps) {
   const { colors } = useTheme();
@@ -57,16 +58,16 @@ export function Tab({
     <Pressable
       {...pressable}
       accessibilityRole="tab"
-      accessibilityLabel={soon ? `${label}, bientôt disponible` : withNews(label, badge)}
+      accessibilityLabel={soon ? `${label}, bientôt disponible` : withNews(label, news)}
       accessibilityState={{ selected: isFocused, disabled: soon }}
       disabled={soon || pressable.disabled}
       className={`min-h-11 flex-1 items-center justify-center gap-1 ${soon ? 'opacity-50' : ''}`}
     >
       <View>
         <Icon name={icon} color={color} />
-        {badge > 0 ? (
-          <View className="absolute -right-3 -top-2">
-            <CountBadge count={badge} />
+        {news ? (
+          <View className="absolute -right-5 -top-2">
+            <NewBadge />
           </View>
         ) : null}
       </View>

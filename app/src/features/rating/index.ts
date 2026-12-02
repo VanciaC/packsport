@@ -2,7 +2,7 @@
  * Public API of the rating feature: rating the teammates of a match (#128), the player card
  * built from the ratings, and its screen with the radar chart.
  */
-export { useCardBadge } from './api/useCardNews';
+export { useCardNewsLabel } from './api/useCardNews';
 export { useCardComparison } from './api/useCardComparison';
 export { useLeftToRate, useLeftToRateSexes, useMatchesToRate } from './api/useMatchesToRate';
 export { ratingKeys, usePlayerCard } from './api/usePlayerCard';

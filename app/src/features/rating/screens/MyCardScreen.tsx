@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 
 import { MyAvatarLink, useMe } from '@/features/account';
@@ -10,9 +10,9 @@ import { Icon, Logo, Notice, Screen, Segmented, Title, useWideLayout } from '@/s
 import { useCardComparison } from '../api/useCardComparison';
 import { useCardNews, useMarkCardSeen } from '../api/useCardNews';
 import { LockedMatchNotice } from '../components/LockedMatchNotice';
+import { NewCardCeremony } from '../components/NewCardCeremony';
 import { usePlayerCard } from '../api/usePlayerCard';
 import { BigCard } from '../components/BigCard';
-import { CardReveal } from '../components/CardReveal';
 import { IdentityCard } from '../components/IdentityCard';
 import { RadarChart } from '../components/RadarChart';
 import { RecordPanel } from '../components/RecordPanel';
@@ -62,6 +62,9 @@ export function MyCardScreen() {
   const avatar = <MyAvatarLink />;
   // US-59 (#188): looking at the card clears what reached it since the last look.
   const markSeen = useMarkCardSeen(DEFAULT_SPORT);
+  // The ceremony stays open after the reveal (the news is gone by then) until "Voir ma carte".
+  const [ceremonyRevealed, setCeremonyRevealed] = useState(false);
+  const [ceremonyClosed, setCeremonyClosed] = useState(false);
 
   // New ratings on the same match card: looking at "Dernier match" is enough to clear them.
   const { mutate: clearNews } = markSeen;
@@ -136,19 +139,24 @@ export function MyCardScreen() {
     </View>
   );
   const matchDate = card.data.periodStart;
-  const reveal = (front: ReactNode) => (
-    <CardReveal
-      hidden={period === 'LAST_MATCH' && newMatchCard}
-      subtitle={matchDate ? `Ton match du ${shortDate(matchDate)}` : undefined}
-      onReveal={() => {
-        // Stay on "Dernier match" once the news is gone.
-        setPeriod('LAST_MATCH');
-        markSeen.mutate();
-      }}
-    >
-      {front}
-    </CardReveal>
-  );
+  // The ceremony of a new match card (#188), once the "Dernier match" card is loaded.
+  const ceremony =
+    card.data.period === 'LAST_MATCH' ? (
+      <NewCardCeremony
+        visible={!ceremonyClosed && (newMatchCard || ceremonyRevealed)}
+        subtitle={matchDate ? `Ton match du ${shortDate(matchDate)}` : undefined}
+        rating={card.data.overall == null ? null : formatRating(card.data.overall)}
+        onReveal={() => {
+          setCeremonyRevealed(true);
+          // Stay on "Dernier match" once the news is gone.
+          setPeriod('LAST_MATCH');
+          markSeen.mutate();
+        }}
+        onClose={() => setCeremonyClosed(true)}
+      >
+        <BigCard card={card.data} selected={selected} onSelect={setSelected} />
+      </NewCardCeremony>
+    ) : null;
   const toggle = selfAvailable ? (
     <SelfToggle shown={showSelf} onToggle={() => setShowSelf(!showSelf)} />
   ) : null;
@@ -157,13 +165,14 @@ export function MyCardScreen() {
     return (
       <Screen insideTabs>
         {header}
+        {ceremony}
         {/* Two columns of the same width (#140): the period selector and the card, then the
             radar panel. The card's tiles give the values, so the panel has no bars (#142) and
             both columns are about the same height without stretching the card. */}
         <View className="flex-row flex-wrap items-stretch gap-6">
           <View className="min-w-[340px] flex-1 gap-4">
             {periods}
-            {reveal(<BigCard card={card.data} selected={selected} onSelect={setSelected} />)}
+            <BigCard card={card.data} selected={selected} onSelect={setSelected} />
           </View>
           <View className="min-w-[340px] flex-1 items-center justify-center gap-4 rounded-[28px] border border-line bg-surface p-6">
             <RadarChart
@@ -191,7 +200,8 @@ export function MyCardScreen() {
   return (
     <Screen insideTabs>
       {header}
-      {reveal(<IdentityCard card={card.data} selected={selected} onSelect={setSelected} />)}
+      {ceremony}
+      <IdentityCard card={card.data} selected={selected} onSelect={setSelected} />
       {periods}
 
       <View className="flex-row items-center justify-between">
