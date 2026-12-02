@@ -228,6 +228,22 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/matches/{matchId}/invitations/{playerId}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put: operations['invite_1'];
+    post?: never;
+    delete: operations['cancel'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/matches/{matchId}/man-of-the-match': {
     parameters: {
       query?: never;
@@ -251,7 +267,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    get: operations['mine'];
+    get: operations['mine_1'];
     put?: never;
     post?: never;
     delete?: never;
@@ -404,6 +420,38 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/me/friends': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['list_3'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/me/friends/{otherId}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put: operations['request'];
+    post?: never;
+    delete: operations['remove'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/me/identity': {
     parameters: {
       query?: never;
@@ -415,6 +463,38 @@ export interface paths {
     put: operations['changeIdentity'];
     post?: never;
     delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/me/match-invitations': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['received'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/me/match-invitations/{matchId}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put: operations['accept_1'];
+    post?: never;
+    delete: operations['decline_1'];
     options?: never;
     head?: never;
     patch?: never;
@@ -532,6 +612,54 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/me/team-invitations': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['invitations'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/me/team-invitations/{teamId}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put: operations['accept'];
+    post?: never;
+    delete: operations['decline'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/me/teams': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['mine'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/players': {
     parameters: {
       query?: never;
@@ -639,6 +767,22 @@ export interface paths {
     put?: never;
     post?: never;
     delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/teams/{id}/invitations/{playerId}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put: operations['invite'];
+    post?: never;
+    delete: operations['cancelInvitation'];
     options?: never;
     head?: never;
     patch?: never;
@@ -804,6 +948,26 @@ export interface components {
       /** Format: double */
       value?: number;
     };
+    FriendResponse: {
+      displayName?: string;
+      handle?: string;
+      photoUrl?: string;
+      /** Format: uuid */
+      playerId?: string;
+      /** @enum {string} */
+      sex?: 'MAN' | 'WOMAN';
+    };
+    FriendStatusResponse: {
+      /** Format: uuid */
+      playerId?: string;
+      /** @enum {string} */
+      status?: 'FRIEND' | 'REQUESTED' | 'INCOMING' | 'NONE';
+    };
+    FriendsResponse: {
+      friends?: components['schemas']['FriendResponse'][];
+      incoming?: components['schemas']['FriendResponse'][];
+      outgoing?: components['schemas']['FriendResponse'][];
+    };
     GivenRatingsResponse: {
       /** Format: date-time */
       closesAt?: string;
@@ -817,6 +981,32 @@ export interface components {
     };
     IdentityResponse: {
       handle?: string;
+    };
+    InvitationResponse: {
+      /** Format: date-time */
+      createdAt?: string;
+      /** Format: uuid */
+      invitedBy?: string;
+      /** Format: uuid */
+      matchId?: string;
+      /** Format: uuid */
+      playerId?: string;
+      side?: string;
+    };
+    InviteToMatchRequest: {
+      /** @enum {string} */
+      side: 'A' | 'B';
+    };
+    InvitedResponse: {
+      displayName?: string;
+      handle?: string;
+      /** Format: date-time */
+      invitedAt?: string;
+      photoUrl?: string;
+      /** Format: uuid */
+      playerId?: string;
+      /** @enum {string} */
+      sex?: 'MAN' | 'WOMAN';
     };
     LockedMatchResponse: {
       /** Format: date-time */
@@ -902,14 +1092,20 @@ export interface components {
       tag?: string;
     };
     MemberResponse: {
+      displayName?: string;
+      handle?: string;
       /** Format: date-time */
       joinedAt?: string;
+      photoUrl?: string;
       /** Format: uuid */
       playerId?: string;
       /** @enum {string} */
       role?: 'CAPTAIN' | 'MEMBER';
+      /** @enum {string} */
+      sex?: 'MAN' | 'WOMAN';
     };
     MyMatchResponse: {
+      canInvite?: boolean;
       canManage?: ('A' | 'B')[];
       /** Format: date-time */
       createdAt?: string;
@@ -917,6 +1113,8 @@ export interface components {
       /** Format: uuid */
       id?: string;
       location?: string;
+      /** Format: int32 */
+      maxPlayersPerSide?: number;
       /** @enum {string} */
       mySide?: 'A' | 'B';
       /** Format: date-time */
@@ -1090,6 +1288,49 @@ export interface components {
       /** Format: date-time */
       updatedAt?: string;
     };
+    ReceivedMatchInvitationResponse: {
+      /** Format: date-time */
+      createdAt?: string;
+      /** Format: uuid */
+      invitedById?: string;
+      invitedByName?: string;
+      invitedByPhotoUrl?: string;
+      location?: string;
+      /** Format: uuid */
+      matchId?: string;
+      /** Format: date-time */
+      playedAt?: string;
+      /** @enum {string} */
+      side?: 'A' | 'B';
+      sideName?: string;
+      sportCode?: string;
+    };
+    ReceivedTeamInvitationResponse: {
+      /** @enum {string} */
+      color?:
+        | 'RED'
+        | 'ORANGE'
+        | 'YELLOW'
+        | 'GREEN'
+        | 'SKY_BLUE'
+        | 'BLUE'
+        | 'PURPLE'
+        | 'PINK'
+        | 'BLACK'
+        | 'WHITE';
+      /** Format: date-time */
+      createdAt?: string;
+      /** Format: uuid */
+      invitedById?: string;
+      invitedByName?: string;
+      invitedByPhotoUrl?: string;
+      /** Format: int32 */
+      memberCount?: number;
+      sportCode?: string;
+      /** Format: uuid */
+      teamId?: string;
+      teamName?: string;
+    };
     RecordPlayerStatsRequest: {
       stats: {
         [key: string]: number;
@@ -1161,6 +1402,7 @@ export interface components {
       referentId?: string;
     };
     SideView: {
+      invited?: components['schemas']['PlayerView'][];
       name?: string;
       players?: components['schemas']['PlayerView'][];
     };
@@ -1205,6 +1447,28 @@ export interface components {
     StrongFootRequest: {
       /** @enum {string} */
       strongFoot?: 'RIGHT' | 'LEFT' | 'BOTH';
+    };
+    TeamDetailsResponse: {
+      /** @enum {string} */
+      color?:
+        | 'RED'
+        | 'ORANGE'
+        | 'YELLOW'
+        | 'GREEN'
+        | 'SKY_BLUE'
+        | 'BLUE'
+        | 'PURPLE'
+        | 'PINK'
+        | 'BLACK'
+        | 'WHITE';
+      /** Format: uuid */
+      id?: string;
+      invited?: components['schemas']['InvitedResponse'][];
+      members?: components['schemas']['MemberResponse'][];
+      /** @enum {string} */
+      myRole?: 'CAPTAIN' | 'MEMBER';
+      name?: string;
+      sportCode?: string;
     };
     TeamResponse: {
       /** @enum {string} */
@@ -1601,6 +1865,54 @@ export interface operations {
       };
     };
   };
+  invite_1: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        matchId: string;
+        playerId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['InviteToMatchRequest'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['InvitationResponse'];
+        };
+      };
+    };
+  };
+  cancel: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        matchId: string;
+        playerId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
   ballot: {
     parameters: {
       query?: never;
@@ -1649,7 +1961,7 @@ export interface operations {
       };
     };
   };
-  mine: {
+  mine_1: {
     parameters: {
       query?: never;
       header?: never;
@@ -1892,6 +2204,68 @@ export interface operations {
       };
     };
   };
+  list_3: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['FriendsResponse'];
+        };
+      };
+    };
+  };
+  request: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        otherId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['FriendStatusResponse'];
+        };
+      };
+    };
+  };
+  remove: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        otherId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
   changeIdentity: {
     parameters: {
       query?: never;
@@ -1913,6 +2287,68 @@ export interface operations {
         content: {
           'application/json': components['schemas']['IdentityResponse'];
         };
+      };
+    };
+  };
+  received: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ReceivedMatchInvitationResponse'][];
+        };
+      };
+    };
+  };
+  accept_1: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        matchId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['MatchResponse'];
+        };
+      };
+    };
+  };
+  decline_1: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        matchId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
     };
   };
@@ -2140,6 +2576,88 @@ export interface operations {
       };
     };
   };
+  invitations: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ReceivedTeamInvitationResponse'][];
+        };
+      };
+    };
+  };
+  accept: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        teamId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['TeamDetailsResponse'];
+        };
+      };
+    };
+  };
+  decline: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        teamId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  mine: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['TeamDetailsResponse'][];
+        };
+      };
+    };
+  };
   list_1: {
     parameters: {
       query?: {
@@ -2295,6 +2813,50 @@ export interface operations {
         content: {
           'application/json': components['schemas']['TeamResponse'];
         };
+      };
+    };
+  };
+  invite: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+        playerId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['TeamDetailsResponse'];
+        };
+      };
+    };
+  };
+  cancelInvitation: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+        playerId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
     };
   };

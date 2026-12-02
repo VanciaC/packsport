@@ -1,6 +1,7 @@
 package com.packsport.team.internal.dev;
 
 import com.packsport.player.PlayerDirectory;
+import com.packsport.team.internal.model.Team;
 import com.packsport.team.internal.model.TeamColor;
 import com.packsport.team.internal.service.CreateTeam;
 import com.packsport.team.internal.service.TeamService;
@@ -17,8 +18,9 @@ import java.util.UUID;
 
 /**
  * Fills an empty local database with two demo football teams, each with its creator
- * as captain. Runs at startup with the {@code dev} profile only, after the account seeder.
- * Other members will join through invitations (US-08).
+ * as captain. Runs at startup with the {@code dev} profile only, after the account and friend
+ * seeders. Then invitations (#86): Farid, captain of FC Boulot, has invited his friend Alice, the
+ * demo login, who can accept or decline; Alice, captain of Les Bleus, has invited her friend Bob.
  */
 @Component
 @Profile("dev")
@@ -46,9 +48,17 @@ class DevTeamSeeder implements ApplicationRunner {
             log.warn("Demo teams need 6 players, found {}: not seeded", players.size());
             return;
         }
-        teamService.create(new CreateTeam("FOOTBALL", "Les Bleus du mercredi", TeamColor.BLUE, players.get(0)));
+        Team bleus = teamService.create(
+                new CreateTeam("FOOTBALL", "Les Bleus du mercredi", TeamColor.BLUE, players.get(0)));
         // No colour: the apps show the default one.
-        teamService.create(new CreateTeam("FOOTBALL", "FC Boulot", null, players.get(5)));
+        Team boulot = teamService.create(new CreateTeam("FOOTBALL", "FC Boulot", null, players.get(5)));
+        // Only friends can be invited: skipped if the friend seeder did not run.
+        try {
+            teamService.invite(boulot.getId(), players.get(5), players.get(0));
+            teamService.invite(bleus.getId(), players.get(0), players.get(1));
+        } catch (IllegalArgumentException notFriends) {
+            log.warn("Demo team invitations not seeded: {}", notFriends.getMessage());
+        }
         log.info("Seeded 2 demo teams");
     }
 }

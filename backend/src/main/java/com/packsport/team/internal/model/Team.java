@@ -92,6 +92,25 @@ public class Team {
                 .toList();
     }
 
+    public boolean isMember(UUID playerId) {
+        return members.stream().anyMatch(member -> member.getPlayerId().equals(playerId));
+    }
+
+    public boolean isCaptain(UUID playerId) {
+        return captainIds().contains(playerId);
+    }
+
+    /**
+     * A player joins as a member (#86), after accepting a captain's invitation.
+     *
+     * @throws IllegalArgumentException if they are already in the team
+     */
+    public void addMember(UUID playerId, Instant now) {
+        if (!members.add(new TeamMember(playerId, TeamRole.MEMBER, now))) {
+            throw new IllegalArgumentException("The player is already in the team");
+        }
+    }
+
     public UUID getId() {
         return id;
     }

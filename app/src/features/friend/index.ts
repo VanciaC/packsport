@@ -1,0 +1,6 @@
+/** Public API of the friend feature (#86): the friends list, and picking a friend to invite. */
+export { friendKeys, useFriends, type Friend } from './api/useFriends';
+export { FriendPicker } from './components/FriendPicker';
+export { PersonRow } from './components/PersonRow';
+export { pickableFriends } from './model/friends';
+export { FriendsScreen } from './screens/FriendsScreen';

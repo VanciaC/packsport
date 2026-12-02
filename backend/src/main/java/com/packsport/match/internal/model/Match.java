@@ -168,6 +168,31 @@ public class Match {
         this.createdAt = Instant.now();
     }
 
+    /**
+     * A friend who accepted an invitation joins a side (US-54, #86), before the match is played.
+     *
+     * @throws IllegalArgumentException if they are already in the match, the side is full, or
+     *                                  the match is already played
+     */
+    public void addPlayer(UUID playerId, Side side, Instant now) {
+        Objects.requireNonNull(playerId, "playerId");
+        Objects.requireNonNull(side, "side");
+        if (!isUpcoming(now)) {
+            throw new IllegalArgumentException("The match is already played");
+        }
+        if (playerIds(side).size() >= maxPlayersPerSide()) {
+            throw new IllegalArgumentException("Side " + side + " is full");
+        }
+        if (!players.add(new MatchPlayer(playerId, side))) {
+            throw new IllegalArgumentException("The player is already in the match");
+        }
+    }
+
+    /** Not played yet: players can still be invited and join. */
+    public boolean isUpcoming(Instant now) {
+        return playedAt.isAfter(now);
+    }
+
     /** Starters plus substitutes. */
     public int maxPlayersPerSide() {
         return playersPerSide + maxSubstitutes;

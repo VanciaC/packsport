@@ -794,7 +794,8 @@
                   "// Side A: the logged-in player + 4 others; side B: 4 others + 1 guest.",
                   "pm.collectionVariables.set(\"sideAPlayerIds\", JSON.stringify([me, ...others.slice(0, 4)]));",
                   "pm.collectionVariables.set(\"sideBPlayerIds\", JSON.stringify(others.slice(4, 8)));",
-                  "pm.collectionVariables.set(\"otherPlayerId\", others[0]);"
+                  "pm.collectionVariables.set(\"otherPlayerId\", others[0]);",
+                  "pm.collectionVariables.set(\"otherPlayerIds\", JSON.stringify(others));"
                 ]
               }
             }
@@ -1528,9 +1529,110 @@
       ]
     },
     {
-      "name": "4. Teams",
+      "name": "4. Friends and teams",
       "description": "",
       "item": [
+        {
+          "name": "My friends",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/friends",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "friends"
+              ]
+            },
+            "description": "#86. The logged-in player's `friends`, the requests they received (`incoming`) and the ones they sent (`outgoing`), each by name: `playerId`, `displayName`, `handle`, `photoUrl`, `sex`. Only friends can be invited to a team or a match. Alice, the demo login, has 6 friends, a request to answer and one sent."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "const lists = pm.response.json();",
+                  "pm.test(\"three lists\", () => [\"friends\", \"incoming\", \"outgoing\"].forEach((key) => pm.expect(lists[key]).to.be.an(\"array\")));",
+                  "pm.test(\"the demo login has friends\", () => pm.expect(lists.friends.length).to.be.above(0));",
+                  "pm.collectionVariables.set(\"friendId\", lists.friends[0].playerId);",
+                  "// Somebody with no link to the logged-in player, to send a request to.",
+                  "const linked = new Set([...lists.friends, ...lists.incoming, ...lists.outgoing].map((friend) => friend.playerId));",
+                  "const others = JSON.parse(pm.collectionVariables.get(\"otherPlayerIds\") || \"[]\");",
+                  "pm.collectionVariables.set(\"strangerId\", others.find((id) => !linked.has(id)) || \"\");"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ask a player to be friends",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/friends/{{strangerId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "friends",
+                "{{strangerId}}"
+              ]
+            },
+            "description": "#86. Asks a player of the app to be friends: `status` is `REQUESTED`. If they had asked first, it accepts their request: `FRIEND`. Asking twice changes nothing. A guest, oneself or an unknown player is a 400."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"requested\", () => pm.expect(pm.response.json().status).to.be.oneOf([\"REQUESTED\", \"FRIEND\"]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cancel the friend request",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/friends/{{strangerId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "friends",
+                "{{strangerId}}"
+              ]
+            },
+            "description": "#86. Cancels a request sent. The same route declines a request received, or ends a friendship. 404 without a link."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
         {
           "name": "Create a team",
           "request": {
@@ -1599,6 +1701,133 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"status 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Invite a friend into the team",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/teams/{{teamId}}/invitations/{{friendId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "teams",
+                "{{teamId}}",
+                "invitations",
+                "{{friendId}}"
+              ]
+            },
+            "description": "#86. A captain invites one of their friends; they join as a member once they accept. Answers the team as the captain sees it: `members` (with names and `role`) and `invited`. Inviting twice changes nothing. Not a friend, or already in: 400; not a captain: 403."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"the friend is invited\", () => pm.expect(pm.response.json().invited.map((player) => player.playerId)).to.include(pm.collectionVariables.get(\"friendId\")));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "My teams",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/teams",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "teams"
+              ]
+            },
+            "description": "#86. The teams the logged-in player belongs to, by name: `myRole` (`CAPTAIN` or `MEMBER`), `members` with their names, and for a captain the friends `invited` who have not answered."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"the new team is there\", () => pm.expect(pm.response.json().map((team) => team.id)).to.include(pm.collectionVariables.get(\"teamId\")));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cancel the team invitation",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/teams/{{teamId}}/invitations/{{friendId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "teams",
+                "{{teamId}}",
+                "invitations",
+                "{{friendId}}"
+              ]
+            },
+            "description": "#86. A captain takes an invitation back. 404 without one."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "My team invitations",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/team-invitations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "team-invitations"
+              ]
+            },
+            "description": "#86. The invitations into a team the logged-in player has not answered, latest first: `teamName`, `memberCount`, who invited (`invitedByName`). Alice, the demo login, has one from FC Boulot. `PUT /api/me/team-invitations/{teamId}` joins the team (answers it, `myRole` MEMBER); `DELETE` declines."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"a list\", () => pm.expect(pm.response.json()).to.be.an(\"array\"));"
                 ]
               }
             }
@@ -2445,6 +2674,197 @@
               }
             }
           ]
+        },
+        {
+          "name": "Create an upcoming match",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/matches",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "matches"
+              ]
+            },
+            "description": "A match two days ahead, so friends can still be invited to it (US-54). The friend picked in \"My friends\" is left out of the sides.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sportCode\": \"FOOTBALL\",\n  \"playedAt\": \"{{upcomingAt}}\",\n  \"location\": \"Le Five Paris 13\",\n  \"sideA\": {\"playerIds\": {{upcomingSideA}}},\n  \"sideB\": {\"playerIds\": {{upcomingSideB}}}\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const me = pm.collectionVariables.get(\"playerId\");",
+                  "const friend = pm.collectionVariables.get(\"friendId\");",
+                  "const others = JSON.parse(pm.collectionVariables.get(\"otherPlayerIds\")).filter((id) => id !== friend);",
+                  "pm.collectionVariables.set(\"upcomingSideA\", JSON.stringify([me, ...others.slice(0, 4)]));",
+                  "pm.collectionVariables.set(\"upcomingSideB\", JSON.stringify(others.slice(4, 9)));",
+                  "pm.collectionVariables.set(\"upcomingAt\", new Date(Date.now() + 2 * 24 * 3600 * 1000).toISOString());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"upcomingMatchId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Invite a friend to the match",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/matches/{{upcomingMatchId}}/invitations/{{friendId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "matches",
+                "{{upcomingMatchId}}",
+                "invitations",
+                "{{friendId}}"
+              ]
+            },
+            "description": "US-54 (#86). The creator, or a player of the match, invites one of their friends to a side (`side`: A or B). A pending invitation holds a spot: the side cannot go over its size (starters plus substitutes) with them. Inviting again changes nothing; another side moves it there. Not a friend, already playing, side full: 400; the match already played: 409.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"side\": \"B\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"on side B\", () => pm.expect(pm.response.json().side).to.eql(\"B\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "My matches, with the invited friend",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/matches",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "matches"
+              ]
+            },
+            "description": "Each side lists its `invited` friends, waiting for an answer; `maxPlayersPerSide` and `canInvite` (not played yet, and the player created it or plays in it) let the app offer the free spots."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "const match = pm.response.json().find((m) => m.id === pm.collectionVariables.get(\"upcomingMatchId\"));",
+                  "pm.test(\"the friend waits on side B\", () => pm.expect(match.sideB.invited.map((p) => p.id)).to.include(pm.collectionVariables.get(\"friendId\")));",
+                  "pm.test(\"can invite\", () => pm.expect(match.canInvite).to.be.true);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cancel the match invitation",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/matches/{{upcomingMatchId}}/invitations/{{friendId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "matches",
+                "{{upcomingMatchId}}",
+                "invitations",
+                "{{friendId}}"
+              ]
+            },
+            "description": "US-54. The player who invited, or the creator, takes the invitation back: the spot is free again."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "My match invitations",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/match-invitations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "match-invitations"
+              ]
+            },
+            "description": "US-54. The invitations the logged-in player can still answer, latest first: when and where, `side` and `sideName`, who invited. Once the match is played they have expired and are left out. `PUT /api/me/match-invitations/{matchId}` joins the side (answers the match); `DELETE` declines."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"a list\", () => pm.expect(pm.response.json()).to.be.an(\"array\"));"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
@@ -2963,6 +3383,47 @@
               }
             }
           ]
+        },
+        {
+          "name": "Invite a friend to a played match",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/matches/{{matchId}}/invitations/{{friendId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "matches",
+                "{{matchId}}",
+                "invitations",
+                "{{friendId}}"
+              ]
+            },
+            "description": "US-54. The pickup match was played two hours ago: its invitations have expired. 409.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"side\": \"A\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 409\", () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
@@ -3161,6 +3622,34 @@
     },
     {
       "key": "historyMatchId",
+      "value": ""
+    },
+    {
+      "key": "friendId",
+      "value": ""
+    },
+    {
+      "key": "strangerId",
+      "value": ""
+    },
+    {
+      "key": "otherPlayerIds",
+      "value": ""
+    },
+    {
+      "key": "upcomingMatchId",
+      "value": ""
+    },
+    {
+      "key": "upcomingSideA",
+      "value": ""
+    },
+    {
+      "key": "upcomingSideB",
+      "value": ""
+    },
+    {
+      "key": "upcomingAt",
       "value": ""
     }
   ]

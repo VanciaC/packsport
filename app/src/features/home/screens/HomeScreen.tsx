@@ -3,7 +3,10 @@ import { Pressable, Text, View } from 'react-native';
 
 import { MyAvatarLink, useMe, useResendConfirmation } from '@/features/account';
 import { agreeAll } from '@/shared/grammar';
+import { useFriends } from '@/features/friend';
+import { MatchInvitations } from '@/features/match';
 import { CardPreview, ProgressPanel, useLeftToRate, useLeftToRateSexes } from '@/features/rating';
+import { TeamInvitations } from '@/features/team';
 import { DEFAULT_SPORT } from '@/shared/config';
 import { useTheme } from '@/shared/theme';
 import {
@@ -34,6 +37,7 @@ export function HomeScreen() {
   // #183: the texts agree with the teammates waiting, "joueuses" when they are all women.
   const leftSexes = useLeftToRateSexes(true);
   const wide = useWideLayout();
+  const friendRequests = useFriends().data?.incoming?.length ?? 0;
   const name = me.data?.displayName ?? '';
   const greeting = <Title subtitle={me.data?.handle}>Salut {name || '…'}</Title>;
 
@@ -73,6 +77,10 @@ export function HomeScreen() {
         />
       ) : null}
 
+      {/* #86: what friends asked, answered right here. */}
+      <MatchInvitations />
+      <TeamInvitations />
+
       <Columns>
         <CardPreview playerId={me.data?.playerId} sportCode={DEFAULT_SPORT} />
         <Panel title="À faire">
@@ -96,6 +104,23 @@ export function HomeScreen() {
             label="Voir ma carte"
             detail="Ton radar et tes stats"
             href="/card"
+          />
+          <Shortcut
+            icon="user-plus"
+            label="Mes amis"
+            detail={
+              friendRequests > 0
+                ? `${friendRequests} demande${friendRequests > 1 ? 's' : ''} à accepter`
+                : 'Ajoute tes coéquipiers pour les inviter'
+            }
+            badge={friendRequests}
+            href="/friends"
+          />
+          <Shortcut
+            icon="team"
+            label="Mes équipes"
+            detail="Tes équipes, inviter tes amis"
+            href="/teams"
           />
           <Shortcut
             icon="check"

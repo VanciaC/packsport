@@ -1,15 +1,19 @@
 package com.packsport.team.internal.dev;
 
 import com.packsport.TestcontainersConfiguration;
+import com.packsport.player.PlayerDirectory;
 import com.packsport.team.internal.model.Team;
 import com.packsport.team.internal.model.TeamColor;
 import com.packsport.team.internal.repository.TeamRepository;
+import com.packsport.team.internal.service.TeamService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.DefaultApplicationArguments;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ActiveProfiles;
+
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
@@ -26,6 +30,12 @@ class DevTeamSeederTest {
     @Autowired
     private TeamRepository teams;
 
+    @Autowired
+    private TeamService teamService;
+
+    @Autowired
+    private PlayerDirectory players;
+
     @Test
     void seedsTwoFootballTeamsLedByTheirCreator() {
         assertThat(teams.findAll())
@@ -38,6 +48,19 @@ class DevTeamSeederTest {
                 .containsExactlyInAnyOrder(
                         tuple("Les Bleus du mercredi", TeamColor.BLUE),
                         tuple("FC Boulot", null));
+    }
+
+    @Test
+    void faridInvitedAliceAndAliceInvitedBob() {
+        UUID alice = players.findAllIds().get(0);
+        UUID bob = players.findAllIds().get(1);
+
+        assertThat(teamService.invitationsOf(alice))
+                .extracting(invitation -> invitation.team().getName())
+                .containsExactly("FC Boulot");
+        assertThat(teamService.invitationsOf(bob))
+                .extracting(invitation -> invitation.team().getName())
+                .containsExactly("Les Bleus du mercredi");
     }
 
     @Test
