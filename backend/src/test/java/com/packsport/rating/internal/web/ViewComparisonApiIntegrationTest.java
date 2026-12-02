@@ -221,6 +221,15 @@ class ViewComparisonApiIntegrationTest {
                 .content("{\"periods\": [{\"sideA\": 3, \"sideB\": 2}]}")
                 .exchange();
         assertThat(score).hasStatusOk();
+        // RG-04: "me" rates two opponents, so the ratings of this match show on the card.
+        opponents.subList(0, 2).forEach(opponent -> {
+            MvcTestResult rated = mvc.put().uri("/api/matches/" + matchId + "/ratings/" + opponent)
+                    .header(HttpHeaders.AUTHORIZATION, testPlayers.bearer(me))
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content("{\"scores\": " + scores(6, 6, 6) + "}")
+                    .exchange();
+            assertThat(rated).hasStatusOk();
+        });
         return matchId;
     }
 

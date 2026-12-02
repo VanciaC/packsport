@@ -735,6 +735,18 @@ export interface components {
     IdentityResponse: {
       handle?: string;
     };
+    LockedMatchResponse: {
+      /** Format: date-time */
+      closesAt?: string;
+      /** Format: uuid */
+      matchId?: string;
+      /** Format: date-time */
+      playedAt?: string;
+      /** Format: int32 */
+      rated?: number;
+      /** Format: int32 */
+      required?: number;
+    };
     LoginRequest: {
       email: string;
       password: string;
@@ -872,6 +884,7 @@ export interface components {
       fairPlay?: components['schemas']['FairPlayResponse'];
       guest?: boolean;
       handle?: string;
+      lockedMatch?: components['schemas']['LockedMatchResponse'];
       /** Format: int32 */
       manOfTheMatch?: number;
       /** Format: int32 */

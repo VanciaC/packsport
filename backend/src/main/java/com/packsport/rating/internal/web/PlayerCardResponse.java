@@ -33,6 +33,9 @@ import java.util.UUID;
  *                      the player hides it
  * @param record        won, drawn and lost matches of the period (US-33)
  * @param sex           null when not defined (#183): never shown, only for agreement ("Femme du match")
+ * @param lockedMatch   the latest match whose ratings the player cannot see yet (RG-04): counted in
+ *                      no period until they rate in it or its window closes; only in the player's
+ *                      own card, null otherwise or if none
  */
 record PlayerCardResponse(
         UUID playerId,
@@ -57,7 +60,16 @@ record PlayerCardResponse(
         List<StatTotalResponse> stats,
         Integer manOfTheMatch,
         RecordResponse record,
-        Sex sex) {
+        Sex sex,
+        LockedMatchResponse lockedMatch) {
+
+    /**
+     * @param rated    players the player rated in that match so far
+     * @param required players to rate to see the ratings
+     * @param closesAt when the rating window closes: the match counts anyway from then on
+     */
+    record LockedMatchResponse(UUID matchId, Instant playedAt, Instant closesAt, int rated, int required) {
+    }
 
     /** Won, drawn and lost matches of the period (US-33); a match without a score counts in none. */
     record RecordResponse(int wins, int draws, int losses) {
@@ -75,7 +87,8 @@ record PlayerCardResponse(
     record FairPlayResponse(Double rating, Double value, Double change, int raterCount, boolean shown) {
     }
 
-    static PlayerCardResponse from(PlayerCard card) {
+    /** @param ownCard whether the player looks at their own card: only they see the lock */
+    static PlayerCardResponse from(PlayerCard card, boolean ownCard) {
         List<CategoryResponse> categories = card.categories().stream()
                 .map(line -> new CategoryResponse(line.code(), line.name(), cardRating(line.value()),
                         raw(line.value()), cardRating(line.change()), line.raterCount(), line.isShown()))
@@ -94,7 +107,13 @@ record PlayerCardResponse(
                         .toList(),
                 card.manOfTheMatch(),
                 new RecordResponse(card.record().wins(), card.record().draws(), card.record().losses()),
-                card.player().sex());
+                card.player().sex(),
+                ownCard && card.lock() != null ? lockedMatch(card.lock()) : null);
+    }
+
+    private static LockedMatchResponse lockedMatch(PlayerCard.Lock lock) {
+        return new LockedMatchResponse(lock.matchId(), lock.playedAt(), lock.closesAt(), lock.rated(),
+                lock.required());
     }
 
     private static Double cardRating(OptionalDouble value) {

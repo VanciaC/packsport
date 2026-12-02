@@ -9,6 +9,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.OptionalDouble;
+import java.util.UUID;
 
 /**
  * Everything the player card shows (US-29), values still on the 1 to 10 scale:
@@ -30,6 +31,8 @@ import java.util.OptionalDouble;
  * @param manOfTheMatch how many of those matches the player was man of the match in (US-25); null if
  *                      the player hides it
  * @param record        how those matches ended for the player's side (US-33); without a score, none
+ * @param lock          the latest match whose ratings the player cannot see yet (RG-04), counted
+ *                      in no period; null if none
  */
 public record PlayerCard(
         PlayerProfile player,
@@ -46,10 +49,21 @@ public record PlayerCard(
         int matchesPlayed,
         Map<String, Integer> statTotals,
         Integer manOfTheMatch,
-        Record record) {
+        Record record,
+        Lock lock) {
 
     /** Won, drawn and lost matches of the period (US-33). */
     public record Record(int wins, int draws, int losses) {
+    }
+
+    /**
+     * A match whose ratings stay hidden from the player until they rate in it (RG-04).
+     *
+     * @param closesAt when the window closes, and the match counts anyway
+     * @param rated    players the player rated in it so far
+     * @param required players to rate to see the ratings (two, or fewer in a tiny match)
+     */
+    public record Lock(UUID matchId, Instant playedAt, Instant closesAt, int rated, int required) {
     }
 
     public PlayerCard {

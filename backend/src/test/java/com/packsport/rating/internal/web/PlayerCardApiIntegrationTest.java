@@ -15,6 +15,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 import org.springframework.transaction.annotation.Transactional;
@@ -48,6 +49,9 @@ class PlayerCardApiIntegrationTest {
 
     @Autowired
     private TokenService tokens;
+
+    @Autowired
+    private JdbcTemplate jdbc;
 
     private static final int SEPTEMBER = 9;
 
@@ -362,6 +366,92 @@ class PlayerCardApiIntegrationTest {
     }
 
     @Test
+    void aMatchStaysLockedUntilThePlayerRatesTwoPlayers() {
+        String match = createLockedMatch(daysAgo(1));
+        rateByThree(match, scores(8, 8, 8));
+
+        // RG-04: three teammates rated the target, but the target rated nobody yet.
+        MvcTestResult locked = ownCard("ALL_TIME");
+        assertThat(locked).bodyJson().extractingPath("$.ratedBy").isEqualTo(0);
+        assertThat(locked).bodyJson().extractingPath("$.matchesRated").isEqualTo(0);
+        assertThat(locked).bodyJson().extractingPath("$.categories[0].shown").isEqualTo(false);
+        assertThat(locked).bodyJson().extractingPath("$.lockedMatch.matchId").isEqualTo(match);
+        assertThat(locked).bodyJson().extractingPath("$.lockedMatch.rated").isEqualTo(0);
+        assertThat(locked).bodyJson().extractingPath("$.lockedMatch.required").isEqualTo(2);
+        assertThat(locked).bodyJson().extractingPath("$.lockedMatch.closesAt").isNotNull();
+
+        rate(match, target, opponents.get(0), scores(6, 6, 6));
+        MvcTestResult oneRated = ownCard("ALL_TIME");
+        assertThat(oneRated).bodyJson().extractingPath("$.lockedMatch.rated").isEqualTo(1);
+        assertThat(oneRated).bodyJson().extractingPath("$.categories[0].shown").isEqualTo(false);
+
+        rate(match, target, opponents.get(1), scores(6, 6, 6));
+        MvcTestResult unlocked = ownCard("ALL_TIME");
+        assertThat(unlocked).bodyJson().extractingPath("$.lockedMatch").isNull();
+        assertThat(unlocked).bodyJson().extractingPath("$.ratedBy").isEqualTo(3);
+        assertThat(unlocked).bodyJson().extractingPath("$.categories[0].rating").isEqualTo(8.0);
+    }
+
+    @Test
+    void aSkippedPlayerDoesNotCountAsRated() {
+        String match = createLockedMatch(daysAgo(1));
+        rateByThree(match, scores(8, 8, 8));
+        rate(match, target, opponents.get(0), scores(6, 6, 6));
+        // "Pas assez vu" (US-21) is not a rating.
+        MvcTestResult skipped = mvc.put().uri("/api/matches/" + match + "/ratings/" + teammates.get(1) + "/skip")
+                .header(HttpHeaders.AUTHORIZATION, testPlayers.bearer(target))
+                .exchange();
+        assertThat(skipped).hasStatus(HttpStatus.NO_CONTENT);
+
+        MvcTestResult card = ownCard("ALL_TIME");
+
+        assertThat(card).bodyJson().extractingPath("$.lockedMatch.rated").isEqualTo(1);
+        assertThat(card).bodyJson().extractingPath("$.categories[0].shown").isEqualTo(false);
+    }
+
+    @Test
+    void aLockedMatchCountsInNoPeriodAndTheLastMatchStaysTheUnlockedOne() {
+        String earlier = createMatchWithScore(daysAgo(5));
+        rateByThree(earlier, scores(6, 6, 6));
+        String latest = createLockedMatch(daysAgo(1));
+        rateByThree(latest, scores(9, 9, 9));
+
+        // No total gives the 9 away before the target has rated in the latest match.
+        for (String period : List.of("ALL_TIME", "SEASON", "LAST_30_DAYS", "LAST_MATCH")) {
+            MvcTestResult card = ownCard(period);
+            assertThat(card).bodyJson().extractingPath("$.matchesRated").isEqualTo(1);
+            assertThat(card).bodyJson().extractingPath("$.categories[0].rating").isEqualTo(6.0);
+            assertThat(card).bodyJson().extractingPath("$.lockedMatch.matchId").isEqualTo(latest);
+        }
+    }
+
+    @Test
+    void theMatchCountsOnceTheWindowCloses() {
+        String match = createLockedMatch(daysAgo(4));
+        rateByThree(match, scores(8, 8, 8));
+        // The target never rated; the 72 hours are over.
+        jdbc.update("UPDATE match SET score_entered_at = now() - INTERVAL '73 hours' WHERE id = ?",
+                UUID.fromString(match));
+
+        MvcTestResult card = ownCard("ALL_TIME");
+
+        assertThat(card).bodyJson().extractingPath("$.lockedMatch").isNull();
+        assertThat(card).bodyJson().extractingPath("$.categories[0].rating").isEqualTo(8.0);
+    }
+
+    @Test
+    void onlyThePlayerSeesWhyTheCardIsLocked() {
+        String match = createLockedMatch(daysAgo(1));
+        rateByThree(match, scores(8, 8, 8));
+
+        // A teammate looks at the target's card: the match is left out for them too.
+        MvcTestResult card = card(target);
+
+        assertThat(card).bodyJson().extractingPath("$.lockedMatch").isNull();
+        assertThat(card).bodyJson().extractingPath("$.categories[0].shown").isEqualTo(false);
+    }
+
+    @Test
     void anUnknownPeriodIsRejected() {
         assertThat(card(target, "LAST_WEEK")).hasStatus(HttpStatus.BAD_REQUEST);
     }
@@ -410,6 +500,13 @@ class PlayerCardApiIntegrationTest {
                 .exchange();
     }
 
+    /** The target looks at their own card. */
+    private MvcTestResult ownCard(String period) {
+        return mvc.get().uri("/api/players/" + target + "/card?sportCode=FOOTBALL&period=" + period)
+                .header(HttpHeaders.AUTHORIZATION, testPlayers.bearer(target))
+                .exchange();
+    }
+
     /** Three teammates give the target the same scores in this match. */
     private void rateByThree(String matchId, String scores) {
         teammates.subList(0, 3).forEach(rater -> rate(matchId, rater, target, scores));
@@ -433,7 +530,15 @@ class PlayerCardApiIntegrationTest {
         return createMatchWithScore(Instant.parse("2026-11-26T19:00:00Z"));
     }
 
+    /** A match the target has already unlocked (RG-04), so its ratings show on the card. */
     private String createMatchWithScore(Instant playedAt) {
+        String match = createLockedMatch(playedAt);
+        unlock(match);
+        return match;
+    }
+
+    /** A match with a score, its window open, in which the target has rated nobody yet. */
+    private String createLockedMatch(Instant playedAt) {
         List<String> sideA = new ArrayList<>(teammates);
         sideA.add(target);
         String match = create("""
@@ -442,6 +547,12 @@ class PlayerCardApiIntegrationTest {
                 """.formatted(playedAt, json(sideA), json(opponents)));
         putScore(match);
         return match;
+    }
+
+    /** RG-04: the target rates two players, whose own cards these tests never read. */
+    private void unlock(String matchId) {
+        rate(matchId, target, teammates.get(3), scores(6, 6, 6));
+        rate(matchId, target, opponents.get(4), scores(6, 6, 6));
     }
 
     /** Created by the first teammate, who then manages both sides. */

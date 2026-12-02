@@ -21,6 +21,11 @@ const SHORT_DATE = new Intl.DateTimeFormat('fr-FR', {
   timeZone: 'Europe/Paris',
 });
 
+/** A day as the card writes it, in Paris time: "23 nov.". */
+export function shortDate(iso: string): string {
+  return SHORT_DATE.format(new Date(iso));
+}
+
 /**
  * What the card is built from: "Calculée sur 3 matchs notés cette saison", or for the last
  * match "Ton dernier match noté, le 23 nov.". `periodStart` is the match's date there.
