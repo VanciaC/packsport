@@ -38,6 +38,13 @@ public class MatchDirectory {
         return matches.findById(matchId).map(MatchDirectory::toSummary);
     }
 
+    /** The summaries of these matches, by id; an unknown id is left out. */
+    public Map<UUID, MatchSummary> findSummaries(Collection<UUID> matchIds) {
+        Map<UUID, MatchSummary> summaries = new HashMap<>();
+        matches.findAllById(matchIds).forEach(match -> summaries.put(match.getId(), toSummary(match)));
+        return summaries;
+    }
+
     /** Matches whose score is entered, oldest first: the ones players can rate, or could. */
     public List<MatchSummary> findWithScore() {
         return matches.findByScoreEnteredAtIsNotNullOrderByPlayedAt().stream().map(MatchDirectory::toSummary).toList();

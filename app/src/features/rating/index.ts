@@ -8,6 +8,8 @@ export { useLeftToRate, useLeftToRateSexes, useMatchesToRate } from './api/useMa
 export { ratingKeys, usePlayerCard } from './api/usePlayerCard';
 export { CardPreview } from './components/CardPreview';
 export { formatRating } from './model/cardDisplay';
+export { CardHistoryScreen } from './screens/CardHistoryScreen';
+export { MatchCardScreen } from './screens/MatchCardScreen';
 export { MyCardScreen } from './screens/MyCardScreen';
 export { RateScreen } from './screens/RateScreen';
 export { SelfAssessmentScreen } from './screens/SelfAssessmentScreen';

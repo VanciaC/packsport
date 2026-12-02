@@ -3,15 +3,27 @@
  * keeps the matches played since the start of the period (a season starts on 1 September in
  * football), or only the latest match played for "Dernier match".
  */
-export type CardPeriod = 'ALL_TIME' | 'SEASON' | 'LAST_30_DAYS' | 'LAST_MATCH';
+export type CardPeriod = 'ALL_TIME' | 'SEASON' | 'LAST_30_DAYS' | 'LAST_MATCH' | 'MATCH';
+
+/** The periods the card history lists matches over (US-18): the others show one match. */
+export type HistoryPeriod = 'ALL_TIME' | 'SEASON' | 'LAST_30_DAYS';
+
+/** One match on the card: "Dernier match", or a match opened from the history (US-18). */
+export function isOneMatch(period: CardPeriod): period is 'LAST_MATCH' | 'MATCH' {
+  return period === 'LAST_MATCH' || period === 'MATCH';
+}
 
 export const DEFAULT_PERIOD: CardPeriod = 'ALL_TIME';
 
 /** Short labels: the four fit side by side on a phone. */
-export const CARD_PERIODS: readonly { value: CardPeriod; label: string }[] = [
+export const HISTORY_PERIODS: readonly { value: HistoryPeriod; label: string }[] = [
   { value: 'ALL_TIME', label: 'Tout' },
   { value: 'SEASON', label: 'Saison' },
   { value: 'LAST_30_DAYS', label: '30 jours' },
+];
+
+export const CARD_PERIODS: readonly { value: CardPeriod; label: string }[] = [
+  ...HISTORY_PERIODS,
   { value: 'LAST_MATCH', label: 'Dernier match' },
 ];
 
@@ -35,9 +47,10 @@ export function cardBasis(
   period: CardPeriod,
   periodStart?: string | null,
 ): string {
-  if (period === 'LAST_MATCH') {
+  if (isOneMatch(period)) {
     if (matches === 0 || !periodStart) return 'Aucun match noté pour l’instant';
-    return `Ton dernier match noté, le ${SHORT_DATE.format(new Date(periodStart))}`;
+    const day = SHORT_DATE.format(new Date(periodStart));
+    return period === 'MATCH' ? `Ton match du ${day}` : `Ton dernier match noté, le ${day}`;
   }
   const counted = matches > 1 ? `${matches} matchs notés` : `${matches} match noté`;
   const when = {
@@ -71,7 +84,7 @@ export function periodRange(
 ): PeriodRange | null {
   if (period === 'ALL_TIME' || !periodStart) return null;
   const start = new Date(periodStart);
-  if (period === 'LAST_MATCH') return { on: FULL_DATE.format(start) };
+  if (isOneMatch(period)) return { on: FULL_DATE.format(start) };
   if (period === 'LAST_30_DAYS')
     return { from: FULL_DATE.format(start), to: FULL_DATE.format(now) };
   // The season ends just before the next one starts, a year later.
@@ -85,10 +98,10 @@ export function periodRange(
 
 /**
  * RG-17, under a branch's details: "+0.4 en 30 jours", or against the previous match for
- * "Dernier match"; otherwise why there is none (the value is new or hidden).
+ * one match; otherwise why there is none (the value is new or hidden).
  */
 export function evolutionText(change: number | null, period: CardPeriod): string {
-  if (period === 'LAST_MATCH') {
+  if (isOneMatch(period)) {
     return change === null
       ? 'Pas de match d’avant à comparer'
       : `${signed(change)} par rapport au match d’avant`;

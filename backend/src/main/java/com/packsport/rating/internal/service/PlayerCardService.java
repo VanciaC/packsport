@@ -12,6 +12,7 @@ import com.packsport.rating.internal.model.PlayerRating;
 import com.packsport.rating.internal.model.RatingSummary;
 import com.packsport.rating.internal.model.ReceivedRating;
 import com.packsport.rating.internal.repository.PlayerRatingRepository;
+import com.packsport.sport.Side;
 import com.packsport.sport.SportCatalog;
 import com.packsport.sport.SportConfig;
 import com.packsport.sport.UnknownSportException;
@@ -21,6 +22,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -73,19 +75,42 @@ public class PlayerCardService {
      * @throws UnknownSportException if the sport is not active
      */
     public Optional<PlayerCard> card(UUID playerId, String sportCode, CardPeriod period) {
-        return card(playerId, sportCode, period, Instant.now());
+        return card(playerId, sportCode, period, null, Instant.now());
+    }
+
+    /**
+     * The card of one match (US-18): its ratings only, compared with the match before it.
+     *
+     * @return empty if no player has this id
+     * @throws MatchCardNotFoundException if the player was not rated in it, or it is locked (RG-04)
+     */
+    public Optional<PlayerCard> matchCard(UUID playerId, String sportCode, UUID matchId) {
+        return card(playerId, sportCode, CardPeriod.MATCH, matchId, Instant.now());
     }
 
     Optional<PlayerCard> card(UUID playerId, String sportCode, CardPeriod period, Instant now) {
+        return card(playerId, sportCode, period, null, now);
+    }
+
+    /** @param matchId the match of a {@link CardPeriod#MATCH} card; ignored for the others */
+    Optional<PlayerCard> card(UUID playerId, String sportCode, CardPeriod period, UUID matchId, Instant now) {
         SportConfig sport = sports.findActive(sportCode).orElseThrow(() -> new UnknownSportException(sportCode));
         return players.findProfile(playerId).map(profile -> {
             Counted counted = counted(profile, sport.code(), now);
             List<PlayerCard.Lock> locks = counted.locks();
             List<PlayerRating> all = counted.ratings();
             Map<UUID, Instant> playedAt = counted.playedAt();
-            Selection selection = period == CardPeriod.LAST_MATCH
-                    ? lastMatch(all, playedAt)
-                    : sincePeriodStart(all, playedAt, period.start(now, sport.seasonStartMonth()), now);
+            Selection selection = switch (period) {
+                case LAST_MATCH -> oneMatch(all, playedAt, null);
+                case MATCH -> {
+                    Selection one = oneMatch(all, playedAt, matchId);
+                    if (one.matchId() == null) {
+                        throw new MatchCardNotFoundException(matchId);
+                    }
+                    yield one;
+                }
+                default -> sincePeriodStart(all, playedAt, period.start(now, sport.seasonStartMonth()), now);
+            };
             List<PlayerRating> received = selection.received();
 
             Snapshot current = snapshot(sport, received);
@@ -140,6 +165,56 @@ public class PlayerCardService {
     }
 
     /**
+     * The card history (US-18): the matches of the period the player was rated in, latest first,
+     * each with its own overall rating; a locked match (RG-04) is listed without it.
+     *
+     * @param period one that spans matches: ALL_TIME, SEASON or LAST_30_DAYS
+     * @return empty if no player has this id
+     * @throws UnknownSportException if the sport is not active
+     */
+    public Optional<CardHistory> history(UUID playerId, String sportCode, CardPeriod period, Instant now) {
+        if (!period.spansMatches()) {
+            throw new IllegalArgumentException("The history lists matches over a period, not " + period);
+        }
+        SportConfig sport = sports.findActive(sportCode).orElseThrow(() -> new UnknownSportException(sportCode));
+        return players.findProfile(playerId).map(profile -> {
+            Counted counted = counted(profile, sport.code(), now);
+            Optional<Instant> start = period.start(now, sport.seasonStartMonth());
+            Map<UUID, List<PlayerRating>> byMatch = counted.ratings().stream()
+                    .collect(Collectors.groupingBy(PlayerRating::getMatchId));
+            Set<UUID> lockedIds = counted.locks().stream().map(PlayerCard.Lock::matchId).collect(Collectors.toSet());
+            Set<UUID> ids = new HashSet<>(byMatch.keySet());
+            ids.addAll(lockedIds);
+            Map<UUID, MatchSummary> summaries = matches.findSummaries(ids);
+            Map<UUID, MatchResult> results = matches.playedBy(playerId, sport.code()).stream()
+                    .filter(match -> match.result() != null)
+                    .collect(Collectors.toMap(PlayedMatch::matchId, PlayedMatch::result));
+            List<CardHistory.Entry> entries = summaries.values().stream()
+                    .filter(match -> start.isEmpty() || !match.playedAt().isBefore(start.get()))
+                    .filter(match -> match.attended(playerId))
+                    .sorted(Comparator.comparing(MatchSummary::playedAt)
+                            .thenComparing(MatchSummary::id)
+                            .reversed())
+                    .map(match -> {
+                        boolean locked = lockedIds.contains(match.id());
+                        OptionalDouble overall = locked
+                                ? OptionalDouble.empty()
+                                : snapshot(sport, byMatch.get(match.id())).summary().overall();
+                        Side side = match.sideOf(playerId).orElseThrow();
+                        return new CardHistory.Entry(match.id(), match.playedAt(), match.location(), side,
+                                nameOf(match, side), nameOf(match, side == Side.A ? Side.B : Side.A), match.score(),
+                                results.get(match.id()), overall, locked);
+                    })
+                    .toList();
+            return new CardHistory(period, start.orElse(null), entries);
+        });
+    }
+
+    private static String nameOf(MatchSummary match, Side side) {
+        return side == Side.A ? match.sideAName() : match.sideBName();
+    }
+
+    /**
      * US-59 (#188): what the card holds right now, to tell what is new since the player last
      * looked at it.
      *
@@ -151,7 +226,7 @@ public class PlayerCardService {
         return players.findProfile(playerId).map(profile -> {
             Counted counted = counted(profile, sport.code(), now);
             return new CardContent(counted.ratings().size(),
-                    lastMatch(counted.ratings(), counted.playedAt()).lastMatchId());
+                    oneMatch(counted.ratings(), counted.playedAt(), null).matchId());
         });
     }
 
@@ -180,10 +255,11 @@ public class PlayerCardService {
     /**
      * The ratings the card counts, and those it is compared with for the evolution (RG-17).
      *
-     * @param periodStart first instant counted, or the date of the match for LAST_MATCH; null if none
+     * @param periodStart first instant counted, or the date of the match for one match; null if none
+     * @param matchId     the match of a one-match card; null for the others, or without that match
      */
     private record Selection(List<PlayerRating> received, List<PlayerRating> before, Instant periodStart,
-            UUID lastMatchId) {
+            UUID matchId) {
     }
 
     /**
@@ -203,35 +279,43 @@ public class PlayerCardService {
     }
 
     /**
-     * The latest match played in which the player was rated, compared with the one before it
-     * ("+0.5 since the previous match"). Two matches at the same time are ordered by id, so the
-     * choice never changes between two requests.
+     * One match the player was rated in, compared with the one played before it ("+0.5 since the
+     * previous match"): the given one, or the latest without an id. Without that match, nothing.
      */
-    private static Selection lastMatch(List<PlayerRating> all, Map<UUID, Instant> playedAt) {
+    private static Selection oneMatch(List<PlayerRating> all, Map<UUID, Instant> playedAt, UUID matchId) {
+        List<UUID> rated = ratedMatchesLatestFirst(all, playedAt);
+        int index = matchId == null ? 0 : rated.indexOf(matchId);
+        if (index < 0 || index >= rated.size()) {
+            return new Selection(List.of(), List.of(), null, null);
+        }
+        UUID chosen = rated.get(index);
+        UUID previous = index + 1 < rated.size() ? rated.get(index + 1) : null;
+        return new Selection(
+                all.stream().filter(rating -> rating.getMatchId().equals(chosen)).toList(),
+                all.stream().filter(rating -> rating.getMatchId().equals(previous)).toList(),
+                playedAt.get(chosen),
+                chosen);
+    }
+
+    /**
+     * The matches these ratings come from, latest played first. Two matches at the same time are
+     * ordered by id, so the order never changes between two requests.
+     */
+    private static List<UUID> ratedMatchesLatestFirst(List<PlayerRating> all, Map<UUID, Instant> playedAt) {
         Comparator<UUID> latestFirst = Comparator
                 .comparing((UUID matchId) -> playedAt.getOrDefault(matchId, Instant.EPOCH))
                 .thenComparing(Comparator.naturalOrder())
                 .reversed();
-        List<UUID> rated = all.stream().map(PlayerRating::getMatchId).distinct().sorted(latestFirst).toList();
-        if (rated.isEmpty()) {
-            return new Selection(List.of(), List.of(), null, null);
-        }
-        UUID last = rated.get(0);
-        UUID previous = rated.size() > 1 ? rated.get(1) : null;
-        return new Selection(
-                all.stream().filter(rating -> rating.getMatchId().equals(last)).toList(),
-                all.stream().filter(rating -> rating.getMatchId().equals(previous)).toList(),
-                playedAt.get(last),
-                last);
+        return all.stream().map(PlayerRating::getMatchId).distinct().sorted(latestFirst).toList();
     }
 
     /**
      * US-33: the matches of the period the player played in, whether rated or not: since its
-     * start, or for LAST_MATCH the very match the card shows (none without a rated match).
+     * start, or for one match the very match the card shows (none without a rated match).
      */
     private static List<PlayedMatch> playedInPeriod(List<PlayedMatch> played, CardPeriod period, Selection selection) {
-        if (period == CardPeriod.LAST_MATCH) {
-            return played.stream().filter(match -> match.matchId().equals(selection.lastMatchId())).toList();
+        if (!period.spansMatches()) {
+            return played.stream().filter(match -> match.matchId().equals(selection.matchId())).toList();
         }
         Instant start = selection.periodStart();
         return start == null ? played : played.stream().filter(match -> !match.playedAt().isBefore(start)).toList();
