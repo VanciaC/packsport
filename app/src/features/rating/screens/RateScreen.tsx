@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 
 import { MatchCard, useMyMatches } from '@/features/match';
+import { TeamRatingPanel } from '@/features/team';
 import { useSport } from '@/features/sport';
 import type { components } from '@/shared/api/schema';
 import { apiUrl, DEFAULT_SPORT } from '@/shared/config';
@@ -270,7 +271,7 @@ function RateMatch({
     setCurrentIndex(index);
   };
   // Two tabs (#45): rating the teammates, then the man of the match.
-  const [tab, setTab] = useState<'rate' | 'motm'>('rate');
+  const [tab, setTab] = useState<'rate' | 'motm' | 'team'>('rate');
   const rate = useRatePlayer();
   const skipping = useSkipPlayer();
   const [error, setError] = useState<string | null>(null);
@@ -396,6 +397,12 @@ function RateMatch({
           icon: 'trophy',
           detail: 'Ton vote',
         },
+        {
+          value: 'team',
+          label: 'Note d’équipe',
+          icon: 'team',
+          detail: 'Jeu collectif',
+        },
       ]}
       value={tab}
       onChange={setTab}
@@ -407,7 +414,11 @@ function RateMatch({
     <Screen insideTabs>
       {header}
       {tabs}
-      {tab === 'motm' ? (
+      {tab === 'team' ? (
+        match.matchId ? (
+          <TeamRatingPanel matchId={match.matchId} />
+        ) : null
+      ) : tab === 'motm' ? (
         <>
           {match.matchId ? <ManOfTheMatchVote matchId={match.matchId} /> : null}
           <View className="flex-row flex-wrap gap-3">

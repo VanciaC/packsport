@@ -100,6 +100,22 @@ public class MatchDirectory {
                 .toList();
     }
 
+    /**
+     * The side a team played in each of its matches (US-53), by match id: the rating module
+     * gathers the team's collective ratings with it (US-55). A side composed by hand has no team.
+     */
+    public Map<UUID, Side> sidesOfTeam(UUID teamId) {
+        Map<UUID, Side> sides = new HashMap<>();
+        for (Match match : matches.findBySideATeamIdOrSideBTeamId(teamId, teamId)) {
+            for (Side side : Side.values()) {
+                if (teamId.equals(match.teamId(side))) {
+                    sides.put(match.getId(), side);
+                }
+            }
+        }
+        return sides;
+    }
+
     private static MatchSummary toSummary(Match match) {
         Map<UUID, Side> sides = new HashMap<>();
         for (Side side : Side.values()) {

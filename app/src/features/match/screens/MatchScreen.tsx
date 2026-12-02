@@ -3,6 +3,7 @@ import { useState, type ReactNode } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
 
 import { useSport } from '@/features/sport';
+import { TeamRatingPanel } from '@/features/team';
 import { apiUrl, DEFAULT_SPORT } from '@/shared/config';
 import { agreeAll } from '@/shared/grammar';
 import { useTheme } from '@/shared/theme';
@@ -448,6 +449,8 @@ function Sheet({
         <>{statsOf(leftKey)}</>
         <>{statsOf(rightKey)}</>
       </Columns>
+      {/* US-55: how each side played together, once the score is in. */}
+      {match.id ? <TeamRatingPanel matchId={match.id} /> : null}
       {/* #210: until kickoff, the manager of a side adds guests and takes out absents. */}
       <LineupPanel match={match} />
       {/* US-54: before the match, its players invite their friends to a side. */}

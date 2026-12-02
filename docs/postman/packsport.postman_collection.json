@@ -1716,6 +1716,38 @@
           ]
         },
         {
+          "name": "Team ratings of the team",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/teams/{{teamId}}/team-ratings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "teams",
+                "{{teamId}}",
+                "team-ratings"
+              ]
+            },
+            "description": "US-55. A team's collective ratings over the matches it played as a side (a challenge, US-53): `matchCount`, `raterCount`, per criterion the mean of the per-match medians (RG-10). A new team has none: `scores` is empty."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"a summary\", () => pm.expect(pm.response.json()).to.have.property(\"matchCount\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "Invite a friend into the team",
           "request": {
             "method": "PUT",
@@ -3043,6 +3075,81 @@
                 "exec": [
                   "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
                   "pm.test(\"a ballot\", () => pm.expect(pm.response.json().candidates).to.be.an(\"array\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rate my side (team rating)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/matches/{{matchId}}/team-ratings/A",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "matches",
+                "{{matchId}}",
+                "team-ratings",
+                "A"
+              ]
+            },
+            "description": "US-55. Rates how side A (yours, as the creator who played on it) played together, on the four football criteria, 1 to 10 by half points. Sending again replaces it; side B is optional. Answers as \"Team ratings of the match\". Before the score or after the 72 h: `409`.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"scores\": {\"COHESION\": 7.5, \"COMMUNICATION\": 7, \"SPIRIT\": 8, \"ORGANISATION\": 6.5}\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "const sideA = pm.response.json().sides.find((side) => side.side === \"A\");",
+                  "pm.test(\"my rating is there\", () => pm.expect(sideA.given.COHESION).to.eql(7.5));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Team ratings of the match",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/matches/{{matchId}}/team-ratings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "matches",
+                "{{matchId}}",
+                "team-ratings"
+              ]
+            },
+            "description": "US-55. Both sides' collective ratings: per criterion the median, `null` below three voters (RG-09), and what you gave each side."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"both sides\", () => pm.expect(pm.response.json().sides).to.have.length(2));"
                 ]
               }
             }

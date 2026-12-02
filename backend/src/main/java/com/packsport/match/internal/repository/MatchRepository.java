@@ -41,4 +41,7 @@ public interface MatchRepository extends JpaRepository<Match, UUID> {
             order by m.playedAt desc
             """)
     List<Match> findPlayedInSport(UUID playerId, String sportCode);
+
+    /** The matches a team played a side of (US-53), from either side. */
+    List<Match> findBySideATeamIdOrSideBTeamId(UUID sideATeamId, UUID sideBTeamId);
 }

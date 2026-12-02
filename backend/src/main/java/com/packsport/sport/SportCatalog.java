@@ -10,6 +10,7 @@ import com.packsport.sport.internal.repository.SportAtoutRepository;
 import com.packsport.sport.internal.repository.SportPositionRepository;
 import com.packsport.sport.internal.repository.SportRepository;
 import com.packsport.sport.internal.repository.StatDefinitionRepository;
+import com.packsport.sport.internal.repository.TeamRatingCategoryRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -33,6 +34,7 @@ public class SportCatalog {
     private final StatDefinitionRepository statDefinitions;
     private final SportPositionRepository positions;
     private final SportAtoutRepository atouts;
+    private final TeamRatingCategoryRepository teamCategories;
 
     public SportCatalog(
             List<SportRules> rules,
@@ -40,7 +42,8 @@ public class SportCatalog {
             RatingCategoryRepository ratingCategories,
             StatDefinitionRepository statDefinitions,
             SportPositionRepository positions,
-            SportAtoutRepository atouts) {
+            SportAtoutRepository atouts,
+            TeamRatingCategoryRepository teamCategories) {
         // toMap throws at startup if two implementations claim the same sport code.
         this.rulesBySportCode = rules.stream()
                 .collect(Collectors.toUnmodifiableMap(SportRules::sportCode, Function.identity()));
@@ -49,6 +52,7 @@ public class SportCatalog {
         this.statDefinitions = statDefinitions;
         this.positions = positions;
         this.atouts = atouts;
+        this.teamCategories = teamCategories;
     }
 
     /**
@@ -90,7 +94,9 @@ public class SportCatalog {
                 .toList();
         return new SportConfig(sport.getCode(), sport.getName(), sport.getPlayersPerSide(),
                 sport.getMaxSubstitutes(), sport.getFormats(), sport.getSeasonStartMonth(), categories, stats,
-                sportPositions, sportAtouts);
+                sportPositions, sportAtouts, teamCategories.findBySportAndActiveTrueOrderByDisplayOrder(sport).stream()
+                        .map(category -> new SportConfig.TeamCategory(category.getCode(), category.getName()))
+                        .toList());
     }
 
     private static SportConfig.Category toCategory(RatingCategory category) {
