@@ -7,6 +7,7 @@ export { useCardComparison } from './api/useCardComparison';
 export { useLeftToRate, useLeftToRateSexes, useMatchesToRate } from './api/useMatchesToRate';
 export { ratingKeys, usePlayerCard } from './api/usePlayerCard';
 export { CardPreview } from './components/CardPreview';
+export { ProgressPanel } from './components/ProgressPanel';
 export { formatRating } from './model/cardDisplay';
 export { CardHistoryScreen } from './screens/CardHistoryScreen';
 export { MatchCardScreen } from './screens/MatchCardScreen';

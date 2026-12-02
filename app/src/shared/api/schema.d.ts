@@ -710,6 +710,11 @@ export interface components {
       inRadar?: boolean;
       name?: string;
     };
+    CategoryRatingResponse: {
+      code?: string;
+      /** Format: double */
+      rating?: number;
+    };
     CategoryResponse: {
       /** Format: double */
       change?: number;
@@ -771,6 +776,7 @@ export interface components {
       sportCode: string;
     };
     EntryResponse: {
+      categories?: components['schemas']['CategoryRatingResponse'][];
       location?: string;
       locked?: boolean;
       /** Format: uuid */

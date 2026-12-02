@@ -1,16 +1,11 @@
-import { useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { Text, View } from 'react-native';
-import Svg, { Circle, Line, Polyline } from 'react-native-svg';
 
-import { useTheme } from '@/shared/theme';
 import { CountUp } from '@/shared/ui';
 
 import { formatRating } from '../model/cardDisplay';
 import type { HistorySummary as Summary } from '../model/cardHistory';
-
-const CHART_HEIGHT = 72;
-/** Room around the line so the dots are not cut. */
-const PAD = 8;
+import { TrendLine } from './TrendLine';
 
 /**
  * The top of the card history (US-18), a panel like the others: the matches of the period, the
@@ -53,21 +48,10 @@ function Figure({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-/**
- * The ratings oldest to latest as a line. The scale fits the ratings (with half a point around),
- * so a change of 0.3 shows; the dashed line is the average.
- */
+/** The ratings oldest to latest, with whether the last match went up or down. */
 function Trend({ ratings }: { ratings: number[] }) {
-  const { colors } = useTheme();
-  const [width, setWidth] = useState(0);
-  const low = Math.min(...ratings) - 0.5;
-  const high = Math.max(...ratings) + 0.5;
-  const average = ratings.reduce((sum, rating) => sum + rating, 0) / ratings.length;
-  const x = (index: number) => PAD + (index * (width - 2 * PAD)) / (ratings.length - 1);
-  const y = (rating: number) => PAD + ((high - rating) * (CHART_HEIGHT - 2 * PAD)) / (high - low);
   const last = ratings.length - 1;
   const change = ratings[last]! - ratings[last - 1]!;
-
   return (
     <View
       accessible
@@ -86,42 +70,7 @@ function Trend({ ratings }: { ratings: number[] }) {
           {change > 0 ? '▲' : change < 0 ? '▼' : '='} dernier match
         </Text>
       </View>
-      <View onLayout={(event) => setWidth(event.nativeEvent.layout.width)}>
-        {width > 0 ? (
-          <Svg width={width} height={CHART_HEIGHT}>
-            <Line
-              x1={PAD}
-              x2={width - PAD}
-              y1={y(average)}
-              y2={y(average)}
-              stroke={colors.line}
-              strokeWidth={1.5}
-              strokeDasharray="4 4"
-            />
-            <Polyline
-              points={ratings.map((rating, index) => `${x(index)},${y(rating)}`).join(' ')}
-              fill="none"
-              stroke={colors['ink-muted']}
-              strokeWidth={2.5}
-              strokeLinejoin="round"
-              strokeLinecap="round"
-            />
-            {ratings.map((rating, index) => (
-              <Circle
-                key={index}
-                cx={x(index)}
-                cy={y(rating)}
-                r={index === last ? 6 : 3.5}
-                fill={index === last ? colors.highlight : colors.surface}
-                stroke={index === last ? colors.highlight : colors['ink-muted']}
-                strokeWidth={2}
-              />
-            ))}
-          </Svg>
-        ) : (
-          <View style={{ height: CHART_HEIGHT }} />
-        )}
-      </View>
+      <TrendLine points={ratings} />
     </View>
   );
 }

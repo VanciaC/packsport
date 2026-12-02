@@ -32,13 +32,20 @@ public record CardHistory(CardPeriod period, Instant periodStart, List<Entry> ma
      * @param overall      the overall rating of this match; empty while hidden (RG-09) or locked
      * @param locked       RG-04: the player has not rated enough players in it yet, so its
      *                     ratings stay hidden and the row only says it is waiting
+     * @param categories   each radar category of this match, in the sport's order (US-31: the
+     *                     progress of one category); each empty while hidden or locked
      */
     public record Entry(UUID matchId, Instant playedAt, String location, Side side, String ownName,
             String opponentName, List<PeriodScore> score, MatchResult result, OptionalDouble overall,
-            boolean locked) {
+            boolean locked, List<CategoryValue> categories) {
 
         public Entry {
             score = List.copyOf(score);
+            categories = List.copyOf(categories);
         }
+    }
+
+    /** One radar category of one match; empty under 3 raters (RG-09) or while locked. */
+    public record CategoryValue(String code, OptionalDouble value) {
     }
 }
