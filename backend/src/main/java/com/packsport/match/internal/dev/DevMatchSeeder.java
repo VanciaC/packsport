@@ -28,6 +28,10 @@ import java.util.stream.IntStream;
  * Fills an empty local database with demo 5v5 football matches between the first
  * twelve players. Runs at startup with the {@code dev} profile only, after the
  * account seeder.
+ * <p>
+ * Alice (the first player, the demo login) plays six scored matches over about three months, so
+ * her progress curve and card history have a shape (#52): one before 1 September (last season),
+ * two in the last 30 days. A seventh match, the latest, has no score yet.
  */
 @Component
 @Profile("dev")
@@ -63,6 +67,25 @@ class DevMatchSeeder implements ApplicationRunner {
 
         UUID creator = players.getFirst();
 
+        // The older matches, scored, before the three below: one last season (100 days ago),
+        // then every few weeks. Varied results, so the record moves too.
+        create(creator, daysAgo(100), "Le Five Paris 19",
+                SideEntry.of(null, pick(players, 0, 2, 4, 6, 8)),
+                SideEntry.of(null, pick(players, 1, 3, 5, 7, 9)),
+                Score.of(2, 5));
+        create(creator, daysAgo(70), "Le Five Lyon Gerland",
+                SideEntry.of(null, pick(players, 0, 3, 5, 7, 9)),
+                SideEntry.of(null, pick(players, 1, 2, 4, 6, 8)),
+                Score.of(5, 4));
+        create(creator, daysAgo(49), "Soccer Park Villeurbanne",
+                SideEntry.of("Les Verts", pick(players, 0, 1, 6, 7, 10)),
+                SideEntry.of(null, pick(players, 2, 3, 8, 9, 11)),
+                Score.of(2, 3));
+        create(creator, daysAgo(35), "UrbanSoccer Vénissieux",
+                SideEntry.of(null, pick(players, 0, 4, 5, 10, 11)),
+                SideEntry.of(null, pick(players, 1, 2, 3, 6, 7)),
+                Score.of(6, 2));
+
         // Full sides, no substitutes. Created by player 0, who manages side A; player 5
         // is the referent of side B. Score 4-2 and the goals of both sides.
         UUID referentB = players.get(5);
@@ -86,7 +109,11 @@ class DevMatchSeeder implements ApplicationRunner {
                 new SideEntry(null, pick(players, 0, 1, 2), List.of("Max", "Sam")),
                 null);
 
-        log.info("Seeded 3 demo matches");
+        log.info("Seeded 7 demo matches");
+    }
+
+    private static Instant daysAgo(int days) {
+        return Instant.now().truncatedTo(ChronoUnit.HOURS).minus(Duration.ofDays(days));
     }
 
     /** The creator also enters the score: they manage both sides unless one has a referent. */

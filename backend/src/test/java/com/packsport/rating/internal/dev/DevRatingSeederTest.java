@@ -7,6 +7,8 @@ import com.packsport.player.PlayerDirectory;
 import com.packsport.rating.internal.model.PlayerRating;
 import com.packsport.rating.internal.repository.PlayerRatingRepository;
 import com.packsport.rating.internal.service.PlayerCard;
+import com.packsport.rating.internal.model.CardPeriod;
+import com.packsport.rating.internal.service.CardHistory;
 import com.packsport.rating.internal.service.PlayerCardService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -14,6 +16,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ActiveProfiles;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
@@ -66,7 +69,26 @@ class DevRatingSeederTest {
         assertThat(card.lock()).isNotNull();
         assertThat(card.lock().matchId()).isEqualTo(matches.findWithScore().getLast().id());
         assertThat(card.lock().rated()).isZero();
-        assertThat(card.matchesRated()).isEqualTo(1);
+        // Every other scored match Bob played in counts.
+        long bobsOthers = matches.findWithScore().stream()
+                .filter(match -> match.attended(bob) && !match.id().equals(card.lock().matchId()))
+                .count();
+        assertThat(card.matchesRated()).isEqualTo((int) bobsOthers);
+    }
+
+    @Test
+    void alicesRatingsRiseOverHerSixMatches() {
+        UUID alice = players.findAllIds().getFirst();
+
+        CardHistory history = cards.history(alice, "FOOTBALL", CardPeriod.ALL_TIME, Instant.now()).orElseThrow();
+
+        // Latest first: the progress curve (#52) has six points, ending higher than it starts.
+        List<Double> overall = history.matches().stream()
+                .map(entry -> entry.overall().orElseThrow())
+                .toList();
+        assertThat(overall).hasSize(6);
+        assertThat(overall.getFirst()).isGreaterThan(overall.getLast());
+        assertThat(overall.stream().distinct()).hasSizeGreaterThan(3);
     }
 
     @Test

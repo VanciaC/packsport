@@ -35,7 +35,9 @@ import java.util.UUID;
  * rates everything: {@link DevCardViewSeeder} leaves her a new card to discover.
  * <p>
  * Each player gets a level from their position in the player list, and each rating
- * varies around it by one point at most. A fixed seed keeps the demo the same on every reset.
+ * varies around it by one point at most. On top of it, the matches oldest to latest move the
+ * level ({@link #FORM}: rising with a dip) and each category a little apart, so the progress
+ * curves have a shape (#52). A fixed seed keeps the demo the same on every reset.
  */
 @Component
 @Profile("dev")
@@ -43,6 +45,12 @@ import java.util.UUID;
 class DevRatingSeeder implements ApplicationRunner {
 
     private static final Logger log = LoggerFactory.getLogger(DevRatingSeeder.class);
+
+    /**
+     * Points added to every level, match after match from the oldest: a rise with a dip in the
+     * middle. Half points, like the sliders; past the end, the last value.
+     */
+    static final double[] FORM = {-1.5, -1.0, -0.5, -1.0, 0.5, 1.0};
 
     private final RatingService ratingService;
     private final PlayerRatingRepository ratings;
@@ -79,7 +87,10 @@ class DevRatingSeeder implements ApplicationRunner {
         UUID latest = scored.stream().max(Comparator.comparing(MatchSummary::playedAt)).orElseThrow().id();
         Random random = new Random(42);
         int count = 0;
-        for (MatchSummary match : scored) {
+        // findWithScore is oldest first: the index is the match's place in the form.
+        for (int index = 0; index < scored.size(); index++) {
+            MatchSummary match = scored.get(index);
+            double form = FORM[Math.min(index, FORM.length - 1)];
             List<String> codes = sports.findActive(match.sportCode()).orElseThrow().ratingCategories().stream()
                     .map(SportConfig.Category::code)
                     .toList();
@@ -90,7 +101,8 @@ class DevRatingSeeder implements ApplicationRunner {
                 }
                 for (UUID rated : present) {
                     if (!rated.equals(rater)) {
-                        ratingService.rate(match.id(), rater, rated, scores(codes, level(allPlayers, rated), random));
+                        ratingService.rate(match.id(), rater, rated,
+                                scores(codes, level(allPlayers, rated) + form, index, random));
                         count++;
                     }
                 }
@@ -105,11 +117,14 @@ class DevRatingSeeder implements ApplicationRunner {
         return 4 + index % 6;
     }
 
-    private static Map<String, Double> scores(List<String> codes, int level, Random random) {
+    private static Map<String, Double> scores(List<String> codes, double level, int matchIndex, Random random) {
         Map<String, Double> scores = new LinkedHashMap<>();
-        for (String code : codes) {
-            // level - 1 to level + 1 by half points, like the apps' sliders.
-            double value = level + (random.nextInt(5) - 2) * RatingCalculator.STEP;
+        for (int i = 0; i < codes.size(); i++) {
+            String code = codes.get(i);
+            // Each category half a point above or below, turning with the matches: their curves differ.
+            double category = ((matchIndex + i) % 3 - 1) * RatingCalculator.STEP;
+            // Then level - 1 to level + 1 by half points, like the apps' sliders.
+            double value = level + category + (random.nextInt(5) - 2) * RatingCalculator.STEP;
             scores.put(code, Math.clamp(value, RatingCalculator.MIN_RATING, RatingCalculator.MAX_RATING));
         }
         return scores;
