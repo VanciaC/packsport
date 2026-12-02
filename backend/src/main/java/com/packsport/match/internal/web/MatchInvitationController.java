@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
@@ -48,6 +49,20 @@ class MatchInvitationController {
                         invitation.getSide().name(), invitation.getInvitedBy(), invitation.getCreatedAt())));
     }
 
+    /**
+     * Invites a player who is not a friend, by their full handle ("Hugo#K7Q") (US-54, US-60).
+     * Same answer as inviting a friend.
+     */
+    @PostMapping("/api/matches/{matchId}/invitations")
+    ResponseEntity<InvitationResponse> inviteByHandle(
+            @CurrentPlayer UUID inviterId,
+            @PathVariable UUID matchId,
+            @Valid @RequestBody InviteByHandleToMatchRequest request) {
+        return ResponseEntity.of(invitations.inviteByHandle(matchId, inviterId, request.handle(), request.side())
+                .map(invitation -> new InvitationResponse(invitation.getMatchId(), invitation.getPlayerId(),
+                        invitation.getSide().name(), invitation.getInvitedBy(), invitation.getCreatedAt())));
+    }
+
     /** The player who invited, or the creator, takes the invitation back. */
     @DeleteMapping("/api/matches/{matchId}/invitations/{playerId}")
     ResponseEntity<Void> cancel(
@@ -77,7 +92,7 @@ class MatchInvitationController {
                 : ResponseEntity.notFound().build();
     }
 
-    /** Not the creator nor a player, not a friend, already in, side full. */
+    /** Not the creator nor a player, not a friend, unknown handle, already in, side full. */
     @ExceptionHandler(IllegalArgumentException.class)
     ProblemDetail handleInvalid(IllegalArgumentException ex) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, ex.getMessage());

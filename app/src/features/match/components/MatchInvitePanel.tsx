@@ -5,18 +5,24 @@ import { FriendPicker, PersonRow } from '@/features/friend';
 import { agree } from '@/shared/grammar';
 import { Button, Notice, Panel, Segmented } from '@/shared/ui';
 
-import { useCancelMatchInvitation, useInviteToMatch } from '../api/useMatchInvitations';
+import {
+  useCancelMatchInvitation,
+  useInviteToMatch,
+  useInviteToMatchByHandle,
+} from '../api/useMatchInvitations';
 import type { MyMatch } from '../api/useMyMatches';
 import { sideLabel } from '../model/matchDisplay';
 import { freeSpots, spotsText, takenInMatch } from '../model/invitations';
 
 /**
- * "Inviter un ami" on a match not played yet (US-54, #86): pick a side, then one of your friends.
+ * "Inviter un joueur" on a match not played yet (US-54, #86): pick a side, then one of your
+ * friends, or another player by their full handle (US-60).
  * An invitation holds a spot until the friend answers; the ones waiting are listed per side, and
  * the player who sent one (or the creator) can take it back.
  */
 export function MatchInvitePanel({ match }: { match: MyMatch }) {
   const invite = useInviteToMatch();
+  const inviteByHandle = useInviteToMatchByHandle();
   const cancel = useCancelMatchInvitation();
   const [side, setSide] = useState<'A' | 'B'>(match.mySide ?? 'A');
   const [error, setError] = useState<string | null>(null);
@@ -30,8 +36,8 @@ export function MatchInvitePanel({ match }: { match: MyMatch }) {
 
   return (
     <Panel
-      title="Inviter un ami"
-      hint="Tes amis seulement. Une invitation garde sa place jusqu’à la réponse."
+      title="Inviter un joueur"
+      hint="Un ami, ou un joueur par son identifiant complet. Une invitation garde sa place jusqu’à la réponse."
     >
       <Segmented
         label="Équipe"
@@ -50,7 +56,10 @@ export function MatchInvitePanel({ match }: { match: MyMatch }) {
       ) : (
         <FriendPicker
           excluded={takenInMatch(match)}
-          busy={invite.isPending}
+          busy={invite.isPending || inviteByHandle.isPending}
+          onHandle={async (handle) =>
+            setError(await inviteByHandle.mutateAsync({ matchId: match.id!, handle, side }))
+          }
           onPick={async (friend) =>
             setError(
               await invite.mutateAsync({

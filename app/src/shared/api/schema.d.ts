@@ -228,6 +228,22 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/matches/{matchId}/invitations': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['inviteByHandle_1'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/matches/{matchId}/invitations/{playerId}': {
     parameters: {
       query?: never;
@@ -676,6 +692,22 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/players/by-handle': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['byHandle'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/players/{id}': {
     parameters: {
       query?: never;
@@ -772,6 +804,38 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/teams/{id}/guests': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['addGuest'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/teams/{id}/invitations': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['inviteByHandle'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/teams/{id}/invitations/{playerId}': {
     parameters: {
       query?: never;
@@ -788,10 +852,29 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/teams/{id}/members/{playerId}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete: operations['removeMember'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
   schemas: {
+    AddGuestRequest: {
+      name: string;
+    };
     Atout: {
       code?: string;
       positionCode?: string;
@@ -993,6 +1076,14 @@ export interface components {
       playerId?: string;
       side?: string;
     };
+    InviteByHandleRequest: {
+      handle: string;
+    };
+    InviteByHandleToMatchRequest: {
+      handle: string;
+      /** @enum {string} */
+      side: 'A' | 'B';
+    };
     InviteToMatchRequest: {
       /** @enum {string} */
       side: 'A' | 'B';
@@ -1093,6 +1184,7 @@ export interface components {
     };
     MemberResponse: {
       displayName?: string;
+      guest?: boolean;
       handle?: string;
       /** Format: date-time */
       joinedAt?: string;
@@ -1861,6 +1953,32 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['MatchResponse'];
+        };
+      };
+    };
+  };
+  inviteByHandle_1: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        matchId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['InviteByHandleToMatchRequest'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['InvitationResponse'];
         };
       };
     };
@@ -2660,9 +2778,7 @@ export interface operations {
   };
   list_1: {
     parameters: {
-      query?: {
-        q?: string;
-      };
+      query?: never;
       header?: never;
       path?: never;
       cookie?: never;
@@ -2676,6 +2792,28 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['PlayerResponse'][];
+        };
+      };
+    };
+  };
+  byHandle: {
+    parameters: {
+      query: {
+        handle: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PlayerResponse'];
         };
       };
     };
@@ -2816,6 +2954,58 @@ export interface operations {
       };
     };
   };
+  addGuest: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AddGuestRequest'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['TeamDetailsResponse'];
+        };
+      };
+    };
+  };
+  inviteByHandle: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['InviteByHandleRequest'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['TeamDetailsResponse'];
+        };
+      };
+    };
+  };
   invite: {
     parameters: {
       query?: never;
@@ -2840,6 +3030,27 @@ export interface operations {
     };
   };
   cancelInvitation: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+        playerId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  removeMember: {
     parameters: {
       query?: never;
       header?: never;

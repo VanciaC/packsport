@@ -5,13 +5,15 @@ import type { Sex } from '@/shared/grammar';
  * the rules the API applies (checked first, in the player's words), and the request body.
  */
 
-/** A player with an account, found by the search. */
+/** A player picked by id: a friend, a teammate, someone found by full handle, or a team's guest. */
 export type PickedPlayer = {
   id: string;
   displayName: string;
   photoUrl?: string | null;
   /** #183: for grammatical agreement ("5 joueuses"); missing in drafts saved before. */
   sex?: Sex;
+  /** A guest of one of my teams (US-52), picked again rather than created twice. */
+  guest?: boolean;
 };
 
 export type SideDraft = { players: PickedPlayer[]; guests: string[] };

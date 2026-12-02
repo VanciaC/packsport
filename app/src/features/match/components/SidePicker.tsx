@@ -1,12 +1,14 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 
 import { pickableFriends, useFriends } from '@/features/friend';
+import { HandleLookup } from '@/features/player';
+import { useMyTeams } from '@/features/team';
 import { apiUrl } from '@/shared/config';
 import { agreeAll } from '@/shared/grammar';
 import { useTheme } from '@/shared/theme';
-import { Avatar, Button, Icon, Panel, TextField } from '@/shared/ui';
+import { Avatar, Button, Icon, Panel, TextField, type TextFieldInput } from '@/shared/ui';
 
 import {
   sideSize,
@@ -15,13 +17,16 @@ import {
   type PickedPlayer,
   type SideDraft,
 } from '../model/newMatch';
+import { sideCandidates } from '../model/candidates';
 
 /**
- * One side of "Nouveau match" (US-14, #33): who played on it. Players with the app are picked
- * among the player's friends (#86), filtered by a part of the name or the handle; players
- * without it are added as guests by name (US-12). The count shows against the format, so the captain sees when the side is complete.
+ * One side of "Nouveau match" (US-14, #33): who played on it. People are picked among the
+ * player's friends and the members of their teams, a team's guests included (US-60, US-52),
+ * filtered by a part of the name; another player of the app is added by their full handle, and
+ * someone new without the app as a guest by name (US-12). The count shows against the format,
+ * so the captain sees when the side is complete.
  */
-/** Friends offered at once; typing narrows them down. */
+/** People offered at once; typing narrows them down. */
 const SHOWN = 6;
 
 export function SidePicker({
@@ -43,19 +48,30 @@ export function SidePicker({
   const { colors } = useTheme();
   const [query, setQuery] = useState('');
   const [guest, setGuest] = useState('');
+  const guestInput = useRef<TextFieldInput>(null);
   const friends = useFriends();
+  const teams = useMyTeams();
   const size = sideSize(side);
   const full = size >= maxPlayers;
   const picked = new Set(side.players.map((player) => player.id));
-  // #86: only friends are picked; the ones already on either side are left out.
-  const results = pickableFriends(
+  // Friends and teammates, guests included; the ones already on either side are left out.
+  const candidates = sideCandidates(
     friends.data?.friends ?? [],
-    query,
+    teams.data ?? [],
     new Set([...picked, ...taken]),
-  ).slice(0, SHOWN);
+  );
+  const results = pickableFriends(candidates, query).slice(0, SHOWN);
+  const loading = friends.isPending || teams.isPending;
 
   // #183: "joueuses" when every one on the side is a woman; a guest has no sex, so masculine.
   const sexes = [...side.players.map((player) => player.sex), ...side.guests.map(() => null)];
+
+  // The field keeps the focus, so the next guest is typed straight away.
+  const addGuest = () => {
+    onChange(withGuest(side, guest));
+    setGuest('');
+    guestInput.current?.focus();
+  };
 
   const add = (player: PickedPlayer) => {
     onChange(withPlayer(side, player));
@@ -75,6 +91,7 @@ export function SidePicker({
               key={player.id}
               name={player.displayName}
               photoUrl={player.photoUrl}
+              guest={player.guest}
               onRemove={() =>
                 onChange({ ...side, players: side.players.filter((p) => p.id !== player.id) })
               }
@@ -100,21 +117,24 @@ export function SidePicker({
       ) : (
         <>
           <TextField
-            label="Ajouter un ami"
-            hint="Seuls tes amis de l’app peuvent être ajoutés. Son pseudo, son nom ou son identifiant."
+            label="Ajouter un ami ou un coéquipier"
+            hint="Tes amis et les joueurs de tes équipes, invités compris."
             value={query}
             onChangeText={setQuery}
             autoCapitalize="none"
             autoCorrect={false}
           />
           <View className="gap-1.5">
-            {friends.isPending ? (
+            {loading ? (
               <ActivityIndicator color={colors.brand} accessibilityLabel="Chargement de tes amis" />
             ) : null}
-            {!friends.isPending && (friends.data?.friends?.length ?? 0) === 0 ? (
+            {!loading &&
+            (friends.data?.friends?.length ?? 0) === 0 &&
+            (teams.data ?? []).length === 0 ? (
               <View className="flex-row flex-wrap items-center gap-2">
                 <Text className="min-w-[200px] flex-1 font-body text-sm text-ink-muted">
-                  Pas encore d’amis sur l’app : ajoute-les d’abord, ou mets un invité.
+                  Pas encore d’amis ni d’équipe sur l’app : ajoute un joueur par son identifiant
+                  complet, ou mets un invité.
                 </Text>
                 <Button
                   label="Mes amis"
@@ -124,13 +144,16 @@ export function SidePicker({
                 />
               </View>
             ) : null}
-            {!friends.isPending &&
-            (friends.data?.friends?.length ?? 0) > 0 &&
-            results.length === 0 ? (
+            {!loading && candidates.length > 0 && results.length === 0 ? (
               <Text className="font-body text-sm text-ink-muted">
-                {query.trim()
-                  ? 'Aucun ami trouvé. Pas sur l’app ? Ajoute-le comme invité.'
-                  : 'Tous tes amis sont déjà dans le match.'}
+                Personne de ce nom. Pas sur l’app ? Ajoute-le comme invité.
+              </Text>
+            ) : null}
+            {!loading &&
+            candidates.length === 0 &&
+            (friends.data?.friends?.length ?? 0) + (teams.data ?? []).length > 0 ? (
+              <Text className="font-body text-sm text-ink-muted">
+                Tes amis et tes coéquipiers sont déjà dans le match.
               </Text>
             ) : null}
             {results.map((player) => (
@@ -144,6 +167,7 @@ export function SidePicker({
                     displayName: player.displayName ?? '',
                     photoUrl: player.photoUrl,
                     sex: player.sex,
+                    guest: player.guest,
                   })
                 }
                 className="flex-row items-center gap-3 rounded-xl border border-line bg-canvas px-3 py-2 active:border-brand active:bg-raised"
@@ -158,7 +182,9 @@ export function SidePicker({
                     {player.displayName}
                   </Text>
                   <Text numberOfLines={1} className="font-body text-xs text-ink-muted">
-                    @{player.handle}
+                    {player.guest
+                      ? `Sans l’app · ${player.from}`
+                      : `@${player.handle} · ${player.from}`}
                   </Text>
                 </View>
                 <View className="h-8 w-8 items-center justify-center rounded-lg bg-brand">
@@ -167,16 +193,40 @@ export function SidePicker({
               </Pressable>
             ))}
           </View>
+          <HandleLookup label="Ou un joueur de l’app, par son identifiant complet">
+            {(player, clear) =>
+              player.id && (picked.has(player.id) || taken.has(player.id)) ? (
+                <Text className="font-body text-sm text-ink-muted">
+                  {player.displayName} est déjà dans le match.
+                </Text>
+              ) : (
+                <View className="self-start">
+                  <Button
+                    label={`Ajouter ${player.handle}`}
+                    size="sm"
+                    onPress={() => {
+                      add({
+                        id: player.id!,
+                        displayName: player.displayName ?? '',
+                        photoUrl: player.photoUrl,
+                        sex: player.sex,
+                      });
+                      clear();
+                    }}
+                  />
+                </View>
+              )
+            }
+          </HandleLookup>
           <View className="flex-row items-end gap-2">
             <View className="flex-1">
               <TextField
-                label="Ou un invité, sans l’app"
+                ref={guestInput}
+                label="Ou un nouvel invité, sans l’app"
                 value={guest}
                 onChangeText={setGuest}
-                onSubmitEditing={() => {
-                  onChange(withGuest(side, guest));
-                  setGuest('');
-                }}
+                submitBehavior="submit"
+                onSubmitEditing={addGuest}
               />
             </View>
             <Button
@@ -184,10 +234,7 @@ export function SidePicker({
               variant="secondary"
               size="sm"
               disabled={!guest.trim()}
-              onPress={() => {
-                onChange(withGuest(side, guest));
-                setGuest('');
-              }}
+              onPress={addGuest}
             />
           </View>
         </>

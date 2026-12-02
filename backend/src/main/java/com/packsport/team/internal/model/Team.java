@@ -111,6 +111,20 @@ public class Team {
         }
     }
 
+    /**
+     * A captain takes a member out of the team (US-10). The player keeps their past matches: a
+     * match has its own copy of the line-ups.
+     *
+     * @return false if the player is not in the team
+     * @throws IllegalArgumentException if the player is a captain: a team always keeps one
+     */
+    public boolean removeMember(UUID playerId) {
+        if (isCaptain(playerId)) {
+            throw new IllegalArgumentException("A captain cannot be removed from the team");
+        }
+        return members.removeIf(member -> member.getPlayerId().equals(playerId));
+    }
+
     public UUID getId() {
         return id;
     }

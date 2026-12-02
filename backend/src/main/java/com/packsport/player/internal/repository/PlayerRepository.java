@@ -1,12 +1,12 @@
 package com.packsport.player.internal.repository;
 
 import com.packsport.player.internal.model.Player;
-import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
@@ -28,27 +28,16 @@ public interface PlayerRepository extends JpaRepository<Player, UUID> {
     boolean existsByHandle(String displayName, String tag);
 
     /**
-     * Players with an account whose nickname or real name contains {@code pattern} (already
-     * lower case, with its % wildcards), by display name. Guests are left out: they belong
-     * to one match.
+     * The player with an account whose handle is exactly {@code displayName}#{@code tag}, ignoring
+     * the case of the name: same rule as the unique index. Guests have no tag, so they are never found.
      */
     @Query("""
             select p from Player p
             where p.guest = false
-              and (lower(p.nickname) like :pattern or lower(p.fullName) like :pattern)
-            order by lower(coalesce(p.nickname, p.fullName)), p.tag
-            """)
-    List<Player> searchByName(String pattern, Pageable page);
-
-    /** Players with an account named {@code displayName} whose tag starts with {@code tagPrefix}: "Zizou#K7". */
-    @Query("""
-            select p from Player p
-            where p.guest = false
               and lower(coalesce(p.nickname, p.fullName)) = lower(:displayName)
-              and p.tag like :tagPrefix
-            order by p.tag
+              and p.tag = :tag
             """)
-    List<Player> searchByHandle(String displayName, String tagPrefix, Pageable page);
+    Optional<Player> findByHandle(String displayName, String tag);
 
     /** Same, among the other players: a player keeping their own handle does not take it from themselves. */
     @Query("""

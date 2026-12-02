@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
 
+import { HandleLookup } from '@/features/player';
 import { useTheme } from '@/shared/theme';
 import { Button, TextField } from '@/shared/ui';
 
@@ -14,20 +15,24 @@ const FILTER_FROM = 6;
 const SHOWN = 8;
 
 /**
- * Pick a friend to invite into a team or a match (#86): only friends can be invited. The ones
- * already in or invited are left out. Without friends, a way to the friends screen.
+ * Pick a friend to invite into a team or a match (#86); the ones already in or invited are left
+ * out. With `onHandle`, another player is reached too, but only by their full handle (US-60).
+ * Without friends, a way to the friends screen.
  */
 export function FriendPicker({
   excluded,
   onPick,
   busy = false,
   action = 'Inviter',
+  onHandle,
 }: {
   excluded: ReadonlySet<string>;
   onPick: (friend: Friend) => void;
   busy?: boolean;
   /** The button's label. */
   action?: string;
+  /** Invites a player who is not a friend by their full handle; resolves once done. */
+  onHandle?: (handle: string) => Promise<void>;
 }) {
   const { colors } = useTheme();
   const friends = useFriends();
@@ -38,11 +43,43 @@ export function FriendPicker({
   if (friends.isPending) {
     return <ActivityIndicator color={colors.brand} accessibilityLabel="Chargement de tes amis" />;
   }
+  const byHandle = onHandle ? (
+    <HandleLookup
+      label={all.length === 0 ? 'Son identifiant complet' : 'Ou par son identifiant complet'}
+    >
+      {(player, clear) =>
+        player.id && excluded.has(player.id) ? (
+          <Text className="font-body text-sm text-ink-muted">
+            {player.displayName} est déjà là, ou déjà invité.
+          </Text>
+        ) : (
+          <PersonRow
+            name={player.displayName ?? ''}
+            detail={player.handle ? `@${player.handle}` : null}
+            photoUrl={player.photoUrl}
+          >
+            <Button
+              label={action}
+              size="sm"
+              disabled={busy}
+              onPress={async () => {
+                await onHandle(player.handle ?? '');
+                clear();
+              }}
+            />
+          </PersonRow>
+        )
+      }
+    </HandleLookup>
+  ) : null;
+
   if (all.length === 0) {
     return (
       <View className="gap-2">
         <Text className="font-body text-sm text-ink-muted">
-          Tu ne peux inviter que tes amis, et tu n’en as pas encore.
+          {onHandle
+            ? 'Tu n’as pas encore d’amis : invite un joueur avec son identifiant complet.'
+            : 'Tu ne peux inviter que tes amis, et tu n’en as pas encore.'}
         </Text>
         <View className="self-start">
           <Button
@@ -52,6 +89,7 @@ export function FriendPicker({
             onPress={() => router.push('/friends')}
           />
         </View>
+        {byHandle}
       </View>
     );
   }
@@ -83,6 +121,7 @@ export function FriendPicker({
           </PersonRow>
         ))
       )}
+      {byHandle}
     </View>
   );
 }

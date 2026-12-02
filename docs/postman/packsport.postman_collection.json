@@ -795,47 +795,9 @@
                   "pm.collectionVariables.set(\"sideAPlayerIds\", JSON.stringify([me, ...others.slice(0, 4)]));",
                   "pm.collectionVariables.set(\"sideBPlayerIds\", JSON.stringify(others.slice(4, 8)));",
                   "pm.collectionVariables.set(\"otherPlayerId\", others[0]);",
-                  "pm.collectionVariables.set(\"otherPlayerIds\", JSON.stringify(others));"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Search players",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/api/players?q=a",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "players"
-              ],
-              "query": [
-                {
-                  "key": "q",
-                  "value": "a"
-                }
-              ]
-            },
-            "description": "US-14 (#32): players with an account whose nickname or real name contains q, ignoring case; or the start of a handle (q=Zizou%23K7). At most 20, guests never found."
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
-                  "pm.test(\"at most 20, no guest\", () => {",
-                  "  const players = pm.response.json();",
-                  "  pm.expect(players.length).to.be.at.most(20);",
-                  "  pm.expect(players.every((p) => !p.guest)).to.eql(true);",
-                  "});"
+                  "pm.collectionVariables.set(\"otherPlayerIds\", JSON.stringify(others));",
+                  "// Handles by id: the only way to reach a player who is not a friend (US-60).",
+                  "pm.collectionVariables.set(\"playerHandles\", JSON.stringify(Object.fromEntries(pm.response.json().map((p) => [p.id, p.handle]))));"
                 ]
               }
             }
@@ -865,6 +827,53 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"status 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Find a player by full handle",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/players/by-handle?handle={{otherPlayerHandleQuery}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "players",
+                "by-handle"
+              ],
+              "query": [
+                {
+                  "key": "handle",
+                  "value": "{{otherPlayerHandleQuery}}"
+                }
+              ]
+            },
+            "description": "US-60 (#201). The player with an account whose handle is exactly this one (`Zizou%23K7Q`: the # is encoded), case and spaces around the parts ignored; 404 otherwise. A name or a partial handle finds nobody: there is no search listing every player with the same name. Guests are never found."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const handles = JSON.parse(pm.collectionVariables.get(\"playerHandles\") || \"{}\");",
+                  "pm.collectionVariables.set(\"otherPlayerHandleQuery\", encodeURIComponent(handles[pm.collectionVariables.get(\"otherPlayerId\")] || \"\"));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"the player with this handle\", () => pm.expect(pm.response.json().id).to.eql(pm.collectionVariables.get(\"otherPlayerId\")));"
                 ]
               }
             }
@@ -1734,6 +1743,133 @@
                 "exec": [
                   "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
                   "pm.test(\"the friend is invited\", () => pm.expect(pm.response.json().invited.map((player) => player.playerId)).to.include(pm.collectionVariables.get(\"friendId\")));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Invite a player by full handle into the team",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/teams/{{teamId}}/invitations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "teams",
+                "{{teamId}}",
+                "invitations"
+              ]
+            },
+            "description": "US-60 (#201). A captain invites a player who is not a friend, by their full handle. Same answer as inviting a friend. Unknown handle, or already in: 400; not a captain: 403.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"handle\": \"{{handleToInvite}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const handles = JSON.parse(pm.collectionVariables.get(\"playerHandles\") || \"{}\");",
+                  "const id = pm.collectionVariables.get(\"strangerId\") || pm.collectionVariables.get(\"otherPlayerId\");",
+                  "pm.collectionVariables.set(\"handleToInvite\", handles[id] || \"\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"the player is invited\", () => pm.expect(pm.response.json().invited.map((player) => player.handle)).to.include(pm.collectionVariables.get(\"handleToInvite\")));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Add a guest to the team",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/teams/{{teamId}}/guests",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "teams",
+                "{{teamId}}",
+                "guests"
+              ]
+            },
+            "description": "US-52 (#201). A captain adds a guest, someone without the app, by name: no invitation, the guest joins as a member at once and is picked again for the team's matches. Answers the team. Blank name: 400; not a captain: 403.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Tonton\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "const guest = pm.response.json().members.find((member) => member.guest);",
+                  "pm.test(\"a guest member\", () => pm.expect(guest.displayName).to.eql(\"Tonton\"));",
+                  "pm.collectionVariables.set(\"guestMemberId\", guest.playerId);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Take the guest out of the team",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/teams/{{teamId}}/members/{{guestMemberId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "teams",
+                "{{teamId}}",
+                "members",
+                "{{guestMemberId}}"
+              ]
+            },
+            "description": "US-10 (#201). A captain takes a member out; the player keeps their past matches. A captain cannot be removed (400); not in the team: 404."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 204\", () => pm.response.to.have.status(204));"
                 ]
               }
             }
@@ -2771,6 +2907,59 @@
           ]
         },
         {
+          "name": "Invite a player by full handle to the match",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/matches/{{upcomingMatchId}}/invitations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "matches",
+                "{{upcomingMatchId}}",
+                "invitations"
+              ]
+            },
+            "description": "US-54, US-60 (#201). Invites a player who is not a friend by their full handle, to a side. Same rules as inviting a friend: by the creator or a player of the match, not played yet, the invitation holds a spot. Unknown handle: 400.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"handle\": \"{{matchHandleToInvite}}\",\n  \"side\": \"A\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const handles = JSON.parse(pm.collectionVariables.get(\"playerHandles\") || \"{}\");",
+                  "const playing = new Set([...JSON.parse(pm.collectionVariables.get(\"upcomingSideA\")), ...JSON.parse(pm.collectionVariables.get(\"upcomingSideB\")), pm.collectionVariables.get(\"friendId\")]);",
+                  "const free = JSON.parse(pm.collectionVariables.get(\"otherPlayerIds\")).find((id) => !playing.has(id));",
+                  "pm.collectionVariables.set(\"matchHandleToInvite\", handles[free] || \"\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"on side A\", () => pm.expect(pm.response.json().side).to.eql(\"A\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "My matches, with the invited friend",
           "request": {
             "method": "GET",
@@ -3424,6 +3613,53 @@
               }
             }
           ]
+        },
+        {
+          "name": "Find a player by a name alone",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/players/by-handle?handle={{otherPlayerNameQuery}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "players",
+                "by-handle"
+              ],
+              "query": [
+                {
+                  "key": "handle",
+                  "value": "{{otherPlayerNameQuery}}"
+                }
+              ]
+            },
+            "description": "US-60 (#201). A name without its tag finds nobody: 404. There is no search by a part of a name."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const handles = JSON.parse(pm.collectionVariables.get(\"playerHandles\") || \"{}\");",
+                  "const handle = handles[pm.collectionVariables.get(\"otherPlayerId\")] || \"\";",
+                  "pm.collectionVariables.set(\"otherPlayerNameQuery\", encodeURIComponent(handle.split(\"#\")[0]));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
@@ -3650,6 +3886,30 @@
     },
     {
       "key": "upcomingAt",
+      "value": ""
+    },
+    {
+      "key": "playerHandles",
+      "value": ""
+    },
+    {
+      "key": "otherPlayerHandleQuery",
+      "value": ""
+    },
+    {
+      "key": "handleToInvite",
+      "value": ""
+    },
+    {
+      "key": "guestMemberId",
+      "value": ""
+    },
+    {
+      "key": "matchHandleToInvite",
+      "value": ""
+    },
+    {
+      "key": "otherPlayerNameQuery",
       "value": ""
     }
   ]

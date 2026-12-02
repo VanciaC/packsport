@@ -1,6 +1,5 @@
 package com.packsport.player.internal.web;
 
-import com.packsport.player.internal.model.Player;
 import com.packsport.player.internal.service.PlayerService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -23,18 +22,20 @@ class PlayerController {
         this.playerService = playerService;
     }
 
-    /** At most this many players for a search: enough to pick one while typing. */
-    static final int SEARCH_LIMIT = 20;
+    /** Every player. */
+    @GetMapping
+    List<PlayerResponse> list() {
+        return playerService.findAll().stream().map(PlayerResponse::from).toList();
+    }
 
     /**
-     * Every player, or with {@code q} the players with an account to add to a match (US-14):
-     * a part of the nickname or real name ("zi"), or the start of a handle ("Zizou#K7"); at
-     * most 20, by name. Guests are never found by a search.
+     * The player with an account whose full handle is {@code handle} ("Zizou#K7Q", case ignored),
+     * or 404. Only an exact handle finds someone who is not a friend (US-60): no search lists
+     * every player with the same name. Guests are never found.
      */
-    @GetMapping
-    List<PlayerResponse> list(@RequestParam(required = false) String q) {
-        List<Player> found = q == null ? playerService.findAll() : playerService.search(q, SEARCH_LIMIT);
-        return found.stream().map(PlayerResponse::from).toList();
+    @GetMapping("/by-handle")
+    ResponseEntity<PlayerResponse> byHandle(@RequestParam String handle) {
+        return ResponseEntity.of(playerService.findByHandle(handle).map(PlayerResponse::from));
     }
 
     @GetMapping("/{id}")

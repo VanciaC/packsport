@@ -68,4 +68,17 @@ class TeamTest {
         assertThatThrownBy(() -> new Team(" ", "FC Boulot", null, CREATOR))
                 .isInstanceOf(IllegalArgumentException.class);
     }
+
+    @Test
+    void aMemberCanBeRemovedButNotACaptain() {
+        UUID captain = UUID.randomUUID();
+        UUID member = UUID.randomUUID();
+        Team team = new Team("FOOTBALL", "FC Boulot", null, captain);
+        team.addMember(member, java.time.Instant.now());
+
+        assertThatThrownBy(() -> team.removeMember(captain)).isInstanceOf(IllegalArgumentException.class);
+        assertThat(team.removeMember(member)).isTrue();
+        assertThat(team.removeMember(member)).isFalse();
+        assertThat(team.captainIds()).containsExactly(captain);
+    }
 }

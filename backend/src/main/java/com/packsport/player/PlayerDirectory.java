@@ -100,14 +100,11 @@ public class PlayerDirectory {
     }
 
     /**
-     * Players with an account to add to a match (US-13, US-14): {@code query} matches a part of
-     * the nickname or of the real name, ignoring case ("zi" finds Zizou), or a handle when it
-     * has a # ("Zizou#K7" finds Zizou#K7Q). Guests are never found: they belong to one match.
-     *
-     * @param limit at most this many, by display name
+     * The player with an account whose full handle is {@code handle} ("Zizou#K7Q"), ignoring case:
+     * the only way to reach a player who is not a friend (US-60). Guests are never found.
      */
-    public List<PlayerProfile> search(String query, int limit) {
-        return playerService.search(query, limit).stream().map(PlayerDirectory::toProfile).toList();
+    public Optional<PlayerProfile> findByHandle(String handle) {
+        return playerService.findByHandle(handle).map(PlayerDirectory::toProfile);
     }
 
     /** True if this id is a guest, a player without an account. False for unknown ids. */

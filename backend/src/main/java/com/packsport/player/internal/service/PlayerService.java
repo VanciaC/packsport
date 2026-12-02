@@ -15,8 +15,6 @@ import com.packsport.sport.SportCatalog;
 import com.packsport.sport.SportConfig;
 import com.packsport.sport.UnknownSportException;
 import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -72,28 +70,26 @@ public class PlayerService {
     }
 
     /**
-     * Players with an account matching {@code query}: a part of the nickname or of the real
-     * name, ignoring case, or a handle when it has a # ("Zizou#K7"). Empty for a blank query.
+     * The player with an account whose full handle is {@code handle} ("Zizou#K7Q"), ignoring the
+     * case and the spaces around each part. Only an exact handle finds someone: there is no
+     * search that would list every "Hugo" of the app (US-60).
      *
-     * @param limit at most this many, by display name
+     * @return empty for a missing, partial or unknown handle, or a guest's name
      */
-    public List<Player> search(String query, int limit) {
-        String text = query == null ? "" : query.strip();
-        if (text.isEmpty()) {
-            return List.of();
+    public Optional<Player> findByHandle(String handle) {
+        if (handle == null) {
+            return Optional.empty();
         }
-        Pageable page = PageRequest.of(0, limit);
-        int hash = text.indexOf('#');
-        if (hash >= 0) {
-            String tagPrefix = text.substring(hash + 1).strip().toUpperCase(Locale.ROOT);
-            return players.searchByHandle(text.substring(0, hash).strip(), escapeLike(tagPrefix) + "%", page);
+        int hash = handle.lastIndexOf('#');
+        if (hash < 0) {
+            return Optional.empty();
         }
-        return players.searchByName("%" + escapeLike(text.toLowerCase(Locale.ROOT)) + "%", page);
-    }
-
-    /** A typed % or _ is a character, not a wildcard (PostgreSQL escapes with a backslash). */
-    static String escapeLike(String text) {
-        return text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
+        String name = handle.substring(0, hash).strip();
+        String tag = handle.substring(hash + 1).strip().toUpperCase(Locale.ROOT);
+        if (name.isEmpty() || tag.length() != Player.TAG_LENGTH) {
+            return Optional.empty();
+        }
+        return players.findByHandle(name, tag);
     }
 
     public List<Player> findAll() {

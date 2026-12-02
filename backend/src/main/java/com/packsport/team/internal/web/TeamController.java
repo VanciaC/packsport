@@ -61,6 +61,38 @@ class TeamController {
                 .map(team -> TeamDetailsResponse.from(teamService.details(team, captainId), captainId)));
     }
 
+    /**
+     * A captain invites a player who is not a friend, by their full handle ("Hugo#K7Q") (US-08,
+     * US-60). Answers the team as the captain sees it.
+     */
+    @PostMapping("/{id}/invitations")
+    ResponseEntity<TeamDetailsResponse> inviteByHandle(
+            @CurrentPlayer UUID captainId, @PathVariable UUID id, @Valid @RequestBody InviteByHandleRequest request) {
+        return ResponseEntity.of(teamService.inviteByHandle(id, captainId, request.handle())
+                .flatMap(invitation -> teamService.findById(id))
+                .map(team -> TeamDetailsResponse.from(teamService.details(team, captainId), captainId)));
+    }
+
+    /**
+     * A captain adds a guest, someone without the app, by name (US-12, US-52). Answers the team,
+     * the guest among its members.
+     */
+    @PostMapping("/{id}/guests")
+    ResponseEntity<TeamDetailsResponse> addGuest(
+            @CurrentPlayer UUID captainId, @PathVariable UUID id, @Valid @RequestBody AddGuestRequest request) {
+        return ResponseEntity.of(teamService.addGuest(id, captainId, request.name())
+                .map(team -> TeamDetailsResponse.from(teamService.details(team, captainId), captainId)));
+    }
+
+    /** A captain takes a member out of the team (US-10); a captain cannot be removed. */
+    @DeleteMapping("/{id}/members/{playerId}")
+    ResponseEntity<Void> removeMember(
+            @CurrentPlayer UUID captainId, @PathVariable UUID id, @PathVariable UUID playerId) {
+        return teamService.removeMember(id, captainId, playerId)
+                ? ResponseEntity.noContent().build()
+                : ResponseEntity.notFound().build();
+    }
+
     /** A captain takes an invitation back. */
     @DeleteMapping("/{id}/invitations/{playerId}")
     ResponseEntity<Void> cancelInvitation(
@@ -75,7 +107,10 @@ class TeamController {
         return ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, ex.getMessage());
     }
 
-    /** Unknown sport or creator, guest creator, invalid name, not a friend: the request is wrong. */
+    /**
+     * Unknown sport or creator, guest creator, invalid name, not a friend, unknown handle, captain
+     * removed: the request is wrong.
+     */
     @ExceptionHandler({IllegalArgumentException.class, UnknownSportException.class})
     ProblemDetail handleInvalidTeam(RuntimeException ex) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, ex.getMessage());

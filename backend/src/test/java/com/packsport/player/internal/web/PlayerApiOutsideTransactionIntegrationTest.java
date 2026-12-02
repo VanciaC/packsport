@@ -48,9 +48,11 @@ class PlayerApiOutsideTransactionIntegrationTest {
         assertThat(mvc.get().uri("/api/players/" + player).header(HttpHeaders.AUTHORIZATION, bearer))
                 .hasStatusOk()
                 .bodyJson().extractingPath("$.positions.FOOTBALL").isEqualTo("MIDFIELDER");
-        assertThat(mvc.get().uri("/api/players").queryParam("q", name).header(HttpHeaders.AUTHORIZATION, bearer))
+        String handle = directory.findProfile(UUID.fromString(player)).orElseThrow().handle();
+        assertThat(mvc.get().uri("/api/players/by-handle").queryParam("handle", handle)
+                .header(HttpHeaders.AUTHORIZATION, bearer))
                 .hasStatusOk()
-                .bodyJson().extractingPath("$[*].id").asArray().containsExactly(player);
+                .bodyJson().extractingPath("$.positions.FOOTBALL").isEqualTo("MIDFIELDER");
         assertThat(mvc.get().uri("/api/players").header(HttpHeaders.AUTHORIZATION, bearer)).hasStatusOk();
     }
 }

@@ -28,9 +28,12 @@ record TeamDetailsResponse(
         List<MemberResponse> members,
         List<InvitedResponse> invited) {
 
-    /** @param photoUrl relative to the API; null if none */
-    record MemberResponse(UUID playerId, String displayName, String handle, String photoUrl, Sex sex, TeamRole role,
-            Instant joinedAt) {
+    /**
+     * @param photoUrl relative to the API; null if none
+     * @param guest    a player without the app, added by name by a captain
+     */
+    record MemberResponse(UUID playerId, String displayName, String handle, String photoUrl, Sex sex, boolean guest,
+            TeamRole role, Instant joinedAt) {
     }
 
     record InvitedResponse(UUID playerId, String displayName, String handle, String photoUrl, Sex sex,
@@ -47,7 +50,7 @@ record TeamDetailsResponse(
                 team.getMembers().stream()
                         .flatMap(member -> profile(details, member.getPlayerId()).stream()
                                 .map(profile -> new MemberResponse(profile.id(), profile.displayName(),
-                                        profile.handle(), profile.photoUrl(), profile.sex(), member.getRole(),
+                                        profile.handle(), profile.photoUrl(), profile.sex(), profile.guest(), member.getRole(),
                                         member.getJoinedAt())))
                         .toList(),
                 details.pending().stream()
