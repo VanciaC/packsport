@@ -13,7 +13,30 @@ export const ratingKeys = {
   comparison: (sportCode: string) => [...ratingKeys.all, 'comparison', 'me', sportCode] as const,
   toRate: () => [...ratingKeys.all, 'to-rate', 'me'] as const,
   news: (sportCode: string) => [...ratingKeys.all, 'news', 'me', sportCode] as const,
+  publicCard: (playerId: string, sportCode: string, period: HistoryPeriod) =>
+    [...ratingKeys.all, 'public', playerId, sportCode, period] as const,
 };
+
+/**
+ * A player's card as anyone sees it from a shared link (US-61), with or without an account: the
+ * averages only, never a rating of its own. Null when there is no such profile (unknown, or a
+ * guest). While another period loads, the previous card stays on screen.
+ */
+export function usePublicCard(playerId: string, sportCode: string, period: HistoryPeriod) {
+  return useQuery({
+    queryKey: ratingKeys.publicCard(playerId, sportCode, period),
+    enabled: playerId !== '',
+    placeholderData: keepPreviousData,
+    queryFn: async () => {
+      const { data, response } = await api.GET('/api/public/players/{playerId}/card', {
+        params: { path: { playerId }, query: { sportCode, period } },
+      });
+      if (response.status === 404) return null;
+      if (!data) throw new Error(`Profile failed: ${response.status}`);
+      return data;
+    },
+  });
+}
 
 /**
  * The card of one match (US-18): that match's ratings only, compared with the match before.

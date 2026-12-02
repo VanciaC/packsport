@@ -731,6 +731,22 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
+    get: operations['card_1'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/public/players/{playerId}/card': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
     get: operations['card'];
     put?: never;
     post?: never;
@@ -1342,6 +1358,42 @@ export interface components {
     };
     PositionRequest: {
       positionCode?: string;
+    };
+    PublicCardResponse: {
+      atout?: string;
+      categories?: components['schemas']['CategoryResponse'][];
+      displayName?: string;
+      fairPlay?: components['schemas']['FairPlayResponse'];
+      handle?: string;
+      /** Format: int32 */
+      manOfTheMatch?: number;
+      /** Format: int32 */
+      matchesPlayed?: number;
+      /** Format: int32 */
+      matchesRated?: number;
+      /** Format: double */
+      overall?: number;
+      /** Format: double */
+      overallChange?: number;
+      /** Format: double */
+      overallValue?: number;
+      /** @enum {string} */
+      period?: 'ALL_TIME' | 'SEASON' | 'LAST_30_DAYS' | 'LAST_MATCH' | 'MATCH';
+      /** Format: date-time */
+      periodStart?: string;
+      photoUrl?: string;
+      /** Format: uuid */
+      playerId?: string;
+      position?: string;
+      /** Format: int32 */
+      ratedBy?: number;
+      record?: components['schemas']['RecordResponse'];
+      /** @enum {string} */
+      sex?: 'MAN' | 'WOMAN';
+      sportCode?: string;
+      stats?: components['schemas']['StatTotalResponse'][];
+      /** @enum {string} */
+      strongFoot?: 'RIGHT' | 'LEFT' | 'BOTH';
     };
     RatePlayerRequest: {
       scores: {
@@ -2840,7 +2892,7 @@ export interface operations {
       };
     };
   };
-  card: {
+  card_1: {
     parameters: {
       query: {
         sportCode: string;
@@ -2862,6 +2914,31 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['PlayerCardResponse'];
+        };
+      };
+    };
+  };
+  card: {
+    parameters: {
+      query: {
+        sportCode: string;
+        period?: 'ALL_TIME' | 'SEASON' | 'LAST_30_DAYS' | 'LAST_MATCH' | 'MATCH';
+      };
+      header?: never;
+      path: {
+        playerId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PublicCardResponse'];
         };
       };
     };

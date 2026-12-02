@@ -19,7 +19,7 @@ type PlayerCard = components['schemas']['PlayerCardResponse'];
  * The body of a card page, shared by "Ma carte" and a match card from the history (US-18): the
  * identity block, the radar chart (US-48) with the player's own view on top (US-30), one tile per
  * category, the details of the chosen one, the record, and on a one-match card the signed ratings
- * (US-58). On a wide window, the desktop mock-up
+ * (US-58), and a player's profile opened from a link (US-61). On a wide window, the desktop mock-up
  * (#123): the big yellow card next to the radar. `top` goes above the card (the period selector,
  * or the match's score), and the page keeps the selected branch so other views can follow it.
  */
@@ -30,6 +30,7 @@ export function CardBody({
   selected,
   onSelect,
   top,
+  title = 'Mon profil',
 }: {
   card: PlayerCard;
   lines: RadarLine[];
@@ -37,6 +38,8 @@ export function CardBody({
   selected: number;
   onSelect: (index: number) => void;
   top: ReactNode;
+  /** Above the radar on a phone: "Mon profil", or "Son profil" on someone else's (US-61). */
+  title?: string;
 }) {
   const [showSelf, setShowSelf] = useState(true);
   const wide = useWideLayout();
@@ -88,7 +91,7 @@ export function CardBody({
 
       <View className="flex-row items-center justify-between">
         <Text accessibilityRole="header" className="font-display-bold text-xl uppercase text-ink">
-          Mon profil
+          {title}
         </Text>
         {toggle}
       </View>

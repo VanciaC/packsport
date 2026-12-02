@@ -2703,6 +2703,56 @@
           ]
         },
         {
+          "name": "Open a shared profile, without a token",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/public/players/{{otherPlayerId}}/card?sportCode=FOOTBALL&period=ALL_TIME",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "public",
+                "players",
+                "{{otherPlayerId}}",
+                "card"
+              ],
+              "query": [
+                {
+                  "key": "sportCode",
+                  "value": "FOOTBALL"
+                },
+                {
+                  "key": "period",
+                  "value": "ALL_TIME"
+                }
+              ]
+            },
+            "description": "US-61: a player's profile as anyone sees it from a shared link: the card's averages, never a rating of its own. 404 for a guest, 400 for a one-match period.",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Open without a token', () => pm.response.to.have.status(200));",
+                  "pm.test('No rating of its own', () => {",
+                  "    const card = pm.response.json();",
+                  "    pm.expect(card).to.not.have.property('signedRatings');",
+                  "    pm.expect(card).to.not.have.property('lockedMatch');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "Man of the match ballot",
           "request": {
             "method": "GET",

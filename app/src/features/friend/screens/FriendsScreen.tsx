@@ -56,6 +56,7 @@ export function FriendsScreen() {
                 name={player.displayName ?? ''}
                 detail={player.handle ? `@${player.handle}` : null}
                 photoUrl={player.photoUrl}
+                profileId={player.id}
               >
                 {status === 'FRIEND' ? (
                   <Text className="font-body-semibold text-xs text-success">
@@ -153,6 +154,7 @@ function FriendRow({ friend, children }: { friend: Friend; children: ReactNode }
       name={friend.displayName ?? ''}
       detail={friend.handle ? `@${friend.handle}` : null}
       photoUrl={friend.photoUrl}
+      profileId={friend.playerId}
     >
       {children}
     </PersonRow>

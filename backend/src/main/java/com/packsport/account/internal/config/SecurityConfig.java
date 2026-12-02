@@ -58,6 +58,8 @@ class SecurityConfig {
                         .requestMatchers("/actuator/health", "/actuator/health/**", "/error").permitAll()
                         // Stored images (#92): read by <img> tags, which send no token; the ids are random.
                         .requestMatchers(HttpMethod.GET, "/api/images/*").permitAll()
+                        // A player's profile shared by a link (US-61): read only, for visitors too.
+                        .requestMatchers(HttpMethod.GET, "/api/public/**").permitAll()
                         // The API description and its UI (#14): they show routes, never data.
                         .requestMatchers("/v3/api-docs", "/v3/api-docs/**", "/swagger-ui.html", "/swagger-ui/**")
                         .permitAll()

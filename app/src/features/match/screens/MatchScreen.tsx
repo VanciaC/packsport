@@ -15,6 +15,7 @@ import {
   ConfirmButton,
   CountdownBadge,
   Notice,
+  PlayerLink,
   Panel,
   Scoreboard,
   ScoreBoxes,
@@ -330,18 +331,26 @@ function Sheet({
                 key={player.id}
                 className="flex-row items-center gap-2 rounded-lg border border-line bg-canvas px-2 py-1"
               >
-                <Avatar
-                  name={player.displayName ?? '?'}
-                  photoUri={apiUrl(player.photoUrl)}
-                  size={26}
-                />
-                <Text
-                  numberOfLines={1}
-                  className="min-w-0 flex-1 font-body-semibold text-sm text-ink"
+                <PlayerLink
+                  playerId={player.guest ? null : player.id}
+                  name={player.displayName ?? ''}
+                  className="min-w-0 flex-1"
                 >
-                  {player.displayName}
-                  {player.guest ? <Text className="text-ink-muted"> · invité</Text> : null}
-                </Text>
+                  <View className="min-w-0 flex-1 flex-row items-center gap-2">
+                    <Avatar
+                      name={player.displayName ?? '?'}
+                      photoUri={apiUrl(player.photoUrl)}
+                      size={26}
+                    />
+                    <Text
+                      numberOfLines={1}
+                      className="min-w-0 flex-1 font-body-semibold text-sm text-ink"
+                    >
+                      {player.displayName}
+                      {player.guest ? <Text className="text-ink-muted"> · invité</Text> : null}
+                    </Text>
+                  </View>
+                </PlayerLink>
                 {statCodes.map(({ code, name }) => (
                   <View key={code} className={STAT_COLUMN}>
                     {managed && savedScore ? (

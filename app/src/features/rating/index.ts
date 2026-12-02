@@ -5,10 +5,13 @@
 export { useCardNewsLabel } from './api/useCardNews';
 export { useCardComparison } from './api/useCardComparison';
 export { useLeftToRate, useLeftToRateSexes, useMatchesToRate } from './api/useMatchesToRate';
-export { ratingKeys, usePlayerCard } from './api/usePlayerCard';
+export { ratingKeys, usePlayerCard, usePublicCard } from './api/usePlayerCard';
+export { CardBody } from './components/CardBody';
 export { CardPreview } from './components/CardPreview';
 export { ProgressPanel } from './components/ProgressPanel';
 export { formatRating } from './model/cardDisplay';
+export { HISTORY_PERIODS, type HistoryPeriod } from './model/cardPeriod';
+export { radarLines, strongestIndex } from './model/myCard';
 export { CardHistoryScreen } from './screens/CardHistoryScreen';
 export { MatchCardScreen } from './screens/MatchCardScreen';
 export { MyCardScreen } from './screens/MyCardScreen';
