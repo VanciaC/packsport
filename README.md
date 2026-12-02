@@ -17,7 +17,7 @@ Early development. The web version comes first, mobile after V1.
 ### What the player app does
 
 **Account**
-- Sign-up: email, password (its rules checked while typing), nickname and/or real name, sex (Homme / Femme / Non défini, #183).
+- Sign-up: email, password (its rules checked while typing) typed twice (the confirmation is outlined in red while the two differ), nickname and/or real name, sex (Homme / Femme / Non défini, #183).
 - Self-assessment right after ("Comment tu te vois ?"): one slider per category, skippable, redone later from "Mon profil".
 - Login, forgotten password, and the email links (confirm the email, reset the password).
 

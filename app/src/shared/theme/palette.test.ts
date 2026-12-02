@@ -20,6 +20,7 @@ const readablePairs: [ColorToken, ColorToken][] = [
   ['on-brand', 'brand'], // primary button label
   ['danger', 'danger-soft'], // error notice
   ['danger', 'surface'],
+  ['danger', 'canvas'], // a field's error under it (#182)
   ['surface', 'danger'], // urgent deadline badge (#45)
   ['success', 'success-soft'], // the winning score (#45)
   ['success', 'surface'],

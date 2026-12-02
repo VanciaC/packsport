@@ -9,6 +9,7 @@ import {
   FULL_NAME_MAX,
   NICKNAME_MAX,
   PASSWORD_MAX,
+  confirmationProblem,
   passwordMissing,
   signUpProblem,
   type SignUpForm,
@@ -19,7 +20,7 @@ import { SEXES } from '../model/sex';
 const SIGN_UP_SEXES = [...SEXES, { value: 'UNDEFINED' as const, label: 'Non défini' }];
 
 /**
- * "Créer un compte" (US-01, #18): email, password, and a nickname or a real name. The API logs
+ * "Créer un compte" (US-01, #18): email, password typed twice (#182), and a nickname or a real name. The API logs
  * the player in at once and sends the confirmation email; the app then opens the
  * self-assessment (US-04), so the card can show "how I see myself" from day one.
  */
@@ -28,6 +29,7 @@ export function SignUpScreen() {
   const [form, setForm] = useState<SignUpForm>({
     email: '',
     password: '',
+    confirmation: '',
     nickname: '',
     fullName: '',
     sex: null,
@@ -84,6 +86,14 @@ export function SignUpScreen() {
         }
         value={form.password}
         onChangeText={(password) => set({ password })}
+        secureTextEntry
+        autoComplete="new-password"
+      />
+      <TextField
+        label="Confirme le mot de passe"
+        value={form.confirmation}
+        onChangeText={(confirmation) => set({ confirmation })}
+        error={confirmationProblem(form.password, form.confirmation)}
         secureTextEntry
         autoComplete="new-password"
       />
