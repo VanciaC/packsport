@@ -5,10 +5,12 @@ import { useTheme } from '@/shared/theme';
 type Props = Omit<TextInputProps, 'className'> & {
   label: string;
   hint?: string;
+  /** What is wrong with the value: outlines the field in red and replaces the hint. */
+  error?: string | null;
 };
 
 /** A labelled input. The label is tied to the input for screen readers (spec: accessibility). */
-export function TextField({ label, hint, ...input }: Props) {
+export function TextField({ label, hint, error, ...input }: Props) {
   const { colors } = useTheme();
   return (
     <View className="gap-1.5">
@@ -17,12 +19,22 @@ export function TextField({ label, hint, ...input }: Props) {
       </Text>
       <TextInput
         accessibilityLabel={label}
-        accessibilityHint={hint}
+        accessibilityHint={error ?? hint}
+        aria-invalid={error ? true : undefined}
         placeholderTextColor={colors['ink-muted']}
-        className="min-h-12 rounded-2xl border border-line bg-surface px-4 font-body text-base text-ink focus:border-brand"
+        className={`min-h-12 rounded-2xl bg-surface px-4 font-body text-base text-ink ${
+          error ? 'border-2 border-danger' : 'border border-line focus:border-brand'
+        }`}
         {...input}
       />
-      {hint ? <Text className="font-body text-xs text-ink-muted">{hint}</Text> : null}
+      {error ? (
+        // Said in words too, not only by the red outline; read out as it appears.
+        <Text accessibilityLiveRegion="polite" className="font-body-semibold text-xs text-danger">
+          {error}
+        </Text>
+      ) : hint ? (
+        <Text className="font-body text-xs text-ink-muted">{hint}</Text>
+      ) : null}
     </View>
   );
 }
