@@ -3339,6 +3339,85 @@
           ]
         },
         {
+          "name": "Add a guest to the match",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/matches/{{upcomingMatchId}}/sides/A/guests",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "matches",
+                "{{upcomingMatchId}}",
+                "sides",
+                "A",
+                "guests"
+              ]
+            },
+            "description": "#210. Until kickoff, the manager of a side (its referent, or the creator: you, on side A) adds a guest, someone without the app. Answers the match. Not the side's manager: `403`; played: `409`.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Momo\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "const before = JSON.parse(pm.collectionVariables.get(\"upcomingSideA\"));",
+                  "const guest = pm.response.json().sideA.playerIds.find((id) => !before.includes(id));",
+                  "pm.test(\"the guest is on side A\", () => pm.expect(guest).to.be.a(\"string\"));",
+                  "pm.collectionVariables.set(\"matchGuestId\", guest);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Take the guest out of the match",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/matches/{{upcomingMatchId}}/players/{{matchGuestId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "matches",
+                "{{upcomingMatchId}}",
+                "players",
+                "{{matchGuestId}}"
+              ]
+            },
+            "description": "#210. The manager of the player's side takes out someone who won't come, before kickoff. The side's referent stays (`400`). Answers the match."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"the guest is gone\", () => pm.expect(pm.response.json().sideA.playerIds).to.not.include(pm.collectionVariables.get(\"matchGuestId\")));"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "My match invitations",
           "request": {
             "method": "GET",
@@ -4248,6 +4327,10 @@
     },
     {
       "key": "challengeMatchId",
+      "value": ""
+    },
+    {
+      "key": "matchGuestId",
       "value": ""
     }
   ]

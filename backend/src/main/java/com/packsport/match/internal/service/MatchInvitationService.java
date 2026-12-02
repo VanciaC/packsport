@@ -191,7 +191,7 @@ public class MatchInvitationService {
     }
 
     /** Spots left on a side once its players and pending invitations are counted. */
-    private int freeSpots(Match match, Side side) {
+    int freeSpots(Match match, Side side) {
         long pending = invitations.findByMatchIdOrderByCreatedAt(match.getId()).stream()
                 .filter(invitation -> invitation.getSide() == side)
                 .count();

@@ -276,6 +276,22 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/matches/{matchId}/players/{playerId}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete: operations['removePlayerFromMatch'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/matches/{matchId}/ratings/mine': {
     parameters: {
       query?: never;
@@ -318,6 +334,22 @@ export interface paths {
     get?: never;
     put: operations['skip'];
     post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/matches/{matchId}/sides/{side}/guests': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['addGuestToSide'];
     delete?: never;
     options?: never;
     head?: never;
@@ -955,6 +987,9 @@ export interface components {
     AddGuestRequest: {
       name: string;
     };
+    AddMatchGuestRequest: {
+      name: string;
+    };
     Atout: {
       code?: string;
       positionCode?: string;
@@ -1301,6 +1336,7 @@ export interface components {
       sex?: 'MAN' | 'WOMAN';
     };
     MyMatchResponse: {
+      canEditLineup?: ('A' | 'B')[];
       canInvite?: boolean;
       canManage?: ('A' | 'B')[];
       /** Format: date-time */
@@ -1648,6 +1684,8 @@ export interface components {
       invited?: components['schemas']['PlayerView'][];
       name?: string;
       players?: components['schemas']['PlayerView'][];
+      /** Format: uuid */
+      referentId?: string;
     };
     SignedRatingResponse: {
       /** Format: double */
@@ -2253,6 +2291,29 @@ export interface operations {
       };
     };
   };
+  removePlayerFromMatch: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        matchId: string;
+        playerId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['MatchResponse'];
+        };
+      };
+    };
+  };
   mine_2: {
     parameters: {
       query?: never;
@@ -2320,6 +2381,33 @@ export interface operations {
           [name: string]: unknown;
         };
         content?: never;
+      };
+    };
+  };
+  addGuestToSide: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        matchId: string;
+        side: 'A' | 'B';
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AddMatchGuestRequest'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['MatchResponse'];
+        };
       };
     };
   };

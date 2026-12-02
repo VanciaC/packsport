@@ -425,6 +425,37 @@ class MatchTest {
     }
 
     @Test
+    void aPlayerWhoWontComeIsTakenOutBeforeKickoff() {
+        Instant kickoff = Instant.now().plusSeconds(3600);
+        List<UUID> sideA = players(5);
+        Match match = new Match("FOOTBALL", kickoff, null, 5, 0, CREATOR,
+                new Lineup(null, sideA), new Lineup(null, players(5)));
+
+        assertThat(match.removePlayer(sideA.get(2), Instant.now())).isEqualTo(Side.A);
+
+        assertThat(match.playerIds(Side.A)).hasSize(4).doesNotContain(sideA.get(2));
+        assertThatThrownBy(() -> match.removePlayer(sideA.get(2), Instant.now()))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("not in the match");
+    }
+
+    @Test
+    void theReferentStaysAndNothingChangesAfterKickoff() {
+        Instant kickoff = Instant.now().plusSeconds(3600);
+        List<UUID> sideA = players(5);
+        Match match = new Match("FOOTBALL", kickoff, null, 5, 0, CREATOR,
+                new Lineup(null, sideA, sideA.getFirst()), new Lineup(null, players(5)));
+
+        assertThatThrownBy(() -> match.removePlayer(sideA.getFirst(), Instant.now()))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("referent");
+        assertThatThrownBy(() -> match.removePlayer(sideA.get(1), kickoff.plusSeconds(1)))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("already played");
+        assertThat(match.playerIds(Side.A)).hasSize(5);
+    }
+
+    @Test
     void aMatchAlreadyPlayedNeedsFullSides() {
         assertThatThrownBy(() -> new Match("FOOTBALL", PLAYED_AT, null, 5, 0, CREATOR,
                 new Lineup(null, players(3)), new Lineup(null, players(5))))
