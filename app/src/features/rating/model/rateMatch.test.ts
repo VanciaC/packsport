@@ -3,6 +3,7 @@ import {
   closesIn,
   FAIR_PLAY_START_VALUE,
   firstToRate,
+  initialStatus,
   matchOutcome,
   nextToRate,
   playedOn,
@@ -88,6 +89,18 @@ describe('nextToRate', () => {
 
   it('ends the flow when nobody is left', () => {
     expect(nextToRate(['rated', 'skipped', 'rated'], 1)).toBeNull();
+  });
+});
+
+describe('initialStatus', () => {
+  it('starts from what the API remembers', () => {
+    expect(initialStatus({ given: { SPEED: 7 } })).toBe('rated');
+    expect(initialStatus({ skipped: true })).toBe('skipped');
+    expect(initialStatus({ given: null, skipped: false })).toBe('todo');
+  });
+
+  it('a rating wins over a skip', () => {
+    expect(initialStatus({ given: { SPEED: 7 }, skipped: true })).toBe('rated');
   });
 });
 

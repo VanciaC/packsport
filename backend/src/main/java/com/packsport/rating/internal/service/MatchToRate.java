@@ -22,14 +22,19 @@ public record MatchToRate(MatchSummary match, Side side, Instant closesAt, List<
         teammates = List.copyOf(teammates);
     }
 
-    /** How many teammates the player has not rated yet. */
+    /** How many teammates the player has neither rated nor skipped yet. */
     public long leftToRate() {
-        return teammates.stream().filter(teammate -> teammate.given() == null).count();
+        return teammates.stream().filter(Teammate::leftToRate).count();
     }
 
     /**
-     * @param given the values the player already gave, to prefill a change; null if not rated yet
+     * @param given   the values the player already gave, to prefill a change; null if not rated yet
+     * @param skipped the player said "Pas assez vu" (US-21)
      */
-    public record Teammate(PlayerProfile profile, Map<String, Double> given) {
+    public record Teammate(PlayerProfile profile, Map<String, Double> given, boolean skipped) {
+
+        public boolean leftToRate() {
+            return given == null && !skipped;
+        }
     }
 }

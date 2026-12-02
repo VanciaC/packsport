@@ -228,6 +228,64 @@ class RatingApiIntegrationTest {
     }
 
     @Test
+    void aPlayerCanSkipATeammateTheyDidNotSeeEnough() {
+        String matchId = createMatchWithScore();
+
+        assertThat(skip(matchId, sideA.get(0), sideA.get(1))).hasStatus(HttpStatus.NO_CONTENT);
+        // US-21: no rating from them.
+        assertThat(mine(matchId, sideA.get(0))).bodyJson().extractingPath("$.ratings").asArray().isEmpty();
+    }
+
+    @Test
+    void skippingTwiceChangesNothing() {
+        String matchId = createMatchWithScore();
+        skip(matchId, sideA.get(0), sideA.get(1));
+
+        assertThat(skip(matchId, sideA.get(0), sideA.get(1))).hasStatus(HttpStatus.NO_CONTENT);
+    }
+
+    @Test
+    void skippingWithdrawsTheRatingAlreadySent() {
+        String matchId = createMatchWithScore();
+        rate(matchId, sideA.get(0), sideA.get(1), FULL_RATING);
+        rate(matchId, sideA.get(0), sideA.get(2), FULL_RATING);
+
+        skip(matchId, sideA.get(0), sideA.get(1));
+
+        assertThat(mine(matchId, sideA.get(0))).bodyJson().extractingPath("$.ratings[*].ratedPlayerId")
+                .asArray().containsExactly(sideA.get(2));
+    }
+
+    @Test
+    void ratingASkippedPlayerTakesTheSkipBack() {
+        String matchId = createMatchWithScore();
+        skip(matchId, sideA.get(0), sideA.get(1));
+
+        assertThat(rate(matchId, sideA.get(0), sideA.get(1), FULL_RATING)).hasStatusOk();
+        assertThat(mine(matchId, sideA.get(0))).bodyJson().extractingPath("$.ratings[*].ratedPlayerId")
+                .asArray().containsExactly(sideA.get(1));
+    }
+
+    @Test
+    void skippingFollowsTheRulesOfRating() {
+        String matchId = createMatchWithScore();
+        String outsider = testPlayers.create("Outsider");
+
+        assertThat(skip(matchId, sideA.get(0), sideA.get(0))).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(skip(matchId, sideA.get(0), outsider)).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(skip(matchId, outsider, sideA.get(0))).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(skip(UUID.randomUUID().toString(), sideA.get(0), sideA.get(1))).hasStatus(HttpStatus.NOT_FOUND);
+    }
+
+    @Test
+    void skippingClosesWithRating() {
+        String matchId = createMatchWithScore();
+        moveScoreEnteredAt(matchId, "73 hours");
+
+        assertThat(skip(matchId, sideA.get(0), sideA.get(1))).hasStatus(HttpStatus.CONFLICT);
+    }
+
+    @Test
     void unknownMatchIsNotFound() {
         String unknown = UUID.randomUUID().toString();
 
@@ -325,6 +383,12 @@ class RatingApiIntegrationTest {
                 .header(HttpHeaders.AUTHORIZATION, testPlayers.bearer(raterId))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(body)
+                .exchange();
+    }
+
+    private MvcTestResult skip(String matchId, String raterId, String skippedId) {
+        return mvc.put().uri("/api/matches/" + matchId + "/ratings/" + skippedId + "/skip")
+                .header(HttpHeaders.AUTHORIZATION, testPlayers.bearer(raterId))
                 .exchange();
     }
 

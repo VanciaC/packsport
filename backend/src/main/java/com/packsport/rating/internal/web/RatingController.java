@@ -43,6 +43,19 @@ class RatingController {
                 .map(RatingResponse::from));
     }
 
+    /**
+     * "Pas assez vu" (US-21): the logged-in player does not rate this player in this match, and a
+     * rating already sent is withdrawn. PUT: skipping twice changes nothing. Rating the player
+     * later takes the skip back.
+     */
+    @PutMapping("/{playerId}/skip")
+    ResponseEntity<Void> skip(
+            @CurrentPlayer UUID raterId, @PathVariable UUID matchId, @PathVariable UUID playerId) {
+        return ratingService.skip(matchId, raterId, playerId).isPresent()
+                ? ResponseEntity.noContent().build()
+                : ResponseEntity.notFound().build();
+    }
+
     /** The ratings the logged-in player gave in this match, and until when they can change them. */
     @GetMapping("/mine")
     ResponseEntity<GivenRatingsResponse> mine(@CurrentPlayer UUID raterId, @PathVariable UUID matchId) {
