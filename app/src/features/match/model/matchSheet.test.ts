@@ -2,6 +2,7 @@ import {
   changedStats,
   scoreProblem,
   sideGoals,
+  statMax,
   statLabel,
   statsProblem,
   type StatLine,
@@ -64,5 +65,57 @@ describe('changedStats', () => {
     expect(changedStats(lines, { p1: { GOALS: 2, ASSISTS: 1 }, p2: { GOALS: 1 } }, 'A')).toEqual(
       [],
     );
+  });
+});
+
+describe('goals and assists within the side score', () => {
+  const line = (goals: number | null, assists: number | null): StatLine => ({
+    playerId: 'p1',
+    side: 'A',
+    stats: { GOALS: goals, ASSISTS: assists },
+  });
+
+  test('a player cannot assist their own goal: 7 goals scored, 7 + 7 is refused, 4 + 3 fits', () => {
+    expect(statsProblem([line(7, 7)], 'A', { a: 7, b: 0 })).toBe(
+      'Un joueur a plus de buts et de passes que les 7 buts de l’équipe : on ne fait pas la passe de son propre but.',
+    );
+    expect(statsProblem([line(4, 3)], 'A', { a: 7, b: 0 })).toBeNull();
+    expect(statsProblem([line(7, null)], 'A', { a: 7, b: 0 })).toBeNull();
+  });
+
+  test('a side cannot have more assists than goals scored', () => {
+    const two: StatLine[] = [
+      { playerId: 'p1', side: 'A', stats: { GOALS: 0, ASSISTS: 2 } },
+      { playerId: 'p2', side: 'A', stats: { GOALS: 0, ASSISTS: 1 } },
+    ];
+    expect(statsProblem(two, 'A', { a: 2, b: 0 })).toBe(
+      '3 passes décisives pour tes joueurs, mais l’équipe n’a marqué que 2 buts.',
+    );
+  });
+
+  test('the + stops where the player’s other stat leaves room', () => {
+    expect(statMax('GOALS', [line(null, 3)], 'p1', 7)).toBe(4);
+    expect(statMax('ASSISTS', [line(4, null)], 'p1', 7)).toBe(3);
+    expect(statMax('ASSISTS', [line(7, null)], 'p1', 7)).toBe(0);
+  });
+
+  test('and where the teammates’ assists, like their goals, leave room', () => {
+    const side: StatLine[] = [
+      { playerId: 'p1', side: 'A', stats: { GOALS: 0, ASSISTS: null } },
+      { playerId: 'p2', side: 'A', stats: { GOALS: 1, ASSISTS: 3 } },
+      { playerId: 'p3', side: 'B', stats: { GOALS: 0, ASSISTS: 5 } },
+    ];
+    // 4 scored, 3 assists already given by p2: 1 left (side B does not count).
+    expect(statMax('ASSISTS', side, 'p1', 4)).toBe(1);
+    // 1 goal already scored by p2: 3 left.
+    expect(statMax('GOALS', side, 'p1', 4)).toBe(3);
+  });
+
+  test('never below zero, even with stats saved before a lower score', () => {
+    expect(statMax('ASSISTS', [line(9, null)], 'p1', 7)).toBe(0);
+  });
+
+  test('other stats are not bounded by the score', () => {
+    expect(statMax('ACES', [line(1, 1)], 'p1', 2)).toBe(99);
   });
 });

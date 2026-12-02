@@ -2555,6 +2555,55 @@
               }
             }
           ]
+        },
+        {
+          "name": "Stats with more goals and assists than the side scored",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/matches/{{matchId}}/players/{{playerId}}/stats",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "matches",
+                "{{matchId}}",
+                "players",
+                "{{playerId}}",
+                "stats"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"stats\": {\n    \"GOALS\": 3,\n    \"ASSISTS\": 3\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "#171: a goal has at most one assist, never by its scorer, so a player's goals and assists together cannot exceed their side's score (3-2 here). Checked before the validation lock: 400, not 409."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 400\", () => pm.response.to.have.status(400));",
+                  "",
+                  "pm.test(\"says why\", () => pm.expect(pm.response.json().detail).to.include(\"more than their side's score\"));"
+                ]
+              }
+            }
+          ]
         }
       ]
     },

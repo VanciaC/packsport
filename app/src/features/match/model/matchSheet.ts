@@ -12,6 +12,7 @@ export type ScoreDraft = { a: number | null; b: number | null };
 export type StatLine = { playerId: string; side: Side; stats: Record<string, number | null> };
 
 export const GOALS = 'GOALS';
+export const ASSISTS = 'ASSISTS';
 
 /** French names of the stats, by code; an unknown code keeps the API's name. */
 export function statLabel(code: string, apiName?: string): string {
@@ -29,6 +30,35 @@ export function sideGoals(lines: readonly StatLine[], side: Side): number {
   return lines
     .filter((line) => line.side === side)
     .reduce((sum, line) => sum + (line.stats[GOALS] ?? 0), 0);
+}
+
+/** Assists of a side's players, as typed. */
+export function sideAssists(lines: readonly StatLine[], side: Side): number {
+  return lines
+    .filter((line) => line.side === side)
+    .reduce((sum, line) => sum + (line.stats[ASSISTS] ?? 0), 0);
+}
+
+/**
+ * The most a player can enter for a stat (FootballRules), so the + stops there:
+ * - the side's goals, and its assists, stay within its score (a goal has at most one assist);
+ * - the player's goals and assists together too, as nobody assists their own goal: with 7
+ *   goals scored, 4 goals leave room for 3 assists.
+ */
+export function statMax(
+  code: string,
+  lines: readonly StatLine[],
+  playerId: string,
+  scored: number,
+): number {
+  if (code !== GOALS && code !== ASSISTS) return 99;
+  const line = lines.find((candidate) => candidate.playerId === playerId);
+  if (!line) return scored;
+  const other = code === GOALS ? ASSISTS : GOALS;
+  const teammates = lines
+    .filter((candidate) => candidate.side === line.side && candidate.playerId !== playerId)
+    .reduce((sum, candidate) => sum + (candidate.stats[code] ?? 0), 0);
+  return Math.max(0, Math.min(scored - teammates, scored - (line.stats[other] ?? 0)));
 }
 
 /**
@@ -53,6 +83,13 @@ export function statsProblem(
   const goals = sideGoals(lines, side);
   if (goals > scored) {
     return `${goals} buts pour tes joueurs, mais l’équipe n’en a marqué que ${scored}.`;
+  }
+  const assists = sideAssists(lines, side);
+  if (assists > scored) {
+    return `${assists} passes décisives pour tes joueurs, mais l’équipe n’a marqué que ${scored} buts.`;
+  }
+  if (filled.some((line) => (line.stats[GOALS] ?? 0) + (line.stats[ASSISTS] ?? 0) > scored)) {
+    return `Un joueur a plus de buts et de passes que les ${scored} buts de l’équipe : on ne fait pas la passe de son propre but.`;
   }
   return null;
 }
