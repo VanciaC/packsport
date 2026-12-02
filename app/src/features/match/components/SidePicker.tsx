@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 
 import { pickableFriends, useFriends } from '@/features/friend';
@@ -8,7 +8,7 @@ import { useMyTeams } from '@/features/team';
 import { apiUrl } from '@/shared/config';
 import { agreeAll } from '@/shared/grammar';
 import { useTheme } from '@/shared/theme';
-import { Avatar, Button, Icon, Panel, TextField } from '@/shared/ui';
+import { Avatar, Button, Icon, Panel, TextField, type TextFieldInput } from '@/shared/ui';
 
 import {
   sideSize,
@@ -48,6 +48,7 @@ export function SidePicker({
   const { colors } = useTheme();
   const [query, setQuery] = useState('');
   const [guest, setGuest] = useState('');
+  const guestInput = useRef<TextFieldInput>(null);
   const friends = useFriends();
   const teams = useMyTeams();
   const size = sideSize(side);
@@ -64,6 +65,13 @@ export function SidePicker({
 
   // #183: "joueuses" when every one on the side is a woman; a guest has no sex, so masculine.
   const sexes = [...side.players.map((player) => player.sex), ...side.guests.map(() => null)];
+
+  // The field keeps the focus, so the next guest is typed straight away.
+  const addGuest = () => {
+    onChange(withGuest(side, guest));
+    setGuest('');
+    guestInput.current?.focus();
+  };
 
   const add = (player: PickedPlayer) => {
     onChange(withPlayer(side, player));
@@ -213,13 +221,12 @@ export function SidePicker({
           <View className="flex-row items-end gap-2">
             <View className="flex-1">
               <TextField
+                ref={guestInput}
                 label="Ou un nouvel invité, sans l’app"
                 value={guest}
                 onChangeText={setGuest}
-                onSubmitEditing={() => {
-                  onChange(withGuest(side, guest));
-                  setGuest('');
-                }}
+                submitBehavior="submit"
+                onSubmitEditing={addGuest}
               />
             </View>
             <Button
@@ -227,10 +234,7 @@ export function SidePicker({
               variant="secondary"
               size="sm"
               disabled={!guest.trim()}
-              onPress={() => {
-                onChange(withGuest(side, guest));
-                setGuest('');
-              }}
+              onPress={addGuest}
             />
           </View>
         </>

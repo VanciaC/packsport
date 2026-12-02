@@ -31,7 +31,7 @@ export { NATIVE_DRIVER, useReducedMotion } from './motion';
 export { usePressScale } from './usePressScale';
 export { withCount, withNews } from './badgeLabel';
 export { CountBadge, Tab, TabAction, TabBar } from './TabBar';
-export { TextField } from './TextField';
+export { TextField, type TextFieldInput } from './TextField';
 export { Toast } from './Toast';
 export { Toggle } from './Toggle';
 export { Label, Title } from './Title';

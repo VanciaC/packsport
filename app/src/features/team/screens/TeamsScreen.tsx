@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
 
 import { MyAvatarLink } from '@/features/account';
@@ -6,7 +6,7 @@ import { FriendPicker, PersonRow } from '@/features/friend';
 import { DEFAULT_SPORT } from '@/shared/config';
 import { agree } from '@/shared/grammar';
 import { useTheme } from '@/shared/theme';
-import { Button, Notice, Panel, Screen, TextField, Title } from '@/shared/ui';
+import { Button, Notice, Panel, Screen, TextField, type TextFieldInput, Title } from '@/shared/ui';
 
 import {
   useAddTeamGuest,
@@ -163,21 +163,27 @@ function AddGuest({
 }) {
   const add = useAddTeamGuest();
   const [name, setName] = useState('');
+  const input = useRef<TextFieldInput>(null);
 
+  // The field keeps the focus, so the next guest is typed straight away.
   const submit = async () => {
+    if (!name.trim()) return;
     const message = await add.mutateAsync({ teamId, name: name.trim() });
     onError(message);
     if (message === null) setName('');
+    input.current?.focus();
   };
 
   return (
     <View className="flex-row items-end gap-2">
       <View className="flex-1">
         <TextField
+          ref={input}
           label="Ou un invité, sans l’app"
           hint="Il rejoint l’équipe tout de suite, et tu le retrouves pour vos matchs."
           value={name}
           onChangeText={setName}
+          submitBehavior="submit"
           onSubmitEditing={submit}
           maxLength={60}
         />
