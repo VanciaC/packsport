@@ -69,6 +69,8 @@ class MyMatchesController {
      * @param maxPlayersPerSide starters plus substitutes: a side with fewer, invitations included,
      *                  has room for a friend (US-54)
      * @param canInvite the match is not played yet and the player created it or plays in it
+     * @param canEditLineup the sides whose line-up the player edits now (#210): the ones they
+     *                  manage, until kickoff
      */
     record MyMatchResponse(
             UUID id,
@@ -86,7 +88,8 @@ class MyMatchesController {
             Instant validatesAt,
             Instant createdAt,
             int maxPlayersPerSide,
-            boolean canInvite) {
+            boolean canInvite,
+            List<Side> canEditLineup) {
 
         static MyMatchResponse from(Match match, UUID playerId, Map<UUID, PlayerProfile> profiles,
                 List<MatchInvitation> pending, Instant now) {
@@ -98,12 +101,13 @@ class MyMatchesController {
                     match.score().map(score -> score.periods()).orElse(null),
                     match.getCreatedBy().equals(playerId), match.validatedAt(Instant.now()).orElse(null),
                     match.validatesAt(), match.getCreatedAt(), match.maxPlayersPerSide(),
-                    match.isUpcoming(now) && (match.getCreatedBy().equals(playerId) || match.attended(playerId)));
+                    match.isUpcoming(now) && (match.getCreatedBy().equals(playerId) || match.attended(playerId)),
+                    match.isUpcoming(now) ? canManage : List.of());
         }
 
         private static SideView side(Match match, Side side, Map<UUID, PlayerProfile> profiles,
                 List<MatchInvitation> pending) {
-            return new SideView(match.sideName(side), players(match.playerIds(side), profiles),
+            return new SideView(match.sideName(side), match.referentId(side), players(match.playerIds(side), profiles),
                     players(pending.stream()
                             .filter(invitation -> invitation.getSide() == side)
                             .map(MatchInvitation::getPlayerId)
@@ -122,9 +126,11 @@ class MyMatchesController {
 
     /**
      * @param name    null when the side uses its default name; the apps translate it
+     * @param referentId the player who manages the side; null when the creator does. Stays in the
+     *                match: their line-up cannot take them out (#210)
      * @param invited friends invited to this side who have not answered (US-54): each holds a spot
      */
-    record SideView(String name, List<PlayerView> players, List<PlayerView> invited) {
+    record SideView(String name, UUID referentId, List<PlayerView> players, List<PlayerView> invited) {
     }
 
     /**

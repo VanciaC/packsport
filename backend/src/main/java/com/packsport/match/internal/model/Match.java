@@ -196,6 +196,29 @@ public class Match {
         }
     }
 
+    /**
+     * Takes a player out of the match before kickoff (#210): someone who won't come. The side's
+     * referent stays, since they manage it. The caller checks who asks: the side's manager.
+     *
+     * @return the side the player was on
+     * @throws IllegalArgumentException if the player is not in the match, is the referent of
+     *                                  their side, or the match is already played
+     */
+    public Side removePlayer(UUID playerId, Instant now) {
+        Objects.requireNonNull(playerId, "playerId");
+        if (!isUpcoming(now)) {
+            throw new IllegalArgumentException("The match is already played");
+        }
+        Side side = sideOf(playerId)
+                .orElseThrow(() -> new IllegalArgumentException("The player is not in the match"));
+        if (playerId.equals(referentId(side))) {
+            throw new IllegalArgumentException("The referent of side " + side + " manages it and stays in the match");
+        }
+        // Equality is on the player id, like the table's primary key.
+        players.remove(new MatchPlayer(playerId, side));
+        return side;
+    }
+
     /** Not played yet: players can still be invited and join. */
     public boolean isUpcoming(Instant now) {
         return playedAt.isAfter(now);
