@@ -45,7 +45,7 @@ Early development. The web version comes first, mobile after V1.
 - Goals (ball), assists (boot), man-of-the-match titles (trophy, unless hidden) and matches played, counting up.
 - "Bilan": win rate, wins / draws / losses bar, goals and assists per match.
 - A period selector: all, this season (1 September to 31 August), the last 30 days, the last match; its dates show under it. A branch's details give its evolution over 30 days, or since the previous match.
-- New card (#188): a new match card arrives on its own stage, face down, floating in a halo with turning rays. Tap it: it shakes, a flash bursts with sparks, the card turns over with a bounce, the overall rating lands like a stamp and a "Nouvelle carte" banner slides in ("Voir ma carte" goes back). Reduced motion: the card is simply shown. Looking at it, or at "Dernier match" when only new ratings came, clears the news on every device (stored by the API).
+- New card (#188): a new match card arrives on its own stage, face down, floating in a halo with turning rays, a glint crossing its back. Tap it: it shakes, a flash bursts with sparks and a shockwave, the card turns over with a bounce, a foil shine sweeps across it, the overall rating lands like a stamp and a "Nouvelle carte" banner slides in ("Voir ma carte" goes back). Reduced motion: the card is simply shown. Looking at it, or at "Dernier match" when only new ratings came, clears the news on every device (stored by the API).
 - RG-04 (#43): while rating is open, a match you have rated fewer than 2 players in counts in no period; a notice under the selector says so ("Tes notes du 1 déc. t’attendent", players left, time before rating closes) with a "Noter" button.
 
 **"Mon profil"**

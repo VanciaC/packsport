@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Animated, Easing, Modal, Pressable, Text, View } from 'react-native';
 
-import { ThemeScope, useTheme } from '@/shared/theme';
+import { palette, ThemeScope, useTheme } from '@/shared/theme';
 import { Icon, NATIVE_DRIVER, useReducedMotion } from '@/shared/ui';
 
 /** Sparks thrown out by the burst: one every 20°, at two distances so the ring looks alive. */
@@ -31,7 +31,36 @@ const CENTRE = {
 
 const FILL = { position: 'absolute', top: 0, bottom: 0, left: 0, right: 0 } as const;
 
+/**
+ * The foil shine sweeping across the card: white, like light on a holographic trading card.
+ * The card is the same yellow in both themes, so the shine is too: the light theme's surface.
+ */
+const SHINE = palette.light.surface;
+
 type Phase = 'waiting' | 'charging' | 'revealed';
+
+/** A band of light crossing a rounded card from left to right as `sweep` goes 0 → 1. */
+function Shine({ sweep, opacity }: { sweep: Animated.Value; opacity: number }) {
+  return (
+    <View pointerEvents="none" style={{ ...FILL, borderRadius: 28, overflow: 'hidden' }}>
+      <Animated.View
+        style={{
+          position: 'absolute',
+          top: -80,
+          bottom: -80,
+          width: 70,
+          left: 0,
+          backgroundColor: SHINE,
+          opacity,
+          transform: [
+            { translateX: sweep.interpolate({ inputRange: [0, 1], outputRange: [-160, 480] }) },
+            { rotate: '20deg' },
+          ],
+        }}
+      />
+    </View>
+  );
+}
 
 /**
  * The arrival of a new match card (US-59, #188), on its own stage over the app: the card
@@ -78,6 +107,9 @@ export function NewCardCeremony({
     burst: new Animated.Value(0),
     stamp: new Animated.Value(0),
     banner: new Animated.Value(0),
+    shimmer: new Animated.Value(0),
+    foil: new Animated.Value(0),
+    wave: new Animated.Value(0),
   }));
 
   // Idle life while it waits: the card floats, the halo breathes, the rays turn.
@@ -103,6 +135,18 @@ export function NewCardCeremony({
     const idle = Animated.parallel([
       wave(values.float, 1400),
       wave(values.glow, 900),
+      // A glint crossing the back every other second: something precious is under it.
+      Animated.loop(
+        Animated.sequence([
+          Animated.timing(values.shimmer, {
+            toValue: 1,
+            duration: 700,
+            easing: Easing.inOut(Easing.quad),
+            useNativeDriver: NATIVE_DRIVER,
+          }),
+          Animated.delay(1300),
+        ]),
+      ),
       Animated.loop(
         Animated.timing(values.spin, {
           toValue: 1,
@@ -158,6 +202,30 @@ export function NewCardCeremony({
             useNativeDriver: NATIVE_DRIVER,
           }),
         ]),
+        Animated.timing(values.wave, {
+          toValue: 1,
+          duration: 700,
+          easing: Easing.out(Easing.quad),
+          useNativeDriver: NATIVE_DRIVER,
+        }),
+        // The foil catches the light twice once the card is still.
+        Animated.sequence([
+          Animated.delay(700),
+          Animated.timing(values.foil, {
+            toValue: 1,
+            duration: 650,
+            easing: Easing.inOut(Easing.quad),
+            useNativeDriver: NATIVE_DRIVER,
+          }),
+          Animated.timing(values.foil, { toValue: 0, duration: 0, useNativeDriver: NATIVE_DRIVER }),
+          Animated.delay(250),
+          Animated.timing(values.foil, {
+            toValue: 1,
+            duration: 650,
+            easing: Easing.inOut(Easing.quad),
+            useNativeDriver: NATIVE_DRIVER,
+          }),
+        ]),
         Animated.timing(values.burst, {
           toValue: 1,
           duration: 900,
@@ -205,7 +273,7 @@ export function NewCardCeremony({
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <ThemeScope>
         <View className="flex-1 items-center justify-center overflow-hidden">
-          <View style={[FILL, { backgroundColor: stage, opacity: 0.97 }]} />
+          <View style={[FILL, { backgroundColor: stage }]} />
 
           {/* Rays turning behind the card, brighter once it is out. */}
           <View pointerEvents="none" style={CENTRE}>
@@ -242,9 +310,30 @@ export function NewCardCeremony({
             </Animated.View>
           </View>
 
-          {/* Sparks of the burst. */}
+          {/* Sparks of the burst, and its shockwave ring. */}
           <View pointerEvents="none" style={CENTRE}>
             <View style={{ width: 0, height: 0 }}>
+              <Animated.View
+                style={{
+                  position: 'absolute',
+                  width: 200,
+                  height: 200,
+                  left: -100,
+                  top: -100,
+                  borderRadius: 100,
+                  borderWidth: 6,
+                  borderColor: highlight,
+                  opacity: values.wave.interpolate({
+                    inputRange: [0, 0.05, 1],
+                    outputRange: [0, 0.9, 0],
+                  }),
+                  transform: [
+                    {
+                      scale: values.wave.interpolate({ inputRange: [0, 1], outputRange: [0.4, 4] }),
+                    },
+                  ],
+                }}
+              />
               {SPARKS.map((spark, index) => (
                 <Animated.View
                   key={index}
@@ -339,6 +428,7 @@ export function NewCardCeremony({
             />
             <View style={{ opacity: faceUp ? 1 : 0 }} pointerEvents={faceUp ? 'auto' : 'none'}>
               {children}
+              {faceUp ? <Shine sweep={values.foil} opacity={0.55} /> : null}
             </View>
             {faceUp ? null : (
               <Pressable
@@ -384,6 +474,7 @@ export function NewCardCeremony({
                     {subtitle}
                   </Text>
                 ) : null}
+                <Shine sweep={values.shimmer} opacity={0.4} />
               </Pressable>
             )}
 
