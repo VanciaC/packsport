@@ -2,12 +2,14 @@ package com.packsport.match.internal.web;
 
 import com.packsport.account.CurrentPlayer;
 import com.packsport.match.internal.model.Match;
+import com.packsport.match.internal.model.MatchInvitation;
+import com.packsport.match.internal.service.MatchInvitationService;
 import com.packsport.match.internal.service.MatchService;
 import com.packsport.player.PlayerDirectory;
 import com.packsport.player.PlayerProfile;
+import com.packsport.player.Sex;
 import com.packsport.sport.PeriodScore;
 import com.packsport.sport.Side;
-import com.packsport.player.Sex;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -27,10 +29,12 @@ import java.util.stream.Stream;
 class MyMatchesController {
 
     private final MatchService matches;
+    private final MatchInvitationService invitations;
     private final PlayerDirectory players;
 
-    MyMatchesController(MatchService matches, PlayerDirectory players) {
+    MyMatchesController(MatchService matches, MatchInvitationService invitations, PlayerDirectory players) {
         this.matches = matches;
+        this.invitations = invitations;
         this.players = players;
     }
 
@@ -38,12 +42,19 @@ class MyMatchesController {
     @GetMapping("/api/me/matches")
     List<MyMatchResponse> myMatches(@CurrentPlayer UUID playerId) {
         List<Match> found = matches.findPlayedOrCreatedBy(playerId);
-        // One query for every player of every match, not one per player.
-        Map<UUID, PlayerProfile> profiles = players.findProfiles(found.stream()
-                .flatMap(match -> Stream.concat(match.playerIds(Side.A).stream(), match.playerIds(Side.B).stream()))
+        Map<UUID, List<MatchInvitation>> pending = invitations.pendingOf(found);
+        // One query for every player of every match, invited ones included, not one per player.
+        Map<UUID, PlayerProfile> profiles = players.findProfiles(Stream.concat(
+                        found.stream().flatMap(match ->
+                                Stream.concat(match.playerIds(Side.A).stream(), match.playerIds(Side.B).stream())),
+                        pending.values().stream().flatMap(List::stream).map(MatchInvitation::getPlayerId))
                 .distinct()
                 .toList());
-        return found.stream().map(match -> MyMatchResponse.from(match, playerId, profiles)).toList();
+        Instant now = Instant.now();
+        return found.stream()
+                .map(match -> MyMatchResponse.from(match, playerId, profiles,
+                        pending.getOrDefault(match.getId(), List.of()), now))
+                .toList();
     }
 
     /**
@@ -55,6 +66,9 @@ class MyMatchesController {
      * @param createdByMe the player created it: they validate it and may delete it (US-16)
      * @param validatedAt when it was validated, by its creator or by the delay; null while not
      * @param validatesAt when it validates itself if its creator does not (72 h after creation)
+     * @param maxPlayersPerSide starters plus substitutes: a side with fewer, invitations included,
+     *                  has room for a friend (US-54)
+     * @param canInvite the match is not played yet and the player created it or plays in it
      */
     record MyMatchResponse(
             UUID id,
@@ -70,20 +84,30 @@ class MyMatchesController {
             boolean createdByMe,
             Instant validatedAt,
             Instant validatesAt,
-            Instant createdAt) {
+            Instant createdAt,
+            int maxPlayersPerSide,
+            boolean canInvite) {
 
-        static MyMatchResponse from(Match match, UUID playerId, Map<UUID, PlayerProfile> profiles) {
+        static MyMatchResponse from(Match match, UUID playerId, Map<UUID, PlayerProfile> profiles,
+                List<MatchInvitation> pending, Instant now) {
             List<Side> canManage = Stream.of(Side.A, Side.B).filter(side -> match.manages(playerId, side)).toList();
             return new MyMatchResponse(match.getId(), match.getSportCode(), match.getPlayedAt(), match.getLocation(),
-                    match.getPlayersPerSide(), side(match, Side.A, profiles), side(match, Side.B, profiles),
+                    match.getPlayersPerSide(), side(match, Side.A, profiles, pending),
+                    side(match, Side.B, profiles, pending),
                     match.sideOf(playerId).orElse(null), canManage,
                     match.score().map(score -> score.periods()).orElse(null),
                     match.getCreatedBy().equals(playerId), match.validatedAt(Instant.now()).orElse(null),
-                    match.validatesAt(), match.getCreatedAt());
+                    match.validatesAt(), match.getCreatedAt(), match.maxPlayersPerSide(),
+                    match.isUpcoming(now) && (match.getCreatedBy().equals(playerId) || match.attended(playerId)));
         }
 
-        private static SideView side(Match match, Side side, Map<UUID, PlayerProfile> profiles) {
-            return new SideView(match.sideName(side), players(match.playerIds(side), profiles));
+        private static SideView side(Match match, Side side, Map<UUID, PlayerProfile> profiles,
+                List<MatchInvitation> pending) {
+            return new SideView(match.sideName(side), players(match.playerIds(side), profiles),
+                    players(pending.stream()
+                            .filter(invitation -> invitation.getSide() == side)
+                            .map(MatchInvitation::getPlayerId)
+                            .toList(), profiles));
         }
 
         private static List<PlayerView> players(Collection<UUID> ids, Map<UUID, PlayerProfile> profiles) {
@@ -96,8 +120,11 @@ class MyMatchesController {
         }
     }
 
-    /** @param name null when the side uses its default name; the apps translate it */
-    record SideView(String name, List<PlayerView> players) {
+    /**
+     * @param name    null when the side uses its default name; the apps translate it
+     * @param invited friends invited to this side who have not answered (US-54): each holds a spot
+     */
+    record SideView(String name, List<PlayerView> players, List<PlayerView> invited) {
     }
 
     /**

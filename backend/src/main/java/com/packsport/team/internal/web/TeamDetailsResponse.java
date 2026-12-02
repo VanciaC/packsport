@@ -1,0 +1,64 @@
+package com.packsport.team.internal.web;
+
+import com.packsport.player.PlayerProfile;
+import com.packsport.player.Sex;
+import com.packsport.team.internal.model.Team;
+import com.packsport.team.internal.model.TeamColor;
+import com.packsport.team.internal.model.TeamRole;
+import com.packsport.team.internal.service.TeamDetails;
+
+import java.time.Instant;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+/**
+ * A team as the logged-in player sees it (#86): its members with their names, and for a captain
+ * the friends invited who have not answered.
+ *
+ * @param myRole  CAPTAIN or MEMBER; null if the player is not in the team
+ * @param invited empty unless the player is a captain
+ */
+record TeamDetailsResponse(
+        UUID id,
+        String sportCode,
+        String name,
+        TeamColor color,
+        TeamRole myRole,
+        List<MemberResponse> members,
+        List<InvitedResponse> invited) {
+
+    /** @param photoUrl relative to the API; null if none */
+    record MemberResponse(UUID playerId, String displayName, String handle, String photoUrl, Sex sex, TeamRole role,
+            Instant joinedAt) {
+    }
+
+    record InvitedResponse(UUID playerId, String displayName, String handle, String photoUrl, Sex sex,
+            Instant invitedAt) {
+    }
+
+    static TeamDetailsResponse from(TeamDetails details, UUID viewerId) {
+        Team team = details.team();
+        return new TeamDetailsResponse(team.getId(), team.getSportCode(), team.getName(), team.getColor(),
+                team.getMembers().stream()
+                        .filter(member -> member.getPlayerId().equals(viewerId))
+                        .map(member -> member.getRole())
+                        .findFirst().orElse(null),
+                team.getMembers().stream()
+                        .flatMap(member -> profile(details, member.getPlayerId()).stream()
+                                .map(profile -> new MemberResponse(profile.id(), profile.displayName(),
+                                        profile.handle(), profile.photoUrl(), profile.sex(), member.getRole(),
+                                        member.getJoinedAt())))
+                        .toList(),
+                details.pending().stream()
+                        .flatMap(invitation -> profile(details, invitation.getPlayerId()).stream()
+                                .map(profile -> new InvitedResponse(profile.id(), profile.displayName(),
+                                        profile.handle(), profile.photoUrl(), profile.sex(),
+                                        invitation.getCreatedAt())))
+                        .toList());
+    }
+
+    private static Optional<PlayerProfile> profile(TeamDetails details, UUID playerId) {
+        return Optional.ofNullable(details.profiles().get(playerId));
+    }
+}
