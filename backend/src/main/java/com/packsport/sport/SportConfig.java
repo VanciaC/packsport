@@ -12,6 +12,7 @@ import java.util.Optional;
  * @param seasonStartMonth month (1-12) whose 1st day starts a season (RG-18)
  * @param positions        the positions a player can pick as favourite (US-03), in display order
  * @param atouts           the atouts a card can show (US-56), in display order
+ * @param teamRatingCategories the collective criteria a side is rated on after a match (US-55), in display order
  */
 public record SportConfig(
         String code,
@@ -23,7 +24,8 @@ public record SportConfig(
         List<Category> ratingCategories,
         List<Stat> stats,
         List<Position> positions,
-        List<Atout> atouts) {
+        List<Atout> atouts,
+        List<TeamCategory> teamRatingCategories) {
 
     public SportConfig {
         formats = List.copyOf(formats);
@@ -31,6 +33,7 @@ public record SportConfig(
         stats = List.copyOf(stats);
         positions = List.copyOf(positions);
         atouts = List.copyOf(atouts);
+        teamRatingCategories = List.copyOf(teamRatingCategories);
     }
 
     /** The atout with this code, if the sport has it (US-56). */
@@ -54,6 +57,10 @@ public record SportConfig(
     }
 
     public record Category(String code, String name, boolean inRadar) {
+    }
+
+    /** A collective criterion, e.g. cohesion (US-55). */
+    public record TeamCategory(String code, String name) {
     }
 
     public record Stat(String code, String name) {

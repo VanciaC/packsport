@@ -29,6 +29,7 @@ import {
   type TeamDetails,
 } from '../api/useTeams';
 import { TeamInvitations } from '../components/TeamInvitations';
+import { TeamRatingSummaryLine } from '../components/TeamRatingSummaryLine';
 import { memberCount, takenInTeam } from '../model/teams';
 
 /**
@@ -96,6 +97,7 @@ function TeamPanel({ team }: { team: TeamDetails }) {
           onPress={() => router.push({ pathname: '/challenge', params: { team: team.id ?? '' } })}
         />
       </View>
+      {team.id ? <TeamRatingSummaryLine teamId={team.id} /> : null}
       {members.map((member) => (
         <PersonRow
           key={member.playerId}

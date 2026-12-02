@@ -43,6 +43,7 @@ Early development. The web version comes first, mobile after V1.
   - "Signer ma note" (US-58), off by default: the rated player then sees your name and your rating on that match's card; it can be switched until rating closes;
   - "Pas assez vu" skips a teammate (US-21): they get no rating from the player and stop counting as left to rate, remembered by the API until the player rates them after all; "Valider ce joueur" sends that rating and moves on, "Valider toutes mes notes" ends the rating.
 - Man of the match (US-25): the candidates as cards with their goals, assists and votes; the leaders wear the trophy.
+- "Note d’équipe" (US-55): a third tab rates how each side played together, on four criteria (cohésion, communication, état d’esprit, organisation), your side first and the other one if you wish. The match page shows both sides' results, and "Mes équipes" each team's, over the matches it played as a side (US-53). Each criterion shows its median from three voters (RG-09), never who gave what.
 
 **"Ma carte"**
 - Overall rating, photo, position and strong foot next to the handle, the chosen atout under the name.
@@ -113,12 +114,12 @@ The backend is a modular monolith. Each direct sub-package of `com.packsport` is
 |---|---|
 | `account` | Sign-up, login and tokens (JWT access token, refresh token); `@CurrentPlayer` gives controllers the logged-in player |
 | `player` | Players and their identity (nickname, real name, tag, sex set once), photo, strong foot and favourite position per sport, including guests (players without an account) |
-| `sport` | Sports and their configuration (rating categories, stats, positions) stored as data and served to the apps; scoring rules per sport behind `SportRules` |
+| `sport` | Sports and their configuration (rating categories, collective criteria of a side, stats, positions) stored as data and served to the apps; scoring rules per sport behind `SportRules` |
 | `match` | Matches: format, sides and the players present on each side, and the friends invited to a side (US-54); `MatchDirectory` gives other modules a read-only `MatchSummary` |
 | `team` | Teams of one sport, their members and captains; a captain invites friends, who join on accepting |
 | `friend` | Friend requests and friendships; `FriendDirectory` tells the other modules who are friends, since only friends can be invited to a team or a match |
 | `media` | Uploaded images: checked, cropped and re-encoded (`ImageProcessor`), stored in a local folder or an S3 bucket behind `ImageStorage`, served at a public URL. Other modules keep an image id through `ImageLibrary` |
-| `rating` | Ratings players give each other after a match, self-assessments, the player card, and the rating rules in one place (`RatingCalculator`): 1 to 10 scale by half points, median per match, card value as the mean of the match medians from 3 distinct raters, overall rating as the mean of the radar categories |
+| `rating` | Ratings players give each other after a match, the collective rating of a side (US-55), self-assessments, the player card, and the rating rules in one place (`RatingCalculator`): 1 to 10 scale by half points, median per match, card value as the mean of the match medians from 3 distinct raters, overall rating as the mean of the radar categories |
 
 ## Getting started
 
@@ -251,6 +252,9 @@ Browsers only let the web player app call the API from an allowed origin (CORS):
 | `DELETE` | `/api/matches/{id}` | The creator deletes a leisure match, validated or not, with its players present, their stats and the ratings given on it (the database cascades). `204`, `403` for another player |
 | `GET` | `/api/matches/{id}/man-of-the-match` | The man-of-the-match vote as you see it (US-25): `open`, `closesAt` (the ratings' 72 h), `winner` (null after a draw), `myVote`, the `candidates` (the winning side's players, everyone after a draw, never you) with their stats in the match and their `votes`, and the `leaders` (all of them on a tie) |
 | `PUT` | `/api/matches/{id}/man-of-the-match` | Vote, or change your vote: `{"playerId": "…"}`. `400` for yourself, a player outside the candidates or if you did not play; `409` before the score or once the vote is over |
+| `GET` | `/api/matches/{id}/team-ratings` | The collective ratings of both sides (US-55): `open`, `closesAt` (the ratings' 72 h), `mySide`, `canRate`, the sport's `categories`, and per side `raterCount`, `scores` (per criterion the median, `null` below three voters, RG-09) and `given` (what you gave it, `null` if nothing). No unlock rule: the ratings are about the side, nobody's own |
+| `PUT` | `/api/matches/{id}/team-ratings/{side}` | Rate side `A` or `B`, yours or the other one, `{"scores": {"COHESION": 7.5, "COMMUNICATION": 7, "SPIRIT": 8, "ORGANISATION": 6.5}}`; sending again replaces it. Answers as the `GET`. Did not play, a guest, a criterion missing or unknown, off the scale: `400`; before the score or after the 72 h: `409` |
+| `GET` | `/api/teams/{id}/team-ratings` | A team's collective ratings over the matches it played as a side (US-53): `matchCount`, `raterCount`, and per criterion the mean of the per-match medians (RG-10), `null` below three voters; `scores` is empty before the first rating |
 | `PUT` | `/api/matches/{id}/players/{playerId}/stats` | Enter or replace one player's stats, e.g. `{"GOALS": 2, "ASSISTS": 1}`, after the score. The logged-in player must manage the player's side |
 | `PUT` | `/api/matches/{id}/ratings/{playerId}` | Rate a teammate or an opponent: `scores`, one value from 1 to 10 by half points (7, 7.5...) per category of the sport, and optional `signed` (US-58): `true` so the rated player sees your name, `false` for anonymous; left out, the choice already made stays (anonymous for a new rating). Sending again replaces the rating |
 | `GET` | `/api/me/matches` | Your matches (played in or created), latest played first: date, place, format, each side with its players (`displayName`, `handle`, `photoUrl`, `guest`), `mySide` (null if you only created it), `canManage` (the sides whose score and stats you enter), `score` (null until entered), each side's `invited` friends waiting for an answer, `maxPlayersPerSide` and `canInvite` (US-54), each side's `referentId` and `canEditLineup` (the sides whose line-up you edit now, #210) |

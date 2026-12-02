@@ -316,7 +316,7 @@ export interface paths {
       cookie?: never;
     };
     get?: never;
-    put: operations['rate'];
+    put: operations['rate_1'];
     post?: never;
     delete?: never;
     options?: never;
@@ -350,6 +350,38 @@ export interface paths {
     get?: never;
     put?: never;
     post: operations['addGuestToSide'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/matches/{matchId}/team-ratings': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['ofMatch'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/matches/{matchId}/team-ratings/{side}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put: operations['rate'];
+    post?: never;
     delete?: never;
     options?: never;
     head?: never;
@@ -980,6 +1012,22 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/teams/{teamId}/team-ratings': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['ofTeam'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1141,6 +1189,13 @@ export interface components {
       name: string;
       sportCode: string;
     };
+    CriterionScore: {
+      code?: string;
+      /** Format: int32 */
+      raterCount?: number;
+      /** Format: double */
+      value?: number;
+    };
     EntryResponse: {
       categories?: components['schemas']['CategoryRatingResponse'][];
       location?: string;
@@ -1277,6 +1332,16 @@ export interface components {
       validatedAt?: string;
       /** Format: date-time */
       validatesAt?: string;
+    };
+    MatchTeamRatingsResponse: {
+      canRate?: boolean;
+      categories?: components['schemas']['TeamCategory'][];
+      /** Format: date-time */
+      closesAt?: string;
+      /** @enum {string} */
+      mySide?: 'A' | 'B';
+      open?: boolean;
+      sides?: components['schemas']['TeamRatingSideResponse'][];
     };
     MatchToRateResponse: {
       /** Format: date-time */
@@ -1525,6 +1590,11 @@ export interface components {
       };
       signed?: boolean;
     };
+    RateTeamRequest: {
+      scores: {
+        [key: string]: number;
+      };
+    };
     RateablePlayerResponse: {
       displayName?: string;
       given?: {
@@ -1715,6 +1785,7 @@ export interface components {
       /** Format: int32 */
       seasonStartMonth?: number;
       stats?: components['schemas']['Stat'][];
+      teamRatingCategories?: components['schemas']['TeamCategory'][];
     };
     Stat: {
       code?: string;
@@ -1728,6 +1799,10 @@ export interface components {
     StrongFootRequest: {
       /** @enum {string} */
       strongFoot?: 'RIGHT' | 'LEFT' | 'BOTH';
+    };
+    TeamCategory: {
+      code?: string;
+      name?: string;
     };
     TeamDetailsResponse: {
       /** @enum {string} */
@@ -1751,6 +1826,24 @@ export interface components {
       myRole?: 'CAPTAIN' | 'MEMBER';
       name?: string;
       sportCode?: string;
+    };
+    TeamRatingSideResponse: {
+      given?: {
+        [key: string]: number;
+      };
+      name?: string;
+      /** Format: int32 */
+      raterCount?: number;
+      scores?: components['schemas']['CriterionScore'][];
+      /** @enum {string} */
+      side?: 'A' | 'B';
+    };
+    TeamRatingSummaryResponse: {
+      /** Format: int32 */
+      matchCount?: number;
+      /** Format: int32 */
+      raterCount?: number;
+      scores?: components['schemas']['CriterionScore'][];
     };
     TeamResponse: {
       /** @enum {string} */
@@ -2336,7 +2429,7 @@ export interface operations {
       };
     };
   };
-  rate: {
+  rate_1: {
     parameters: {
       query?: never;
       header?: never;
@@ -2407,6 +2500,55 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['MatchResponse'];
+        };
+      };
+    };
+  };
+  ofMatch: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        matchId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['MatchTeamRatingsResponse'];
+        };
+      };
+    };
+  };
+  rate: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        matchId: string;
+        side: 'A' | 'B';
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['RateTeamRequest'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['MatchTeamRatingsResponse'];
         };
       };
     };
@@ -3464,6 +3606,28 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['ChallengeResponse'];
+        };
+      };
+    };
+  };
+  ofTeam: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        teamId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['TeamRatingSummaryResponse'];
         };
       };
     };
