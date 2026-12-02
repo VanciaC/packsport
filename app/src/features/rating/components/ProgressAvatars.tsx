@@ -61,7 +61,7 @@ export function ProgressAvatars({
           {opponents.length > 0 ? (
             <>
               <View className="w-px self-stretch bg-line" />
-              <SquadGroup title="Adversaires" detail="si tu veux">
+              <SquadGroup title="Adversaires" detail="facultatif">
                 {opponents.map((player, index) => tile(player, opponentFrom + index))}
               </SquadGroup>
             </>
