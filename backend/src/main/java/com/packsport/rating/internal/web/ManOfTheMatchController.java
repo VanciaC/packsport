@@ -5,6 +5,7 @@ import com.packsport.rating.internal.service.ManOfTheMatchBallot;
 import com.packsport.rating.internal.service.ManOfTheMatchService;
 import com.packsport.rating.internal.service.RatingClosedException;
 import com.packsport.sport.Side;
+import com.packsport.player.Sex;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import org.springframework.http.HttpStatus;
@@ -76,14 +77,18 @@ class ManOfTheMatchController {
                             .map(candidate -> new CandidateResponse(candidate.player().id(),
                                     candidate.player().displayName(), candidate.player().handle(),
                                     candidate.player().photoUrl(), candidate.side(), candidate.stats(), candidate.votes(),
-                                    ballot.leaders().contains(candidate.player().id())))
+                                    ballot.leaders().contains(candidate.player().id()),
+                                    candidate.player().sex()))
                             .toList(),
                     ballot.leaders());
         }
     }
 
-    /** @param stats the candidate's stats in this match (goals, assists), empty if not entered */
+    /**
+     * @param stats the candidate's stats in this match (goals, assists), empty if not entered
+     * @param sex   null when not defined (#183): "Femme du match" for a woman
+     */
     record CandidateResponse(UUID playerId, String displayName, String handle, String photoUrl, Side side,
-            Map<String, Integer> stats, int votes, boolean leader) {
+            Map<String, Integer> stats, int votes, boolean leader, Sex sex) {
     }
 }

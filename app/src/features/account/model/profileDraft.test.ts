@@ -17,9 +17,16 @@ const saved: ProfileDraft = {
   showStrongFoot: true,
   showAtout: true,
   showManOfTheMatch: true,
+  sex: null,
 };
 
 describe('draftChanges', () => {
+  test('the sex is sent once, while not defined (#183)', () => {
+    expect(draftChanges(saved, { ...saved, sex: 'WOMAN' })).toEqual({ sex: 'WOMAN' });
+    const declared = { ...saved, sex: 'WOMAN' as const };
+    expect(draftChanges(declared, { ...declared, sex: 'MAN' })).toEqual({});
+  });
+
   test('nothing changed, nothing to send', () => {
     const changes = draftChanges(saved, { ...saved });
     expect(changes).toEqual({});

@@ -1,10 +1,18 @@
+import type { Sex } from '@/shared/grammar';
+
 /**
  * The "Nouveau match" form (US-13, US-14, #32 #33), without React: what the player fills in,
  * the rules the API applies (checked first, in the player's words), and the request body.
  */
 
 /** A player with an account, found by the search. */
-export type PickedPlayer = { id: string; displayName: string; photoUrl?: string | null };
+export type PickedPlayer = {
+  id: string;
+  displayName: string;
+  photoUrl?: string | null;
+  /** #183: for grammatical agreement ("5 joueuses"); missing in drafts saved before. */
+  sex?: Sex;
+};
 
 export type SideDraft = { players: PickedPlayer[]; guests: string[] };
 

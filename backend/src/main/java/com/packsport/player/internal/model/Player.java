@@ -1,5 +1,7 @@
 package com.packsport.player.internal.model;
 
+import com.packsport.player.Sex;
+import com.packsport.player.SexAlreadySetException;
 import com.packsport.player.StrongFoot;
 import org.hibernate.annotations.Fetch;
 import org.hibernate.annotations.FetchMode;
@@ -70,6 +72,11 @@ public class Player {
     @Enumerated(EnumType.STRING)
     @Column(name = "strong_foot")
     private StrongFoot strongFoot;
+
+    /** #183: null while not defined. Set once, never changed afterwards. */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "sex")
+    private Sex sex;
 
     /**
      * US-03: the favourite position in each sport the player picked one for, sport code to
@@ -243,6 +250,29 @@ public class Player {
         UUID previous = photoImageId;
         photoImageId = imageId;
         return previous;
+    }
+
+    /** Null while not defined (#183). */
+    public Sex getSex() {
+        return sex;
+    }
+
+    /**
+     * #183: the player says they are a man or a woman. Once said, it can no longer change, so
+     * saying it again only succeeds with the same value (a retried request).
+     *
+     * @throws IllegalArgumentException if {@code sex} is null: "not defined" is the starting point,
+     *                                  not a choice to make
+     * @throws SexAlreadySetException   if another value was set before
+     */
+    public void declareSex(Sex sex) {
+        if (sex == null) {
+            throw new IllegalArgumentException("A sex is required: MAN or WOMAN");
+        }
+        if (this.sex != null && this.sex != sex) {
+            throw new SexAlreadySetException();
+        }
+        this.sex = sex;
     }
 
     /** Null until the player picks one. */

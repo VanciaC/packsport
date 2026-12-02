@@ -19,6 +19,7 @@ import java.util.UUID;
  * @param atouts         the atout of each sport's card, sport code to atout code (US-56)
  * @param showAtout      whether the card shows the atout (US-56)
  * @param showManOfTheMatch whether the card shows the man-of-the-match titles (US-25)
+ * @param sex            null when not defined (#183); for grammatical agreement, never on the card
  */
 public record PlayerProfile(
         UUID id,
@@ -35,7 +36,8 @@ public record PlayerProfile(
         boolean showStrongFoot,
         Map<String, String> atouts,
         boolean showAtout,
-        boolean showManOfTheMatch) {
+        boolean showManOfTheMatch,
+        Sex sex) {
 
     public PlayerProfile {
         positions = Map.copyOf(positions);

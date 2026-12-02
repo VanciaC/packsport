@@ -3,6 +3,7 @@ package com.packsport.rating.internal.web;
 import com.packsport.match.MatchSummary;
 import com.packsport.rating.internal.service.MatchToRate;
 import com.packsport.sport.Side;
+import com.packsport.player.Sex;
 
 import java.time.Instant;
 import java.util.List;
@@ -42,10 +43,11 @@ record MatchToRateResponse(
      * @param photoUrl relative to the API; null if none
      * @param given    the values the player already gave, by category code; null until rated
      * @param skipped  the player said "Pas assez vu" (US-21)
+     * @param sex      null when not defined (#183), for grammatical agreement
      */
     record RateablePlayerResponse(
             UUID playerId, String displayName, String handle, String photoUrl, boolean guest,
-            Map<String, Double> given, boolean skipped) {
+            Map<String, Double> given, boolean skipped, Sex sex) {
 
         static RateablePlayerResponse from(MatchToRate.RateablePlayer player) {
             return new RateablePlayerResponse(
@@ -55,7 +57,8 @@ record MatchToRateResponse(
                     player.profile().photoUrl(),
                     player.profile().guest(),
                     player.given(),
-                    player.skipped());
+                    player.skipped(),
+                    player.profile().sex());
         }
     }
 

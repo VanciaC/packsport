@@ -74,13 +74,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
         return problemDetail(error) ?? 'Connexion impossible. Réessaie plus tard.';
       },
-      async signUp({ email, password, nickname, fullName }) {
+      async signUp({ email, password, nickname, fullName, sex }) {
         const { data, error, response } = await publicApi.POST('/api/auth/register', {
           body: {
             email: email.trim(),
             password,
             nickname: nickname.trim() || undefined,
             fullName: fullName.trim() || undefined,
+            sex: sex ?? undefined,
           },
         });
         if (data) {

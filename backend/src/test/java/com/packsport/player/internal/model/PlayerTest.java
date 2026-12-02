@@ -1,10 +1,13 @@
 package com.packsport.player.internal.model;
 
+import com.packsport.player.Sex;
+import com.packsport.player.SexAlreadySetException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 
 /** Plain unit tests: no Spring, no database. */
@@ -73,6 +76,30 @@ class PlayerTest {
         assertThat(guest.getFullName()).isEqualTo("Karim");
         assertThat(guest.getTag()).isNull();
         assertThat(guest.getHandle()).isEqualTo("Karim");
+    }
+
+    @Test
+    void sexIsNotDefinedAtFirst() {
+        assertThat(Player.withAccount("Zizou", null, "K7Q").getSex()).isNull();
+    }
+
+    @Test
+    void sexIsSetOnceAndNeverChanges() {
+        Player player = Player.withAccount("Lea", null, "K7Q");
+
+        player.declareSex(Sex.WOMAN);
+        // The same value again (a retried request) changes nothing.
+        player.declareSex(Sex.WOMAN);
+
+        assertThat(player.getSex()).isEqualTo(Sex.WOMAN);
+        assertThatExceptionOfType(SexAlreadySetException.class).isThrownBy(() -> player.declareSex(Sex.MAN));
+        assertThat(player.getSex()).isEqualTo(Sex.WOMAN);
+    }
+
+    @Test
+    void notDefinedIsNotAChoice() {
+        assertThatIllegalArgumentException()
+                .isThrownBy(() -> Player.withAccount("Zizou", null, "K7Q").declareSex(null));
     }
 
     @Test

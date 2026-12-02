@@ -1,6 +1,7 @@
 package com.packsport.account.internal.web;
 
 import com.packsport.player.PlayerProfile;
+import com.packsport.player.Sex;
 import com.packsport.player.StrongFoot;
 
 import java.util.Map;
@@ -11,7 +12,8 @@ import java.util.UUID;
  * while {@code emailVerified} is false; {@code photoUrl} and {@code strongFoot} are null until
  * set; {@code positions} maps a sport code to the favourite position in it (US-03);
  * {@code showPosition} and {@code showStrongFoot} say whether the card shows them; {@code atouts}
- * maps a sport code to the atout of its card, {@code showAtout} whether the card shows it (US-56).
+ * maps a sport code to the atout of its card, {@code showAtout} whether the card shows it (US-56);
+ * {@code sex} is null while not defined (#183).
  */
 record MeResponse(
         UUID playerId,
@@ -29,12 +31,13 @@ record MeResponse(
         boolean showStrongFoot,
         Map<String, String> atouts,
         boolean showAtout,
-        boolean showManOfTheMatch) {
+        boolean showManOfTheMatch,
+        Sex sex) {
 
     static MeResponse from(PlayerProfile player, String email, boolean emailVerified) {
         return new MeResponse(player.id(), email, emailVerified, player.nickname(), player.fullName(), player.displayName(),
                 player.tag(), player.handle(), player.photoUrl(), player.strongFoot(), player.positions(),
                 player.showPosition(), player.showStrongFoot(), player.atouts(), player.showAtout(),
-                player.showManOfTheMatch());
+                player.showManOfTheMatch(), player.sex());
     }
 }

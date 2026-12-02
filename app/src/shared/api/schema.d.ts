@@ -452,6 +452,22 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/me/sex': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put: operations['declareSex'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/me/strong-foot': {
     parameters: {
       query?: never;
@@ -613,6 +629,8 @@ export interface components {
       photoUrl?: string;
       /** Format: uuid */
       playerId?: string;
+      /** @enum {string} */
+      sex?: 'MAN' | 'WOMAN';
       /** @enum {string} */
       side?: 'A' | 'B';
       stats?: {
@@ -778,6 +796,8 @@ export interface components {
       positions?: {
         [key: string]: string;
       };
+      /** @enum {string} */
+      sex?: 'MAN' | 'WOMAN';
       showAtout?: boolean;
       showManOfTheMatch?: boolean;
       showPosition?: boolean;
@@ -875,6 +895,8 @@ export interface components {
       /** Format: int32 */
       ratedBy?: number;
       record?: components['schemas']['RecordResponse'];
+      /** @enum {string} */
+      sex?: 'MAN' | 'WOMAN';
       sportCode?: string;
       stats?: components['schemas']['StatTotalResponse'][];
       /** @enum {string} */
@@ -894,6 +916,8 @@ export interface components {
       positions?: {
         [key: string]: string;
       };
+      /** @enum {string} */
+      sex?: 'MAN' | 'WOMAN';
       /** @enum {string} */
       strongFoot?: 'RIGHT' | 'LEFT' | 'BOTH';
       tag?: string;
@@ -921,6 +945,8 @@ export interface components {
       /** Format: uuid */
       id?: string;
       photoUrl?: string;
+      /** @enum {string} */
+      sex?: 'MAN' | 'WOMAN';
     };
     Position: {
       code?: string;
@@ -944,6 +970,8 @@ export interface components {
       photoUrl?: string;
       /** Format: uuid */
       playerId?: string;
+      /** @enum {string} */
+      sex?: 'MAN' | 'WOMAN';
       skipped?: boolean;
     };
     RatingResponse: {
@@ -986,6 +1014,8 @@ export interface components {
       fullName?: string;
       nickname?: string;
       password: string;
+      /** @enum {string} */
+      sex?: 'MAN' | 'WOMAN';
     };
     ScoreResponse: {
       /** Format: date-time */
@@ -1011,6 +1041,10 @@ export interface components {
         [key: string]: number;
       };
       sportCode?: string;
+    };
+    SexRequest: {
+      /** @enum {string} */
+      sex: 'MAN' | 'WOMAN';
     };
     SideRequest: {
       guestNames?: string[];
@@ -1879,6 +1913,28 @@ export interface operations {
         content: {
           'application/json': components['schemas']['SelfAssessmentResponse'];
         };
+      };
+    };
+  };
+  declareSex: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SexRequest'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
     };
   };

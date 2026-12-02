@@ -13,6 +13,7 @@ import { MatchCard, useMyMatches } from '@/features/match';
 import { useSport } from '@/features/sport';
 import type { components } from '@/shared/api/schema';
 import { apiUrl, DEFAULT_SPORT } from '@/shared/config';
+import { agree, agreeAll } from '@/shared/grammar';
 import { useTheme } from '@/shared/theme';
 import {
   Avatar,
@@ -167,6 +168,10 @@ function RateStatus({ match }: { match: MatchToRate }) {
   const { colors } = useTheme();
   const left = match.leftToRate ?? 0;
   const total = match.teammates?.length ?? 0;
+  // #183: "coéquipières" when every teammate left to rate is a woman.
+  const leftSexes = (match.teammates ?? [])
+    .filter((teammate) => teammate.given == null && !teammate.skipped)
+    .map((teammate) => teammate.sex);
   return (
     <View className="flex-row items-center gap-3">
       {left === 0 ? (
@@ -181,7 +186,9 @@ function RateStatus({ match }: { match: MatchToRate }) {
             <Text className="font-display-bold text-sm text-on-brand">{left}</Text>
           </View>
           <Text className="font-display-bold text-base uppercase text-brand">
-            {left > 1 ? 'coéquipiers à noter' : 'coéquipier à noter'}
+            {left > 1
+              ? agreeAll(leftSexes, 'coéquipiers à noter', 'coéquipières à noter')
+              : agreeAll(leftSexes, 'coéquipier à noter', 'coéquipière à noter')}
           </Text>
           <Text className="font-body text-sm text-ink-muted">sur {total}</Text>
         </View>
@@ -366,13 +373,22 @@ function RateMatch({
       tabs={[
         {
           value: 'rate',
-          label: 'Noter les joueurs',
+          label: agreeAll(
+            squad.map((player) => player.sex),
+            'Noter les joueurs',
+            'Noter les joueuses',
+          ),
           icon: 'star',
-          detail: `${ratedCount}/${teammates.length} notés`,
+          detail: `${ratedCount}/${teammates.length} ${agreeAll(
+            teammates.map((teammate) => teammate.sex),
+            'notés',
+            'notées',
+          )}`,
         },
         {
           value: 'motm',
-          label: 'Homme du match',
+          // Neutral (#183): the vote may elect a man or a woman.
+          label: 'MVP du match',
           icon: 'trophy',
           detail: 'Ton vote',
         },
@@ -406,7 +422,7 @@ function RateMatch({
         <Panel title="Personne à noter">
           <Text className="font-body text-base text-ink">Personne à noter pour ce match.</Text>
           <View className="flex-row flex-wrap gap-3">
-            <Button label="Voter pour l’homme du match" onPress={() => setTab('motm')} />
+            <Button label="Voter pour le MVP du match" onPress={() => setTab('motm')} />
           </View>
         </Panel>
       ) : (
@@ -416,6 +432,7 @@ function RateMatch({
               id: teammate.playerId ?? '',
               name: teammate.displayName ?? '',
               photoUri: apiUrl(teammate.photoUrl),
+              sex: teammate.sex,
             }))}
             statuses={statuses}
             opponentFrom={teammates.length}
@@ -439,7 +456,7 @@ function RateMatch({
             teammate={squad[current]!}
             position={
               current < teammates.length
-                ? `Joueur ${current + 1}/${teammates.length}`
+                ? `${agree(squad[current]?.sex, 'Joueur', 'Joueuse')} ${current + 1}/${teammates.length}`
                 : 'Adversaire · facultatif'
             }
             direction={direction}
@@ -482,7 +499,7 @@ function TeammateForm({
   onNext,
 }: {
   teammate: Teammate;
-  /** "Joueur 3/9", or "Adversaire · facultatif" (US-22): who this player is in the squad. */
+  /** "Joueur 3/9" ("Joueuse", #183), or "Adversaire · facultatif" (US-22): who this player is. */
   position: string;
   direction: 1 | -1;
   categories: Category[];
@@ -563,7 +580,7 @@ function TeammateForm({
   const arrow = (direction: 'previous' | 'next', go?: () => void) => (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={direction === 'previous' ? 'Joueur précédent' : 'Joueur suivant'}
+      accessibilityLabel={direction === 'previous' ? 'Précédent' : 'Suivant'}
       disabled={!go}
       onPress={go}
       hitSlop={8}
@@ -663,10 +680,19 @@ function TeammateForm({
       ) : null}
       <View className="flex-row gap-3">
         <View className="flex-1">
-          <Button label="Pas assez vu" variant="secondary" onPress={onSkip} disabled={sending} />
+          <Button
+            label={agree(teammate.sex, 'Pas assez vu', 'Pas assez vue')}
+            variant="secondary"
+            onPress={onSkip}
+            disabled={sending}
+          />
         </View>
         <View className="flex-1">
-          <Button label="Valider ce joueur" onPress={() => onSubmit(scores)} loading={sending} />
+          <Button
+            label={agree(teammate.sex, 'Valider ce joueur', 'Valider cette joueuse')}
+            onPress={() => onSubmit(scores)}
+            loading={sending}
+          />
         </View>
       </View>
     </View>

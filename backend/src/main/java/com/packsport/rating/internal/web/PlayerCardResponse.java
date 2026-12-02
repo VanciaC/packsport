@@ -4,6 +4,7 @@ import com.packsport.player.StrongFoot;
 import com.packsport.rating.internal.model.CardPeriod;
 import com.packsport.rating.internal.service.CardScale;
 import com.packsport.rating.internal.service.PlayerCard;
+import com.packsport.player.Sex;
 
 import java.time.Instant;
 import java.util.List;
@@ -31,6 +32,7 @@ import java.util.UUID;
  * @param manOfTheMatch how many of those matches the player was man of the match in (US-25); null if
  *                      the player hides it
  * @param record        won, drawn and lost matches of the period (US-33)
+ * @param sex           null when not defined (#183): never shown, only for agreement ("Femme du match")
  */
 record PlayerCardResponse(
         UUID playerId,
@@ -54,7 +56,8 @@ record PlayerCardResponse(
         int matchesPlayed,
         List<StatTotalResponse> stats,
         Integer manOfTheMatch,
-        RecordResponse record) {
+        RecordResponse record,
+        Sex sex) {
 
     /** Won, drawn and lost matches of the period (US-33); a match without a score counts in none. */
     record RecordResponse(int wins, int draws, int losses) {
@@ -90,7 +93,8 @@ record PlayerCardResponse(
                         .map(total -> new StatTotalResponse(total.getKey(), total.getValue()))
                         .toList(),
                 card.manOfTheMatch(),
-                new RecordResponse(card.record().wins(), card.record().draws(), card.record().losses()));
+                new RecordResponse(card.record().wins(), card.record().draws(), card.record().losses()),
+                card.player().sex());
     }
 
     private static Double cardRating(OptionalDouble value) {

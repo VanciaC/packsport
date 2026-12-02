@@ -1,3 +1,4 @@
+import type { DeclaredSex } from './sex';
 import type { StrongFoot } from './strongFoot';
 
 /**
@@ -18,11 +19,14 @@ export type ProfileDraft = {
   showAtout: boolean;
   /** US-25: the man-of-the-match titles on the card. */
   showManOfTheMatch: boolean;
+  /** #183: null while not defined; once saved, it can no longer change. */
+  sex: DeclaredSex | null;
 };
 
 /** What has to be sent to save a draft: only what changed, one API route per part. */
 export type ProfileChanges = {
   identity?: { nickname: string; fullName: string; tag: string };
+  sex?: DeclaredSex;
   position?: string;
   strongFoot?: StrongFoot;
   atout?: string;
@@ -64,6 +68,8 @@ export function draftChanges(saved: ProfileDraft, draft: ProfileDraft): ProfileC
   ) {
     changes.identity = after;
   }
+  // Set once (#183): only sent while the saved value is still not defined.
+  if (saved.sex === null && draft.sex !== null) changes.sex = draft.sex;
   if (draft.position !== null && draft.position !== saved.position) {
     changes.position = draft.position;
   }

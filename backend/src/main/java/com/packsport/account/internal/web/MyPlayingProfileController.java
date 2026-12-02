@@ -4,6 +4,8 @@ import com.packsport.account.CurrentPlayer;
 import com.packsport.player.InvalidAtoutException;
 import com.packsport.player.InvalidPositionException;
 import com.packsport.player.PlayerDirectory;
+import com.packsport.player.Sex;
+import com.packsport.player.SexAlreadySetException;
 import com.packsport.player.StrongFoot;
 import com.packsport.sport.UnknownSportException;
 import jakarta.validation.Valid;
@@ -38,6 +40,15 @@ class MyPlayingProfileController {
     @PutMapping("/api/me/strong-foot")
     ResponseEntity<Void> changeStrongFoot(@CurrentPlayer UUID playerId, @RequestBody StrongFootRequest request) {
         return noContentOrNotFound(players.changeStrongFoot(playerId, request.strongFoot()));
+    }
+
+    /**
+     * {@code {"sex": "WOMAN"}}: MAN or WOMAN, once (#183). Sending the value already set again
+     * changes nothing; another value is refused with a 409.
+     */
+    @PutMapping("/api/me/sex")
+    ResponseEntity<Void> declareSex(@CurrentPlayer UUID playerId, @Valid @RequestBody SexRequest request) {
+        return noContentOrNotFound(players.declareSex(playerId, request.sex()));
     }
 
     /** {@code {"positionCode": "MIDFIELDER"}}: one of the sport's positions (GET /api/sports). */
@@ -87,6 +98,11 @@ class MyPlayingProfileController {
         return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, ex.getMessage());
     }
 
+    @ExceptionHandler(SexAlreadySetException.class)
+    ProblemDetail handleSexAlreadySet(SexAlreadySetException ex) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
+    }
+
     private static ResponseEntity<Void> noContentOrNotFound(boolean found) {
         return found ? ResponseEntity.noContent().build() : ResponseEntity.notFound().build();
     }
@@ -95,6 +111,9 @@ class MyPlayingProfileController {
     }
 
     record PositionRequest(String positionCode) {
+    }
+
+    record SexRequest(@NotNull Sex sex) {
     }
 
     /** @param showManOfTheMatch optional (US-25): left out, the choice stays as it is */

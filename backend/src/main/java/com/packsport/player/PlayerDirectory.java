@@ -66,7 +66,26 @@ public class PlayerDirectory {
      */
     @Transactional
     public PlayerProfile registerWithAccount(String nickname, String fullName) {
-        return toProfile(playerService.registerWithAccount(nickname, fullName));
+        return registerWithAccount(nickname, fullName, null);
+    }
+
+    /** Same, with the sex the player gave at sign-up (#183); null when not defined. */
+    @Transactional
+    public PlayerProfile registerWithAccount(String nickname, String fullName, Sex sex) {
+        return toProfile(playerService.registerWithAccount(nickname, fullName, sex));
+    }
+
+    /**
+     * #183: the player says they are a man or a woman, once (at sign-up, or later while not
+     * defined).
+     *
+     * @return false if no player has this id
+     * @throws IllegalArgumentException if {@code sex} is null
+     * @throws SexAlreadySetException   if another value was set before
+     */
+    @Transactional
+    public boolean declareSex(UUID playerId, Sex sex) {
+        return playerService.declareSex(playerId, sex);
     }
 
     public Optional<PlayerProfile> findProfile(UUID id) {
@@ -186,6 +205,6 @@ public class PlayerDirectory {
                 player.getDisplayName(), player.getTag(), player.getHandle(), player.isGuest(),
                 ImageLibrary.urlOf(player.getPhotoImageId()), player.getStrongFoot(), player.getPositions(),
                 player.isShowPosition(), player.isShowStrongFoot(), player.getAtouts(), player.isShowAtout(),
-                player.isShowManOfTheMatch());
+                player.isShowManOfTheMatch(), player.getSex());
     }
 }

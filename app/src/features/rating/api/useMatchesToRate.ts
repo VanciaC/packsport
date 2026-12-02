@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { api } from '@/shared/api/client';
 import { problemDetail } from '@/shared/api/problem';
+import type { Sex } from '@/shared/grammar';
 
 import { ratingKeys } from './usePlayerCard';
 
@@ -25,6 +26,19 @@ export function useMatchesToRate(enabled = true) {
 export function useLeftToRate(enabled = true): number {
   const { data } = useMatchesToRate(enabled);
   return (data ?? []).reduce((sum, match) => sum + (match.leftToRate ?? 0), 0);
+}
+
+/**
+ * The sex of each teammate left to rate over every open match (#183), so the texts about them
+ * agree: "3 joueuses attendent ta note" when they are all women.
+ */
+export function useLeftToRateSexes(enabled = true): Sex[] {
+  const { data } = useMatchesToRate(enabled);
+  return (data ?? []).flatMap((match) =>
+    (match.teammates ?? [])
+      .filter((teammate) => teammate.given == null && !teammate.skipped)
+      .map((teammate) => teammate.sex),
+  );
 }
 
 export type SkipPlayer = { matchId: string; playerId: string };

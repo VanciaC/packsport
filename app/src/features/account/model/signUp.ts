@@ -1,3 +1,5 @@
+import type { DeclaredSex } from './sex';
+
 /**
  * The sign-up rules on the app side (US-01, #18), in the player's words. The API checks the
  * same ones (PasswordPolicy, RegisterRequest); checking first spares a refused request and
@@ -16,6 +18,8 @@ export type SignUpForm = {
   confirmation: string;
   nickname: string;
   fullName: string;
+  /** #183: null for "Non défini", which the player can set later in "Mon profil". */
+  sex: DeclaredSex | null;
 };
 
 /**

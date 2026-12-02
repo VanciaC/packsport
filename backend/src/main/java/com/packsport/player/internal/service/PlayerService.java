@@ -7,6 +7,7 @@ import com.packsport.media.StoredImage;
 import com.packsport.player.HandleTakenException;
 import com.packsport.player.InvalidAtoutException;
 import com.packsport.player.InvalidPositionException;
+import com.packsport.player.Sex;
 import com.packsport.player.StrongFoot;
 import com.packsport.player.internal.model.Player;
 import com.packsport.player.internal.repository.PlayerRepository;
@@ -57,9 +58,12 @@ public class PlayerService {
      * @throws IllegalStateException    if no free tag was found
      */
     @Transactional
-    public Player registerWithAccount(String nickname, String fullName) {
+    public Player registerWithAccount(String nickname, String fullName, Sex sex) {
         for (int attempt = 0; attempt < MAX_TAG_ATTEMPTS; attempt++) {
             Player player = Player.withAccount(nickname, fullName, tags.next());
+            if (sex != null) {
+                player.declareSex(sex);
+            }
             if (!players.existsByHandle(player.getDisplayName(), player.getTag())) {
                 return players.save(player);
             }
@@ -121,6 +125,21 @@ public class PlayerService {
             }
             return photo.url();
         });
+    }
+
+    /**
+     * #183: the player says they are a man or a woman, once.
+     *
+     * @return false if no player has this id
+     * @throws IllegalArgumentException if {@code sex} is null
+     * @throws com.packsport.player.SexAlreadySetException if another value was set before
+     */
+    @Transactional
+    public boolean declareSex(UUID playerId, Sex sex) {
+        return players.findById(playerId).map(player -> {
+            player.declareSex(sex);
+            return true;
+        }).orElse(false);
     }
 
     /**

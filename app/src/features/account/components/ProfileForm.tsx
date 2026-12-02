@@ -3,6 +3,7 @@ import { Text, useWindowDimensions, View } from 'react-native';
 
 import { positionLabel, useSport } from '@/features/sport';
 import { DEFAULT_SPORT } from '@/shared/config';
+import { agree } from '@/shared/grammar';
 import {
   Button,
   ChoiceList,
@@ -26,6 +27,7 @@ import {
   NICKNAME_MAX,
   type ProfileDraft,
 } from '../model/profileDraft';
+import { SEXES, sexLabel } from '../model/sex';
 import { STRONG_FEET } from '../model/strongFoot';
 
 /**
@@ -130,6 +132,32 @@ export function ProfileForm({
         editable={!busy}
         onChangeText={(tag) => edit({ tag: tag.toUpperCase() })}
       />
+      {saved.sex ? (
+        // Set once (#183): shown, no longer a choice.
+        <View className="gap-1.5">
+          <Text className="font-body-bold text-xs uppercase tracking-widest text-ink-muted">
+            Sexe
+          </Text>
+          <Text className="font-body-semibold text-base text-ink">{sexLabel(saved.sex)}</Text>
+        </View>
+      ) : (
+        <View className="gap-1.5">
+          <Text className="font-body-bold text-xs uppercase tracking-widest text-ink-muted">
+            Sexe
+          </Text>
+          <Segmented
+            label="Sexe"
+            options={SEXES}
+            value={draft.sex}
+            disabled={busy}
+            onChange={(sex) => edit({ sex })}
+          />
+          <Text className="font-body text-xs text-ink-muted">
+            Facultatif. Sert à accorder les textes de l’app. Une fois enregistré, il ne pourra plus
+            changer.
+          </Text>
+        </View>
+      )}
       {problem ? <Notice tone="error" message={problem} /> : null}
     </Panel>
   );
@@ -191,7 +219,7 @@ export function ProfileForm({
         onChange={(showAtout) => edit({ showAtout })}
       />
       <Toggle
-        label="Afficher mes titres d’homme du match sur ma carte"
+        label={`Afficher mes titres ${agree(saved.sex, 'd’homme', 'de femme')} du match sur ma carte`}
         value={draft.showManOfTheMatch}
         disabled={busy}
         onChange={(showManOfTheMatch) => edit({ showManOfTheMatch })}

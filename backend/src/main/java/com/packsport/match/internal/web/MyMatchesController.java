@@ -7,6 +7,7 @@ import com.packsport.player.PlayerDirectory;
 import com.packsport.player.PlayerProfile;
 import com.packsport.sport.PeriodScore;
 import com.packsport.sport.Side;
+import com.packsport.player.Sex;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -90,7 +91,7 @@ class MyMatchesController {
                     .map(profiles::get)
                     .filter(java.util.Objects::nonNull)
                     .map(profile -> new PlayerView(profile.id(), profile.displayName(), profile.handle(),
-                            profile.photoUrl(), profile.guest()))
+                            profile.photoUrl(), profile.guest(), profile.sex()))
                     .toList();
         }
     }
@@ -99,7 +100,10 @@ class MyMatchesController {
     record SideView(String name, List<PlayerView> players) {
     }
 
-    /** @param photoUrl relative to the API, null without a photo */
-    record PlayerView(UUID id, String displayName, String handle, String photoUrl, boolean guest) {
+    /**
+     * @param photoUrl relative to the API, null without a photo
+     * @param sex      null when not defined (#183), for grammatical agreement
+     */
+    record PlayerView(UUID id, String displayName, String handle, String photoUrl, boolean guest, Sex sex) {
     }
 }

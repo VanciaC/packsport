@@ -2,7 +2,7 @@ import { Link, Redirect } from 'expo-router';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 
-import { Button, Logo, Notice, Screen, TextField, Title } from '@/shared/ui';
+import { Button, Logo, Notice, Screen, Segmented, TextField, Title } from '@/shared/ui';
 
 import { useAuth } from '../api/AuthProvider';
 import {
@@ -14,6 +14,10 @@ import {
   signUpProblem,
   type SignUpForm,
 } from '../model/signUp';
+import { SEXES } from '../model/sex';
+
+/** "Non défini" is a choice at sign-up (#183): sent as no value, settable later in the profile. */
+const SIGN_UP_SEXES = [...SEXES, { value: 'UNDEFINED' as const, label: 'Non défini' }];
 
 /**
  * "Créer un compte" (US-01, #18): email, password typed twice (#182), and a nickname or a real name. The API logs
@@ -28,6 +32,7 @@ export function SignUpScreen() {
     confirmation: '',
     nickname: '',
     fullName: '',
+    sex: null,
   });
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -109,6 +114,21 @@ export function SignUpScreen() {
         autoComplete="name"
         onSubmitEditing={submit}
       />
+      <View className="gap-1.5">
+        <Text className="font-body-bold text-xs uppercase tracking-widest text-ink-muted">
+          Sexe
+        </Text>
+        <Segmented
+          label="Sexe"
+          options={SIGN_UP_SEXES}
+          value={form.sex ?? 'UNDEFINED'}
+          onChange={(sex) => set({ sex: sex === 'UNDEFINED' ? null : sex })}
+        />
+        <Text className="font-body text-xs text-ink-muted">
+          Sert à accorder les textes de l’app. Homme ou Femme ne pourra plus changer ; « Non défini
+          » se précise plus tard dans ton profil.
+        </Text>
+      </View>
       {/* Only once something is typed: an empty form is not an error yet. */}
       {problem && form.email && form.password ? (
         <Text className="font-body text-sm text-ink-muted">{problem}</Text>

@@ -6,6 +6,7 @@ const valid = {
   confirmation: 'Zizou-1998',
   nickname: 'Zizou',
   fullName: '',
+  sex: null,
 };
 
 describe('passwordMissing', () => {
