@@ -3,7 +3,7 @@ import { TabList, Tabs, TabSlot, TabTrigger } from 'expo-router/ui';
 import { ActivityIndicator, View } from 'react-native';
 
 import { SideNavProfile, useAuth } from '@/features/account';
-import { useLeftToRate } from '@/features/rating';
+import { useCardNewsLabel, useLeftToRate } from '@/features/rating';
 import { useSport } from '@/features/sport';
 import { DEFAULT_SPORT } from '@/shared/config';
 import { useTheme } from '@/shared/theme';
@@ -17,13 +17,14 @@ import { SideNav, SideNavItem, Tab, TabAction, TabBar, useWideLayout } from '@/s
  * leave the look to us: the bottom tab bar of the phone mock-ups, or on a wide window the
  * sidebar of the desktop mock-up (#123). Both list the same routes. Sections whose screens
  * don't exist yet show but stay inactive (#37, #56, #28). "Noter" shows how many teammates
- * are left to rate (#128).
+ * are left to rate (#128), "Ma carte" a "NEW" sticker when ratings or a new card arrived since the last look (#188).
  */
 export default function SignedInLayout() {
   const { status } = useAuth();
   const { colors } = useTheme();
   const wide = useWideLayout();
   const leftToRate = useLeftToRate(status === 'signedIn');
+  const cardNews = useCardNewsLabel(DEFAULT_SPORT, status === 'signedIn');
   const sport = useSport(DEFAULT_SPORT);
   const pathname = usePathname();
   if (status === 'loading') {
@@ -49,7 +50,7 @@ export default function SignedInLayout() {
               <SideNavItem label="Accueil" icon="home" />
             </TabTrigger>
             <TabTrigger name="card" href="/card" asChild>
-              <SideNavItem label="Ma carte" icon="card" />
+              <SideNavItem label="Ma carte" icon="card" news={cardNews} />
             </TabTrigger>
             <TabTrigger name="rate" href="/rate" asChild>
               <SideNavItem label="Noter" icon="star" badge={leftToRate} />
@@ -85,7 +86,7 @@ export default function SignedInLayout() {
             <TabAction label="Noter un match" icon="star" badge={leftToRate} />
           </TabTrigger>
           <TabTrigger name="card" href="/card" asChild>
-            <Tab label="Ma carte" icon="card" />
+            <Tab label="Ma carte" icon="card" news={cardNews} />
           </TabTrigger>
           <Tab label="Badges" icon="trophy" soon />
           <TabTrigger name="profile" href="/profile" style={HIDDEN} />

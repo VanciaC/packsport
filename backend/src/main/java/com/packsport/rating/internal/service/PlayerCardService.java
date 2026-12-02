@@ -5,6 +5,7 @@ import com.packsport.match.MatchResult;
 import com.packsport.match.MatchSummary;
 import com.packsport.match.PlayedMatch;
 import com.packsport.player.PlayerDirectory;
+import com.packsport.player.PlayerProfile;
 import com.packsport.rating.internal.model.CardPeriod;
 import com.packsport.rating.internal.model.CategoryScore;
 import com.packsport.rating.internal.model.PlayerRating;
@@ -78,13 +79,10 @@ public class PlayerCardService {
     Optional<PlayerCard> card(UUID playerId, String sportCode, CardPeriod period, Instant now) {
         SportConfig sport = sports.findActive(sportCode).orElseThrow(() -> new UnknownSportException(sportCode));
         return players.findProfile(playerId).map(profile -> {
-            List<PlayerCard.Lock> locks = profile.guest() ? List.of() : locks(playerId, sport.code(), now);
-            Set<UUID> lockedIds = locks.stream().map(PlayerCard.Lock::matchId).collect(Collectors.toSet());
-            List<PlayerRating> all = ratings.findByRatedIdAndSportCode(playerId, sport.code()).stream()
-                    .filter(rating -> !lockedIds.contains(rating.getMatchId()))
-                    .toList();
-            Map<UUID, Instant> playedAt = matches.playedAt(
-                    all.stream().map(PlayerRating::getMatchId).collect(Collectors.toSet()));
+            Counted counted = counted(profile, sport.code(), now);
+            List<PlayerCard.Lock> locks = counted.locks();
+            List<PlayerRating> all = counted.ratings();
+            Map<UUID, Instant> playedAt = counted.playedAt();
             Selection selection = period == CardPeriod.LAST_MATCH
                     ? lastMatch(all, playedAt)
                     : sincePeriodStart(all, playedAt, period.start(now, sport.seasonStartMonth()), now);
@@ -139,6 +137,44 @@ public class PlayerCardService {
         }
         return Optional.of(new PlayerCard.Lock(match.id(), match.playedAt(),
                 RatingWindow.closesAt(match.scoreEnteredAt()).orElseThrow(), rated, RatingUnlock.required(rateable)));
+    }
+
+    /**
+     * US-59 (#188): what the card holds right now, to tell what is new since the player last
+     * looked at it.
+     *
+     * @return empty if no player has this id
+     * @throws UnknownSportException if the sport is not active
+     */
+    public Optional<CardContent> content(UUID playerId, String sportCode, Instant now) {
+        SportConfig sport = sports.findActive(sportCode).orElseThrow(() -> new UnknownSportException(sportCode));
+        return players.findProfile(playerId).map(profile -> {
+            Counted counted = counted(profile, sport.code(), now);
+            return new CardContent(counted.ratings().size(),
+                    lastMatch(counted.ratings(), counted.playedAt()).lastMatchId());
+        });
+    }
+
+    /**
+     * @param ratingCount ratings the card counts, every period together
+     * @param lastMatchId the match "Dernier match" shows; null without a rated match
+     */
+    public record CardContent(int ratingCount, UUID lastMatchId) {
+    }
+
+    /** The ratings the card counts, locked matches left out (RG-04), and when their matches were played. */
+    private record Counted(List<PlayerRating> ratings, List<PlayerCard.Lock> locks, Map<UUID, Instant> playedAt) {
+    }
+
+    private Counted counted(PlayerProfile profile, String sportCode, Instant now) {
+        List<PlayerCard.Lock> locks = profile.guest() ? List.of() : locks(profile.id(), sportCode, now);
+        Set<UUID> lockedIds = locks.stream().map(PlayerCard.Lock::matchId).collect(Collectors.toSet());
+        List<PlayerRating> all = ratings.findByRatedIdAndSportCode(profile.id(), sportCode).stream()
+                .filter(rating -> !lockedIds.contains(rating.getMatchId()))
+                .toList();
+        Map<UUID, Instant> playedAt = matches.playedAt(
+                all.stream().map(PlayerRating::getMatchId).collect(Collectors.toSet()));
+        return new Counted(all, locks, playedAt);
     }
 
     /**

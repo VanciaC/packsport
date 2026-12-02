@@ -4,7 +4,9 @@ import { Pressable, Text, View, type PressableProps } from 'react-native';
 import { useTheme } from '@/shared/theme';
 
 import { Icon, type IconName } from './Icon';
-import { CountBadge, withCount } from './TabBar';
+import { withCount, withNews } from './badgeLabel';
+import { NewBadge } from './NewBadge';
+import { CountBadge } from './TabBar';
 import { Logo } from './Logo';
 
 /**
@@ -53,6 +55,8 @@ type ItemProps = Omit<PressableProps, 'children'> & {
   soon?: boolean;
   /** A count shown at the end of the entry (players left to rate), hidden at 0. */
   badge?: number;
+  /** What is new behind the entry, e.g. "nouvelle carte": a "NEW" sticker; null for none. */
+  news?: string | null;
 };
 
 export function SideNavItem({
@@ -61,6 +65,7 @@ export function SideNavItem({
   isFocused = false,
   soon = false,
   badge = 0,
+  news = null,
   ...pressable
 }: ItemProps) {
   const { colors } = useTheme();
@@ -68,7 +73,13 @@ export function SideNavItem({
     <Pressable
       {...pressable}
       accessibilityRole="tab"
-      accessibilityLabel={soon ? `${label}, bientôt disponible` : withCount(label, badge)}
+      accessibilityLabel={
+        soon
+          ? `${label}, bientôt disponible`
+          : news
+            ? withNews(label, news)
+            : withCount(label, badge)
+      }
       accessibilityState={{ selected: isFocused, disabled: soon }}
       disabled={soon || pressable.disabled}
       className={`h-11 flex-row items-center gap-3 rounded-xl px-3 ${
@@ -95,6 +106,11 @@ export function SideNavItem({
       {badge > 0 ? (
         <View className="ml-auto">
           <CountBadge count={badge} />
+        </View>
+      ) : null}
+      {news ? (
+        <View className="ml-auto">
+          <NewBadge />
         </View>
       ) : null}
     </Pressable>

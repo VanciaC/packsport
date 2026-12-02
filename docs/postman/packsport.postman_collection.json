@@ -2094,6 +2094,88 @@
           ]
         },
         {
+          "name": "What is new on my card",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/card/news?sportCode=FOOTBALL",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "card",
+                "news"
+              ],
+              "query": [
+                {
+                  "key": "sportCode",
+                  "value": "FOOTBALL"
+                }
+              ]
+            },
+            "description": "US-59 (#188). What reached your card since you last looked at it. In the demo, Alice last looked after the first match: the latest match's ratings are new (`newRatings`) and its card is new (`newMatchCard`), until \"I looked at my card\"."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "const news = pm.response.json();",
+                  "pm.test(\"a count and a flag\", () => {",
+                  "  pm.expect(news.newRatings).to.be.a(\"number\").and.at.least(0);",
+                  "  pm.expect(news.newMatchCard).to.be.a(\"boolean\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "I looked at my card",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/card/seen?sportCode=FOOTBALL",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "card",
+                "seen"
+              ],
+              "query": [
+                {
+                  "key": "sportCode",
+                  "value": "FOOTBALL"
+                }
+              ]
+            },
+            "description": "US-59 (#188). Clears the news: the app calls it when you look at \"Dernier match\" or turn the new card over. Then \"What is new on my card\" answers 0 and false."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 204\", () => pm.response.to.have.status(204));",
+                  "pm.sendRequest({ url: pm.variables.replaceIn(\"{{baseUrl}}/api/me/card/news?sportCode=FOOTBALL\"), header: { Authorization: \"Bearer \" + pm.collectionVariables.get(\"accessToken\") } }, (err, res) => {",
+                  "  pm.test(\"nothing is new any more\", () => pm.expect(res.json()).to.eql({ newRatings: 0, newMatchCard: false }));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "Get a player card this season",
           "request": {
             "method": "GET",

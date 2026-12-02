@@ -356,6 +356,38 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/me/card/news': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['news'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/me/card/seen': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put: operations['seen'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/me/identity': {
     parameters: {
       query?: never;
@@ -644,6 +676,11 @@ export interface components {
       showManOfTheMatch?: boolean;
       showPosition: boolean;
       showStrongFoot: boolean;
+    };
+    CardNewsResponse: {
+      newMatchCard?: boolean;
+      /** Format: int32 */
+      newRatings?: number;
     };
     Category: {
       code?: string;
@@ -1722,6 +1759,48 @@ export interface operations {
         content: {
           'application/json': components['schemas']['ViewComparisonResponse'];
         };
+      };
+    };
+  };
+  news: {
+    parameters: {
+      query: {
+        sportCode: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['CardNewsResponse'];
+        };
+      };
+    };
+  };
+  seen: {
+    parameters: {
+      query: {
+        sportCode: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
     };
   };

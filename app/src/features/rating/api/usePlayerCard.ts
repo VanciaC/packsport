@@ -10,6 +10,7 @@ export const ratingKeys = {
     [...ratingKeys.all, 'card', playerId, sportCode, period] as const,
   comparison: (sportCode: string) => [...ratingKeys.all, 'comparison', 'me', sportCode] as const,
   toRate: () => [...ratingKeys.all, 'to-rate', 'me'] as const,
+  news: (sportCode: string) => [...ratingKeys.all, 'news', 'me', sportCode] as const,
 };
 
 /**

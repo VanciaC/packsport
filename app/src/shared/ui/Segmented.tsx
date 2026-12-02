@@ -5,7 +5,8 @@ import { useTheme } from '@/shared/theme';
 
 import { NATIVE_DRIVER, useReducedMotion } from './motion';
 
-export type SegmentedOption<T extends string> = { value: T; label: string };
+/** `dot`: a small red dot after the label, for news on that option (a new match card). */
+export type SegmentedOption<T extends string> = { value: T; label: string; dot?: boolean };
 
 /** Space between the pill's border and the options (the `p-1` class). */
 const INSET = 4;
@@ -89,10 +90,11 @@ export function Segmented<T extends string>({
           <Pressable
             key={option.value}
             accessibilityRole="radio"
+            accessibilityLabel={option.dot ? `${option.label}, nouveau` : option.label}
             accessibilityState={{ checked: selected, disabled }}
             disabled={disabled}
             onPress={() => onChange(option.value)}
-            className={`min-h-9 flex-1 items-center justify-center rounded-full px-3 ${
+            className={`min-h-9 flex-1 flex-row items-center justify-center gap-1.5 rounded-full px-3 ${
               selected ? '' : 'active:bg-raised'
             }`}
           >
@@ -102,6 +104,7 @@ export function Segmented<T extends string>({
             >
               {option.label}
             </Text>
+            {option.dot ? <View className="h-2 w-2 rounded-full bg-danger" /> : null}
           </Pressable>
         );
       })}
