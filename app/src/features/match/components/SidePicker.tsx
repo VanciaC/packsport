@@ -11,6 +11,8 @@ import { useTheme } from '@/shared/theme';
 import { Avatar, Button, Icon, Panel, TextField, type TextFieldInput } from '@/shared/ui';
 
 import {
+  SIDE_NAME_MAX,
+  sideFromTeam,
   sideSize,
   withGuest,
   withPlayer,
@@ -20,7 +22,9 @@ import {
 import { sideCandidates } from '../model/candidates';
 
 /**
- * One side of "Nouveau match" (US-14, #33): who played on it. People are picked among the
+ * One side of "Enregistrer un match" (US-14, #33): who played on it. The side is filled with one of the
+ * player's teams, members and guests at once, or composed by hand (US-19, #207); either way it
+ * stays editable, and so does its name. People are picked among the
  * player's friends and the members of their teams, a team's guests included (US-60, US-52),
  * filtered by a part of the name; another player of the app is added by their full handle, and
  * someone new without the app as a guest by name (US-12). The count shows against the format,
@@ -80,9 +84,39 @@ export function SidePicker({
 
   return (
     <Panel
-      title={title}
+      title={side.name?.trim() || title}
       hint={`${size} / ${playersPerSide} ${agreeAll(sexes, 'joueurs', 'joueuses')}${size > playersPerSide ? ` (dont ${size - playersPerSide} remplaçant${size - playersPerSide > 1 ? 's' : ''})` : ''}`}
     >
+      {(teams.data ?? []).length > 0 ? (
+        <View className="gap-2">
+          <Text className="font-body-semibold text-sm text-ink-muted">Avec une de mes équipes</Text>
+          <View className="flex-row flex-wrap gap-2">
+            {(teams.data ?? []).map((team) => (
+              <Choice
+                key={team.id}
+                label={team.name ?? ''}
+                selected={side.teamId === team.id}
+                // The whole side is replaced: its members, guests included, and its name.
+                onPress={() => onChange(sideFromTeam(team, taken))}
+              />
+            ))}
+            <Choice
+              label="À la main"
+              selected={!side.teamId}
+              onPress={() => onChange({ ...side, teamId: null })}
+            />
+          </View>
+        </View>
+      ) : null}
+
+      <TextField
+        label="Nom de l’équipe"
+        hint={`Facultatif : sans nom, c’est « ${title} ».`}
+        value={side.name ?? ''}
+        maxLength={SIDE_NAME_MAX}
+        onChangeText={(name) => onChange({ ...side, name })}
+      />
+
       {/* Who is on the side: tap the cross to take a player out. */}
       {size > 0 ? (
         <View className="flex-row flex-wrap gap-2">
@@ -249,6 +283,36 @@ export function SidePicker({
         </View>
       ) : null}
     </Panel>
+  );
+}
+
+/** One of my teams, or "À la main", for filling the side. */
+function Choice({
+  label,
+  selected,
+  onPress,
+}: {
+  label: string;
+  selected: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="radio"
+      accessibilityState={{ checked: selected }}
+      accessibilityLabel={label === 'À la main' ? 'Composer à la main' : `Remplir avec ${label}`}
+      onPress={onPress}
+      className={`rounded-full border-2 px-3 py-1.5 active:opacity-70 ${
+        selected ? 'border-brand bg-brand' : 'border-line bg-canvas'
+      }`}
+    >
+      <Text
+        numberOfLines={1}
+        className={`font-body-semibold text-sm ${selected ? 'text-on-brand' : 'text-ink'}`}
+      >
+        {label}
+      </Text>
+    </Pressable>
   );
 }
 

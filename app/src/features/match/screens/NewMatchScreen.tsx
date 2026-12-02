@@ -36,9 +36,9 @@ import {
 const EMPTY: SideDraft = { players: [], guests: [] };
 
 /**
- * "Nouveau match" (US-13, US-14, #32 #33): when and where, the format, then who played on each
+ * "Enregistrer un match" (US-13, US-14, #32 #33): when and where, the format, then who played on each
  * side, players of the app or guests. The rules of the API are checked while filling (side
- * sizes, nobody on both sides), so "Créer le match" is only active once it would be accepted.
+ * sizes, nobody on both sides), so "Enregistrer le match" is only active once it would be accepted.
  * The player starts in side A: they can take themselves out if they only organised.
  *
  * The form is kept as a draft on the device while it is filled (#153): leaving the page loses
@@ -51,7 +51,7 @@ export function NewMatchScreen() {
   if (me.isPending || draft.isPending) {
     return (
       <Screen insideTabs>
-        <Title subtitle="Quand, où, et qui a joué">Nouveau match</Title>
+        <Title subtitle="Un match déjà joué : quand, où, qui a joué">Enregistrer un match</Title>
         <ActivityIndicator color={colors.brand} accessibilityLabel="Chargement" />
       </Screen>
     );
@@ -147,7 +147,7 @@ function Form({
     <Screen insideTabs>
       <View className="flex-row items-center gap-3">
         <BackButton label="Retour à mes matchs" onPress={backToMatches} />
-        <Title subtitle="Quand, où, et qui a joué">Nouveau match</Title>
+        <Title subtitle="Un match déjà joué : quand, où, qui a joué">Enregistrer un match</Title>
       </View>
       {resumed ? (
         <View className="flex-row flex-wrap items-center gap-3 rounded-2xl border border-brand bg-raised px-4 py-3">
@@ -228,7 +228,7 @@ function Form({
               <Text className="font-body-semibold text-sm text-ink-muted">{problem}</Text>
             ) : null}
             <Button
-              label="Créer le match"
+              label="Enregistrer le match"
               onPress={submit}
               loading={create.isPending}
               disabled={problem !== null}

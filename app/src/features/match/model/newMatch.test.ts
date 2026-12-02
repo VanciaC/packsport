@@ -3,6 +3,7 @@ import {
   newMatchProblem,
   newMatchRequest,
   playedAt,
+  sideFromTeam,
   withGuest,
   withPlayer,
   type NewMatchForm,
@@ -94,5 +95,69 @@ describe('withPlayer, withGuest', () => {
     expect(withPlayer(side, player('2')).players).toHaveLength(2);
     expect(withGuest(side, '  ')).toBe(side);
     expect(withGuest(side, ' Karim ').guests).toEqual(['Karim']);
+  });
+});
+
+describe('side names (US-19, #207)', () => {
+  test('two sides can’t share a name, case and spaces aside', () => {
+    const named = {
+      ...form,
+      sideA: { ...form.sideA, name: 'Les Bleus' },
+      sideB: { ...form.sideB, name: ' les bleus ' },
+    };
+    expect(newMatchProblem(named, 2, now)).toBe(
+      'Les deux équipes ne peuvent pas avoir le même nom.',
+    );
+    expect(
+      newMatchProblem({ ...named, sideB: { ...named.sideB, name: 'Les Verts' } }, 2, now),
+    ).toBeNull();
+  });
+
+  test('blank names keep the defaults, even on both sides', () => {
+    const blank = {
+      ...form,
+      sideA: { ...form.sideA, name: ' ' },
+      sideB: { ...form.sideB, name: '' },
+    };
+    expect(newMatchProblem(blank, 2, now)).toBeNull();
+    const request = newMatchRequest(blank, 'FOOTBALL');
+    expect(request.sideA.name).toBeUndefined();
+    expect(request.sideB.name).toBeUndefined();
+  });
+
+  test('a name is sent trimmed, and too long a name is refused', () => {
+    const named = { ...form, sideA: { ...form.sideA, name: '  Les Bleus ' } };
+    expect(newMatchRequest(named, 'FOOTBALL').sideA.name).toBe('Les Bleus');
+    const long = { ...form, sideA: { ...form.sideA, name: 'x'.repeat(31) } };
+    expect(newMatchProblem(long, 2, now)).toBe('Équipe A : le nom fait 30 caractères maximum.');
+  });
+});
+
+describe('sideFromTeam', () => {
+  const team = {
+    id: 't1',
+    name: 'Les Bleus',
+    members: [
+      { playerId: '1', displayName: 'Alice', sex: 'WOMAN' as const },
+      { playerId: '2', displayName: 'Bob' },
+      { playerId: '3', displayName: 'Tonton', guest: true },
+    ],
+  };
+
+  test('fills the side with the members, guests included, under the team’s name', () => {
+    expect(sideFromTeam(team, new Set())).toEqual({
+      players: [
+        { id: '1', displayName: 'Alice', photoUrl: undefined, sex: 'WOMAN', guest: false },
+        { id: '2', displayName: 'Bob', photoUrl: undefined, sex: undefined, guest: false },
+        { id: '3', displayName: 'Tonton', photoUrl: undefined, sex: undefined, guest: true },
+      ],
+      guests: [],
+      name: 'Les Bleus',
+      teamId: 't1',
+    });
+  });
+
+  test('leaves out the members already on the other side', () => {
+    expect(sideFromTeam(team, new Set(['2'])).players.map((p) => p.id)).toEqual(['1', '3']);
   });
 });

@@ -1,4 +1,4 @@
-/** Public API of the match feature: "Mes matchs" and "Nouveau match" (#32, #33). */
+/** Public API of the match feature: "Mes matchs" and "Enregistrer un match" (#32, #33). */
 export { matchKeys, useMyMatches, type MyMatch } from './api/useMyMatches';
 export { MatchCard } from './components/MatchCard';
 export { MatchInvitations } from './components/MatchInvitations';

@@ -1,7 +1,7 @@
 import * as SecureStore from 'expo-secure-store';
 
 /**
- * Where the "Nouveau match" draft is kept on iOS and Android (#153), one per player of the
+ * Where the "Enregistrer un match" draft is kept on iOS and Android (#153), one per player of the
  * device. SecureStore is already in the app for the session; a draft is a few players, well
  * within what it holds. The web version is draftStorage.web.ts.
  */

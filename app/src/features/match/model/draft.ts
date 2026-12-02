@@ -1,7 +1,7 @@
 import type { NewMatchForm, SideDraft } from './newMatch';
 
 /**
- * The draft of "Nouveau match" (#153): the form as the player left it, kept on the device so
+ * The draft of "Enregistrer un match" (#153): the form as the player left it, kept on the device so
  * leaving the page loses nothing. It expires after 3 days (user's choice): a match is entered
  * in the days after it was played. Without React, so the rules are unit tested.
  */
