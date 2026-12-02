@@ -49,15 +49,17 @@ export function CardBody({
 
   if (wide) {
     return (
-      // Two columns of the same width (#140): what goes on top and the card, then the radar
-      // panel. The card's tiles give the values, so the panel has no bars (#142) and both
-      // columns are about the same height without stretching the card.
-      <View className="flex-row flex-wrap items-stretch gap-6">
-        <View className="min-w-[340px] flex-1 gap-4">
+      // Two columns (#140), each as tall as its content: the card keeps its own size instead of
+      // stretching to the radar's height, and is capped in width so it does not look huge. What
+      // goes on top, the card and the signed ratings on the left; the radar panel on the right.
+      // The card's tiles give the values, so the panel has no bars (#142).
+      <View className="flex-row flex-wrap items-start gap-6">
+        <View className="min-w-[340px] max-w-[440px] flex-1 gap-4">
           {top}
           <BigCard card={card} selected={selected} onSelect={onSelect} />
+          <SignedRatingsPanel card={card} />
         </View>
-        <View className="min-w-[340px] flex-1 items-center justify-center gap-4 rounded-[28px] border border-line bg-surface p-6">
+        <View className="min-w-[340px] flex-[1.4] items-center gap-4 rounded-[28px] border border-line bg-surface p-6">
           <RadarChart
             lines={lines}
             showSelf={selfShown}
@@ -73,9 +75,6 @@ export function CardBody({
           ) : null}
           <View className="w-full">
             <RecordPanel card={card} />
-          </View>
-          <View className="w-full">
-            <SignedRatingsPanel card={card} />
           </View>
         </View>
       </View>

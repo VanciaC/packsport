@@ -14,11 +14,11 @@ type SignedRating = components['schemas']['SignedRatingResponse'];
 
 /**
  * "Notes signées" (US-58), on a one-match card: who signed, "Hugo t’a donné 7.5", and on a tap
- * the rating they gave per category. When the match's only anonymous rating waits for another
+ * the rating they gave per category; several can be open at once, to compare them. When the match's only anonymous rating waits for another
  * one (RG-05), the player is told why it does not count yet. Nothing when neither applies.
  */
 export function SignedRatingsPanel({ card }: { card: PlayerCard }) {
-  const [open, setOpen] = useState<string | null>(null);
+  const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
   if (!hasSignedBlock(card)) return null;
   const signed = card.signedRatings ?? [];
 
@@ -28,8 +28,8 @@ export function SignedRatingsPanel({ card }: { card: PlayerCard }) {
         <SignedRow
           key={rating.raterId}
           rating={rating}
-          open={open === rating.raterId}
-          onToggle={() => setOpen(open === rating.raterId ? null : (rating.raterId ?? null))}
+          open={open.has(rating.raterId ?? '')}
+          onToggle={() => setOpen(toggled(open, rating.raterId ?? ''))}
         />
       ))}
       {card.anonymousWaiting ? (
@@ -40,6 +40,13 @@ export function SignedRatingsPanel({ card }: { card: PlayerCard }) {
       ) : null}
     </Panel>
   );
+}
+
+/** The open rows with this one opened, or closed if it was open: the others stay as they are. */
+function toggled(open: ReadonlySet<string>, raterId: string): ReadonlySet<string> {
+  const next = new Set(open);
+  if (!next.delete(raterId)) next.add(raterId);
+  return next;
 }
 
 function SignedRow({
