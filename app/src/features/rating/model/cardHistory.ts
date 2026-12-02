@@ -29,11 +29,6 @@ export function historyCount(count: number, period: HistoryPeriod): string {
   return `${matches} ${when}`;
 }
 
-/** The link under the period on "Ma carte": "4 matchs sur 30 jours · Voir l’historique". */
-export function historyLink(count: number, period: HistoryPeriod): string {
-  return `${historyCount(count, period)} · Voir l’historique`;
-}
-
 export type ResultTone = 'win' | 'draw' | 'loss';
 
 /** What a row of the history shows, ready to print. */

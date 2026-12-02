@@ -2,7 +2,6 @@ import { HIDDEN_VALUE } from './cardDisplay';
 import {
   changeText,
   historyCount,
-  historyLink,
   historyRow,
   historySummary,
   ratingChanges,
@@ -28,10 +27,6 @@ describe('historyCount', () => {
     expect(historyCount(12, 'ALL_TIME')).toBe('12 matchs notés');
     expect(historyCount(1, 'ALL_TIME')).toBe('1 match noté');
     expect(historyCount(0, 'ALL_TIME')).toBe('0 match noté');
-  });
-
-  test('links to the history', () => {
-    expect(historyLink(4, 'LAST_30_DAYS')).toBe('4 matchs sur 30 jours · Voir l’historique');
   });
 });
 

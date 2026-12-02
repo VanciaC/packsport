@@ -29,7 +29,7 @@ import {
   type CardPeriod,
   type HistoryPeriod,
 } from '../model/cardPeriod';
-import { historyLink } from '../model/cardHistory';
+import { historyCount } from '../model/cardHistory';
 import { radarLines, strongestIndex } from '../model/myCard';
 
 /**
@@ -171,17 +171,31 @@ export function MyCardScreen() {
   );
 }
 
-/** "4 matchs sur 30 jours · Voir l’historique" (US-18): opens the history on the same period. */
+/**
+ * The way to the card history (US-18), a row like the others of the app: an icon, "Historique
+ * des cartes" and how many matches the period counts, a chevron. Opens it on the same period.
+ */
 function HistoryLink({ count, period }: { count: number; period: HistoryPeriod }) {
   const { colors } = useTheme();
   return (
     <Pressable
       accessibilityRole="link"
+      accessibilityLabel={`Historique des cartes, ${historyCount(count, period)}`}
       onPress={() => router.navigate({ pathname: '/card-history', params: { period } })}
-      className="min-h-11 flex-row items-center justify-center gap-1 self-center px-3 active:opacity-70"
+      className="flex-row items-center gap-3 rounded-2xl border border-line bg-surface p-3 active:border-brand active:bg-raised"
     >
-      <Text className="font-body-semibold text-sm text-brand">{historyLink(count, period)}</Text>
-      <Icon name="chevron-right" color={colors.brand} size={16} />
+      <View className="h-10 w-10 items-center justify-center rounded-xl bg-raised">
+        <Icon name="card" color={colors.brand} size={22} />
+      </View>
+      <View className="min-w-0 flex-1">
+        <Text className="font-display-bold text-base uppercase text-ink">
+          Historique des cartes
+        </Text>
+        <Text numberOfLines={1} className="font-body text-sm text-ink-muted">
+          {historyCount(count, period)}
+        </Text>
+      </View>
+      <Icon name="chevron-right" color={colors['ink-muted']} size={20} />
     </Pressable>
   );
 }
