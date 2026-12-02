@@ -217,29 +217,30 @@ function Sheet({
     match.mySide,
   );
 
+  // The player's side on the left, like on "Noter" and in "Mes matchs" (#45).
+  const [leftKey, rightKey] = match.mySide === 'B' ? (['B', 'A'] as const) : (['A', 'B'] as const);
+  const stepper = (key: Side) => (
+    <Stepper
+      label={`Buts de l’équipe ${key}`}
+      value={key === 'A' ? score.a : score.b}
+      onChange={(value) => setScore(key === 'A' ? { ...score, a: value } : { ...score, b: value })}
+      size="lg"
+    />
+  );
+
   const board = (
     <Scoreboard
       meta={`${matchWhen(match.playedAt)}${match.location ? ` · ${match.location}` : ''} · ${match.playersPerSide} c. ${match.playersPerSide}`}
       badge={statusBadge}
-      left={boardSide('A')}
-      right={boardSide('B')}
+      left={boardSide(leftKey)}
+      right={boardSide(rightKey)}
       center={
         editing ? (
           <View className="items-center gap-2">
             <View className="flex-row items-center gap-3">
-              <Stepper
-                label="Buts de l’équipe A"
-                value={score.a}
-                onChange={(value) => setScore({ ...score, a: value })}
-                size="lg"
-              />
+              {stepper(leftKey)}
               <Text className="font-display text-4xl text-ink-muted">–</Text>
-              <Stepper
-                label="Buts de l’équipe B"
-                value={score.b}
-                onChange={(value) => setScore({ ...score, b: value })}
-                size="lg"
-              />
+              {stepper(rightKey)}
             </View>
             <Button
               label={savedScore ? 'Corriger le score' : 'Enregistrer le score'}
@@ -250,7 +251,14 @@ function Sheet({
             />
           </View>
         ) : savedScore ? (
-          <ScoreBoxes periods={[{ left: savedScore.a, right: savedScore.b }]} size="lg" />
+          <ScoreBoxes
+            periods={[
+              leftKey === 'A'
+                ? { left: savedScore.a, right: savedScore.b }
+                : { left: savedScore.b, right: savedScore.a },
+            ]}
+            size="lg"
+          />
         ) : (
           <Text className="font-display text-5xl text-ink-muted">– –</Text>
         )
@@ -408,8 +416,8 @@ function Sheet({
       {/* Under the board, where the score and the stats are entered (#45). */}
       <ValidationNote stage={locked ? 'validated' : 'open'} validatesAt={stored.validatesAt} />
       <Columns>
-        <>{statsOf('A')}</>
-        <>{statsOf('B')}</>
+        <>{statsOf(leftKey)}</>
+        <>{statsOf(rightKey)}</>
       </Columns>
     </Screen>
   );
