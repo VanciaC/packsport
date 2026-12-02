@@ -16,7 +16,30 @@ export type PickedPlayer = {
   guest?: boolean;
 };
 
-export type SideDraft = { players: PickedPlayer[]; guests: string[] };
+export type SideDraft = {
+  players: PickedPlayer[];
+  guests: string[];
+  /** The side's name, e.g. "Les Bleus"; blank keeps the default "Équipe A" or "Équipe B". */
+  name?: string;
+  /** The team of mine the side was filled with (US-19, #207), until it is composed by hand. */
+  teamId?: string | null;
+};
+
+/** The API's limit (Match.SIDE_NAME_MAX_LENGTH). */
+export const SIDE_NAME_MAX = 30;
+
+/** One of my teams, as GET /api/me/teams gives it. */
+type TeamIn = {
+  id?: string;
+  name?: string;
+  members?: readonly {
+    playerId?: string;
+    displayName?: string;
+    photoUrl?: string | null;
+    sex?: Sex;
+    guest?: boolean;
+  }[];
+};
 
 export type NewMatchForm = {
   /** "JJ/MM/AAAA", as typed. */
@@ -88,6 +111,13 @@ export function newMatchProblem(
       return `${label} : ${form.playersPerSide} joueurs minimum (${size} pour l’instant).`;
     }
     if (size > max) return `${label} : ${max} joueurs maximum, remplaçants compris.`;
+    if ((side.name ?? '').trim().length > SIDE_NAME_MAX) {
+      return `${label} : le nom fait ${SIDE_NAME_MAX} caractères maximum.`;
+    }
+  }
+  const nameA = (form.sideA.name ?? '').trim().toLowerCase();
+  if (nameA && nameA === (form.sideB.name ?? '').trim().toLowerCase()) {
+    return 'Les deux équipes ne peuvent pas avoir le même nom.';
   }
   const inA = new Set(form.sideA.players.map((player) => player.id));
   if (form.sideB.players.some((player) => inA.has(player.id))) {
@@ -99,6 +129,7 @@ export function newMatchProblem(
 /** The body of POST /api/matches. Call only once `newMatchProblem` is null. */
 export function newMatchRequest(form: NewMatchForm, sportCode: string) {
   const side = (draft: SideDraft) => ({
+    name: draft.name?.trim() || undefined,
     playerIds: draft.players.map((player) => player.id),
     guestNames: draft.guests.map((name) => name.trim()).filter(Boolean),
   });
@@ -122,4 +153,26 @@ export function withPlayer(side: SideDraft, player: PickedPlayer): SideDraft {
 export function withGuest(side: SideDraft, name: string): SideDraft {
   const trimmed = name.trim();
   return trimmed ? { ...side, guests: [...side.guests, trimmed] } : side;
+}
+
+/**
+ * A side filled with one of my teams (US-19, #207): its members, guests included, under the
+ * team's name. The ones already on the other side (`taken`) are left out, since nobody plays
+ * on both sides. The side can be changed afterwards like any other.
+ */
+export function sideFromTeam(team: TeamIn, taken: ReadonlySet<string>): SideDraft {
+  return {
+    players: (team.members ?? [])
+      .filter((member) => member.playerId && !taken.has(member.playerId))
+      .map((member) => ({
+        id: member.playerId!,
+        displayName: member.displayName ?? '',
+        photoUrl: member.photoUrl,
+        sex: member.sex,
+        guest: member.guest ?? false,
+      })),
+    guests: [],
+    name: (team.name ?? '').slice(0, SIDE_NAME_MAX),
+    teamId: team.id ?? null,
+  };
 }
