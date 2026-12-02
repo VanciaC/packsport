@@ -68,6 +68,15 @@ export function radarAverage(categories: readonly RatingCategory[], scores: Scor
 export type TeammateStatus = 'rated' | 'skipped' | 'todo';
 
 /**
+ * Where a teammate stands when the screen opens, from what the API remembers: rated, skipped
+ * ("Pas assez vu", US-21), or still to do.
+ */
+export function initialStatus(teammate: { given?: unknown; skipped?: boolean }): TeammateStatus {
+  if (teammate.given != null) return 'rated';
+  return teammate.skipped ? 'skipped' : 'todo';
+}
+
+/**
  * The teammate to show after `current`: the next one still to do, looking forward then
  * wrapping around; null once nobody is left, which ends the flow.
  */

@@ -276,6 +276,22 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/matches/{matchId}/ratings/{playerId}/skip': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put: operations['skip'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/me': {
     parameters: {
       query?: never;
@@ -1061,6 +1077,7 @@ export interface components {
       photoUrl?: string;
       /** Format: uuid */
       playerId?: string;
+      skipped?: boolean;
     };
     TokenResponse: {
       accessToken?: string;
@@ -1528,6 +1545,27 @@ export interface operations {
         content: {
           'application/json': components['schemas']['RatingResponse'];
         };
+      };
+    };
+  };
+  skip: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        matchId: string;
+        playerId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
     };
   };

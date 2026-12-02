@@ -18,7 +18,7 @@ import java.util.UUID;
  * @param otherTeamName same, for the other side
  * @param score        one entry per period (a single one in football)
  * @param closesAt     when rating closes (72 h after the score)
- * @param leftToRate   teammates not rated yet
+ * @param leftToRate   teammates neither rated nor skipped yet
  * @param teammates    by display name
  */
 record MatchToRateResponse(
@@ -39,10 +39,11 @@ record MatchToRateResponse(
     /**
      * @param photoUrl relative to the API; null if none
      * @param given    the values the player already gave, by category code; null until rated
+     * @param skipped  the player said "Pas assez vu" (US-21)
      */
     record TeammateResponse(
             UUID playerId, String displayName, String handle, String photoUrl, boolean guest,
-            Map<String, Double> given) {
+            Map<String, Double> given, boolean skipped) {
     }
 
     static MatchToRateResponse from(MatchToRate toRate) {
@@ -69,7 +70,8 @@ record MatchToRateResponse(
                                 teammate.profile().handle(),
                                 teammate.profile().photoUrl(),
                                 teammate.profile().guest(),
-                                teammate.given()))
+                                teammate.given(),
+                                teammate.skipped()))
                         .toList());
     }
 }

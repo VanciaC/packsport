@@ -27,6 +27,32 @@ export function useLeftToRate(enabled = true): number {
   return (data ?? []).reduce((sum, match) => sum + (match.leftToRate ?? 0), 0);
 }
 
+export type SkipPlayer = { matchId: string; playerId: string };
+
+/**
+ * "Pas assez vu" (US-21): the player will not rate this teammate, and a rating already sent is
+ * withdrawn. Rating them later takes the skip back. Resolves with an error message, or null.
+ */
+export function useSkipPlayer() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ matchId, playerId }: SkipPlayer) => {
+      const { response, error } = await api.PUT('/api/matches/{matchId}/ratings/{playerId}/skip', {
+        params: { path: { matchId, playerId } },
+      });
+      if (response.ok) return null;
+      if (response.status === 409) {
+        return problemDetail(error) ?? 'Les notes de ce match sont fermées.';
+      }
+      return problemDetail(error) ?? 'Ton choix n’a pas pu être envoyé. Réessaie.';
+    },
+    // The count on the tab bar changes, and a withdrawn rating can change a card.
+    onSuccess: (message) => {
+      if (message === null) void queryClient.invalidateQueries({ queryKey: ratingKeys.all });
+    },
+  });
+}
+
 export type RatePlayer = { matchId: string; playerId: string; scores: Record<string, number> };
 
 /**

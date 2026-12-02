@@ -107,6 +107,24 @@ class MatchesToRateApiIntegrationTest {
     }
 
     @Test
+    void aSkippedTeammateIsNoLongerLeftToRate() {
+        String matchId = createMatchWithScore();
+        mvc.put().uri("/api/matches/" + matchId + "/ratings/" + sideA.get(1) + "/skip")
+                .header(HttpHeaders.AUTHORIZATION, testPlayers.bearer(sideA.get(0)))
+                .exchange();
+
+        MvcTestResult result = toRate(sideA.get(0));
+
+        assertThat(result).bodyJson().extractingPath("$[0].leftToRate").isEqualTo(3);
+        assertThat(result).bodyJson()
+                .extractingPath("$[0].teammates[?(@.playerId == '" + sideA.get(1) + "')].skipped")
+                .asArray().containsExactly(true);
+        assertThat(result).bodyJson()
+                .extractingPath("$[0].teammates[?(@.playerId == '" + sideA.get(2) + "')].skipped")
+                .asArray().containsExactly(false);
+    }
+
+    @Test
     void aMatchStaysListedOnceEveryTeammateIsRated() {
         String matchId = createMatchWithScore();
         sideA.subList(1, 5).forEach(teammate -> rate(matchId, sideA.get(0), teammate));

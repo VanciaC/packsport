@@ -34,7 +34,7 @@ import {
   useWideLayout,
 } from '@/shared/ui';
 
-import { useMatchesToRate, useRatePlayer } from '../api/useMatchesToRate';
+import { useMatchesToRate, useRatePlayer, useSkipPlayer } from '../api/useMatchesToRate';
 import { ManOfTheMatchVote } from '../components/ManOfTheMatchVote';
 import { ProgressAvatars } from '../components/ProgressAvatars';
 import { RadarChart } from '../components/RadarChart';
@@ -45,6 +45,7 @@ import type { RadarLine } from '../model/myCard';
 import {
   afterSave,
   firstToRate,
+  initialStatus,
   matchOutcome,
   playedOn,
   radarAverage,
@@ -246,9 +247,7 @@ function RateMatch({
 }) {
   const router = useRouter();
   const teammates = match.teammates ?? [];
-  const [statuses, setStatuses] = useState<TeammateStatus[]>(() =>
-    teammates.map((teammate) => (teammate.given ? 'rated' : 'todo')),
-  );
+  const [statuses, setStatuses] = useState<TeammateStatus[]>(() => teammates.map(initialStatus));
   const [current, setCurrentIndex] = useState(() => firstToRate(statuses));
   // Which way the next teammate slides in: from the right going on, from the left going back.
   const [direction, setDirection] = useState<1 | -1>(1);
@@ -259,6 +258,7 @@ function RateMatch({
   // Two tabs (#45): rating the teammates, then the man of the match.
   const [tab, setTab] = useState<'rate' | 'motm'>('rate');
   const rate = useRatePlayer();
+  const skipping = useSkipPlayer();
   const [error, setError] = useState<string | null>(null);
   // "Notes de Bob enregistrées", shown while the player moves on to the next one.
   const [saved, setSaved] = useState<string | null>(null);
@@ -299,7 +299,18 @@ function RateMatch({
     moveOn(next);
   };
 
-  const skip = () => {
+  /** "Pas assez vu" (US-21): remembered by the API, so the teammate stays skipped on return. */
+  const skip = async () => {
+    const teammate = teammates[current];
+    if (!teammate?.playerId || !match.matchId) return;
+    const message = await skipping.mutateAsync({
+      matchId: match.matchId,
+      playerId: teammate.playerId,
+    });
+    if (message !== null) {
+      setError(message);
+      return;
+    }
     const next = mark('skipped');
     setStatuses(next);
     setSaved(null);
@@ -424,7 +435,7 @@ function RateMatch({
             position={`${current + 1}/${teammates.length}`}
             direction={direction}
             categories={categories}
-            sending={rate.isPending}
+            sending={rate.isPending || skipping.isPending}
             error={error}
             saved={saved}
             onSubmit={validate}
