@@ -1814,14 +1814,14 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"scores\": {\n    \"SPEED\": 7.5,\n    \"TECHNIQUE\": 8,\n    \"PASSING\": 6,\n    \"SHOOTING\": 5,\n    \"DEFENDING\": 9,\n    \"TEAMWORK\": 8,\n    \"FAIR_PLAY\": 10\n  }\n}",
+              "raw": "{\n  \"scores\": {\n    \"SPEED\": 7.5,\n    \"TECHNIQUE\": 8,\n    \"PASSING\": 6,\n    \"SHOOTING\": 5,\n    \"DEFENDING\": 9,\n    \"TEAMWORK\": 8,\n    \"FAIR_PLAY\": 10\n  },\n  \"signed\": true\n}",
               "options": {
                 "raw": {
                   "language": "json"
                 }
               }
             },
-            "description": "US-20. One value from 1 to 10 by half points (7, 7.5...) per category of the sport. Open for 72 hours after the score; sending again replaces the rating."
+            "description": "US-20. One value from 1 to 10 by half points (7, 7.5...) per category of the sport. Open for 72 hours after the score; sending again replaces the rating.\n\n`signed` (US-58): true so the rated player sees your name and rating on that match's card, false for anonymous. Left out, the choice already made stays (anonymous for a new rating)."
           },
           "event": [
             {
@@ -2264,7 +2264,7 @@
                 }
               ]
             },
-            "description": "US-18 (#37). The card of one match from the history: its ratings only, each `change` against the match before. `404` if you were not rated in it or it is still locked (RG-04); `400` without `matchId`, or with `matchId` and another period. Run \"My card history\" first."
+            "description": "US-18 (#37). The card of one match from the history: its ratings only, each `change` against the match before. `404` if you were not rated in it or it is still locked (RG-04); `400` without `matchId`, or with `matchId` and another period. Run \"My card history\" first.\n\nOn your own card, `signedRatings` lists the signed ratings of the match (US-58), and `anonymousWaiting` is true when its lone anonymous rating waits for another one (RG-05)."
           },
           "event": [
             {

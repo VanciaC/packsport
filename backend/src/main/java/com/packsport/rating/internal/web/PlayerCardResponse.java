@@ -76,10 +76,10 @@ record PlayerCardResponse(
      * @param scores  each category this rater gave, fair play included, in the sport's order
      */
     record SignedRatingResponse(UUID raterId, String raterName, String raterPhotoUrl, Double overall,
-            List<ScoreResponse> scores) {
+            List<SignedScoreResponse> scores) {
     }
 
-    record ScoreResponse(String code, Double value) {
+    record SignedScoreResponse(String code, Double value) {
     }
 
     /**
@@ -136,7 +136,7 @@ record PlayerCardResponse(
         return new SignedRatingResponse(signed.rater().id(), signed.rater().displayName(), signed.rater().photoUrl(),
                 CardScale.toCardValue(signed.overall()),
                 signed.scores().entrySet().stream()
-                        .map(score -> new ScoreResponse(score.getKey(), score.getValue()))
+                        .map(score -> new SignedScoreResponse(score.getKey(), score.getValue()))
                         .toList());
     }
 

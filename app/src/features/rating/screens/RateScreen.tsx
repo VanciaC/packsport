@@ -31,6 +31,7 @@ import {
   Screen,
   SportTabs,
   Title,
+  Toggle,
   useReducedMotion,
   useWideLayout,
 } from '@/shared/ui';
@@ -60,6 +61,8 @@ import {
 type MatchToRate = components['schemas']['MatchToRateResponse'];
 type Teammate = components['schemas']['RateablePlayerResponse'];
 type Category = RatingCategory & { name?: string };
+/** One teammate's values, and whether the rater signs them (US-58). */
+type Rating = { scores: Scores; signed: boolean };
 
 /**
  * "Noter" (#128, US-20): the player rates the teammates of a match they can still rate, one by
@@ -278,13 +281,14 @@ function RateMatch({
     statuses.map((previous, index) => (index === current ? status : previous));
 
   /** Sends the current teammate's ratings; the new statuses, or null on an error. */
-  const save = async (scores: Scores): Promise<TeammateStatus[] | null> => {
+  const save = async ({ scores, signed }: Rating): Promise<TeammateStatus[] | null> => {
     const teammate = squad[current];
     if (!teammate?.playerId || !match.matchId) return null;
     const message = await rate.mutateAsync({
       matchId: match.matchId,
       playerId: teammate.playerId,
       scores,
+      signed,
     });
     if (message !== null) {
       setError(message);
@@ -303,8 +307,8 @@ function RateMatch({
   };
 
   /** "Valider ce joueur": saves this teammate only, then the next one. */
-  const validate = async (scores: Scores) => {
-    const next = await save(scores);
+  const validate = async (rating: Rating) => {
+    const next = await save(rating);
     if (next === null) return;
     setSaved(`Notes de ${squad[current]?.displayName ?? 'ce joueur'} enregistrées`);
     moveOn(next);
@@ -333,7 +337,7 @@ function RateMatch({
    * teammate is saved first when the player changed a slider without validating them.
    */
   // The current teammate's sliders when moved and not validated yet, kept by the form.
-  const pending = useRef<Scores | null>(null);
+  const pending = useRef<Rating | null>(null);
   const finish = async () => {
     const changed = pending.current;
     if (changed !== null && (await save(changed)) === null) return;
@@ -355,7 +359,7 @@ function RateMatch({
       <View className="flex-row flex-wrap items-center justify-between gap-3">
         <View className="flex-row items-center gap-3">
           {onBack ? <BackButton label="Retour aux matchs" onPress={onBack} /> : null}
-          <Header subtitle="Notes anonymes" />
+          <Header subtitle="Anonymes, sauf si tu signes" />
         </View>
         {onBack ? (
           <Button label="Changer de match" variant="secondary" size="sm" onPress={onBack} />
@@ -466,8 +470,8 @@ function RateMatch({
             saved={saved}
             onSubmit={validate}
             onSkip={skip}
-            onPending={(scores) => {
-              pending.current = scores;
+            onPending={(rating) => {
+              pending.current = rating;
             }}
             onPrevious={current > 0 ? () => go(current - 1) : undefined}
             onNext={current < squad.length - 1 ? () => go(current + 1) : undefined}
@@ -508,10 +512,10 @@ function TeammateForm({
   /** "Notes de Bob enregistrées", after the teammate before was validated. */
   saved: string | null;
   /** Saves this teammate only. */
-  onSubmit: (scores: Scores) => void;
+  onSubmit: (rating: Rating) => void;
   onSkip: () => void;
-  /** This teammate's scores while changed and not saved yet, else null. */
-  onPending: (scores: Scores | null) => void;
+  /** This teammate's rating while changed and not saved yet, else null. */
+  onPending: (rating: Rating | null) => void;
   /** The teammate before or after, without rating this one; undefined at the ends. */
   onPrevious?: () => void;
   onNext?: () => void;
@@ -540,8 +544,16 @@ function TeammateForm({
   };
   const [initial] = useState<Scores>(() => startingScores(categories, teammate.given));
   const [scores, setScores] = useState<Scores>(initial);
-  const changed = categories.some((category) => scores[category.code] !== initial[category.code]);
-  useEffect(() => onPending(changed ? scores : null), [changed, scores, onPending]);
+  // US-58: anonymous by default; a signed rating stays signed when changed.
+  const [signedBefore] = useState(() => teammate.signed === true);
+  const [signed, setSigned] = useState(signedBefore);
+  const changed =
+    signed !== signedBefore ||
+    categories.some((category) => scores[category.code] !== initial[category.code]);
+  useEffect(
+    () => onPending(changed ? { scores, signed } : null),
+    [changed, scores, signed, onPending],
+  );
   const name = teammate.displayName ?? '';
   const radar = categories.filter((category) => category.inRadar);
   const lines: RadarLine[] = radar.map((category) => ({
@@ -671,6 +683,14 @@ function TeammateForm({
           />
         ))}
       </View>
+      <View className="gap-0.5 rounded-xl border border-line px-3 py-2">
+        <Toggle label="Signer ma note" value={signed} onChange={setSigned} disabled={sending} />
+        <Text className="font-body text-xs text-ink-muted">
+          {signed
+            ? `${name} verra ton nom et ta note.`
+            : `Anonyme : ${name} ne saura pas que c’est toi.`}
+        </Text>
+      </View>
       {error ? <Notice tone="error" message={error} /> : null}
       {saved && !error ? (
         <View className="flex-row items-center gap-2">
@@ -690,7 +710,7 @@ function TeammateForm({
         <View className="flex-1">
           <Button
             label={agree(teammate.sex, 'Valider ce joueur', 'Valider cette joueuse')}
-            onPress={() => onSubmit(scores)}
+            onPress={() => onSubmit({ scores, signed })}
             loading={sending}
           />
         </View>
