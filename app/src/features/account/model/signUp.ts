@@ -9,7 +9,23 @@ export const PASSWORD_MAX = 64;
 export const NICKNAME_MAX = 30;
 export const FULL_NAME_MAX = 60;
 
-export type SignUpForm = { email: string; password: string; nickname: string; fullName: string };
+export type SignUpForm = {
+  email: string;
+  password: string;
+  /** The password typed again (#182): checked here only, never sent. */
+  confirmation: string;
+  nickname: string;
+  fullName: string;
+};
+
+/**
+ * Under the confirmation field (#182): "differs" once something is typed there and it is not
+ * the password; nothing while it is empty, so the player is not told off before typing.
+ */
+export function confirmationProblem(password: string, confirmation: string): string | null {
+  if (confirmation === '' || confirmation === password) return null;
+  return 'Les deux mots de passe sont différents.';
+}
 
 /**
  * What the password still lacks, e.g. ["8 caractères minimum", "un chiffre"]: shown under the
@@ -28,7 +44,13 @@ export function passwordMissing(password: string): string[] {
 }
 
 /** Why the form can't be sent yet, or null. */
-export function signUpProblem({ email, password, nickname, fullName }: SignUpForm): string | null {
+export function signUpProblem({
+  email,
+  password,
+  confirmation,
+  nickname,
+  fullName,
+}: SignUpForm): string | null {
   if (!/^\S+@\S+\.\S+$/.test(email.trim())) return 'Indique une adresse email valide.';
   if (!nickname.trim() && !fullName.trim()) return 'Indique un pseudo ou ton nom.';
   if (nickname.trim().length > NICKNAME_MAX) {
@@ -39,5 +61,6 @@ export function signUpProblem({ email, password, nickname, fullName }: SignUpFor
   }
   const missing = passwordMissing(password);
   if (missing.length > 0) return `Ton mot de passe doit avoir ${missing.join(', ')}.`;
-  return null;
+  if (confirmation === '') return 'Confirme ton mot de passe.';
+  return confirmationProblem(password, confirmation);
 }
