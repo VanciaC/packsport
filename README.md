@@ -11,8 +11,56 @@ Early development. The web version comes first, mobile after V1.
 | Part | State |
 |---|---|
 | Backend | Spring Boot scaffold, JWT authentication (`account` module), `player` module with handles, `sport` module (multisport configuration, football scoring rules), `match` module (pickup matches, score, player stats), `team` module (create a team), `media` module (uploaded images: profile photo, in a local folder or S3) |
-| Player app (`app/`) | Sign-up (email, password with its rules checked while typing, nickname and/or name), then the self-assessment ("Comment tu te vois ?", one slider per category, skippable and redone from "Mon profil"), login, forgotten password, email links (confirm email, reset password), and a bottom tab bar with the home screen, "Noter" and "Ma carte". "Noter" (with the count of teammates left to rate) lists the open matches with the same cards as "Mes matchs" (the time left as a red badge in the corner, how many teammates are left under the card), then goes through the teammates of a match one by one: one slider per category from 1 to 10 by half points, a live mini radar, "Pas assez vu" to skip; "Valider ce joueur" sends that teammate's rating and moves on, and "Valider toutes mes notes" ends the rating. "Ma carte" shows the card (overall rating, photo, the six categories as framed tiles in a 3 × 2 grid, goals (ball) and assists (boot) and the man-of-the-match titles (trophy, unless hidden in "Mon profil") counting up, and the matches played over the chosen period, tapping one selects its branch on the radar, the strongest one selected at first, counters, and the atout the player chose) and its radar chart with the player's own view overlaid, and the "Bilan" of the period (win rate, wins / draws / losses bar, goals and assists per match), for a chosen period (all, this season, the last 30 days, the last match), whose dates show under the selector (the season runs from 1 September to 31 August); a branch's details give its evolution over 30 days, or since the previous match. Tapping the avatar in a screen header opens "Mon profil", where the player picks a profile photo (phone gallery, or a file on the web; JPEG, PNG or WebP, 5 MB at most), frames it in the round avatar (drag, zoom slider) before saving it, or removes it; below, one form changes the nickname, real name and tag (the handle must stay free), then "Sur le terrain": the favourite position, the strong foot, then the atout (US-56: one of the five starter atouts, one per position, open to everyone; achievements will unlock more), each with a "show on my card" switch (on by default), saved with "Enregistrer" (a toast confirms) or dropped with "Annuler les modifications"; the card writes position and foot next to the handle and the atout under the name. Light animations (pressed buttons, sliding selector, the card values coming in) follow the system's "reduce motion" setting. "Matchs" lists the player's matches (played in or created) as cards of the same size, the player's side always on the left: date, place, both sides with their faces, the score in coloured boxes and the result for the player, "Score définitif" once validated, or "Score à saisir"; tapping one opens its result page (a back arrow returns to "Mes matchs"), on one screen of a computer: the same scoreboard as on "Noter" (each team with its crest, an empty shield until teams can upload a logo, the player's side on the left), the final score in coloured boxes and the status ("Score à saisir", a red "Validation auto dans 48 h" badge, "Score définitif"), a quiet note on what validation locks, then each team's stats side by side; there the manager of a side (its referent, or the creator) enters the final score and then each player's goals and assists with − / + counters that stop at what the side's score allows, and the others read them; the creator validates the match (otherwise it validates itself 72 h after its creation) or deletes it with its stats and ratings, from the page's header, each confirmed in a window whose buttons say what they do ("Annuler", "Supprimer le match"); "Nouveau match" (a back arrow returns to "Mes matchs", a note says what validation will lock) records one: date (with "Aujourd'hui" / "Hier"), time, place in free text, format, then each side's players found by a search (name or handle) or added as guests, with the side sizes checked while filling. The form is kept as a draft on the device while it is filled (SecureStore on a phone, localStorage on the web), offered again in "Mes matchs" and "Nouveau match", deletable, and dropped after 3 days or once the match is created. The badges tab is shown but inactive until its screen exists. On a wide window (1024 px and more), the desktop layout of the mock-ups: a sidebar (the sport under the logo, the player at the bottom with their photo, opening "Mon profil", and apart under it a red logout button that asks for a confirmation) and every screen in the same two columns (home: card and "À faire" shortcuts; profile: a bar with the save buttons on top, then photo and identity, position and foot, atout, in three dense columns from 1280 px so it fits on one screen; rating: on one screen, two tabs, "Noter les joueurs" and "Homme du match", under one line with a back arrow and the title, the match as a scoreboard (winning score in green, losing in red, "Victoire / Défaite / Match nul") with the time left as a red badge (filled and beating under 12 h), the squad as tiles with each status in words ("Noté", "À noter", "Passé"), with "Valider toutes mes notes" beside them, then the teammate's card with a glowing radar whose tips can be dragged to rate, the average and the sliders on one line each, changed with the arrows or a swipe; the man-of-the-match vote: the candidates as cards with their goals and assists in the match and their votes, the leaders wearing the trophy). Buttons are slanted blocks in condensed capitals with an arrow that darts forward; each category tile has a slanted gauge that fills up to its value; screens rise into place when they open |
+| Player app (`app/`) | Account, rating, card, profile and match screens, on phones and on a desktop layout: see [What the player app does](#what-the-player-app-does) |
 | Back office (`backoffice/`) | Not started |
+
+### What the player app does
+
+**Account**
+- Sign-up: email, password (its rules checked while typing), nickname and/or real name.
+- Self-assessment right after ("Comment tu te vois ?"): one slider per category, skippable, redone later from "Mon profil".
+- Login, forgotten password, and the email links (confirm the email, reset the password).
+
+**Navigation**
+- Phone: a bottom tab bar (home, "Noter", "Matchs", "Ma carte"; badges shown but inactive until their screen exists). The avatar in a screen header opens "Mon profil".
+- Wide window (1024 px and more): the desktop layout of the mock-ups. A sidebar holds the sport under the logo, the player at the bottom (opens "Mon profil") and, apart, a red logout button that asks for a confirmation. Every screen uses the same two columns.
+
+**Home**
+- The card and the "À faire" shortcuts.
+
+**"Noter" (rate the teammates, US-20)**
+- The tab shows how many teammates are left to rate.
+- The open matches, as match cards of the same size: score in boxes (winning number in green, losing one in red), teammates left, time left as a red badge (filled and beating under 12 h).
+- Rating a match, on one screen with two tabs, "Noter les joueurs" and "Homme du match":
+  - the match as a scoreboard ("Victoire / Défaite / Match nul");
+  - the squad as tiles with each status in words ("Noté", "À noter", "Passé");
+  - the teammate's card: one slider per category from 1 to 10 by half points and a live radar whose tips can be dragged on a wide window; arrows or a swipe change teammate;
+  - "Pas assez vu" skips a teammate, "Valider ce joueur" sends that rating and moves on, "Valider toutes mes notes" ends the rating.
+- Man of the match (US-25): the candidates as cards with their goals, assists and votes; the leaders wear the trophy.
+
+**"Ma carte"**
+- Overall rating, photo, position and strong foot next to the handle, the chosen atout under the name.
+- The six categories as framed tiles in a 3 × 2 grid, each with a slanted gauge; tapping one selects its branch on the radar (the strongest is selected at first). The radar overlays the player's own view.
+- Goals (ball), assists (boot), man-of-the-match titles (trophy, unless hidden) and matches played, counting up.
+- "Bilan": win rate, wins / draws / losses bar, goals and assists per match.
+- A period selector: all, this season (1 September to 31 August), the last 30 days, the last match; its dates show under it. A branch's details give its evolution over 30 days, or since the previous match.
+
+**"Mon profil"**
+- Profile photo: phone gallery, or a file on the web (JPEG, PNG or WebP, 5 MB at most), framed in the round avatar (drag, zoom slider) before saving; can be removed.
+- Identity: nickname, real name and tag (the handle must stay free).
+- "Sur le terrain": favourite position, strong foot and atout (US-56: one of the five starter atouts, one per position, open to everyone; achievements will unlock more), each with a "show on my card" switch, on by default.
+- "Enregistrer" saves (a toast confirms), "Annuler les modifications" drops the changes. On a wide window: a save bar on top and three dense columns from 1280 px.
+
+**"Matchs"**
+- "Mes matchs": the matches the player played in or created, as scoreboards of the same size (date, place, both sides with their faces, score in coloured boxes, the result for the player, "Score définitif" or "Score à saisir"). The player's side is always on the left.
+- A match's result page: the scoreboard, the status ("Score à saisir", a red "Validation auto dans 48 h" badge, "Score définitif"), a note on what validation locks, then each team's stats side by side.
+  - The manager of a side (its referent, or the creator) enters the final score, then each player's goals and assists with − / + counters that stop at what the side's score allows.
+  - The creator validates the match (otherwise it validates itself 72 h after its creation) or deletes it with its stats and ratings. Both ask for a confirmation whose buttons say what they do.
+- "Nouveau match": date ("Aujourd'hui" / "Hier"), time, place in free text, format, then each side's players found by name or handle, or added as guests; side sizes are checked while filling. The form is kept as a draft on the device (SecureStore on a phone, localStorage on the web), offered again, deletable, and dropped after 3 days or once the match is created.
+
+**Look and feel**
+- Buttons are slanted blocks in condensed capitals with an arrow that darts forward; screens rise into place when they open.
+- Light animations (pressed buttons, sliding selector, card values coming in) follow the system's "reduce motion" setting.
 
 The backlog, by theme and version (MVP, V1.1, V1.2, V2), lives in the [PackSport GitHub Project](https://github.com/users/VanciaC/projects/1). Each user story from the specification is an issue (`US-xx · ...`).
 
