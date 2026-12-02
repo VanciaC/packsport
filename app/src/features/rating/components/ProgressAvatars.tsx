@@ -1,4 +1,4 @@
-import { Fragment, type ReactNode, useEffect, useState } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
 import { Animated, Pressable, ScrollView, Text, View } from 'react-native';
 
 import { useTheme } from '@/shared/theme';
@@ -13,7 +13,8 @@ export type ProgressPlayer = { id: string; name: string; photoUri: string | null
  * current one raised and framed in yellow with a spring, the rated ones ticked, the skipped
  * ones faded, and each status written under the name ("Noté", "À noter", "Passé"). Tapping a
  * tile goes to that teammate, to change a rating or come back to a skipped one. The opponents
- * follow the teammates, after a divider, "Facultatif" until rated (US-22). Scrolls sideways
+ * follow the teammates, after a divider, under their own title on the same line, "Facultatif"
+ * until rated (US-22). Scrolls sideways
  * when the squad is large.
  */
 export function ProgressAvatars({
@@ -35,49 +36,76 @@ export function ProgressAvatars({
 }) {
   // The count is about the teammates: rating opponents is optional.
   const rated = statuses.slice(0, opponentFrom).filter((status) => status === 'rated').length;
+  const tile = (player: ProgressPlayer, index: number) => (
+    <PlayerTile
+      key={player.id}
+      player={player}
+      status={statuses[index] ?? 'todo'}
+      active={index === current}
+      onPress={() => onSelect(index)}
+    />
+  );
+  const opponents = players.slice(opponentFrom);
   return (
-    <View className="gap-1">
-      <View className="flex-row items-baseline justify-between">
-        <Text className="font-body-bold text-xs uppercase tracking-widest text-ink-muted">
-          Tes coéquipiers
-        </Text>
-        <Text className="font-display-bold text-base uppercase text-ink">
-          {rated}/{opponentFrom} notés
-        </Text>
-      </View>
-      <View className="flex-row flex-wrap items-center justify-between gap-3">
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} className="flex-shrink">
-          <View className="flex-row gap-2 px-1 pb-2 pt-3">
-            {players.map((player, index) => (
-              <Fragment key={player.id}>
-                {index === opponentFrom ? <OpponentsDivider /> : null}
-                <PlayerTile
-                  player={player}
-                  status={statuses[index] ?? 'todo'}
-                  active={index === current}
-                  onPress={() => onSelect(index)}
-                />
-              </Fragment>
-            ))}
-          </View>
-        </ScrollView>
-        {action}
-      </View>
+    <View className="flex-row flex-wrap items-center justify-between gap-3">
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} className="flex-shrink">
+        {/* Each group has its title above its tiles, so both titles sit on the same line. */}
+        <View className="flex-row gap-3 px-1 pb-2">
+          <SquadGroup
+            title="Tes coéquipiers"
+            detail={`${rated}/${opponentFrom} notés`}
+            strongDetail
+          >
+            {players.slice(0, opponentFrom).map((player, index) => tile(player, index))}
+          </SquadGroup>
+          {opponents.length > 0 ? (
+            <>
+              <View className="w-px self-stretch bg-line" />
+              <SquadGroup title="Adversaires" detail="si tu veux">
+                {opponents.map((player, index) => tile(player, opponentFrom + index))}
+              </SquadGroup>
+            </>
+          ) : null}
+        </View>
+      </ScrollView>
+      {action}
     </View>
   );
 }
 
-/** Between the teammates and the opponents: who they are, and that rating them is a choice. */
-function OpponentsDivider() {
+/**
+ * One group of tiles under its title (US-22): the teammates with how many are rated, the
+ * opponents with a reminder that rating them is a choice.
+ */
+function SquadGroup({
+  title,
+  detail,
+  strongDetail = false,
+  children,
+}: {
+  title: string;
+  detail: string;
+  strongDetail?: boolean;
+  children: ReactNode;
+}) {
   return (
-    <View className="flex-row items-stretch gap-2 pl-1">
-      <View className="w-px bg-line" />
-      <View className="justify-center">
+    <View className="gap-1">
+      <View className="flex-row items-baseline gap-2">
         <Text className="font-body-bold text-xs uppercase tracking-widest text-ink-muted">
-          Adversaires
+          {title}
         </Text>
-        <Text className="font-body text-xs text-ink-muted">si tu veux</Text>
+        <Text
+          className={
+            strongDetail
+              ? 'font-display-bold text-sm uppercase text-ink'
+              : 'font-body text-xs text-ink-muted'
+          }
+        >
+          {detail}
+        </Text>
       </View>
+      {/* Room above the tiles for the current one, raised. */}
+      <View className="flex-row gap-2 pt-2">{children}</View>
     </View>
   );
 }
