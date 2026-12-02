@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Animated, Text } from 'react-native';
+import { Animated, Text, View } from 'react-native';
 
 import { NATIVE_DRIVER, useReducedMotion } from './motion';
 
@@ -30,14 +30,16 @@ export function NewBadge() {
   }, [beat, reduced]);
 
   return (
+    // The Animated.View only moves: className is not applied to Animated views.
     <Animated.View
       importantForAccessibility="no-hide-descendants"
-      className="rounded-md border-2 border-canvas bg-highlight px-1.5 py-px"
       style={{ transform: [{ rotate: '-8deg' }, { scale: beat }] }}
     >
-      <Text className="font-display text-[11px] uppercase tracking-wider text-on-highlight">
-        New
-      </Text>
+      <View className="rounded-md border-2 border-canvas bg-highlight px-1.5 py-px">
+        <Text className="font-display text-[11px] uppercase tracking-wider text-on-highlight">
+          New
+        </Text>
+      </View>
     </Animated.View>
   );
 }

@@ -1,22 +1,35 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Animated, Easing, Modal, Pressable, Text, View } from 'react-native';
 
-import { useTheme } from '@/shared/theme';
+import { ThemeScope, useTheme } from '@/shared/theme';
 import { Icon, NATIVE_DRIVER, useReducedMotion } from '@/shared/ui';
 
 /** Sparks thrown out by the burst: one every 20°, at two distances so the ring looks alive. */
 const SPARKS = Array.from({ length: 18 }, (_, index) => {
   const angle = (index * 20 * Math.PI) / 180;
-  const distance = index % 2 === 0 ? 190 : 140;
+  const distance = index % 2 === 0 ? 200 : 150;
   return {
     x: Math.cos(angle) * distance,
     y: Math.sin(angle) * distance,
-    size: index % 3 === 0 ? 10 : 6,
+    size: index % 3 === 0 ? 12 : 7,
   };
 });
 
 /** Light rays behind the card: each bar crosses the centre, so 12 bars give 24 rays. */
 const RAYS = Array.from({ length: 12 }, (_, index) => index * 15);
+
+/** A layer over the whole stage, centred: the rays and sparks hang from its middle. */
+const CENTRE = {
+  position: 'absolute',
+  top: 0,
+  bottom: 0,
+  left: 0,
+  right: 0,
+  alignItems: 'center',
+  justifyContent: 'center',
+} as const;
+
+const FILL = { position: 'absolute', top: 0, bottom: 0, left: 0, right: 0 } as const;
 
 type Phase = 'waiting' | 'charging' | 'revealed';
 
@@ -25,6 +38,10 @@ type Phase = 'waiting' | 'charging' | 'revealed';
  * floats face down in a halo, rays turning behind it. Tap it: it shakes as it charges, a flash
  * bursts with sparks, the card turns over with a bounce, then the rating lands like a stamp and
  * a "Nouvelle carte" banner slides in. With reduced motion, the card is simply shown.
+ *
+ * Two things of the web to keep in mind here: a Modal is drawn outside the theme's view, so
+ * ThemeScope brings the colours back (#45); and className is not applied to Animated views, so
+ * those only carry inline styles and wrap a plain View for the classes.
  */
 export function NewCardCeremony({
   visible,
@@ -66,37 +83,26 @@ export function NewCardCeremony({
   // Idle life while it waits: the card floats, the halo breathes, the rays turn.
   useEffect(() => {
     if (!visible || reduced) return;
+    const wave = (value: Animated.Value, duration: number) =>
+      Animated.loop(
+        Animated.sequence([
+          Animated.timing(value, {
+            toValue: 1,
+            duration,
+            easing: Easing.inOut(Easing.sin),
+            useNativeDriver: NATIVE_DRIVER,
+          }),
+          Animated.timing(value, {
+            toValue: 0,
+            duration,
+            easing: Easing.inOut(Easing.sin),
+            useNativeDriver: NATIVE_DRIVER,
+          }),
+        ]),
+      );
     const idle = Animated.parallel([
-      Animated.loop(
-        Animated.sequence([
-          Animated.timing(values.float, {
-            toValue: 1,
-            duration: 1400,
-            easing: Easing.inOut(Easing.sin),
-            useNativeDriver: NATIVE_DRIVER,
-          }),
-          Animated.timing(values.float, {
-            toValue: 0,
-            duration: 1400,
-            easing: Easing.inOut(Easing.sin),
-            useNativeDriver: NATIVE_DRIVER,
-          }),
-        ]),
-      ),
-      Animated.loop(
-        Animated.sequence([
-          Animated.timing(values.glow, {
-            toValue: 1,
-            duration: 900,
-            useNativeDriver: NATIVE_DRIVER,
-          }),
-          Animated.timing(values.glow, {
-            toValue: 0,
-            duration: 900,
-            useNativeDriver: NATIVE_DRIVER,
-          }),
-        ]),
-      ),
+      wave(values.float, 1400),
+      wave(values.glow, 900),
       Animated.loop(
         Animated.timing(values.spin, {
           toValue: 1,
@@ -197,243 +203,290 @@ export function NewCardCeremony({
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <View className="flex-1 items-center justify-center overflow-hidden">
-        <View className="absolute inset-0" style={{ backgroundColor: stage, opacity: 0.95 }} />
+      <ThemeScope>
+        <View className="flex-1 items-center justify-center overflow-hidden">
+          <View style={[FILL, { backgroundColor: stage, opacity: 0.97 }]} />
 
-        {/* Rays turning behind the card, brighter once it is out. */}
-        <Animated.View
-          pointerEvents="none"
-          className="absolute"
-          style={{
-            opacity: faceUp ? 0.9 : 0.45,
-            transform: [
-              {
-                rotate: values.spin.interpolate({
-                  inputRange: [0, 1],
-                  outputRange: ['0deg', '360deg'],
-                }),
-              },
-            ],
-          }}
-        >
-          {RAYS.map((angle) => (
-            <View
-              key={angle}
-              style={{
-                position: 'absolute',
-                width: 1400,
-                height: 34,
-                left: -700,
-                top: -17,
-                backgroundColor: highlight,
-                opacity: 0.08,
-                transform: [{ rotate: `${angle}deg` }],
-              }}
-            />
-          ))}
-        </Animated.View>
-
-        {/* Sparks of the burst. */}
-        <View pointerEvents="none" className="absolute">
-          {SPARKS.map((spark, index) => (
+          {/* Rays turning behind the card, brighter once it is out. */}
+          <View pointerEvents="none" style={CENTRE}>
             <Animated.View
-              key={index}
               style={{
-                position: 'absolute',
-                width: spark.size,
-                height: spark.size,
-                left: -spark.size / 2,
-                top: -spark.size / 2,
-                borderRadius: spark.size,
-                backgroundColor: highlight,
-                opacity: values.burst.interpolate({
-                  inputRange: [0, 0.1, 1],
-                  outputRange: [0, 1, 0],
-                }),
+                width: 0,
+                height: 0,
+                opacity: faceUp ? 1 : 0.55,
                 transform: [
                   {
-                    translateX: values.burst.interpolate({
+                    rotate: values.spin.interpolate({
                       inputRange: [0, 1],
-                      outputRange: [0, spark.x],
-                    }),
-                  },
-                  {
-                    translateY: values.burst.interpolate({
-                      inputRange: [0, 1],
-                      outputRange: [0, spark.y],
-                    }),
-                  },
-                  {
-                    scale: values.burst.interpolate({
-                      inputRange: [0, 1],
-                      outputRange: [1.4, 0.3],
+                      outputRange: ['0deg', '360deg'],
                     }),
                   },
                 ],
               }}
-            />
-          ))}
-        </View>
-
-        <Animated.View
-          style={{
-            width: 320,
-            maxWidth: '86%',
-            transform: [
-              {
-                translateY: values.float.interpolate({ inputRange: [0, 1], outputRange: [-8, 8] }),
-              },
-              {
-                translateX: values.shake.interpolate({ inputRange: [-1, 1], outputRange: [-9, 9] }),
-              },
-              {
-                rotate: values.shake.interpolate({
-                  inputRange: [-1, 1],
-                  outputRange: ['-3deg', '3deg'],
-                }),
-              },
-              { scale: values.scale },
-              { perspective: 1000 },
-              {
-                rotateY: values.turn.interpolate({
-                  inputRange: [0, 1],
-                  outputRange: ['0deg', '90deg'],
-                }),
-              },
-            ],
-          }}
-        >
-          {/* The halo, breathing. */}
-          <Animated.View
-            pointerEvents="none"
-            className="absolute -inset-5 rounded-[40px]"
-            style={{
-              backgroundColor: highlight,
-              opacity: values.glow.interpolate({ inputRange: [0, 1], outputRange: [0.18, 0.42] }),
-              shadowColor: highlight,
-              shadowOpacity: 1,
-              shadowRadius: 40,
-            }}
-          />
-          <View style={{ opacity: faceUp ? 1 : 0 }} pointerEvents={faceUp ? 'auto' : 'none'}>
-            {children}
-          </View>
-          {faceUp ? null : (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`Nouvelle carte${subtitle ? `, ${subtitle}` : ''}. Touche pour la révéler`}
-              onPress={reveal}
-              className="absolute inset-0 items-center justify-center gap-3 overflow-hidden rounded-[28px] border-4 bg-highlight p-6"
-              style={{ borderColor: stage }}
             >
-              {/* Diagonal stripes, like the back of a trading card. */}
-              <View
-                pointerEvents="none"
-                className="absolute -inset-24"
-                style={{ transform: [{ rotate: '-24deg' }] }}
-              >
-                {Array.from({ length: 16 }, (_, index) => (
-                  <View
-                    key={index}
-                    className="mb-5 h-3"
-                    style={{ backgroundColor: stage, opacity: 0.12 }}
-                  />
-                ))}
-              </View>
-              <View
-                className="h-20 w-20 items-center justify-center rounded-full"
-                style={{ backgroundColor: stage }}
-              >
-                <Icon name="trophy" size={40} color={highlight} />
-              </View>
-              <Text className="text-center font-display text-4xl uppercase leading-9 tracking-widest text-on-highlight">
-                {'Nouvelle\ncarte'}
-              </Text>
-              {subtitle ? (
-                <Text className="font-body-semibold text-sm text-on-highlight">{subtitle}</Text>
-              ) : null}
-            </Pressable>
-          )}
+              {RAYS.map((angle) => (
+                <View
+                  key={angle}
+                  style={{
+                    position: 'absolute',
+                    width: 1600,
+                    height: 40,
+                    left: -800,
+                    top: -20,
+                    backgroundColor: highlight,
+                    opacity: 0.09,
+                    transform: [{ rotate: `${angle}deg` }],
+                  }}
+                />
+              ))}
+            </Animated.View>
+          </View>
 
-          {/* The rating, landing like a stamp in the corner. */}
-          {faceUp && rating ? (
+          {/* Sparks of the burst. */}
+          <View pointerEvents="none" style={CENTRE}>
+            <View style={{ width: 0, height: 0 }}>
+              {SPARKS.map((spark, index) => (
+                <Animated.View
+                  key={index}
+                  style={{
+                    position: 'absolute',
+                    width: spark.size,
+                    height: spark.size,
+                    left: -spark.size / 2,
+                    top: -spark.size / 2,
+                    borderRadius: spark.size,
+                    backgroundColor: highlight,
+                    opacity: values.burst.interpolate({
+                      inputRange: [0, 0.1, 1],
+                      outputRange: [0, 1, 0],
+                    }),
+                    transform: [
+                      {
+                        translateX: values.burst.interpolate({
+                          inputRange: [0, 1],
+                          outputRange: [0, spark.x],
+                        }),
+                      },
+                      {
+                        translateY: values.burst.interpolate({
+                          inputRange: [0, 1],
+                          outputRange: [0, spark.y],
+                        }),
+                      },
+                      {
+                        scale: values.burst.interpolate({
+                          inputRange: [0, 1],
+                          outputRange: [1.4, 0.3],
+                        }),
+                      },
+                    ],
+                  }}
+                />
+              ))}
+            </View>
+          </View>
+
+          <Animated.View
+            style={{
+              width: 320,
+              maxWidth: '86%',
+              transform: [
+                {
+                  translateY: values.float.interpolate({
+                    inputRange: [0, 1],
+                    outputRange: [-8, 8],
+                  }),
+                },
+                {
+                  translateX: values.shake.interpolate({
+                    inputRange: [-1, 1],
+                    outputRange: [-9, 9],
+                  }),
+                },
+                {
+                  rotate: values.shake.interpolate({
+                    inputRange: [-1, 1],
+                    outputRange: ['-3deg', '3deg'],
+                  }),
+                },
+                { scale: values.scale },
+                { perspective: 1000 },
+                {
+                  rotateY: values.turn.interpolate({
+                    inputRange: [0, 1],
+                    outputRange: ['0deg', '90deg'],
+                  }),
+                },
+              ],
+            }}
+          >
+            {/* The halo, breathing. */}
             <Animated.View
               pointerEvents="none"
-              className="absolute -right-5 -top-6 h-24 w-24 items-center justify-center rounded-full border-4"
               style={{
-                backgroundColor: stage,
-                borderColor: highlight,
-                opacity: values.stamp.interpolate({
-                  inputRange: [0, 0.3, 1],
-                  outputRange: [0, 1, 1],
-                }),
-                transform: [
-                  { rotate: '-12deg' },
-                  {
-                    scale: values.stamp.interpolate({ inputRange: [0, 1], outputRange: [2.8, 1] }),
-                  },
-                ],
+                position: 'absolute',
+                top: -18,
+                bottom: -18,
+                left: -18,
+                right: -18,
+                borderRadius: 42,
+                backgroundColor: highlight,
+                opacity: values.glow.interpolate({ inputRange: [0, 1], outputRange: [0.25, 0.55] }),
+                shadowColor: highlight,
+                shadowOpacity: 1,
+                shadowRadius: 48,
               }}
-            >
-              <Text className="font-display text-4xl text-highlight">{rating}</Text>
-              <Text className="font-body-semibold text-[10px] uppercase tracking-widest text-highlight">
-                Note
-              </Text>
-            </Animated.View>
-          ) : null}
-        </Animated.View>
-
-        <View className="mt-10 min-h-[132px] items-center gap-3">
-          {phase === 'waiting' ? (
-            <Text className="font-body-semibold text-base text-highlight">
-              Touche la carte pour la révéler
-            </Text>
-          ) : null}
-          {phase === 'revealed' ? (
-            <Animated.View
-              className="items-center gap-3"
-              style={{
-                opacity: values.banner,
-                transform: [
-                  {
-                    translateX: values.banner.interpolate({
-                      inputRange: [0, 1],
-                      outputRange: [-320, 0],
-                    }),
-                  },
-                ],
-              }}
-            >
-              <View
-                className="bg-highlight px-6 py-1.5"
-                style={{ transform: [{ skewX: '-12deg' }] }}
-              >
-                <Text className="font-display text-3xl uppercase tracking-widest text-on-highlight">
-                  Nouvelle carte
-                </Text>
-              </View>
-              {subtitle ? (
-                <Text className="font-body text-sm text-highlight">{subtitle}</Text>
-              ) : null}
+            />
+            <View style={{ opacity: faceUp ? 1 : 0 }} pointerEvents={faceUp ? 'auto' : 'none'}>
+              {children}
+            </View>
+            {faceUp ? null : (
               <Pressable
                 accessibilityRole="button"
-                onPress={onClose}
-                className="mt-1 rounded-full border-2 px-6 py-2.5 active:opacity-80"
-                style={{ borderColor: highlight }}
+                accessibilityLabel={`Nouvelle carte${subtitle ? `, ${subtitle}` : ''}. Touche pour la révéler`}
+                onPress={reveal}
+                style={[FILL, { backgroundColor: highlight, borderColor: stage }]}
+                className="items-center justify-center gap-3 overflow-hidden rounded-[28px] border-4 p-6"
               >
-                <Text className="font-body-semibold text-sm text-highlight">Voir ma carte</Text>
+                {/* Diagonal stripes, like the back of a trading card. */}
+                <View
+                  pointerEvents="none"
+                  style={{
+                    position: 'absolute',
+                    top: -120,
+                    bottom: -120,
+                    left: -120,
+                    right: -120,
+                    transform: [{ rotate: '-24deg' }],
+                  }}
+                >
+                  {Array.from({ length: 24 }, (_, index) => (
+                    <View
+                      key={index}
+                      style={{ height: 12, marginBottom: 20, backgroundColor: stage, opacity: 0.1 }}
+                    />
+                  ))}
+                </View>
+                <View
+                  className="h-20 w-20 items-center justify-center rounded-full"
+                  style={{ backgroundColor: stage }}
+                >
+                  <Icon name="trophy" size={40} color={highlight} />
+                </View>
+                <Text
+                  className="text-center font-display text-4xl uppercase leading-9 tracking-widest"
+                  style={{ color: stage }}
+                >
+                  {'Nouvelle\ncarte'}
+                </Text>
+                {subtitle ? (
+                  <Text className="font-body-semibold text-sm" style={{ color: stage }}>
+                    {subtitle}
+                  </Text>
+                ) : null}
               </Pressable>
-            </Animated.View>
-          ) : null}
-        </View>
+            )}
 
-        {/* The flash of the burst, over everything. */}
-        <Animated.View
-          pointerEvents="none"
-          className="absolute inset-0"
-          style={{ backgroundColor: highlight, opacity: values.flash }}
-        />
-      </View>
+            {/* The rating, landing like a stamp in the corner. */}
+            {faceUp && rating ? (
+              <Animated.View
+                pointerEvents="none"
+                style={{
+                  position: 'absolute',
+                  right: -20,
+                  top: -24,
+                  opacity: values.stamp.interpolate({
+                    inputRange: [0, 0.3, 1],
+                    outputRange: [0, 1, 1],
+                  }),
+                  transform: [
+                    { rotate: '-12deg' },
+                    {
+                      scale: values.stamp.interpolate({
+                        inputRange: [0, 1],
+                        outputRange: [2.8, 1],
+                      }),
+                    },
+                  ],
+                }}
+              >
+                <View
+                  className="h-24 w-24 items-center justify-center rounded-full border-4"
+                  style={{ backgroundColor: stage, borderColor: highlight }}
+                >
+                  <Text className="font-display text-4xl" style={{ color: highlight }}>
+                    {rating}
+                  </Text>
+                  <Text
+                    className="font-body-semibold text-[10px] uppercase tracking-widest"
+                    style={{ color: highlight }}
+                  >
+                    Note
+                  </Text>
+                </View>
+              </Animated.View>
+            ) : null}
+          </Animated.View>
+
+          <View className="mt-10 min-h-[132px] items-center gap-3">
+            {phase === 'waiting' ? (
+              <Text className="font-body-semibold text-base" style={{ color: highlight }}>
+                Touche la carte pour la révéler
+              </Text>
+            ) : null}
+            {phase === 'revealed' ? (
+              <Animated.View
+                style={{
+                  opacity: values.banner,
+                  transform: [
+                    {
+                      translateX: values.banner.interpolate({
+                        inputRange: [0, 1],
+                        outputRange: [-320, 0],
+                      }),
+                    },
+                  ],
+                }}
+              >
+                <View className="items-center gap-3">
+                  <View
+                    className="px-6 py-1.5"
+                    style={{ backgroundColor: highlight, transform: [{ skewX: '-12deg' }] }}
+                  >
+                    <Text
+                      className="font-display text-3xl uppercase tracking-widest"
+                      style={{ color: stage }}
+                    >
+                      Nouvelle carte
+                    </Text>
+                  </View>
+                  {subtitle ? (
+                    <Text className="font-body text-sm" style={{ color: highlight }}>
+                      {subtitle}
+                    </Text>
+                  ) : null}
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={onClose}
+                    className="mt-1 rounded-full border-2 px-6 py-2.5 active:opacity-80"
+                    style={{ borderColor: highlight }}
+                  >
+                    <Text className="font-body-semibold text-sm" style={{ color: highlight }}>
+                      Voir ma carte
+                    </Text>
+                  </Pressable>
+                </View>
+              </Animated.View>
+            ) : null}
+          </View>
+
+          {/* The flash of the burst, over everything. */}
+          <Animated.View
+            pointerEvents="none"
+            style={[FILL, { backgroundColor: highlight, opacity: values.flash }]}
+          />
+        </View>
+      </ThemeScope>
     </Modal>
   );
 }
