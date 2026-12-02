@@ -33,6 +33,10 @@ import java.util.UUID;
  * @param record        how those matches ended for the player's side (US-33); without a score, none
  * @param lock          the latest match whose ratings the player cannot see yet (RG-04), counted
  *                      in no period; null if none
+ * @param signedRatings US-58: the signed ratings of the match, for a one-match card, by rater name;
+ *                      empty for the other periods
+ * @param anonymousWaiting RG-05: for a one-match card, the match's only anonymous rating waits
+ *                      for another one before it counts, so signing never reveals it
  */
 public record PlayerCard(
         PlayerProfile player,
@@ -50,7 +54,22 @@ public record PlayerCard(
         Map<String, Integer> statTotals,
         Integer manOfTheMatch,
         Record record,
-        Lock lock) {
+        Lock lock,
+        List<SignedRating> signedRatings,
+        boolean anonymousWaiting) {
+
+    /**
+     * A rating its rater signed (US-58): "Hugo t'a donné 7.5".
+     *
+     * @param overall mean of the radar categories this rater gave
+     * @param scores  each category this rater gave, fair play included
+     */
+    public record SignedRating(PlayerProfile rater, double overall, Map<String, Double> scores) {
+
+        public SignedRating {
+            scores = Collections.unmodifiableMap(new LinkedHashMap<>(scores));
+        }
+    }
 
     /** Won, drawn and lost matches of the period (US-33). */
     public record Record(int wins, int draws, int losses) {
@@ -68,6 +87,7 @@ public record PlayerCard(
 
     public PlayerCard {
         categories = List.copyOf(categories);
+        signedRatings = List.copyOf(signedRatings);
         // Kept in the sport's order (goals, then assists): a LinkedHashMap, not Map.copyOf.
         statTotals = Collections.unmodifiableMap(new LinkedHashMap<>(statTotals));
     }

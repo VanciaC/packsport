@@ -67,7 +67,13 @@ export function useSkipPlayer() {
   });
 }
 
-export type RatePlayer = { matchId: string; playerId: string; scores: Record<string, number> };
+export type RatePlayer = {
+  matchId: string;
+  playerId: string;
+  scores: Record<string, number>;
+  /** US-58: the rated player sees the rater's name; anonymous by default. */
+  signed: boolean;
+};
 
 /**
  * Sends one teammate's rating (US-20), or replaces it while the window is open. Resolves with
@@ -76,10 +82,10 @@ export type RatePlayer = { matchId: string; playerId: string; scores: Record<str
 export function useRatePlayer() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async ({ matchId, playerId, scores }: RatePlayer) => {
+    mutationFn: async ({ matchId, playerId, scores, signed }: RatePlayer) => {
       const { response, error } = await api.PUT('/api/matches/{matchId}/ratings/{playerId}', {
         params: { path: { matchId, playerId } },
-        body: { scores },
+        body: { scores, signed },
       });
       if (response.ok) return null;
       if (response.status === 409) {

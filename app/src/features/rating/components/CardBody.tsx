@@ -8,6 +8,7 @@ import { BigCard } from './BigCard';
 import { IdentityCard } from './IdentityCard';
 import { RadarChart } from './RadarChart';
 import { RecordPanel } from './RecordPanel';
+import { SignedRatingsPanel } from './SignedRatingsPanel';
 import { formatRating } from '../model/cardDisplay';
 import { evolutionText, type CardPeriod } from '../model/cardPeriod';
 import { formatGap, hasSelfView, type RadarLine } from '../model/myCard';
@@ -17,7 +18,8 @@ type PlayerCard = components['schemas']['PlayerCardResponse'];
 /**
  * The body of a card page, shared by "Ma carte" and a match card from the history (US-18): the
  * identity block, the radar chart (US-48) with the player's own view on top (US-30), one tile per
- * category, the details of the chosen one and the record. On a wide window, the desktop mock-up
+ * category, the details of the chosen one, the record, and on a one-match card the signed ratings
+ * (US-58). On a wide window, the desktop mock-up
  * (#123): the big yellow card next to the radar. `top` goes above the card (the period selector,
  * or the match's score), and the page keeps the selected branch so other views can follow it.
  */
@@ -72,6 +74,9 @@ export function CardBody({
           <View className="w-full">
             <RecordPanel card={card} />
           </View>
+          <View className="w-full">
+            <SignedRatingsPanel card={card} />
+          </View>
         </View>
       </View>
     );
@@ -104,6 +109,7 @@ export function CardBody({
 
       {chosen ? <CategoryDetails line={chosen} showSelf={selfShown} period={period} /> : null}
       <RecordPanel card={card} />
+      <SignedRatingsPanel card={card} />
     </>
   );
 }

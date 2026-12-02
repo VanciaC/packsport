@@ -36,6 +36,10 @@ import java.util.UUID;
  * @param lockedMatch   the latest match whose ratings the player cannot see yet (RG-04): counted in
  *                      no period until they rate in it or its window closes; only in the player's
  *                      own card, null otherwise or if none
+ * @param signedRatings US-58: the signed ratings of the match, on a one-match card (LAST_MATCH,
+ *                      MATCH) and only in the player's own card; empty otherwise
+ * @param anonymousWaiting RG-05: on the player's own one-match card, the match's only anonymous
+ *                      rating waits for another one before it counts
  */
 record PlayerCardResponse(
         UUID playerId,
@@ -61,7 +65,22 @@ record PlayerCardResponse(
         Integer manOfTheMatch,
         RecordResponse record,
         Sex sex,
-        LockedMatchResponse lockedMatch) {
+        LockedMatchResponse lockedMatch,
+        List<SignedRatingResponse> signedRatings,
+        boolean anonymousWaiting) {
+
+    /**
+     * "Hugo t'a donné 7.5" (US-58).
+     *
+     * @param overall the mean of the radar categories this rater gave, one decimal
+     * @param scores  each category this rater gave, fair play included, in the sport's order
+     */
+    record SignedRatingResponse(UUID raterId, String raterName, String raterPhotoUrl, Double overall,
+            List<SignedScoreResponse> scores) {
+    }
+
+    record SignedScoreResponse(String code, Double value) {
+    }
 
     /**
      * @param rated    players the player rated in that match so far
@@ -108,7 +127,17 @@ record PlayerCardResponse(
                 card.manOfTheMatch(),
                 new RecordResponse(card.record().wins(), card.record().draws(), card.record().losses()),
                 card.player().sex(),
-                ownCard && card.lock() != null ? lockedMatch(card.lock()) : null);
+                ownCard && card.lock() != null ? lockedMatch(card.lock()) : null,
+                ownCard ? card.signedRatings().stream().map(PlayerCardResponse::signedRating).toList() : List.of(),
+                ownCard && card.anonymousWaiting());
+    }
+
+    private static SignedRatingResponse signedRating(PlayerCard.SignedRating signed) {
+        return new SignedRatingResponse(signed.rater().id(), signed.rater().displayName(), signed.rater().photoUrl(),
+                CardScale.toCardValue(signed.overall()),
+                signed.scores().entrySet().stream()
+                        .map(score -> new SignedScoreResponse(score.getKey(), score.getValue()))
+                        .toList());
     }
 
     private static LockedMatchResponse lockedMatch(PlayerCard.Lock lock) {

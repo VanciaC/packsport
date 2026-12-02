@@ -961,6 +961,7 @@ export interface components {
       photoUrl?: string;
     };
     PlayerCardResponse: {
+      anonymousWaiting?: boolean;
       atout?: string;
       categories?: components['schemas']['CategoryResponse'][];
       displayName?: string;
@@ -993,6 +994,7 @@ export interface components {
       record?: components['schemas']['RecordResponse'];
       /** @enum {string} */
       sex?: 'MAN' | 'WOMAN';
+      signedRatings?: components['schemas']['SignedRatingResponse'][];
       sportCode?: string;
       stats?: components['schemas']['StatTotalResponse'][];
       /** @enum {string} */
@@ -1055,6 +1057,7 @@ export interface components {
       scores: {
         [key: string]: number;
       };
+      signed?: boolean;
     };
     RateablePlayerResponse: {
       displayName?: string;
@@ -1068,6 +1071,7 @@ export interface components {
       playerId?: string;
       /** @enum {string} */
       sex?: 'MAN' | 'WOMAN';
+      signed?: boolean;
       skipped?: boolean;
     };
     RatingResponse: {
@@ -1082,6 +1086,7 @@ export interface components {
       scores?: {
         [key: string]: number;
       };
+      signed?: boolean;
       /** Format: date-time */
       updatedAt?: string;
     };
@@ -1158,6 +1163,20 @@ export interface components {
     SideView: {
       name?: string;
       players?: components['schemas']['PlayerView'][];
+    };
+    SignedRatingResponse: {
+      /** Format: double */
+      overall?: number;
+      /** Format: uuid */
+      raterId?: string;
+      raterName?: string;
+      raterPhotoUrl?: string;
+      scores?: components['schemas']['SignedScoreResponse'][];
+    };
+    SignedScoreResponse: {
+      code?: string;
+      /** Format: double */
+      value?: number;
     };
     SportConfig: {
       atouts?: components['schemas']['Atout'][];

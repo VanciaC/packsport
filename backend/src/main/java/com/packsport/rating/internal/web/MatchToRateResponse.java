@@ -42,12 +42,13 @@ record MatchToRateResponse(
     /**
      * @param photoUrl relative to the API; null if none
      * @param given    the values the player already gave, by category code; null until rated
+     * @param signed   the rating given is signed (US-58); false until rated
      * @param skipped  the player said "Pas assez vu" (US-21)
      * @param sex      null when not defined (#183), for grammatical agreement
      */
     record RateablePlayerResponse(
             UUID playerId, String displayName, String handle, String photoUrl, boolean guest,
-            Map<String, Double> given, boolean skipped, Sex sex) {
+            Map<String, Double> given, boolean signed, boolean skipped, Sex sex) {
 
         static RateablePlayerResponse from(MatchToRate.RateablePlayer player) {
             return new RateablePlayerResponse(
@@ -57,6 +58,7 @@ record MatchToRateResponse(
                     player.profile().photoUrl(),
                     player.profile().guest(),
                     player.given(),
+                    player.signed(),
                     player.skipped(),
                     player.profile().sex());
         }
