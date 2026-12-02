@@ -15,12 +15,12 @@ export function ValidationNote({
   validatesAt?: string | null;
 }) {
   const text = {
-    new: 'Après la création, tu as 72 h pour saisir et corriger le score et les stats. Le match est ensuite validé et plus rien ne bouge : en cas d’erreur, il faudra créer un nouveau match.',
+    new: 'Une fois le match enregistré, tu as 72 h pour saisir et corriger le score et les stats. Le match est ensuite validé et plus rien ne bouge : en cas d’erreur, il faudra enregistrer le match à nouveau.',
     open: `Le score et les stats restent modifiables jusqu’à la validation du match${
       validatesAt ? `, au plus tard ${matchWhen(validatesAt)}` : ''
-    }. Ensuite plus rien ne bouge : en cas d’erreur, il faudra créer un nouveau match.`,
+    }. Ensuite plus rien ne bouge : en cas d’erreur, il faudra enregistrer le match à nouveau.`,
     validated:
-      'Ce match est validé : son score et ses stats ne peuvent plus changer. En cas d’erreur, il faut créer un nouveau match.',
+      'Ce match est validé : son score et ses stats ne peuvent plus changer. En cas d’erreur, il faut enregistrer le match à nouveau.',
   }[stage];
   return (
     <View className="flex-row gap-2.5 rounded-xl border border-dashed border-line px-3 py-2.5">

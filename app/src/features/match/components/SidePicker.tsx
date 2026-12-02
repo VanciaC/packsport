@@ -22,7 +22,7 @@ import {
 import { sideCandidates } from '../model/candidates';
 
 /**
- * One side of "Nouveau match" (US-14, #33): who played on it. The side is filled with one of the
+ * One side of "Enregistrer un match" (US-14, #33): who played on it. The side is filled with one of the
  * player's teams, members and guests at once, or composed by hand (US-19, #207); either way it
  * stays editable, and so does its name. People are picked among the
  * player's friends and the members of their teams, a team's guests included (US-60, US-52),

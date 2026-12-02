@@ -8,9 +8,9 @@ import { matchKeys } from './useMyMatches';
 const draftKey = (playerId: string) => [...matchKeys.all, 'draft', playerId] as const;
 
 /**
- * The player's "Nouveau match" draft on this device (#153), or null. An expired one is
+ * The player's "Enregistrer un match" draft on this device (#153), or null. An expired one is
  * deleted on the way, so it is never offered. Through TanStack Query, like the API data, so
- * "Mes matchs" and "Nouveau match" see the same draft.
+ * "Mes matchs" and "Enregistrer un match" see the same draft.
  */
 export function useMatchDraft(playerId: string | undefined) {
   return useQuery({

@@ -12,7 +12,7 @@ import { MatchCard } from '../components/MatchCard';
 
 /**
  * "Mes matchs" (US-13, #32): the matches the player played in or created, latest first, as
- * scoreboards; "Nouveau match" to record one. On a wide window, two cards per row, in the
+ * scoreboards; "Enregistrer un match" to record one. On a wide window, two cards per row, in the
  * page's two columns.
  */
 export function MatchesScreen() {
@@ -53,7 +53,7 @@ export function MatchesScreen() {
         </View>
       ) : (
         <View className={wide ? 'self-start' : ''}>
-          <Button label="Nouveau match" onPress={() => router.push('/new-match')} />
+          <Button label="Enregistrer un match" onPress={() => router.push('/new-match')} />
         </View>
       )}
       {matches.isPending ? (

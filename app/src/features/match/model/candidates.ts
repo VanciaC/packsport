@@ -12,7 +12,7 @@ type PersonIn = {
 
 type TeamIn = { name?: string; members?: readonly PersonIn[] };
 
-/** Someone "Nouveau match" offers for a side. */
+/** Someone "Enregistrer un match" offers for a side. */
 export type Candidate = {
   playerId: string;
   displayName: string;
@@ -27,7 +27,7 @@ export type Candidate = {
 };
 
 /**
- * The people "Nouveau match" offers for a side (US-60, US-52): my friends, then the members of my
+ * The people "Enregistrer un match" offers for a side (US-60, US-52): my friends, then the members of my
  * teams, guests included, so a team's guest is picked again instead of being created twice. Each
  * person once, a friend before a teammate; the ones in `excluded` (me, already on a side) left out.
  */

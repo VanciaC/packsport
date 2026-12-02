@@ -1,7 +1,7 @@
 import type { Sex } from '@/shared/grammar';
 
 /**
- * The "Nouveau match" form (US-13, US-14, #32 #33), without React: what the player fills in,
+ * The "Enregistrer un match" form (US-13, US-14, #32 #33), without React: what the player fills in,
  * the rules the API applies (checked first, in the player's words), and the request body.
  */
 
