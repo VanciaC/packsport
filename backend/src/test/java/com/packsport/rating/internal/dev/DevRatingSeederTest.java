@@ -43,9 +43,9 @@ class DevRatingSeederTest {
         List<MatchSummary> scored = matches.findWithScore();
 
         assertThat(scored).isNotEmpty();
-        UUID alice = players.findAllIds().getFirst();
+        UUID bob = players.findAllIds().get(1);
         MatchSummary latest = scored.getLast();
-        // The scored demo matches have no guest: n players give n - 1 ratings each, except Alice
+        // The scored demo matches have no guest: n players give n - 1 ratings each, except Bob
         // in the latest match, who still has it to rate (RG-04).
         for (MatchSummary match : scored) {
             int present = match.sides().size();
@@ -53,15 +53,15 @@ class DevRatingSeederTest {
             assertThat(all).filteredOn(rating -> rating.getMatchId().equals(match.id())).hasSize(expected);
         }
         assertThat(all).noneMatch(rating -> rating.getMatchId().equals(latest.id())
-                && rating.getRaterId().equals(alice));
+                && rating.getRaterId().equals(bob));
         assertThat(all).noneMatch(rating -> players.isGuest(rating.getRaterId()));
     }
 
     @Test
-    void leavesTheLatestMatchLockedForAlice() {
-        UUID alice = players.findAllIds().getFirst();
+    void leavesTheLatestMatchLockedForBob() {
+        UUID bob = players.findAllIds().get(1);
 
-        PlayerCard card = cards.card(alice, "FOOTBALL").orElseThrow();
+        PlayerCard card = cards.card(bob, "FOOTBALL").orElseThrow();
 
         assertThat(card.lock()).isNotNull();
         assertThat(card.lock().matchId()).isEqualTo(matches.findWithScore().getLast().id());

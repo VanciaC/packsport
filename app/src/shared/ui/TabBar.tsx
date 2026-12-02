@@ -11,6 +11,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useTheme } from '@/shared/theme';
 
+import { withCount, withNews } from './badgeLabel';
 import { Icon, type IconName } from './Icon';
 
 /**
@@ -38,21 +39,37 @@ type TabProps = Omit<PressableProps, 'children'> & {
   isFocused?: boolean;
   /** A tab whose screen does not exist yet: shown, so the bar keeps its final shape, but inactive. */
   soon?: boolean;
+  /** A count on the icon (new ratings on the card), hidden at 0. */
+  badge?: number;
 };
 
-export function Tab({ label, icon, isFocused = false, soon = false, ...pressable }: TabProps) {
+export function Tab({
+  label,
+  icon,
+  isFocused = false,
+  soon = false,
+  badge = 0,
+  ...pressable
+}: TabProps) {
   const { colors } = useTheme();
   const color = isFocused ? colors.brand : colors['ink-muted'];
   return (
     <Pressable
       {...pressable}
       accessibilityRole="tab"
-      accessibilityLabel={soon ? `${label}, bientôt disponible` : label}
+      accessibilityLabel={soon ? `${label}, bientôt disponible` : withNews(label, badge)}
       accessibilityState={{ selected: isFocused, disabled: soon }}
       disabled={soon || pressable.disabled}
       className={`min-h-11 flex-1 items-center justify-center gap-1 ${soon ? 'opacity-50' : ''}`}
     >
-      <Icon name={icon} color={color} />
+      <View>
+        <Icon name={icon} color={color} />
+        {badge > 0 ? (
+          <View className="absolute -right-3 -top-2">
+            <CountBadge count={badge} />
+          </View>
+        ) : null}
+      </View>
       <Text
         className={`text-[11px] ${isFocused ? 'font-body-semibold text-brand' : 'font-body text-ink-muted'}`}
       >
@@ -110,9 +127,4 @@ export function CountBadge({ count }: { count: number }) {
       <Text className="font-body-bold text-[11px] text-canvas">{count > 99 ? '99+' : count}</Text>
     </View>
   );
-}
-
-/** "Noter, 4 à faire": the count read out with the label, since the badge itself is hidden. */
-export function withCount(label: string, count: number): string {
-  return count > 0 ? `${label}, ${count} à faire` : label;
 }

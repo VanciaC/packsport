@@ -4,7 +4,8 @@ import { Pressable, Text, View, type PressableProps } from 'react-native';
 import { useTheme } from '@/shared/theme';
 
 import { Icon, type IconName } from './Icon';
-import { CountBadge, withCount } from './TabBar';
+import { withCount, withNews } from './badgeLabel';
+import { CountBadge } from './TabBar';
 import { Logo } from './Logo';
 
 /**
@@ -53,6 +54,8 @@ type ItemProps = Omit<PressableProps, 'children'> & {
   soon?: boolean;
   /** A count shown at the end of the entry (players left to rate), hidden at 0. */
   badge?: number;
+  /** What the count is: things to do ("4 à faire", the default) or news ("3 nouveautés"). */
+  badgeKind?: 'todo' | 'news';
 };
 
 export function SideNavItem({
@@ -61,6 +64,7 @@ export function SideNavItem({
   isFocused = false,
   soon = false,
   badge = 0,
+  badgeKind = 'todo',
   ...pressable
 }: ItemProps) {
   const { colors } = useTheme();
@@ -68,7 +72,11 @@ export function SideNavItem({
     <Pressable
       {...pressable}
       accessibilityRole="tab"
-      accessibilityLabel={soon ? `${label}, bientôt disponible` : withCount(label, badge)}
+      accessibilityLabel={
+        soon
+          ? `${label}, bientôt disponible`
+          : (badgeKind === 'news' ? withNews : withCount)(label, badge)
+      }
       accessibilityState={{ selected: isFocused, disabled: soon }}
       disabled={soon || pressable.disabled}
       className={`h-11 flex-row items-center gap-3 rounded-xl px-3 ${

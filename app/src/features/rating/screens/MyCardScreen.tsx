@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 
 import { MyAvatarLink, useMe } from '@/features/account';
@@ -8,20 +8,24 @@ import { useTheme } from '@/shared/theme';
 import { Icon, Logo, Notice, Screen, Segmented, Title, useWideLayout } from '@/shared/ui';
 
 import { useCardComparison } from '../api/useCardComparison';
+import { useCardNews, useMarkCardSeen } from '../api/useCardNews';
 import { LockedMatchNotice } from '../components/LockedMatchNotice';
 import { usePlayerCard } from '../api/usePlayerCard';
 import { BigCard } from '../components/BigCard';
+import { CardReveal } from '../components/CardReveal';
 import { IdentityCard } from '../components/IdentityCard';
 import { RadarChart } from '../components/RadarChart';
 import { RecordPanel } from '../components/RecordPanel';
 import { formatRating } from '../model/cardDisplay';
 import { lockOf } from '../model/cardLock';
+import { hasNews } from '../model/cardNews';
 import {
   CARD_PERIODS,
   cardBasis,
   DEFAULT_PERIOD,
   evolutionText,
   periodRange,
+  shortDate,
   type CardPeriod,
 } from '../model/cardPeriod';
 import {
@@ -42,7 +46,12 @@ import {
 export function MyCardScreen() {
   const { colors } = useTheme();
   const me = useMe();
-  const [period, setPeriod] = useState<CardPeriod>(DEFAULT_PERIOD);
+  // Null until the player picks a period: a new match card opens on "Dernier match" (#188).
+  const [pickedPeriod, setPeriod] = useState<CardPeriod | null>(null);
+  const news = useCardNews(DEFAULT_SPORT);
+  const newMatchCard = news.data?.newMatchCard ?? false;
+  const newRatings = news.data?.newRatings ?? 0;
+  const period = pickedPeriod ?? (newMatchCard ? 'LAST_MATCH' : DEFAULT_PERIOD);
   const card = usePlayerCard(me.data?.playerId, DEFAULT_SPORT, period);
   const comparison = useCardComparison(DEFAULT_SPORT);
   const sport = useSport(DEFAULT_SPORT);
@@ -51,6 +60,14 @@ export function MyCardScreen() {
   const [showSelf, setShowSelf] = useState(true);
   const wide = useWideLayout();
   const avatar = <MyAvatarLink />;
+  // US-59 (#188): looking at the card clears what reached it since the last look.
+  const markSeen = useMarkCardSeen(DEFAULT_SPORT);
+
+  // New ratings on the same match card: looking at "Dernier match" is enough to clear them.
+  const { mutate: clearNews } = markSeen;
+  useEffect(() => {
+    if (period === 'LAST_MATCH' && newRatings > 0 && !newMatchCard) clearNews();
+  }, [period, newRatings, newMatchCard, clearNews]);
 
   // On a wide window the sidebar shows the logo and the sport.
   const header = wide ? (
@@ -106,10 +123,31 @@ export function MyCardScreen() {
   const lock = lockOf(card.data.lockedMatch);
   const periods = (
     <View className="gap-2">
-      <Segmented options={CARD_PERIODS} value={period} onChange={setPeriod} label="Période" />
+      <Segmented
+        options={CARD_PERIODS.map((option) =>
+          option.value === 'LAST_MATCH' ? { ...option, dot: hasNews(news.data) } : option,
+        )}
+        value={period}
+        onChange={setPeriod}
+        label="Période"
+      />
       {range ? <PeriodDates range={range} /> : null}
       {lock ? <LockedMatchNotice lock={lock} /> : null}
     </View>
+  );
+  const matchDate = card.data.periodStart;
+  const reveal = (front: ReactNode) => (
+    <CardReveal
+      hidden={period === 'LAST_MATCH' && newMatchCard}
+      subtitle={matchDate ? `Ton match du ${shortDate(matchDate)}` : undefined}
+      onReveal={() => {
+        // Stay on "Dernier match" once the news is gone.
+        setPeriod('LAST_MATCH');
+        markSeen.mutate();
+      }}
+    >
+      {front}
+    </CardReveal>
   );
   const toggle = selfAvailable ? (
     <SelfToggle shown={showSelf} onToggle={() => setShowSelf(!showSelf)} />
@@ -125,7 +163,7 @@ export function MyCardScreen() {
         <View className="flex-row flex-wrap items-stretch gap-6">
           <View className="min-w-[340px] flex-1 gap-4">
             {periods}
-            <BigCard card={card.data} selected={selected} onSelect={setSelected} />
+            {reveal(<BigCard card={card.data} selected={selected} onSelect={setSelected} />)}
           </View>
           <View className="min-w-[340px] flex-1 items-center justify-center gap-4 rounded-[28px] border border-line bg-surface p-6">
             <RadarChart
@@ -153,7 +191,7 @@ export function MyCardScreen() {
   return (
     <Screen insideTabs>
       {header}
-      <IdentityCard card={card.data} selected={selected} onSelect={setSelected} />
+      {reveal(<IdentityCard card={card.data} selected={selected} onSelect={setSelected} />)}
       {periods}
 
       <View className="flex-row items-center justify-between">
