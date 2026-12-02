@@ -432,6 +432,7 @@ function RateMatch({
               id: teammate.playerId ?? '',
               name: teammate.displayName ?? '',
               photoUri: apiUrl(teammate.photoUrl),
+              sex: teammate.sex,
             }))}
             statuses={statuses}
             opponentFrom={teammates.length}

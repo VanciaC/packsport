@@ -1,12 +1,19 @@
 import { type ReactNode, useEffect, useState } from 'react';
 import { Animated, Pressable, ScrollView, Text, View } from 'react-native';
 
+import { agree, agreeAll, type Sex } from '@/shared/grammar';
 import { useTheme } from '@/shared/theme';
 import { Avatar, Icon, NATIVE_DRIVER, useReducedMotion } from '@/shared/ui';
 
 import type { TeammateStatus } from '../model/rateMatch';
 
-export type ProgressPlayer = { id: string; name: string; photoUri: string | null };
+export type ProgressPlayer = {
+  id: string;
+  name: string;
+  photoUri: string | null;
+  /** #183: "Notée", "Passée" for a woman. */
+  sex?: Sex;
+};
 
 /**
  * The teammates to rate, as the squad screen of a sports game (#128, #153): one tile each, the
@@ -36,6 +43,8 @@ export function ProgressAvatars({
 }) {
   // The count is about the teammates: rating opponents is optional.
   const rated = statuses.slice(0, opponentFrom).filter((status) => status === 'rated').length;
+  // #183: "Tes coéquipières · 4/4 notées" when every teammate is a woman.
+  const teammateSexes = players.slice(0, opponentFrom).map((player) => player.sex);
   const tile = (player: ProgressPlayer, index: number) => (
     <PlayerTile
       key={player.id}
@@ -52,8 +61,8 @@ export function ProgressAvatars({
         {/* Each group has its title above its tiles, so both titles sit on the same line. */}
         <View className="flex-row gap-3 px-1 pb-2">
           <SquadGroup
-            title="Tes coéquipiers"
-            detail={`${rated}/${opponentFrom} notés`}
+            title={agreeAll(teammateSexes, 'Tes coéquipiers', 'Tes coéquipières')}
+            detail={`${rated}/${opponentFrom} ${agreeAll(teammateSexes, 'notés', 'notées')}`}
             strongDetail
           >
             {players.slice(0, opponentFrom).map((player, index) => tile(player, index))}
@@ -137,9 +146,14 @@ function PlayerTile({
     }).start();
   }, [active, reduced, lift]);
 
-  const state = { rated: 'noté', skipped: 'passé', todo: 'à noter', optional: 'facultatif' }[
-    status
-  ];
+  // #183: the status agrees with the player ("Notée", "Passée").
+  const words = {
+    rated: agree(player.sex, 'Noté', 'Notée'),
+    skipped: agree(player.sex, 'Passé', 'Passée'),
+    todo: 'À noter',
+    optional: 'Facultatif',
+  };
+  const state = words[status].toLowerCase();
   return (
     <Animated.View
       style={{
@@ -182,7 +196,7 @@ function PlayerTile({
                 : 'text-brand'
           }`}
         >
-          {{ rated: 'Noté', skipped: 'Passé', todo: 'À noter', optional: 'Facultatif' }[status]}
+          {words[status]}
         </Text>
       </Pressable>
     </Animated.View>
