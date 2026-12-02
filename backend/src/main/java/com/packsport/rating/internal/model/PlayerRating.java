@@ -57,6 +57,10 @@ public class PlayerRating {
     @Column(name = "value", nullable = false, columnDefinition = "numeric(3,1)")
     private Map<String, Double> scores = new HashMap<>();
 
+    // US-58: the rated player sees who gave a signed rating; anonymous by default.
+    @Column(name = "signed", nullable = false)
+    private boolean signed;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -100,6 +104,12 @@ public class PlayerRating {
         this.updatedAt = now;
     }
 
+    /** US-58: signs the rating, or makes it anonymous again. */
+    public void sign(boolean signed, Instant now) {
+        this.signed = signed;
+        this.updatedAt = now;
+    }
+
     /** The values as {@link ReceivedRating}s, the input of {@link RatingCalculator}. */
     public List<ReceivedRating> toReceivedRatings() {
         return scores.entrySet().stream()
@@ -129,6 +139,10 @@ public class PlayerRating {
 
     public Map<String, Double> getScores() {
         return Map.copyOf(scores);
+    }
+
+    public boolean isSigned() {
+        return signed;
     }
 
     public Instant getCreatedAt() {

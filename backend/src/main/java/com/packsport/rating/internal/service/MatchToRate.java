@@ -35,9 +35,10 @@ public record MatchToRate(
 
     /**
      * @param given   the values the player already gave, to prefill a change; null if not rated yet
+     * @param signed  the rating given is signed (US-58); false until rated
      * @param skipped the player said "Pas assez vu" (US-21)
      */
-    public record RateablePlayer(PlayerProfile profile, Map<String, Double> given, boolean skipped) {
+    public record RateablePlayer(PlayerProfile profile, Map<String, Double> given, boolean signed, boolean skipped) {
 
         /** Neither rated nor skipped yet. */
         public boolean untouched() {

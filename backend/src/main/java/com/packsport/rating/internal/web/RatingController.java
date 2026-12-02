@@ -39,7 +39,7 @@ class RatingController {
             @PathVariable UUID matchId,
             @PathVariable UUID playerId,
             @Valid @RequestBody RatePlayerRequest request) {
-        return ResponseEntity.of(ratingService.rate(matchId, raterId, playerId, request.scores())
+        return ResponseEntity.of(ratingService.rate(matchId, raterId, playerId, request.scores(), request.signed())
                 .map(RatingResponse::from));
     }
 

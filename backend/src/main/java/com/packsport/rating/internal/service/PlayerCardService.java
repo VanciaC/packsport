@@ -138,7 +138,9 @@ public class PlayerCardService {
                             ? manOfTheMatch.titlesOf(playerId, played.stream().map(PlayedMatch::matchId).toList())
                             : null,
                     record(played),
-                    locks.isEmpty() ? null : locks.get(0));
+                    locks.isEmpty() ? null : locks.get(0),
+                    period.spansMatches() ? List.of() : signedRatings(sport, received),
+                    !period.spansMatches() && counted.withheld().contains(selection.matchId()));
         });
     }
 
@@ -243,19 +245,50 @@ public class PlayerCardService {
     public record CardContent(int ratingCount, UUID lastMatchId) {
     }
 
-    /** The ratings the card counts, locked matches left out (RG-04), and when their matches were played. */
-    private record Counted(List<PlayerRating> ratings, List<PlayerCard.Lock> locks, Map<UUID, Instant> playedAt) {
+    /**
+     * The ratings the card counts, locked matches left out (RG-04), and when their matches were played.
+     *
+     * @param withheld RG-05: matches whose only anonymous rating is left out until another one comes
+     */
+    private record Counted(List<PlayerRating> ratings, List<PlayerCard.Lock> locks, Map<UUID, Instant> playedAt,
+            Set<UUID> withheld) {
     }
 
     private Counted counted(PlayerProfile profile, String sportCode, Instant now) {
         List<PlayerCard.Lock> locks = profile.guest() ? List.of() : locks(profile.id(), sportCode, now);
         Set<UUID> lockedIds = locks.stream().map(PlayerCard.Lock::matchId).collect(Collectors.toSet());
-        List<PlayerRating> all = ratings.findByRatedIdAndSportCode(profile.id(), sportCode).stream()
+        List<PlayerRating> unlocked = ratings.findByRatedIdAndSportCode(profile.id(), sportCode).stream()
                 .filter(rating -> !lockedIds.contains(rating.getMatchId()))
+                .toList();
+        Set<UUID> withheld = SignedRatings.withheldMatches(unlocked);
+        List<PlayerRating> all = unlocked.stream()
+                .filter(rating -> rating.isSigned() || !withheld.contains(rating.getMatchId()))
                 .toList();
         Map<UUID, Instant> playedAt = matches.playedAt(
                 all.stream().map(PlayerRating::getMatchId).collect(Collectors.toSet()));
-        return new Counted(all, locks, playedAt);
+        return new Counted(all, locks, playedAt, withheld);
+    }
+
+    /** US-58: the signed ratings among these, with their rater, by rater name. */
+    private List<PlayerCard.SignedRating> signedRatings(SportConfig sport, List<PlayerRating> received) {
+        List<String> radar = sport.radarCategories().stream().map(SportConfig.Category::code).toList();
+        List<String> order = sport.ratingCategories().stream().map(SportConfig.Category::code).toList();
+        return received.stream()
+                .filter(PlayerRating::isSigned)
+                .flatMap(rating -> players.findProfile(rating.getRaterId()).stream().map(rater -> {
+                    Map<String, Double> scores = new LinkedHashMap<>();
+                    order.forEach(code -> {
+                        Double value = rating.getScores().get(code);
+                        if (value != null) {
+                            scores.put(code, value);
+                        }
+                    });
+                    double overall = radar.stream().mapToDouble(code -> rating.getScores().getOrDefault(code, 0.0))
+                            .average().orElse(0);
+                    return new PlayerCard.SignedRating(rater, overall, scores);
+                }))
+                .sorted(Comparator.comparing(signed -> signed.rater().displayName(), String.CASE_INSENSITIVE_ORDER))
+                .toList();
     }
 
     /**

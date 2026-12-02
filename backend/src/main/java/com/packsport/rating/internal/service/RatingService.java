@@ -55,6 +55,18 @@ public class RatingService {
      */
     @Transactional
     public Optional<PlayerRating> rate(UUID matchId, UUID raterId, UUID ratedId, Map<String, Double> scores) {
+        return rate(matchId, raterId, ratedId, scores, null);
+    }
+
+    /**
+     * Like {@link #rate(UUID, UUID, UUID, Map)}, and signs the rating or not (US-58).
+     *
+     * @param signed true to sign, false for anonymous; null keeps the choice already made
+     *               (anonymous for a new rating)
+     */
+    @Transactional
+    public Optional<PlayerRating> rate(UUID matchId, UUID raterId, UUID ratedId, Map<String, Double> scores,
+            Boolean signed) {
         return matches.findSummary(matchId).map(match -> {
             checkCanRate(match, raterId, ratedId);
             Instant now = Instant.now();
@@ -64,13 +76,17 @@ public class RatingService {
             skips.deleteById(new RatingSkip.Key(matchId, raterId, ratedId));
 
             // Like Laravel's updateOrCreate, with the entity's rules applied on both paths.
-            return ratings.findByMatchIdAndRaterIdAndRatedId(matchId, raterId, ratedId)
+            PlayerRating rating = ratings.findByMatchIdAndRaterIdAndRatedId(matchId, raterId, ratedId)
                     .map(existing -> {
                         // Managed entity: Hibernate writes the change at commit, no save() needed.
                         existing.replaceScores(scores, now);
                         return existing;
                     })
                     .orElseGet(() -> ratings.save(new PlayerRating(matchId, match.sportCode(), raterId, ratedId, scores, now)));
+            if (signed != null) {
+                rating.sign(signed, now);
+            }
+            return rating;
         });
     }
 
@@ -124,9 +140,9 @@ public class RatingService {
 
     private MatchToRate toRate(MatchSummary match, UUID raterId) {
         Side side = match.sideOf(raterId).orElseThrow();
-        Map<UUID, Map<String, Double>> given = ratings.findByMatchIdAndRaterIdOrderByUpdatedAt(match.id(), raterId)
+        Map<UUID, PlayerRating> given = ratings.findByMatchIdAndRaterIdOrderByUpdatedAt(match.id(), raterId)
                 .stream()
-                .collect(Collectors.toMap(PlayerRating::getRatedId, PlayerRating::getScores));
+                .collect(Collectors.toMap(PlayerRating::getRatedId, rating -> rating));
         Set<UUID> skipped = skips.findByMatchIdAndRaterId(match.id(), raterId).stream()
                 .map(RatingSkip::getSkippedId)
                 .collect(Collectors.toSet());
@@ -139,13 +155,16 @@ public class RatingService {
 
     /** The players of one side but the rater, by display name, with what the rater did about them. */
     private List<MatchToRate.RateablePlayer> rateable(
-            List<UUID> playerIds, UUID raterId, Map<UUID, Map<String, Double>> given, Set<UUID> skipped) {
+            List<UUID> playerIds, UUID raterId, Map<UUID, PlayerRating> given, Set<UUID> skipped) {
         return playerIds.stream()
                 .filter(playerId -> !playerId.equals(raterId))
                 .flatMap(playerId -> players.findProfile(playerId).stream())
                 .sorted(Comparator.comparing(PlayerProfile::displayName, String.CASE_INSENSITIVE_ORDER))
-                .map(profile -> new MatchToRate.RateablePlayer(
-                        profile, given.get(profile.id()), skipped.contains(profile.id())))
+                .map(profile -> {
+                    PlayerRating rating = given.get(profile.id());
+                    return new MatchToRate.RateablePlayer(profile, rating == null ? null : rating.getScores(),
+                            rating != null && rating.isSigned(), skipped.contains(profile.id()));
+                })
                 .toList();
     }
 
