@@ -18,6 +18,7 @@ import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
 import java.time.Instant;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -28,6 +29,9 @@ import java.util.UUID;
  * Demo ratings for the {@code dev} profile, so player cards are filled from the start:
  * in every match with a score, each player with an account rates every other player,
  * teammates and opponents. Runs after the match seeder, whose scores open the rating window.
+ * <p>
+ * Except the first player (Alice, the demo login) in the latest match: she has not rated it yet,
+ * so the demo shows a match to rate and a card whose latest match is still locked (RG-04).
  * <p>
  * Each player gets a level from their position in the player list, and each rating
  * varies around it by one point at most. A fixed seed keeps the demo the same on every reset.
@@ -70,6 +74,8 @@ class DevRatingSeeder implements ApplicationRunner {
             return;
         }
         List<UUID> allPlayers = players.findAllIds();
+        UUID demoLogin = allPlayers.getFirst();
+        UUID latest = scored.stream().max(Comparator.comparing(MatchSummary::playedAt)).orElseThrow().id();
         Random random = new Random(42);
         int count = 0;
         for (MatchSummary match : scored) {
@@ -78,7 +84,7 @@ class DevRatingSeeder implements ApplicationRunner {
                     .toList();
             List<UUID> present = match.sides().keySet().stream().sorted().toList();
             for (UUID rater : present) {
-                if (players.isGuest(rater)) {
+                if (players.isGuest(rater) || (rater.equals(demoLogin) && match.id().equals(latest))) {
                     continue;
                 }
                 for (UUID rated : present) {

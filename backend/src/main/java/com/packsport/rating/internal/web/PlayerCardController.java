@@ -1,5 +1,6 @@
 package com.packsport.rating.internal.web;
 
+import com.packsport.account.CurrentPlayer;
 import com.packsport.rating.internal.model.CardPeriod;
 import com.packsport.rating.internal.service.PlayerCardService;
 import com.packsport.sport.UnknownSportException;
@@ -31,10 +32,12 @@ class PlayerCardController {
      */
     @GetMapping("/api/players/{playerId}/card")
     ResponseEntity<PlayerCardResponse> card(
+            @CurrentPlayer UUID viewerId,
             @PathVariable UUID playerId,
             @RequestParam String sportCode,
             @RequestParam(defaultValue = "ALL_TIME") CardPeriod period) {
-        return ResponseEntity.of(cards.card(playerId, sportCode, period).map(PlayerCardResponse::from));
+        return ResponseEntity.of(cards.card(playerId, sportCode, period)
+                .map(card -> PlayerCardResponse.from(card, playerId.equals(viewerId))));
     }
 
     @ExceptionHandler(UnknownSportException.class)

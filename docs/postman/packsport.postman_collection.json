@@ -2042,6 +2042,51 @@
                   "pm.test(\"the record of the period\", () => {",
                   "  const record = pm.response.json().record;",
                   "  pm.expect(record.wins + record.draws + record.losses).to.be.at.most(pm.response.json().matchesPlayed);",
+                  "});",
+                  "pm.test(\"someone else's card never says what is locked (RG-04)\", () => pm.expect(card.lockedMatch).to.be.null);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get my card (latest match locked)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/players/{{playerId}}/card?sportCode=FOOTBALL",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "players",
+                "{{playerId}}",
+                "card"
+              ],
+              "query": [
+                {
+                  "key": "sportCode",
+                  "value": "FOOTBALL"
+                }
+              ]
+            },
+            "description": "RG-04 (#43). Your own card. In the demo, Alice has not rated the latest match yet: it counts in no period, and `lockedMatch` says which match (`matchId`, `playedAt`), when rating closes (`closesAt`) and how many players are rated out of the `required` (2). Rate two players of that match (\"Rate a teammate\") and it is gone: the match counts again. Only your own card carries `lockedMatch`."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "const card = pm.response.json();",
+                  "pm.test(\"a locked match, or none once two players are rated\", () => {",
+                  "  if (card.lockedMatch === null) return;",
+                  "  pm.expect(card.lockedMatch.required).to.eql(2);",
+                  "  pm.expect(card.lockedMatch.rated).to.be.below(card.lockedMatch.required);",
+                  "  pm.expect(Date.parse(card.lockedMatch.closesAt)).to.be.above(Date.now());",
                   "});"
                 ]
               }

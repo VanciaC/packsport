@@ -8,12 +8,14 @@ import { useTheme } from '@/shared/theme';
 import { Icon, Logo, Notice, Screen, Segmented, Title, useWideLayout } from '@/shared/ui';
 
 import { useCardComparison } from '../api/useCardComparison';
+import { LockedMatchNotice } from '../components/LockedMatchNotice';
 import { usePlayerCard } from '../api/usePlayerCard';
 import { BigCard } from '../components/BigCard';
 import { IdentityCard } from '../components/IdentityCard';
 import { RadarChart } from '../components/RadarChart';
 import { RecordPanel } from '../components/RecordPanel';
 import { formatRating } from '../model/cardDisplay';
+import { lockOf } from '../model/cardLock';
 import {
   CARD_PERIODS,
   cardBasis,
@@ -100,10 +102,13 @@ export function MyCardScreen() {
   const chosen = lines[selected];
   const selfShown = selfAvailable && showSelf;
   const range = periodRange(period, card.data.periodStart);
+  // RG-04: the latest match the player has not rated in yet is left out, whatever the period.
+  const lock = lockOf(card.data.lockedMatch);
   const periods = (
     <View className="gap-2">
       <Segmented options={CARD_PERIODS} value={period} onChange={setPeriod} label="Période" />
       {range ? <PeriodDates range={range} /> : null}
+      {lock ? <LockedMatchNotice lock={lock} /> : null}
     </View>
   );
   const toggle = selfAvailable ? (
