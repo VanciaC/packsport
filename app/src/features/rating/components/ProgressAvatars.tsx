@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useState } from 'react';
+import { Fragment, type ReactNode, useEffect, useState } from 'react';
 import { Animated, Pressable, ScrollView, Text, View } from 'react-native';
 
 import { useTheme } from '@/shared/theme';
@@ -12,7 +12,8 @@ export type ProgressPlayer = { id: string; name: string; photoUri: string | null
  * The teammates to rate, as the squad screen of a sports game (#128, #153): one tile each, the
  * current one raised and framed in yellow with a spring, the rated ones ticked, the skipped
  * ones faded, and each status written under the name ("Noté", "À noter", "Passé"). Tapping a
- * tile goes to that teammate, to change a rating or come back to a skipped one. Scrolls sideways
+ * tile goes to that teammate, to change a rating or come back to a skipped one. The opponents
+ * follow the teammates, after a divider, "Facultatif" until rated (US-22). Scrolls sideways
  * when the squad is large.
  */
 export function ProgressAvatars({
@@ -21,6 +22,7 @@ export function ProgressAvatars({
   current,
   onSelect,
   action,
+  opponentFrom = players.length,
 }: {
   players: readonly ProgressPlayer[];
   statuses: readonly TeammateStatus[];
@@ -28,8 +30,11 @@ export function ProgressAvatars({
   onSelect: (index: number) => void;
   /** A button on the right of the tiles, like "Valider toutes mes notes" (#45). */
   action?: ReactNode;
+  /** Index of the first opponent in `players`; the teammates come before it (US-22). */
+  opponentFrom?: number;
 }) {
-  const rated = statuses.filter((status) => status === 'rated').length;
+  // The count is about the teammates: rating opponents is optional.
+  const rated = statuses.slice(0, opponentFrom).filter((status) => status === 'rated').length;
   return (
     <View className="gap-1">
       <View className="flex-row items-baseline justify-between">
@@ -37,24 +42,41 @@ export function ProgressAvatars({
           Tes coéquipiers
         </Text>
         <Text className="font-display-bold text-base uppercase text-ink">
-          {rated}/{players.length} notés
+          {rated}/{opponentFrom} notés
         </Text>
       </View>
       <View className="flex-row flex-wrap items-center justify-between gap-3">
         <ScrollView horizontal showsHorizontalScrollIndicator={false} className="flex-shrink">
           <View className="flex-row gap-2 px-1 pb-2 pt-3">
             {players.map((player, index) => (
-              <PlayerTile
-                key={player.id}
-                player={player}
-                status={statuses[index] ?? 'todo'}
-                active={index === current}
-                onPress={() => onSelect(index)}
-              />
+              <Fragment key={player.id}>
+                {index === opponentFrom ? <OpponentsDivider /> : null}
+                <PlayerTile
+                  player={player}
+                  status={statuses[index] ?? 'todo'}
+                  active={index === current}
+                  onPress={() => onSelect(index)}
+                />
+              </Fragment>
             ))}
           </View>
         </ScrollView>
         {action}
+      </View>
+    </View>
+  );
+}
+
+/** Between the teammates and the opponents: who they are, and that rating them is a choice. */
+function OpponentsDivider() {
+  return (
+    <View className="flex-row items-stretch gap-2 pl-1">
+      <View className="w-px bg-line" />
+      <View className="justify-center">
+        <Text className="font-body-bold text-xs uppercase tracking-widest text-ink-muted">
+          Adversaires
+        </Text>
+        <Text className="font-body text-xs text-ink-muted">si tu veux</Text>
       </View>
     </View>
   );
@@ -87,7 +109,9 @@ function PlayerTile({
     }).start();
   }, [active, reduced, lift]);
 
-  const state = { rated: 'noté', skipped: 'passé', todo: 'à noter' }[status];
+  const state = { rated: 'noté', skipped: 'passé', todo: 'à noter', optional: 'facultatif' }[
+    status
+  ];
   return (
     <Animated.View
       style={{
@@ -125,12 +149,12 @@ function PlayerTile({
           className={`font-body-bold text-[10px] uppercase tracking-widest ${
             status === 'rated'
               ? 'text-fair-play'
-              : status === 'skipped'
+              : status === 'skipped' || status === 'optional'
                 ? 'text-ink-muted'
                 : 'text-brand'
           }`}
         >
-          {{ rated: 'Noté', skipped: 'Passé', todo: 'À noter' }[status]}
+          {{ rated: 'Noté', skipped: 'Passé', todo: 'À noter', optional: 'Facultatif' }[status]}
         </Text>
       </Pressable>
     </Animated.View>

@@ -754,12 +754,13 @@ export interface components {
       /** Format: uuid */
       matchId?: string;
       myTeamName?: string;
+      opponents?: components['schemas']['RateablePlayerResponse'][];
       otherTeamName?: string;
       /** Format: date-time */
       playedAt?: string;
       score?: components['schemas']['PeriodResponse'][];
       sportCode?: string;
-      teammates?: components['schemas']['TeammateResponse'][];
+      teammates?: components['schemas']['RateablePlayerResponse'][];
     };
     MeResponse: {
       atouts?: {
@@ -933,6 +934,18 @@ export interface components {
         [key: string]: number;
       };
     };
+    RateablePlayerResponse: {
+      displayName?: string;
+      given?: {
+        [key: string]: number;
+      };
+      guest?: boolean;
+      handle?: string;
+      photoUrl?: string;
+      /** Format: uuid */
+      playerId?: string;
+      skipped?: boolean;
+    };
     RatingResponse: {
       /** Format: date-time */
       createdAt?: string;
@@ -1066,18 +1079,6 @@ export interface components {
       members?: components['schemas']['MemberResponse'][];
       name?: string;
       sportCode?: string;
-    };
-    TeammateResponse: {
-      displayName?: string;
-      given?: {
-        [key: string]: number;
-      };
-      guest?: boolean;
-      handle?: string;
-      photoUrl?: string;
-      /** Format: uuid */
-      playerId?: string;
-      skipped?: boolean;
     };
     TokenResponse: {
       accessToken?: string;

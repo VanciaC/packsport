@@ -110,8 +110,8 @@ public class RatingService {
 
     /**
      * The matches the player can still rate, latest played first, each with their teammates
-     * and what the player already gave them. Opponents are not listed: rating them is optional
-     * (RG-02) and comes later in the app (US-22).
+     * and what the player already gave them, then the opponents, whom rating is optional (RG-02,
+     * US-22).
      */
     public List<MatchToRate> findToRate(UUID raterId) {
         Instant now = Instant.now();
@@ -130,14 +130,23 @@ public class RatingService {
         Set<UUID> skipped = skips.findByMatchIdAndRaterId(match.id(), raterId).stream()
                 .map(RatingSkip::getSkippedId)
                 .collect(Collectors.toSet());
-        List<MatchToRate.Teammate> teammates = match.playersOf(side).stream()
+        Side otherSide = side == Side.A ? Side.B : Side.A;
+        return new MatchToRate(
+                match, side, RatingWindow.closesAt(match.scoreEnteredAt()).orElseThrow(),
+                rateable(match.playersOf(side), raterId, given, skipped),
+                rateable(match.playersOf(otherSide), raterId, given, skipped));
+    }
+
+    /** The players of one side but the rater, by display name, with what the rater did about them. */
+    private List<MatchToRate.RateablePlayer> rateable(
+            List<UUID> playerIds, UUID raterId, Map<UUID, Map<String, Double>> given, Set<UUID> skipped) {
+        return playerIds.stream()
                 .filter(playerId -> !playerId.equals(raterId))
                 .flatMap(playerId -> players.findProfile(playerId).stream())
                 .sorted(Comparator.comparing(PlayerProfile::displayName, String.CASE_INSENSITIVE_ORDER))
-                .map(profile -> new MatchToRate.Teammate(
+                .map(profile -> new MatchToRate.RateablePlayer(
                         profile, given.get(profile.id()), skipped.contains(profile.id())))
                 .toList();
-        return new MatchToRate(match, side, RatingWindow.closesAt(match.scoreEnteredAt()).orElseThrow(), teammates);
     }
 
     /** Who may rate or skip whom; the window is checked apart. */
