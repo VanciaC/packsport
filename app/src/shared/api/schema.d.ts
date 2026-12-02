@@ -276,6 +276,22 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/matches/{matchId}/ratings/{playerId}/skip': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put: operations['skip'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/me': {
     parameters: {
       query?: never;
@@ -738,12 +754,13 @@ export interface components {
       /** Format: uuid */
       matchId?: string;
       myTeamName?: string;
+      opponents?: components['schemas']['RateablePlayerResponse'][];
       otherTeamName?: string;
       /** Format: date-time */
       playedAt?: string;
       score?: components['schemas']['PeriodResponse'][];
       sportCode?: string;
-      teammates?: components['schemas']['TeammateResponse'][];
+      teammates?: components['schemas']['RateablePlayerResponse'][];
     };
     MeResponse: {
       atouts?: {
@@ -917,6 +934,18 @@ export interface components {
         [key: string]: number;
       };
     };
+    RateablePlayerResponse: {
+      displayName?: string;
+      given?: {
+        [key: string]: number;
+      };
+      guest?: boolean;
+      handle?: string;
+      photoUrl?: string;
+      /** Format: uuid */
+      playerId?: string;
+      skipped?: boolean;
+    };
     RatingResponse: {
       /** Format: date-time */
       createdAt?: string;
@@ -1050,17 +1079,6 @@ export interface components {
       members?: components['schemas']['MemberResponse'][];
       name?: string;
       sportCode?: string;
-    };
-    TeammateResponse: {
-      displayName?: string;
-      given?: {
-        [key: string]: number;
-      };
-      guest?: boolean;
-      handle?: string;
-      photoUrl?: string;
-      /** Format: uuid */
-      playerId?: string;
     };
     TokenResponse: {
       accessToken?: string;
@@ -1528,6 +1546,27 @@ export interface operations {
         content: {
           'application/json': components['schemas']['RatingResponse'];
         };
+      };
+    };
+  };
+  skip: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        matchId: string;
+        playerId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
     };
   };

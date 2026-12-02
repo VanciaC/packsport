@@ -3,6 +3,7 @@ import {
   closesIn,
   FAIR_PLAY_START_VALUE,
   firstToRate,
+  initialStatus,
   matchOutcome,
   nextToRate,
   playedOn,
@@ -88,6 +89,35 @@ describe('nextToRate', () => {
 
   it('ends the flow when nobody is left', () => {
     expect(nextToRate(['rated', 'skipped', 'rated'], 1)).toBeNull();
+  });
+});
+
+describe('initialStatus', () => {
+  it('starts from what the API remembers', () => {
+    expect(initialStatus({ given: { SPEED: 7 } })).toBe('rated');
+    expect(initialStatus({ skipped: true })).toBe('skipped');
+    expect(initialStatus({ given: null, skipped: false })).toBe('todo');
+  });
+
+  it('an opponent not rated is optional, never to do', () => {
+    expect(initialStatus({ given: null }, true)).toBe('optional');
+    expect(initialStatus({ given: { SPEED: 7 } }, true)).toBe('rated');
+    expect(initialStatus({ skipped: true }, true)).toBe('skipped');
+  });
+
+  it('a rating wins over a skip', () => {
+    expect(initialStatus({ given: { SPEED: 7 }, skipped: true })).toBe('rated');
+  });
+});
+
+describe('optional opponents', () => {
+  it('are never waited for', () => {
+    expect(nextToRate(['rated', 'rated', 'optional', 'optional'], 0)).toBeNull();
+    expect(firstToRate(['rated', 'optional'])).toBe(0);
+  });
+
+  it('come after the last teammate, going through the squad', () => {
+    expect(afterSave(['rated', 'rated', 'optional'], 1)).toBe(2);
   });
 });
 

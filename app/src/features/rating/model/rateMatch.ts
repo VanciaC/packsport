@@ -64,8 +64,24 @@ export function radarAverage(categories: readonly RatingCategory[], scores: Scor
   return Math.round((values.reduce((sum, v) => sum + v, 0) / values.length) * 10) / 10;
 }
 
-/** Where each teammate stands in this session: rated (now or before), skipped, or not yet. */
-export type TeammateStatus = 'rated' | 'skipped' | 'todo';
+/**
+ * Where each player of the squad stands in this session: rated (now or before), skipped, not
+ * yet (a teammate), or optional (an opponent not rated, US-22: never waited for).
+ */
+export type TeammateStatus = 'rated' | 'skipped' | 'todo' | 'optional';
+
+/**
+ * Where a player stands when the screen opens, from what the API remembers: rated, skipped
+ * ("Pas assez vu", US-21), or still to do; an opponent is never to do, only optional (US-22).
+ */
+export function initialStatus(
+  player: { given?: unknown; skipped?: boolean },
+  opponent = false,
+): TeammateStatus {
+  if (player.given != null) return 'rated';
+  if (player.skipped) return 'skipped';
+  return opponent ? 'optional' : 'todo';
+}
 
 /**
  * The teammate to show after `current`: the next one still to do, looking forward then

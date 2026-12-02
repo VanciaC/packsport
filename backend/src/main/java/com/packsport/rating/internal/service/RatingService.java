@@ -5,7 +5,9 @@ import com.packsport.match.MatchSummary;
 import com.packsport.player.PlayerDirectory;
 import com.packsport.player.PlayerProfile;
 import com.packsport.rating.internal.model.PlayerRating;
+import com.packsport.rating.internal.model.RatingSkip;
 import com.packsport.rating.internal.repository.PlayerRatingRepository;
+import com.packsport.rating.internal.repository.RatingSkipRepository;
 import com.packsport.sport.Side;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -16,6 +18,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 @Service
@@ -26,10 +29,13 @@ public class RatingService {
     private final MatchDirectory matches;
     private final RatingCategories categories;
     private final PlayerDirectory players;
+    private final RatingSkipRepository skips;
 
     public RatingService(
-            PlayerRatingRepository ratings, MatchDirectory matches, RatingCategories categories, PlayerDirectory players) {
+            PlayerRatingRepository ratings, MatchDirectory matches, RatingCategories categories,
+            PlayerDirectory players, RatingSkipRepository skips) {
         this.ratings = ratings;
+        this.skips = skips;
         this.matches = matches;
         this.categories = categories;
         this.players = players;
@@ -50,20 +56,12 @@ public class RatingService {
     @Transactional
     public Optional<PlayerRating> rate(UUID matchId, UUID raterId, UUID ratedId, Map<String, Double> scores) {
         return matches.findSummary(matchId).map(match -> {
-            // RG-01: only players who attended rate and are rated.
-            if (!match.attended(raterId)) {
-                throw new IllegalArgumentException("Only players who attended the match can rate it");
-            }
-            // Guests have no account, so they can't call the API; checked anyway, it's a business rule.
-            if (players.isGuest(raterId)) {
-                throw new IllegalArgumentException("A guest cannot rate");
-            }
-            if (!match.attended(ratedId)) {
-                throw new IllegalArgumentException("Player " + ratedId + " did not attend this match");
-            }
+            checkCanRate(match, raterId, ratedId);
             Instant now = Instant.now();
             checkOpen(match, now);
             categories.checkComplete(match.sportCode(), scores.keySet());
+            // Rating a player skipped before (US-21) takes the skip back.
+            skips.deleteById(new RatingSkip.Key(matchId, raterId, ratedId));
 
             // Like Laravel's updateOrCreate, with the entity's rules applied on both paths.
             return ratings.findByMatchIdAndRaterIdAndRatedId(matchId, raterId, ratedId)
@@ -73,6 +71,28 @@ public class RatingService {
                         return existing;
                     })
                     .orElseGet(() -> ratings.save(new PlayerRating(matchId, match.sportCode(), raterId, ratedId, scores, now)));
+        });
+    }
+
+    /**
+     * "Pas assez vu" (US-21): the player did not see enough of a teammate or an opponent to rate
+     * them. That player gets no rating from them, so a rating already sent is withdrawn, and no
+     * longer counts as left to rate. No penalty: a skip is not a rating and weighs on nothing.
+     * Skipping twice changes nothing; rating the player later takes the skip back.
+     *
+     * @return the skip, or empty if no match has this id
+     * @throws IllegalArgumentException same rules as {@link #rate}: attended, not a guest, not oneself
+     * @throws RatingClosedException    if the score is not entered yet or the window is over
+     */
+    @Transactional
+    public Optional<RatingSkip> skip(UUID matchId, UUID raterId, UUID skippedId) {
+        return matches.findSummary(matchId).map(match -> {
+            checkCanRate(match, raterId, skippedId);
+            Instant now = Instant.now();
+            checkOpen(match, now);
+            ratings.findByMatchIdAndRaterIdAndRatedId(matchId, raterId, skippedId).ifPresent(ratings::delete);
+            return skips.findById(new RatingSkip.Key(matchId, raterId, skippedId))
+                    .orElseGet(() -> skips.save(new RatingSkip(matchId, raterId, skippedId, now)));
         });
     }
 
@@ -90,8 +110,8 @@ public class RatingService {
 
     /**
      * The matches the player can still rate, latest played first, each with their teammates
-     * and what the player already gave them. Opponents are not listed: rating them is optional
-     * (RG-02) and comes later in the app (US-22).
+     * and what the player already gave them, then the opponents, whom rating is optional (RG-02,
+     * US-22).
      */
     public List<MatchToRate> findToRate(UUID raterId) {
         Instant now = Instant.now();
@@ -107,13 +127,41 @@ public class RatingService {
         Map<UUID, Map<String, Double>> given = ratings.findByMatchIdAndRaterIdOrderByUpdatedAt(match.id(), raterId)
                 .stream()
                 .collect(Collectors.toMap(PlayerRating::getRatedId, PlayerRating::getScores));
-        List<MatchToRate.Teammate> teammates = match.playersOf(side).stream()
+        Set<UUID> skipped = skips.findByMatchIdAndRaterId(match.id(), raterId).stream()
+                .map(RatingSkip::getSkippedId)
+                .collect(Collectors.toSet());
+        Side otherSide = side == Side.A ? Side.B : Side.A;
+        return new MatchToRate(
+                match, side, RatingWindow.closesAt(match.scoreEnteredAt()).orElseThrow(),
+                rateable(match.playersOf(side), raterId, given, skipped),
+                rateable(match.playersOf(otherSide), raterId, given, skipped));
+    }
+
+    /** The players of one side but the rater, by display name, with what the rater did about them. */
+    private List<MatchToRate.RateablePlayer> rateable(
+            List<UUID> playerIds, UUID raterId, Map<UUID, Map<String, Double>> given, Set<UUID> skipped) {
+        return playerIds.stream()
                 .filter(playerId -> !playerId.equals(raterId))
                 .flatMap(playerId -> players.findProfile(playerId).stream())
                 .sorted(Comparator.comparing(PlayerProfile::displayName, String.CASE_INSENSITIVE_ORDER))
-                .map(profile -> new MatchToRate.Teammate(profile, given.get(profile.id())))
+                .map(profile -> new MatchToRate.RateablePlayer(
+                        profile, given.get(profile.id()), skipped.contains(profile.id())))
                 .toList();
-        return new MatchToRate(match, side, RatingWindow.closesAt(match.scoreEnteredAt()).orElseThrow(), teammates);
+    }
+
+    /** Who may rate or skip whom; the window is checked apart. */
+    private void checkCanRate(MatchSummary match, UUID raterId, UUID ratedId) {
+        // RG-01: only players who attended rate and are rated.
+        if (!match.attended(raterId)) {
+            throw new IllegalArgumentException("Only players who attended the match can rate it");
+        }
+        // Guests have no account, so they can't call the API; checked anyway, it's a business rule.
+        if (players.isGuest(raterId)) {
+            throw new IllegalArgumentException("A guest cannot rate");
+        }
+        if (!match.attended(ratedId)) {
+            throw new IllegalArgumentException("Player " + ratedId + " did not attend this match");
+        }
     }
 
     private static void checkOpen(MatchSummary match, Instant now) {

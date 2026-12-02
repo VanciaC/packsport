@@ -1803,6 +1803,49 @@
           ]
         },
         {
+          "name": "Skip a teammate (not seen enough)",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/matches/{{matchId}}/ratings/{{skippedId}}/skip",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "matches",
+                "{{matchId}}",
+                "ratings",
+                "{{skippedId}}",
+                "skip"
+              ]
+            },
+            "description": "US-21, \"Pas assez vu\". The teammate gets no rating from the logged-in player (a rating already sent is withdrawn) and no longer counts in `leftToRate`; `skipped` is true for them in \"Matches to rate\". Skipping twice changes nothing; rating them later takes the skip back. Same rules and window as rating."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// The logged-in player is the first of side A: skip the third one.",
+                  "pm.collectionVariables.set(\"skippedId\", JSON.parse(pm.collectionVariables.get(\"sideAPlayerIds\"))[2]);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "My matches",
           "request": {
             "method": "GET",
@@ -1866,7 +1909,9 @@
                   "pm.test(\"lists the match\", () => pm.expect(match).to.exist);",
                   "const teammate = match.teammates.find(t => t.playerId === pm.collectionVariables.get(\"teammateId\"));",
                   "pm.test(\"the rated teammate comes with the values given\", () => pm.expect(teammate.given).to.be.an(\"object\"));",
-                  "pm.test(\"one teammate less to rate\", () => pm.expect(match.leftToRate).to.eql(match.teammates.length - 1));"
+                  "pm.test(\"the skipped teammate is flagged\", () => pm.expect(match.teammates.find(t => t.playerId === pm.collectionVariables.get(\"skippedId\")).skipped).to.be.true);",
+                  "pm.test(\"one rated and one skipped: two teammates less to rate\", () => pm.expect(match.leftToRate).to.eql(match.teammates.length - 2));",
+                  "pm.test(\"lists the other side as optional opponents\", () => pm.expect(match.opponents.map(o => o.playerId)).to.have.members(JSON.parse(pm.collectionVariables.get(\"sideBPlayerIds\"))));"
                 ]
               }
             }
@@ -2794,6 +2839,10 @@
     },
     {
       "key": "photoUrl",
+      "value": ""
+    },
+    {
+      "key": "skippedId",
       "value": ""
     }
   ]
