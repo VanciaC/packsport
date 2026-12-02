@@ -356,6 +356,22 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/me/card/history': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['history_1'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/me/card/news': {
     parameters: {
       query?: never;
@@ -677,6 +693,13 @@ export interface components {
       showPosition: boolean;
       showStrongFoot: boolean;
     };
+    CardHistoryResponse: {
+      matches?: components['schemas']['EntryResponse'][];
+      /** @enum {string} */
+      period?: 'ALL_TIME' | 'SEASON' | 'LAST_30_DAYS' | 'LAST_MATCH' | 'MATCH';
+      /** Format: date-time */
+      periodStart?: string;
+    };
     CardNewsResponse: {
       newMatchCard?: boolean;
       /** Format: int32 */
@@ -746,6 +769,23 @@ export interface components {
         | 'WHITE';
       name: string;
       sportCode: string;
+    };
+    EntryResponse: {
+      location?: string;
+      locked?: boolean;
+      /** Format: uuid */
+      matchId?: string;
+      opponentName?: string;
+      /** Format: double */
+      overall?: number;
+      ownName?: string;
+      /** Format: date-time */
+      playedAt?: string;
+      /** @enum {string} */
+      result?: 'WIN' | 'DRAW' | 'LOSS';
+      score?: components['schemas']['PeriodScore'][];
+      /** @enum {string} */
+      side?: 'A' | 'B';
     };
     FairPlayResponse: {
       /** Format: double */
@@ -935,7 +975,7 @@ export interface components {
       /** Format: double */
       overallValue?: number;
       /** @enum {string} */
-      period?: 'ALL_TIME' | 'SEASON' | 'LAST_30_DAYS' | 'LAST_MATCH';
+      period?: 'ALL_TIME' | 'SEASON' | 'LAST_30_DAYS' | 'LAST_MATCH' | 'MATCH';
       /** Format: date-time */
       periodStart?: string;
       photoUrl?: string;
@@ -1762,6 +1802,29 @@ export interface operations {
       };
     };
   };
+  history_1: {
+    parameters: {
+      query: {
+        sportCode: string;
+        period?: 'ALL_TIME' | 'SEASON' | 'LAST_30_DAYS' | 'LAST_MATCH' | 'MATCH';
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['CardHistoryResponse'];
+        };
+      };
+    };
+  };
   news: {
     parameters: {
       query: {
@@ -2100,7 +2163,8 @@ export interface operations {
     parameters: {
       query: {
         sportCode: string;
-        period?: 'ALL_TIME' | 'SEASON' | 'LAST_30_DAYS' | 'LAST_MATCH';
+        period?: 'ALL_TIME' | 'SEASON' | 'LAST_30_DAYS' | 'LAST_MATCH' | 'MATCH';
+        matchId?: string;
       };
       header?: never;
       path: {

@@ -2176,6 +2176,108 @@
           ]
         },
         {
+          "name": "My card history",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/card/history?sportCode=FOOTBALL&period=ALL_TIME",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "card",
+                "history"
+              ],
+              "query": [
+                {
+                  "key": "sportCode",
+                  "value": "FOOTBALL"
+                },
+                {
+                  "key": "period",
+                  "value": "ALL_TIME"
+                }
+              ]
+            },
+            "description": "US-18 (#37). The matches you were rated in, latest first, each with its own `overall` (`null` under 3 raters or while `locked`, RG-04). `period`: `ALL_TIME` (default), `SEASON` or `LAST_30_DAYS`. Saves the first unlocked match as `historyMatchId` for \"Get the card of one match\"."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "const history = pm.response.json();",
+                  "pm.test(\"rows, latest first\", () => {",
+                  "  pm.expect(history.matches).to.be.an(\"array\");",
+                  "  const dates = history.matches.map((row) => row.playedAt);",
+                  "  pm.expect(dates).to.eql([...dates].sort().reverse());",
+                  "});",
+                  "pm.test(\"a locked row hides its rating\", () => {",
+                  "  history.matches.filter((row) => row.locked).forEach((row) => pm.expect(row.overall).to.be.null);",
+                  "});",
+                  "const open = history.matches.find((row) => !row.locked);",
+                  "if (open) pm.collectionVariables.set(\"historyMatchId\", open.matchId);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get the card of one match",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/players/{{playerId}}/card?sportCode=FOOTBALL&period=MATCH&matchId={{historyMatchId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "players",
+                "{{playerId}}",
+                "card"
+              ],
+              "query": [
+                {
+                  "key": "sportCode",
+                  "value": "FOOTBALL"
+                },
+                {
+                  "key": "period",
+                  "value": "MATCH"
+                },
+                {
+                  "key": "matchId",
+                  "value": "{{historyMatchId}}"
+                }
+              ]
+            },
+            "description": "US-18 (#37). The card of one match from the history: its ratings only, each `change` against the match before. `404` if you were not rated in it or it is still locked (RG-04); `400` without `matchId`, or with `matchId` and another period. Run \"My card history\" first."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "const card = pm.response.json();",
+                  "pm.test(\"one match\", () => {",
+                  "  pm.expect(card.period).to.eql(\"MATCH\");",
+                  "  pm.expect(card.matchesRated).to.eql(1);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "Get a player card this season",
           "request": {
             "method": "GET",
@@ -3049,6 +3151,10 @@
     },
     {
       "key": "skippedId",
+      "value": ""
+    },
+    {
+      "key": "historyMatchId",
       "value": ""
     }
   ]

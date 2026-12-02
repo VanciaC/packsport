@@ -1,0 +1,44 @@
+package com.packsport.rating.internal.service;
+
+import com.packsport.match.MatchResult;
+import com.packsport.rating.internal.model.CardPeriod;
+import com.packsport.sport.PeriodScore;
+import com.packsport.sport.Side;
+
+import java.time.Instant;
+import java.util.List;
+import java.util.OptionalDouble;
+import java.util.UUID;
+
+/**
+ * The card history (US-18): one row per match of the period the player was rated in, latest
+ * first, each with the overall rating of that match only. Computed from the ratings, never
+ * stored as a copy: a rating given late still changes its row until the window closes.
+ *
+ * @param periodStart first instant counted; null for every match
+ */
+public record CardHistory(CardPeriod period, Instant periodStart, List<Entry> matches) {
+
+    public CardHistory {
+        matches = List.copyOf(matches);
+    }
+
+    /**
+     * @param side         the player's side
+     * @param ownName      the free name of the player's side; null for the default name
+     * @param opponentName the free name of the other side; null for the default name
+     * @param score        the periods of the score, side A first in each
+     * @param result       how it ended for the player; null without a score
+     * @param overall      the overall rating of this match; empty while hidden (RG-09) or locked
+     * @param locked       RG-04: the player has not rated enough players in it yet, so its
+     *                     ratings stay hidden and the row only says it is waiting
+     */
+    public record Entry(UUID matchId, Instant playedAt, String location, Side side, String ownName,
+            String opponentName, List<PeriodScore> score, MatchResult result, OptionalDouble overall,
+            boolean locked) {
+
+        public Entry {
+            score = List.copyOf(score);
+        }
+    }
+}
