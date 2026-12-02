@@ -6,7 +6,16 @@ import { FriendPicker, PersonRow } from '@/features/friend';
 import { DEFAULT_SPORT } from '@/shared/config';
 import { agree } from '@/shared/grammar';
 import { useTheme } from '@/shared/theme';
-import { Button, Notice, Panel, Screen, TextField, type TextFieldInput, Title } from '@/shared/ui';
+import {
+  Button,
+  ConfirmButton,
+  Notice,
+  Panel,
+  Screen,
+  TextField,
+  type TextFieldInput,
+  Title,
+} from '@/shared/ui';
 
 import {
   useAddTeamGuest,
@@ -80,12 +89,16 @@ function TeamPanel({ team }: { team: TeamDetails }) {
           photoUrl={member.photoUrl}
         >
           {captain && member.role !== 'CAPTAIN' ? (
-            <Button
+            // Confirmed first: "Retirer" sits next to the names and is easy to hit by mistake.
+            <ConfirmButton
               label="Retirer"
-              variant="secondary"
+              title={`Retirer ${member.displayName} ?`}
+              message={`${member.displayName} ne fera plus partie de ${team.name}. Ses matchs passés restent dans son historique.${member.guest ? '' : ' Pour revenir, il faudra l’inviter à nouveau.'}`}
+              confirmLabel="Retirer de l’équipe"
+              variant="danger"
               size="sm"
               disabled={remove.isPending}
-              onPress={async () =>
+              onConfirm={async () =>
                 setError(await remove.mutateAsync({ teamId: team.id!, playerId: member.playerId! }))
               }
             />
