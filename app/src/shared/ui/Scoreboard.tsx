@@ -1,0 +1,146 @@
+import type { ReactNode } from 'react';
+import { Text, View } from 'react-native';
+
+import { Crest } from './Crest';
+import { useWideLayout } from './useWideLayout';
+
+/** One side of the board: its name, a line under it, a tag on its own line, its crest. */
+export type ScoreboardSide = {
+  name: string;
+  /** On its own line under the details, as a small yellow pill: "Ton équipe". */
+  tag?: string;
+  /** Under the name: "5 joueurs". */
+  detail?: string;
+  /** The player's side: its name in the brand colour. */
+  mine?: boolean;
+  /** The team's logo (#45), once teams can upload one; an empty shield until then. */
+  crestUri?: string | null;
+};
+
+const RESULT = {
+  win: 'text-success',
+  draw: 'text-ink-muted',
+  loss: 'text-danger',
+} as const;
+
+/**
+ * The scoreboard at the top of a match (#45), the same on "Noter" and on the match's page: a
+ * line with the day and place on the left and a status badge on the right, then the two sides
+ * facing each other with their crests, and the score in the middle with the result under it.
+ * `center` replaces the score while it is being entered (the counters), `footer` holds what
+ * comes under the board inside it (a save button, an error).
+ */
+export function Scoreboard({
+  meta,
+  badge,
+  left,
+  right,
+  center,
+  result,
+  footer,
+}: {
+  /** "MER. 11 NOV. · LE FIVE PARIS 13 · 5 C. 5" */
+  meta: string;
+  badge?: ReactNode;
+  left: ScoreboardSide;
+  right: ScoreboardSide;
+  /** The score (ScoreBoxes) or the counters to enter it. */
+  center: ReactNode;
+  /** For the player: "Victoire", "Défaite", "Match nul". */
+  result?: { label: string; tone: keyof typeof RESULT } | null;
+  footer?: ReactNode;
+}) {
+  const wide = useWideLayout();
+  return (
+    <View className="gap-3 rounded-[24px] border-2 border-brand bg-surface px-5 py-4">
+      <View className="min-h-7 flex-row flex-wrap items-center justify-between gap-2">
+        <Text
+          numberOfLines={1}
+          className="min-w-0 flex-1 font-body-bold text-xs uppercase tracking-widest text-ink-muted"
+        >
+          {meta}
+        </Text>
+        {badge}
+      </View>
+      {/* Three columns, the sides of the same width: the score stays in the middle and both
+          crests sit at the same distance from it, whatever the names. */}
+      <View className="flex-row items-center justify-center gap-4">
+        <Side side={left} align="end" wide={wide} />
+        <View className="items-center gap-1.5">
+          {center}
+          {result ? (
+            <Text
+              className={`font-display-bold text-sm uppercase tracking-widest ${RESULT[result.tone]}`}
+            >
+              {result.label}
+            </Text>
+          ) : null}
+        </View>
+        <Side side={right} align="start" wide={wide} />
+      </View>
+      {footer}
+    </View>
+  );
+}
+
+/** On a wide window, the width of a side (crest and name), the same on both. */
+const SIDE_WIDTH = 260;
+
+/**
+ * A side, like a TV scoreboard: the crest on the outside, the name between it and the score,
+ * so both crests frame the board.
+ */
+function Side({
+  side,
+  align,
+  wide,
+}: {
+  side: ScoreboardSide;
+  align: 'start' | 'end';
+  wide: boolean;
+}) {
+  const crest = <Crest name={side.name} uri={side.crestUri} size={wide ? 64 : 48} />;
+  // Three lines on both sides, the tag's kept empty when there is none: the names, the details
+  // and the tags of the two sides stay on the same lines (#45).
+  const text = (
+    <View className={`min-w-0 flex-1 gap-1 ${align === 'end' ? 'items-end' : 'items-start'}`}>
+      <Text
+        numberOfLines={1}
+        className={`font-display text-2xl uppercase leading-7 ${side.mine ? 'text-brand' : 'text-ink'}`}
+      >
+        {side.name}
+      </Text>
+      <Text numberOfLines={1} className="h-4 font-body text-xs leading-4 text-ink-muted">
+        {side.detail ?? ''}
+      </Text>
+      <View className="h-5 justify-center">
+        {side.tag ? (
+          <Text
+            numberOfLines={1}
+            className="rounded-full bg-brand px-2 font-body-bold text-[10px] uppercase leading-5 tracking-widest text-on-brand"
+          >
+            {side.tag}
+          </Text>
+        ) : null}
+      </View>
+    </View>
+  );
+  return (
+    <View
+      style={wide ? { width: SIDE_WIDTH } : undefined}
+      className={`min-w-0 flex-row items-center gap-3 ${wide ? '' : 'flex-1'}`}
+    >
+      {align === 'end' ? (
+        <>
+          {crest}
+          {text}
+        </>
+      ) : (
+        <>
+          {text}
+          {crest}
+        </>
+      )}
+    </View>
+  );
+}

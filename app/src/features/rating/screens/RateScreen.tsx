@@ -9,6 +9,7 @@ import {
   View,
 } from 'react-native';
 
+import { MatchCard, useMyMatches } from '@/features/match';
 import { useSport } from '@/features/sport';
 import type { components } from '@/shared/api/schema';
 import { apiUrl, DEFAULT_SPORT } from '@/shared/config';
@@ -24,6 +25,7 @@ import {
   NATIVE_DRIVER,
   Notice,
   Panel,
+  Scoreboard,
   ScoreBoxes,
   Screen,
   SportTabs,
@@ -46,7 +48,6 @@ import {
   matchOutcome,
   playedOn,
   radarAverage,
-  scoreLine,
   startingScores,
   teamName,
   type RatingCategory,
@@ -67,10 +68,12 @@ export function RateScreen() {
   const { colors } = useTheme();
   const matches = useMatchesToRate();
   const sport = useSport(DEFAULT_SPORT);
+  // The player's matches, for the cards of the list: the same as in "Mes matchs" (#45).
+  const mine = useMyMatches();
   const wide = useWideLayout();
   const [chosenId, setChosenId] = useState<string | null>(null);
 
-  if (matches.isPending || sport.isPending) {
+  if (matches.isPending || sport.isPending || mine.isPending) {
     return (
       <Screen insideTabs>
         <Header />
@@ -120,13 +123,30 @@ export function RateScreen() {
           <Label>Choisis un match</Label>
           {/* Two equal columns on a wide window (#146): every card has the same size (#45). */}
           <EqualGrid columns={wide ? 2 : 1}>
-            {list.map((match) => (
-              <MatchRow
-                key={match.matchId}
-                match={match}
-                onPress={() => setChosenId(match.matchId ?? null)}
-              />
-            ))}
+            {/* The same card as in "Mes matchs" (#45), the line of who is left to rate under it. */}
+            {list.flatMap((match) => {
+              const card = (mine.data ?? []).find((candidate) => candidate.id === match.matchId);
+              return card
+                ? [
+                    <MatchCard
+                      key={match.matchId}
+                      match={card}
+                      badge={
+                        match.closesAt ? (
+                          <CountdownBadge
+                            until={match.closesAt}
+                            prefix="Plus que"
+                            closedLabel="Notes fermées"
+                            what="pour noter"
+                          />
+                        ) : null
+                      }
+                      footer={<RateStatus match={match} />}
+                      onPress={() => setChosenId(match.matchId ?? null)}
+                    />,
+                  ]
+                : [];
+            })}
           </EqualGrid>
         </View>
       )}
@@ -139,142 +159,80 @@ function Header({ subtitle }: { subtitle?: string }) {
 }
 
 /**
- * One open match in the list (#45): the day, the match as a small scoreboard with the winning
- * score in green and the losing one in red, then how many teammates are left to rate. The
- * deadline is a notification pinned on the corner.
+ * Under a match's card in the list (#45): how many teammates are left to rate, or that all
+ * are rated and can still be changed.
  */
-function MatchRow({ match, onPress }: { match: MatchToRate; onPress: () => void }) {
+function RateStatus({ match }: { match: MatchToRate }) {
   const { colors } = useTheme();
   const left = match.leftToRate ?? 0;
   const total = match.teammates?.length ?? 0;
-  const when = [playedOn(match.playedAt), match.location].filter(Boolean).join(' · ');
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={`${matchLine(match)}, ${left === 0 ? 'tout est noté' : `${left} sur ${total} à noter`}`}
-      onPress={onPress}
-      className="h-full gap-3 rounded-2xl border border-line bg-surface p-4 active:border-brand active:bg-raised"
-    >
-      <MatchTop when={when} closesAt={match.closesAt} />
-      <View className="flex-row items-center gap-3">
-        <Text
-          numberOfLines={1}
-          className="min-w-0 flex-1 text-right font-display text-xl uppercase text-brand"
-        >
-          {teamName(match.myTeamName, true)}
-        </Text>
-        <ScoreBoxes periods={toBoxes(match.score)} size="sm" />
-        <Text numberOfLines={1} className="min-w-0 flex-1 font-display text-xl uppercase text-ink">
-          {teamName(match.otherTeamName, false)}
-        </Text>
-      </View>
-      <View className="flex-row items-center gap-3 border-t border-line pt-3">
-        {left === 0 ? (
-          <View className="flex-1 flex-row items-center gap-2">
-            <Icon name="check" color={colors.success} size={18} strokeWidth={3} />
-            <Text className="font-display-bold text-base uppercase text-success">
-              Tout est noté
-            </Text>
-            <Text className="font-body text-sm text-ink-muted">· tu peux modifier</Text>
+    <View className="flex-row items-center gap-3">
+      {left === 0 ? (
+        <View className="flex-1 flex-row items-center gap-2">
+          <Icon name="check" color={colors.success} size={18} strokeWidth={3} />
+          <Text className="font-display-bold text-base uppercase text-success">Tout est noté</Text>
+          <Text className="font-body text-sm text-ink-muted">· tu peux modifier</Text>
+        </View>
+      ) : (
+        <View className="flex-1 flex-row items-center gap-2">
+          <View className="h-6 min-w-6 items-center justify-center rounded-full bg-brand px-1.5">
+            <Text className="font-display-bold text-sm text-on-brand">{left}</Text>
           </View>
-        ) : (
-          <View className="flex-1 flex-row items-center gap-2">
-            <View className="h-6 min-w-6 items-center justify-center rounded-full bg-brand px-1.5">
-              <Text className="font-display-bold text-sm text-on-brand">{left}</Text>
-            </View>
-            <Text className="font-display-bold text-base uppercase text-brand">
-              {left > 1 ? 'coéquipiers à noter' : 'coéquipier à noter'}
-            </Text>
-            <Text className="font-body text-sm text-ink-muted">sur {total}</Text>
-          </View>
-        )}
-        <Icon name="chevron-right" color={colors['ink-muted']} size={20} />
-      </View>
-    </Pressable>
-  );
-}
-
-/** The top line of a match card: the day on the left, the deadline on the right (#45). */
-function MatchTop({ when, closesAt }: { when: string; closesAt?: string }) {
-  return (
-    <View className="flex-row items-center justify-between gap-3">
-      <Text
-        numberOfLines={1}
-        className="min-w-0 flex-1 font-body-bold text-xs uppercase tracking-widest text-ink-muted"
-      >
-        {when || 'Match'}
-      </Text>
-      {closesAt ? (
-        <CountdownBadge
-          until={closesAt}
-          prefix="Plus que"
-          closedLabel="Notes fermées"
-          what="pour noter"
-        />
-      ) : null}
+          <Text className="font-display-bold text-base uppercase text-brand">
+            {left > 1 ? 'coéquipiers à noter' : 'coéquipier à noter'}
+          </Text>
+          <Text className="font-body text-sm text-ink-muted">sur {total}</Text>
+        </View>
+      )}
+      <Icon name="chevron-right" color={colors['ink-muted']} size={20} />
     </View>
   );
 }
 
 const OUTCOME = {
-  win: { label: 'Victoire', className: 'text-success' },
-  draw: { label: 'Match nul', className: 'text-ink-muted' },
-  loss: { label: 'Défaite', className: 'text-danger' },
+  win: 'Victoire',
+  draw: 'Match nul',
+  loss: 'Défaite',
 } as const;
 
 /**
- * The match as a scoreboard (#45): the player's team first, in yellow, the score big in boxes
- * in the middle with the result under it, and the deadline as a notification on its corner.
+ * The match as the shared scoreboard (#45), like on the match's page: the player's team on the
+ * left, the score in the middle with the result under it, the deadline as the badge.
  */
 function Scoreline({ match }: { match: MatchToRate }) {
   const periods = match.score ?? [];
   const outcome = matchOutcome(periods);
+  // "Ton équipe" above a team's own name; nothing above the default one, it already says it.
+  const side = (name: string | undefined, mine: boolean) => ({
+    name: teamName(name, mine),
+    tag: mine && name?.trim() ? 'Ton équipe' : undefined,
+    mine,
+  });
   return (
-    <View className="gap-1 rounded-[24px] border-2 border-brand bg-surface px-5 py-3">
-      <MatchTop
-        when={[playedOn(match.playedAt), match.location].filter(Boolean).join(' · ')}
-        closesAt={match.closesAt}
-      />
-      <View className="flex-row items-center justify-center gap-4">
-        <View className="min-w-0 flex-1 items-end">
-          <Text numberOfLines={1} className="font-display text-2xl uppercase text-brand">
-            {teamName(match.myTeamName, true)}
-          </Text>
-          <Text className="font-body-bold text-[10px] uppercase tracking-widest text-ink-muted">
-            Ton équipe
-          </Text>
-        </View>
-        <View className="items-center gap-1">
-          <ScoreBoxes periods={toBoxes(periods)} size="lg" />
-          {outcome ? (
-            <Text
-              className={`font-display-bold text-sm uppercase tracking-widest ${OUTCOME[outcome].className}`}
-            >
-              {OUTCOME[outcome].label}
-            </Text>
-          ) : null}
-        </View>
-        <View className="min-w-0 flex-1 items-start">
-          <Text numberOfLines={1} className="font-display text-2xl uppercase text-ink">
-            {teamName(match.otherTeamName, false)}
-          </Text>
-          <Text className="font-body-bold text-[10px] uppercase tracking-widest text-ink-muted">
-            Adversaires
-          </Text>
-        </View>
-      </View>
-    </View>
+    <Scoreboard
+      meta={[playedOn(match.playedAt), match.location].filter(Boolean).join(' · ')}
+      badge={
+        match.closesAt ? (
+          <CountdownBadge
+            until={match.closesAt}
+            prefix="Plus que"
+            closedLabel="Notes fermées"
+            what="pour noter"
+          />
+        ) : null
+      }
+      left={side(match.myTeamName, true)}
+      right={side(match.otherTeamName, false)}
+      center={<ScoreBoxes periods={toBoxes(periods)} size="lg" />}
+      result={outcome ? { label: OUTCOME[outcome], tone: outcome } : null}
+    />
   );
 }
 
 /** The score for the boxes, the player's side on the left. */
 function toBoxes(periods: MatchToRate['score']) {
   return (periods ?? []).map((period) => ({ left: period.mine ?? 0, right: period.other ?? 0 }));
-}
-
-/** "Ton équipe 5 – 3 Adversaires". */
-function matchLine(match: MatchToRate): string {
-  return `${teamName(match.myTeamName, true)} ${scoreLine(match.score ?? [])} ${teamName(match.otherTeamName, false)}`;
 }
 
 function RateMatch({
