@@ -31,6 +31,12 @@ export const colorTokens = [
   'success-soft',
   'fair-play',
   'fair-play-soft',
+  'series-1',
+  'series-2',
+  'series-3',
+  'series-4',
+  'series-5',
+  'series-6',
 ] as const;
 
 export type ColorToken = (typeof colorTokens)[number];
@@ -58,6 +64,14 @@ export const palette: Record<Scheme, Colors> = {
     'success-soft': '#E1F6EA',
     'fair-play': '#0E6E43', // fair play, rated apart from the radar
     'fair-play-soft': '#E1F6EA',
+    // The lines of a chart with several series (the progress chart's categories): told apart
+    // by hue, each readable on the page as a legend's text.
+    'series-1': '#2459C9', // blue
+    'series-2': '#7A3FC4', // violet
+    'series-3': '#0B7A75', // teal
+    'series-4': '#B54D00', // orange
+    'series-5': '#C2185B', // raspberry
+    'series-6': '#2E7D32', // green
   },
   dark: {
     canvas: '#0B1230',
@@ -79,6 +93,12 @@ export const palette: Record<Scheme, Colors> = {
     'success-soft': '#15352F',
     'fair-play': '#6EE7A8',
     'fair-play-soft': '#15352F',
+    'series-1': '#7FA8FF',
+    'series-2': '#C39BFF',
+    'series-3': '#4FD1C5',
+    'series-4': '#FFA45C',
+    'series-5': '#FF8FC0',
+    'series-6': '#8BE07E',
   },
 };
 

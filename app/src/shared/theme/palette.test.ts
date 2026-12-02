@@ -32,6 +32,13 @@ const readablePairs: [ColorToken, ColorToken][] = [
   ['self', 'canvas'],
   ['fair-play', 'fair-play-soft'], // fair play chip
   ['fair-play', 'surface'],
+  // Chart series (the progress chart): lines and legend text on a panel or the page.
+  ...(['series-1', 'series-2', 'series-3', 'series-4', 'series-5', 'series-6'] as const).flatMap(
+    (series): [ColorToken, ColorToken][] => [
+      [series, 'surface'],
+      [series, 'canvas'],
+    ],
+  ),
 ];
 
 const schemes: Scheme[] = ['light', 'dark'];

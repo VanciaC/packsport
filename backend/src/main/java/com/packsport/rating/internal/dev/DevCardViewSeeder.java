@@ -24,8 +24,8 @@ import java.util.UUID;
 /**
  * Demo card views for the {@code dev} profile (US-59, #188), after the demo ratings: every
  * player has looked at their card, so no badge shows, except Alice, the demo login. She looked
- * at it after the first match only, so the ratings of the latest match are news: a badge on
- * "Ma carte" and her new match card face down, to turn over.
+ * at it before the latest match, so its ratings are news: the "NEW" sticker on "Ma carte" and
+ * her new match card to reveal.
  */
 @Component
 @Profile("dev")
@@ -68,14 +68,15 @@ class DevCardViewSeeder implements ApplicationRunner {
                 news.markSeen(player, SPORT);
             }
         }
-        // Alice's card as it was after the first match (oldest first): one match, its ratings.
-        UUID firstMatch = scored.getFirst().id();
-        int firstMatchRatings = (int) ratings.findByRatedIdAndSportCode(alice, SPORT).stream()
+        // Alice's card as it was before the latest match (oldest first): the others and their ratings.
+        UUID latest = scored.getLast().id();
+        UUID before = scored.get(scored.size() - 2).id();
+        int ratingsBefore = (int) ratings.findByRatedIdAndSportCode(alice, SPORT).stream()
                 .map(PlayerRating::getMatchId)
-                .filter(firstMatch::equals)
+                .filter(matchId -> !matchId.equals(latest))
                 .count();
         CardView aliceView = new CardView(alice, SPORT);
-        aliceView.seen(Instant.now().minus(Duration.ofDays(7)), firstMatchRatings, firstMatch);
+        aliceView.seen(Instant.now().minus(Duration.ofDays(7)), ratingsBefore, before);
         views.save(aliceView);
         log.info("Seeded demo card views: Alice has a new card to discover");
     }

@@ -23,12 +23,13 @@ Early development. The web version comes first, mobile after V1.
 
 **Navigation**
 - Phone: a bottom tab bar (home, "Noter", "Matchs", "Ma carte"; badges shown but inactive until their screen exists). The avatar in a screen header opens "Mon profil".
+- An unconfirmed email shows a notice on the home page with "Renvoyer l’email" inside it.
 - Badges: "Noter" counts the players left to rate; "Ma carte" gets a beating "NEW" sticker when a new card or new ratings arrived since you last looked at it (#188).
 - Wide window (1024 px and more): the desktop layout of the mock-ups. A sidebar holds the sport under the logo, the player at the bottom (opens "Mon profil") and, apart, a red logout button that asks for a confirmation. Every screen uses the same two columns.
 
 **Home**
 - The card and the "À faire" shortcuts.
-- "Ma progression" (#52): the overall rating match after match as a line, or one category picked instead (Global, VIT, TEC…), over all matches, the season or 30 days; the latest value big with its change over the period. Locked matches and values under 3 raters are left out.
+- "Ma progression" (#52): a chart of your ratings match after match over all matches, the season or 30 days, with a scale and the dates under it. The legend is the control: tap a category (VIT, TEC, FRA...) to draw its line next to the overall rating, in its own colour, tap again to take it away; each entry shows its value at the picked match. Tap the chart to pick a match (the latest by default): the leading line's value is shown big with its change over the period. Locked matches and values under 3 raters are left out.
 
 **"Noter" (rate the teammates, US-20)**
 - The tab shows how many teammates are left to rate.
@@ -162,7 +163,7 @@ The player app lives in `app/`: Expo (React Native + TypeScript), run in the bro
 
 ### Demo data
 
-`make api` and `make api-fresh` run the API with the Spring profile `dev`. At startup, dev-only seeders (`internal/dev/` in each module) fill an empty database with 12 players who can log in (`alice@packsport.dev` to `lea@packsport.dev`, password `packsport-dev1`), 2 teams and 3 past 5v5 football matches: two with a score (the first one also with its goals and a referent on side B), one completed by 2 guests and still waiting for its score. In the two matches with a score, every player rates every other one, so player cards are filled from the start, except Bob in the latest one: he still has it to rate, and his card leaves it out until he rates two players (RG-04, #43), then shows it as a new card. Alice, the demo login, last looked at her card after the first match, so she logs in to a badge and a new card to turn over (#188). They go through the domain services, so the demo data follows the same rules as the API. Each seeder does nothing if its data already exists; if your database predates a change to the demo data (players created before accounts existed, for instance), `make db-reset` gives you a clean demo. Tests and production never activate the `dev` profile.
+`make api` and `make api-fresh` run the API with the Spring profile `dev`. At startup, dev-only seeders (`internal/dev/` in each module) fill an empty database with 12 players who can log in (`alice@packsport.dev` to `lea@packsport.dev`, password `packsport-dev1`), 2 teams and 7 past 5v5 football matches: six with a score over about three months (one 100 days ago, last season; two in the last 30 days; one also with its goals and a referent on side B), and the latest one, completed by 2 guests, still waiting for its score. Alice, the demo login, played all six. In the matches with a score, every player rates every other one, so player cards are filled from the start; the ratings rise from match to match with a dip, each category a little apart, so the progress curve and the card history have a shape (#52). Except Bob in the latest scored match: he still has it to rate, and his card leaves it out until he rates two players (RG-04, #43), then shows it as a new card. Alice last looked at her card before that match, so she logs in to the "NEW" sticker and a new card to reveal (#188). They go through the domain services, so the demo data follows the same rules as the API. Each seeder does nothing if its data already exists; if your database predates a change to the demo data (players created before accounts existed, for instance), `make db-reset` gives you a clean demo. Tests and production never activate the `dev` profile.
 
 `docker-compose.yml` pins the Compose project name (`packsports`), so `make api` from a git worktree reuses the same containers and database instead of clashing with them.
 

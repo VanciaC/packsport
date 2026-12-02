@@ -2116,7 +2116,7 @@
                 }
               ]
             },
-            "description": "US-59 (#188). What reached your card since you last looked at it. In the demo, Alice last looked after the first match: the latest match's ratings are new (`newRatings`) and its card is new (`newMatchCard`), until \"I looked at my card\"."
+            "description": "US-59 (#188). What reached your card since you last looked at it. In the demo, Alice last looked before the latest scored match: its match's ratings are new (`newRatings`) and its card is new (`newMatchCard`), until \"I looked at my card\"."
           },
           "event": [
             {
