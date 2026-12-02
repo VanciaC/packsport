@@ -52,26 +52,25 @@ export function HomeScreen() {
       )}
 
       {me.data && !me.data.emailVerified ? (
-        <View className="gap-3">
-          <Notice
-            tone="info"
-            message={
-              resend.data
-                ? `Email envoyé à ${me.data.email}. Clique sur le lien pour confirmer.`
-                : `Confirme ton email (${me.data.email}) avec le lien reçu à l’inscription.`
-            }
-          />
-          {!resend.data ? (
-            <View className="self-start">
+        <Notice
+          tone="info"
+          message={
+            resend.data
+              ? `Email envoyé à ${me.data.email}. Clique sur le lien pour confirmer.`
+              : `Confirme ton email (${me.data.email}) avec le lien reçu à l’inscription.`
+          }
+          action={
+            resend.data ? undefined : (
               <Button
                 label="Renvoyer l’email"
                 variant="secondary"
+                size="sm"
                 loading={resend.isPending}
                 onPress={() => resend.mutate()}
               />
-            </View>
-          ) : null}
-        </View>
+            )
+          }
+        />
       ) : null}
 
       <Columns>

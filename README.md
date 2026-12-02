@@ -23,12 +23,13 @@ Early development. The web version comes first, mobile after V1.
 
 **Navigation**
 - Phone: a bottom tab bar (home, "Noter", "Matchs", "Ma carte"; badges shown but inactive until their screen exists). The avatar in a screen header opens "Mon profil".
+- An unconfirmed email shows a notice on the home page with "Renvoyer l’email" inside it.
 - Badges: "Noter" counts the players left to rate; "Ma carte" gets a beating "NEW" sticker when a new card or new ratings arrived since you last looked at it (#188).
 - Wide window (1024 px and more): the desktop layout of the mock-ups. A sidebar holds the sport under the logo, the player at the bottom (opens "Mon profil") and, apart, a red logout button that asks for a confirmation. Every screen uses the same two columns.
 
 **Home**
 - The card and the "À faire" shortcuts.
-- "Ma progression" (#52): the overall rating match after match as a line, or one category picked instead (Global, VIT, TEC…), over all matches, the season or 30 days; the latest value big with its change over the period. Locked matches and values under 3 raters are left out.
+- "Ma progression" (#52): a chart of your ratings match after match over all matches, the season or 30 days, with a scale and the dates under it. The legend is the control: tap a category (VIT, TEC, FRA...) to draw its line next to the overall rating, in its own colour, tap again to take it away; each entry shows its value at the picked match. Tap the chart to pick a match (the latest by default): the leading line's value is shown big with its change over the period. Locked matches and values under 3 raters are left out.
 
 **"Noter" (rate the teammates, US-20)**
 - The tab shows how many teammates are left to rate.
