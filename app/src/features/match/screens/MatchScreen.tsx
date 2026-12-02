@@ -53,7 +53,15 @@ import {
  */
 export function MatchScreen() {
   const { colors } = useTheme();
-  const { id } = useLocalSearchParams<{ id: string }>();
+  // `from=match-card`: opened from a match card of the history (#37), the arrow goes back there.
+  const { id, from } = useLocalSearchParams<{ id: string; from?: string }>();
+  const back =
+    from === 'match-card'
+      ? {
+          label: 'Retour à la carte de match',
+          go: () => router.navigate({ pathname: '/match-card', params: { matchId: id } }),
+        }
+      : { label: 'Retour à mes matchs', go: backToMatches };
   const mine = useMyMatches();
   const sheet = useMatch(id);
   const match = (mine.data ?? []).find((candidate) => candidate.id === id);
@@ -86,6 +94,7 @@ export function MatchScreen() {
       match={match}
       stored={sheet.data}
       onSaved={notify}
+      back={back}
       toast={
         toast ? <Toast message={toast.text} id={toast.id} onHide={() => setToast(null)} /> : null
       }
@@ -99,11 +108,14 @@ function Sheet({
   match,
   stored,
   onSaved,
+  back,
   toast,
 }: {
   match: MyMatch;
   stored: Stored;
   onSaved: (text: string) => void;
+  /** Where the arrow goes: "Mes matchs", or the page the match was opened from. */
+  back: { label: string; go: () => void };
   toast: ReactNode;
 }) {
   const sport = useSport(DEFAULT_SPORT);
@@ -410,7 +422,7 @@ function Sheet({
     <Screen insideTabs>
       <View className="flex-row flex-wrap items-center justify-between gap-3">
         <View className="flex-row items-center gap-3">
-          <BackButton label="Retour à mes matchs" onPress={backToMatches} />
+          <BackButton label={back.label} onPress={back.go} />
           <Title subtitle="Résultat du match">Le match</Title>
         </View>
         {creatorActions}
@@ -433,7 +445,7 @@ function Sheet({
 const STAT_COLUMN = 'w-[112px] items-center';
 
 /**
- * Back to "Mes matchs" (#45). Not router.back(): the pages are sibling tabs, and going back
+ * Back to "Mes matchs" (#45), unless the page was opened from elsewhere (`from`). Not router.back(): the pages are sibling tabs, and going back
  * from a tab lands on the first one, the home page.
  */
 function backToMatches() {

@@ -73,19 +73,30 @@ export function MatchCardScreen() {
 
   const lines = radarLines(card.data, comparison.data);
   const selected = Math.min(picked ?? strongestIndex(lines), lines.length - 1);
-  // The match itself above the card, the same card as in "Mes matchs": it opens the match page.
-  const match = myMatch ? <MatchCard match={myMatch} /> : null;
+  // The match itself above the card, the same card as in "Mes matchs". It opens the match page,
+  // whose arrow comes back here. In its own View: the match card fills its parent's height.
+  const match = myMatch ? (
+    <View>
+      <MatchCard
+        match={myMatch}
+        onPress={() =>
+          router.push({ pathname: '/match', params: { id: matchId, from: 'match-card' } })
+        }
+      />
+    </View>
+  ) : null;
 
   return (
     <Screen insideTabs>
       {header}
+      {match}
       <CardBody
         card={card.data}
         lines={lines}
         period="MATCH"
         selected={selected}
         onSelect={setSelected}
-        top={match}
+        top={null}
       />
     </Screen>
   );
