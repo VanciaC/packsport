@@ -2,8 +2,7 @@ import { router } from 'expo-router';
 import { Pressable, Text, View } from 'react-native';
 
 import { apiUrl } from '@/shared/config';
-import { useTheme } from '@/shared/theme';
-import { Avatar, Icon, ScoreBoxes } from '@/shared/ui';
+import { Avatar, FinalBadge, ScoreBoxes } from '@/shared/ui';
 
 import type { MyMatch } from '../api/useMyMatches';
 import { matchWhen, outcome, sideLabel, totals } from '../model/matchDisplay';
@@ -40,7 +39,6 @@ function Faces({ players }: { players: NonNullable<MyMatch['sideA']>['players'] 
  * Tapping it opens the match's page, to enter the score and the stats (#156).
  */
 export function MatchCard({ match }: { match: MyMatch }) {
-  const { colors } = useTheme();
   const sum = totals(match.score);
   const result = outcome(match.score, match.mySide);
   const toScore = !sum && (match.canManage?.length ?? 0) > 0;
@@ -80,20 +78,8 @@ export function MatchCard({ match }: { match: MyMatch }) {
           {matchWhen(match.playedAt)}
           {match.location ? ` · ${match.location}` : ''}
         </Text>
-        {/* Validated (#45): the score can no longer change. Outlined and grey, so it does not
-            read as a second result beside the coloured one. */}
-        {match.validatedAt ? (
-          <View
-            accessible
-            accessibilityLabel="Score définitif : il ne peut plus changer"
-            className="flex-row items-center gap-1 rounded-md border border-line px-2 py-0.5"
-          >
-            <Icon name="check" size={13} strokeWidth={3} color={colors['ink-muted']} />
-            <Text className="font-display-bold text-sm uppercase text-ink-muted">
-              Score définitif
-            </Text>
-          </View>
-        ) : null}
+        {/* Validated (#45): the score can no longer change, the same badge as on its page. */}
+        {match.validatedAt ? <FinalBadge /> : null}
         {result ? (
           <Text
             className={`rounded-md px-2 py-0.5 font-display-bold text-sm uppercase ${resultStyle}`}

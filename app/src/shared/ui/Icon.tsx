@@ -7,6 +7,7 @@ export type IconName =
   | 'star'
   | 'card'
   | 'trophy'
+  | 'shield'
   | 'team'
   | 'check'
   | 'arrow-right'
@@ -108,6 +109,9 @@ export function Icon({
           <Path {...stroke} d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4" />
           <Path {...stroke} d="M10 16l-4-4 4-4M6 12h10" />
         </>
+      ) : null}
+      {name === 'shield' ? (
+        <Path {...stroke} d="M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6z" />
       ) : null}
       {name === 'trophy' ? (
         <>

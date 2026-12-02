@@ -24,6 +24,7 @@ import {
   NATIVE_DRIVER,
   Notice,
   Panel,
+  Scoreboard,
   ScoreBoxes,
   Screen,
   SportTabs,
@@ -217,53 +218,42 @@ function MatchTop({ when, closesAt }: { when: string; closesAt?: string }) {
 }
 
 const OUTCOME = {
-  win: { label: 'Victoire', className: 'text-success' },
-  draw: { label: 'Match nul', className: 'text-ink-muted' },
-  loss: { label: 'Défaite', className: 'text-danger' },
+  win: 'Victoire',
+  draw: 'Match nul',
+  loss: 'Défaite',
 } as const;
 
 /**
- * The match as a scoreboard (#45): the player's team first, in yellow, the score big in boxes
- * in the middle with the result under it, and the deadline as a notification on its corner.
+ * The match as the shared scoreboard (#45), like on the match's page: the player's team on the
+ * left, the score in the middle with the result under it, the deadline as the badge.
  */
 function Scoreline({ match }: { match: MatchToRate }) {
   const periods = match.score ?? [];
   const outcome = matchOutcome(periods);
+  // "Ton équipe" above a team's own name; nothing above the default one, it already says it.
+  const side = (name: string | undefined, mine: boolean) => ({
+    name: teamName(name, mine),
+    tag: mine && name?.trim() ? 'Ton équipe' : undefined,
+    mine,
+  });
   return (
-    <View className="gap-1 rounded-[24px] border-2 border-brand bg-surface px-5 py-3">
-      <MatchTop
-        when={[playedOn(match.playedAt), match.location].filter(Boolean).join(' · ')}
-        closesAt={match.closesAt}
-      />
-      <View className="flex-row items-center justify-center gap-4">
-        <View className="min-w-0 flex-1 items-end">
-          <Text numberOfLines={1} className="font-display text-2xl uppercase text-brand">
-            {teamName(match.myTeamName, true)}
-          </Text>
-          <Text className="font-body-bold text-[10px] uppercase tracking-widest text-ink-muted">
-            Ton équipe
-          </Text>
-        </View>
-        <View className="items-center gap-1">
-          <ScoreBoxes periods={toBoxes(periods)} size="lg" />
-          {outcome ? (
-            <Text
-              className={`font-display-bold text-sm uppercase tracking-widest ${OUTCOME[outcome].className}`}
-            >
-              {OUTCOME[outcome].label}
-            </Text>
-          ) : null}
-        </View>
-        <View className="min-w-0 flex-1 items-start">
-          <Text numberOfLines={1} className="font-display text-2xl uppercase text-ink">
-            {teamName(match.otherTeamName, false)}
-          </Text>
-          <Text className="font-body-bold text-[10px] uppercase tracking-widest text-ink-muted">
-            Adversaires
-          </Text>
-        </View>
-      </View>
-    </View>
+    <Scoreboard
+      meta={[playedOn(match.playedAt), match.location].filter(Boolean).join(' · ')}
+      badge={
+        match.closesAt ? (
+          <CountdownBadge
+            until={match.closesAt}
+            prefix="Plus que"
+            closedLabel="Notes fermées"
+            what="pour noter"
+          />
+        ) : null
+      }
+      left={side(match.myTeamName, true)}
+      right={side(match.otherTeamName, false)}
+      center={<ScoreBoxes periods={toBoxes(periods)} size="lg" />}
+      result={outcome ? { label: OUTCOME[outcome], tone: outcome } : null}
+    />
   );
 }
 

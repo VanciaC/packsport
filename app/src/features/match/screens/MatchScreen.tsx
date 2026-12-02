@@ -10,11 +10,12 @@ import {
   BackButton,
   Button,
   Columns,
+  FinalBadge,
   ConfirmButton,
   CountdownBadge,
-  Icon,
   Notice,
   Panel,
+  Scoreboard,
   ScoreBoxes,
   Screen,
   Stepper,
@@ -31,7 +32,7 @@ import {
 } from '../api/useMatchSheet';
 import { useMyMatches, type MyMatch } from '../api/useMyMatches';
 import { ValidationNote } from '../components/ValidationNote';
-import { matchStatus, matchWhen, sideLabel } from '../model/matchDisplay';
+import { matchStatus, matchWhen, outcome, sideLabel } from '../model/matchDisplay';
 import {
   changedStats,
   scoreProblem,
@@ -104,7 +105,6 @@ function Sheet({
   onSaved: (text: string) => void;
   toast: ReactNode;
 }) {
-  const { colors } = useTheme();
   const sport = useSport(DEFAULT_SPORT);
   const recordScore = useRecordScore(match.id!);
   const recordStats = useRecordStats(match.id!);
@@ -193,93 +193,78 @@ function Sheet({
         closedLabel="Score définitif"
       />
     ) : status.tone === 'done' ? (
-      <View
-        accessible
-        accessibilityLabel="Score définitif : il ne peut plus changer"
-        className="flex-row items-center gap-1 rounded-md border border-line px-2 py-0.5"
-      >
-        <Icon name="check" size={13} strokeWidth={3} color={colors['ink-muted']} />
-        <Text className="font-display-bold text-sm uppercase text-ink-muted">Score définitif</Text>
-      </View>
+      <FinalBadge />
     ) : (
       <Text className="rounded-md bg-raised px-2 py-0.5 font-display-bold text-sm uppercase text-ink-muted">
         {status.label}
       </Text>
     );
 
-  // The scoreboard (#35): the teams on each side, the score in the middle, like the board of
-  // a stadium; the counters sit in it while the score can still be entered.
-  const sideHead = (side: Side) => {
+  // The shared scoreboard (#45), the same as on "Noter": the counters sit in it while the
+  // score can still be entered.
+  const boardSide = (side: Side) => {
     const view = side === 'A' ? match.sideA : match.sideB;
-    const players = view?.players ?? [];
-    return (
-      <View className={`min-w-0 flex-1 gap-1 ${side === 'A' ? 'items-start' : 'items-end'}`}>
-        <Text
-          numberOfLines={1}
-          className={`font-display text-2xl uppercase ${match.mySide === side ? 'text-brand' : 'text-ink'}`}
-        >
-          {sideLabel(view?.name, side)}
-        </Text>
-        <Text className="font-body text-xs text-ink-muted">
-          {players.length} joueur{players.length > 1 ? 's' : ''}
-          {match.mySide === side ? ' · ton équipe' : ''}
-        </Text>
-      </View>
-    );
+    const count = view?.players?.length ?? 0;
+    return {
+      name: sideLabel(view?.name, side),
+      tag: match.mySide === side ? 'Ton équipe' : undefined,
+      detail: `${count} joueur${count > 1 ? 's' : ''}`,
+      mine: match.mySide === side,
+    };
   };
+  const result = outcome(
+    savedScore ? [{ sideA: savedScore.a, sideB: savedScore.b }] : null,
+    match.mySide,
+  );
 
   const board = (
-    <View className="gap-3 rounded-[24px] border-2 border-brand bg-surface px-5 py-4">
-      <View className="flex-row flex-wrap items-center justify-between gap-2">
-        <Text
-          numberOfLines={1}
-          className="min-w-0 flex-1 font-body-bold text-xs uppercase tracking-widest text-ink-muted"
-        >
-          {matchWhen(match.playedAt)}
-          {match.location ? ` · ${match.location}` : ''} · {match.playersPerSide} c.{' '}
-          {match.playersPerSide}
-        </Text>
-        {statusBadge}
-      </View>
-      <View className="flex-row items-center gap-4">
-        {sideHead('A')}
-        <View className="items-center gap-2">
-          {editing ? (
-            <>
-              <View className="flex-row items-center gap-3">
-                <Stepper
-                  label="Buts de l’équipe A"
-                  value={score.a}
-                  onChange={(value) => setScore({ ...score, a: value })}
-                  size="lg"
-                />
-                <Text className="font-display text-4xl text-ink-muted">–</Text>
-                <Stepper
-                  label="Buts de l’équipe B"
-                  value={score.b}
-                  onChange={(value) => setScore({ ...score, b: value })}
-                  size="lg"
-                />
-              </View>
-              <Button
-                label={savedScore ? 'Corriger le score' : 'Enregistrer le score'}
-                size="sm"
-                onPress={saveScore}
-                loading={recordScore.isPending}
-                disabled={scoreProblem(score) !== null || !scoreChanged}
+    <Scoreboard
+      meta={`${matchWhen(match.playedAt)}${match.location ? ` · ${match.location}` : ''} · ${match.playersPerSide} c. ${match.playersPerSide}`}
+      badge={statusBadge}
+      left={boardSide('A')}
+      right={boardSide('B')}
+      center={
+        editing ? (
+          <View className="items-center gap-2">
+            <View className="flex-row items-center gap-3">
+              <Stepper
+                label="Buts de l’équipe A"
+                value={score.a}
+                onChange={(value) => setScore({ ...score, a: value })}
+                size="lg"
               />
-            </>
-          ) : savedScore ? (
-            // The winning score in green, the losing one in red, like everywhere else (#45).
-            <ScoreBoxes periods={[{ left: savedScore.a, right: savedScore.b }]} size="xl" />
-          ) : (
-            <Text className="font-display text-7xl leading-[80px] text-ink-muted">– –</Text>
-          )}
-        </View>
-        {sideHead('B')}
-      </View>
-      {recordScore.data ? <Notice tone="error" message={recordScore.data} /> : null}
-    </View>
+              <Text className="font-display text-4xl text-ink-muted">–</Text>
+              <Stepper
+                label="Buts de l’équipe B"
+                value={score.b}
+                onChange={(value) => setScore({ ...score, b: value })}
+                size="lg"
+              />
+            </View>
+            <Button
+              label={savedScore ? 'Corriger le score' : 'Enregistrer le score'}
+              size="sm"
+              onPress={saveScore}
+              loading={recordScore.isPending}
+              disabled={scoreProblem(score) !== null || !scoreChanged}
+            />
+          </View>
+        ) : savedScore ? (
+          <ScoreBoxes periods={[{ left: savedScore.a, right: savedScore.b }]} size="lg" />
+        ) : (
+          <Text className="font-display text-5xl text-ink-muted">– –</Text>
+        )
+      }
+      result={
+        result && !editing
+          ? {
+              label: result === 'Nul' ? 'Match nul' : result,
+              tone: result === 'Victoire' ? 'win' : result === 'Défaite' ? 'loss' : 'draw',
+            }
+          : null
+      }
+      footer={recordScore.data ? <Notice tone="error" message={recordScore.data} /> : null}
+    />
   );
 
   const statsOf = (side: Side) => {

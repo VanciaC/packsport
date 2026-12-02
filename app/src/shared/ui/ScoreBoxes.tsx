@@ -14,13 +14,14 @@ export function ScoreBoxes({
   periods: readonly ScorePeriod[];
   size?: 'sm' | 'md' | 'lg' | 'xl';
 }) {
-  // The frame is a View of fixed height that centres the number; the text has no line height
-  // of its own (#45), so the display font's tall line does not push the digit off centre.
+  // The frame is a View of fixed height that centres the number. The number's size is set in
+  // pixels so it can be nudged up: Barlow Condensed draws its digits 0.05 em below the middle of
+  // its line (ascent 1000, descent 200, digit height 700, per 1000), measured from the font.
   const box = {
-    sm: { frame: 'h-9 min-w-9 rounded-md px-2', text: 'text-2xl' },
-    md: { frame: 'h-11 min-w-11 rounded-lg px-2.5', text: 'text-3xl' },
-    lg: { frame: 'h-14 min-w-12 rounded-lg px-3', text: 'text-4xl' },
-    xl: { frame: 'h-20 min-w-20 rounded-xl px-4', text: 'text-7xl' },
+    sm: { frame: 'h-9 min-w-9 rounded-md px-2', font: 24 },
+    md: { frame: 'h-11 min-w-11 rounded-lg px-2.5', font: 30 },
+    lg: { frame: 'h-14 min-w-14 rounded-lg px-3', font: 38 },
+    xl: { frame: 'h-20 min-w-20 rounded-xl px-4', font: 60 },
   }[size];
   const tone = (mine: number, other: number) =>
     mine > other
@@ -33,8 +34,13 @@ export function ScoreBoxes({
     return (
       <View className={`items-center justify-center border-2 ${box.frame} ${colours.frame}`}>
         <Text
-          className={`text-center font-display leading-none ${box.text} ${colours.text}`}
-          style={{ includeFontPadding: false, textAlignVertical: 'center' }}
+          className={`text-center font-display ${colours.text}`}
+          style={{
+            fontSize: box.font,
+            lineHeight: box.font,
+            includeFontPadding: false,
+            transform: [{ translateY: -DIGIT_DROP * box.font }],
+          }}
         >
           {value}
         </Text>
@@ -57,3 +63,6 @@ export function ScoreBoxes({
     </View>
   );
 }
+
+/** How far below the middle of its line Barlow Condensed draws a digit, in em. */
+const DIGIT_DROP = 0.05;
