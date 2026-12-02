@@ -33,7 +33,7 @@ Early development. The web version comes first, mobile after V1.
 - The open matches, as match cards of the same size: score in boxes (winning number in green, losing one in red), teammates left, time left as a red badge (filled and beating under 12 h).
 - Rating a match, on one screen with two tabs, "Noter les joueurs" and "Homme du match":
   - the match as a scoreboard ("Victoire / Défaite / Match nul");
-  - the squad as tiles with each status in words ("Noté", "À noter", "Passé");
+  - the squad as tiles with each status in words ("Noté", "À noter", "Passé"), then, after a divider, the opponents (US-22): rated with the same grid if the player wishes, "Facultatif" otherwise, never counted as left to rate;
   - the teammate's card: one slider per category from 1 to 10 by half points and a live radar whose tips can be dragged on a wide window; arrows or a swipe change teammate;
   - "Pas assez vu" skips a teammate (US-21): they get no rating from the player and stop counting as left to rate, remembered by the API until the player rates them after all; "Valider ce joueur" sends that rating and moves on, "Valider toutes mes notes" ends the rating.
 - Man of the match (US-25): the candidates as cards with their goals, assists and votes; the leaders wear the trophy.

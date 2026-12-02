@@ -57,7 +57,7 @@ import {
 } from '../model/rateMatch';
 
 type MatchToRate = components['schemas']['MatchToRateResponse'];
-type Teammate = components['schemas']['TeammateResponse'];
+type Teammate = components['schemas']['RateablePlayerResponse'];
 type Category = RatingCategory & { name?: string };
 
 /**
@@ -247,7 +247,11 @@ function RateMatch({
 }) {
   const router = useRouter();
   const teammates = match.teammates ?? [];
-  const [statuses, setStatuses] = useState<TeammateStatus[]>(() => teammates.map(initialStatus));
+  // The opponents follow the teammates, optional (US-22): one squad to go through.
+  const squad = [...teammates, ...(match.opponents ?? [])];
+  const [statuses, setStatuses] = useState<TeammateStatus[]>(() =>
+    squad.map((player, index) => initialStatus(player, index >= teammates.length)),
+  );
   const [current, setCurrentIndex] = useState(() => firstToRate(statuses));
   // Which way the next teammate slides in: from the right going on, from the left going back.
   const [direction, setDirection] = useState<1 | -1>(1);
@@ -268,7 +272,7 @@ function RateMatch({
 
   /** Sends the current teammate's ratings; the new statuses, or null on an error. */
   const save = async (scores: Scores): Promise<TeammateStatus[] | null> => {
-    const teammate = teammates[current];
+    const teammate = squad[current];
     if (!teammate?.playerId || !match.matchId) return null;
     const message = await rate.mutateAsync({
       matchId: match.matchId,
@@ -295,13 +299,13 @@ function RateMatch({
   const validate = async (scores: Scores) => {
     const next = await save(scores);
     if (next === null) return;
-    setSaved(`Notes de ${teammates[current]?.displayName ?? 'ton coéquipier'} enregistrées`);
+    setSaved(`Notes de ${squad[current]?.displayName ?? 'ce joueur'} enregistrées`);
     moveOn(next);
   };
 
   /** "Pas assez vu" (US-21): remembered by the API, so the teammate stays skipped on return. */
   const skip = async () => {
-    const teammate = teammates[current];
+    const teammate = squad[current];
     if (!teammate?.playerId || !match.matchId) return;
     const message = await skipping.mutateAsync({
       matchId: match.matchId,
@@ -354,7 +358,9 @@ function RateMatch({
     </View>
   );
 
-  const ratedCount = statuses.filter((status) => status === 'rated').length;
+  const ratedCount = statuses
+    .slice(0, teammates.length)
+    .filter((status) => status === 'rated').length;
   const tabs = (
     <SportTabs
       tabs={[
@@ -396,11 +402,9 @@ function RateMatch({
             ) : null}
           </View>
         </>
-      ) : teammates.length === 0 ? (
+      ) : squad.length === 0 ? (
         <Panel title="Personne à noter">
-          <Text className="font-body text-base text-ink">
-            Aucun coéquipier à noter pour ce match.
-          </Text>
+          <Text className="font-body text-base text-ink">Personne à noter pour ce match.</Text>
           <View className="flex-row flex-wrap gap-3">
             <Button label="Voter pour l’homme du match" onPress={() => setTab('motm')} />
           </View>
@@ -408,12 +412,13 @@ function RateMatch({
       ) : (
         <>
           <ProgressAvatars
-            players={teammates.map((teammate) => ({
+            players={squad.map((teammate) => ({
               id: teammate.playerId ?? '',
               name: teammate.displayName ?? '',
               photoUri: apiUrl(teammate.photoUrl),
             }))}
             statuses={statuses}
+            opponentFrom={teammates.length}
             current={current}
             onSelect={go}
             // Apart from the teammate's sheet (#45): validating one teammate never ends the
@@ -430,9 +435,13 @@ function RateMatch({
           />
           <TeammateForm
             // A new teammate starts from their own values, and slides in.
-            key={teammates[current]?.playerId}
-            teammate={teammates[current]!}
-            position={`${current + 1}/${teammates.length}`}
+            key={squad[current]?.playerId}
+            teammate={squad[current]!}
+            position={
+              current < teammates.length
+                ? `Joueur ${current + 1}/${teammates.length}`
+                : 'Adversaire · facultatif'
+            }
             direction={direction}
             categories={categories}
             sending={rate.isPending || skipping.isPending}
@@ -444,7 +453,7 @@ function RateMatch({
               pending.current = scores;
             }}
             onPrevious={current > 0 ? () => go(current - 1) : undefined}
-            onNext={current < teammates.length - 1 ? () => go(current + 1) : undefined}
+            onNext={current < squad.length - 1 ? () => go(current + 1) : undefined}
           />
         </>
       )}
@@ -473,7 +482,7 @@ function TeammateForm({
   onNext,
 }: {
   teammate: Teammate;
-  /** "3/9": where this teammate is in the squad. */
+  /** "Joueur 3/9", or "Adversaire · facultatif" (US-22): who this player is in the squad. */
   position: string;
   direction: 1 | -1;
   categories: Category[];
@@ -590,7 +599,7 @@ function TeammateForm({
           <Avatar name={name} photoUri={apiUrl(teammate.photoUrl)} size={wide ? 56 : 64} />
           <View className="min-w-0 flex-1">
             <Text className="font-body-bold text-xs uppercase tracking-widest text-ink-muted">
-              Joueur {position}
+              {position}
             </Text>
             <Text numberOfLines={1} className="font-display text-3xl uppercase text-ink">
               {name}

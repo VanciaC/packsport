@@ -78,10 +78,29 @@ class MatchesToRateApiIntegrationTest {
         assertThat(result).bodyJson().extractingPath("$[0].matchId").isEqualTo(matchId);
         assertThat(result).bodyJson().extractingPath("$[0].closesAt").isNotNull();
         assertThat(result).bodyJson().extractingPath("$[0].leftToRate").isEqualTo(4);
-        // The four others of side A: not the player, not the opponents (US-22 comes later).
+        // The four others of side A, not the player.
         assertThat(result).bodyJson().extractingPath("$[0].teammates[*].playerId").asArray()
                 .containsExactlyInAnyOrderElementsOf(sideA.subList(1, 5));
         assertThat(result).bodyJson().extractingPath("$[0].teammates[0].given").isNull();
+    }
+
+    @Test
+    void listsTheOpponentsApartAndTheyNeverCountAsLeftToRate() {
+        String matchId = createMatchWithScore();
+
+        MvcTestResult result = toRate(sideB.get(0));
+
+        // US-22: the five players of side A, optional (RG-02).
+        assertThat(result).bodyJson().extractingPath("$[0].opponents[*].playerId").asArray()
+                .containsExactlyInAnyOrderElementsOf(sideA);
+        assertThat(result).bodyJson().extractingPath("$[0].leftToRate").isEqualTo(4);
+
+        rate(matchId, sideB.get(0), sideA.get(0));
+        MvcTestResult after = toRate(sideB.get(0));
+        assertThat(after).bodyJson().extractingPath("$[0].leftToRate").isEqualTo(4);
+        assertThat(after).bodyJson()
+                .extractingPath("$[0].opponents[?(@.playerId == '" + sideA.get(0) + "')].given.SPEED")
+                .asArray().containsExactly(7.5);
     }
 
     @Test

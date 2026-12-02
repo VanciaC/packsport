@@ -99,8 +99,25 @@ describe('initialStatus', () => {
     expect(initialStatus({ given: null, skipped: false })).toBe('todo');
   });
 
+  it('an opponent not rated is optional, never to do', () => {
+    expect(initialStatus({ given: null }, true)).toBe('optional');
+    expect(initialStatus({ given: { SPEED: 7 } }, true)).toBe('rated');
+    expect(initialStatus({ skipped: true }, true)).toBe('skipped');
+  });
+
   it('a rating wins over a skip', () => {
     expect(initialStatus({ given: { SPEED: 7 }, skipped: true })).toBe('rated');
+  });
+});
+
+describe('optional opponents', () => {
+  it('are never waited for', () => {
+    expect(nextToRate(['rated', 'rated', 'optional', 'optional'], 0)).toBeNull();
+    expect(firstToRate(['rated', 'optional'])).toBe(0);
+  });
+
+  it('come after the last teammate, going through the squad', () => {
+    expect(afterSave(['rated', 'rated', 'optional'], 1)).toBe(2);
   });
 });
 
