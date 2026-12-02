@@ -159,6 +159,8 @@ The player app lives in `app/`: Expo (React Native + TypeScript), run in the bro
 
 `make api` and `make api-fresh` run the API with the Spring profile `dev`. At startup, dev-only seeders (`internal/dev/` in each module) fill an empty database with 12 players who can log in (`alice@packsport.dev` to `lea@packsport.dev`, password `packsport-dev1`), 2 teams and 3 past 5v5 football matches: two with a score (the first one also with its goals and a referent on side B), one completed by 2 guests and still waiting for its score. In the two matches with a score, every player rates every other one, so player cards are filled from the start. They go through the domain services, so the demo data follows the same rules as the API. Each seeder does nothing if its data already exists; if your database predates a change to the demo data (players created before accounts existed, for instance), `make db-reset` gives you a clean demo. Tests and production never activate the `dev` profile.
 
+`docker-compose.yml` pins the Compose project name (`packsports`), so `make api` from a git worktree reuses the same containers and database instead of clashing with them.
+
 Each target is a plain command you can also run by hand, e.g. `docker compose up -d --wait postgres`, then `cd backend && ./mvnw spring-boot:run -Dspring-boot.run.profiles=dev` (drop the flag for an API without demo data).
 
 ### Database schema
