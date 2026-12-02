@@ -33,7 +33,8 @@ record MatchResponse(
      * {@code name} is null when the side uses its default name; the apps translate it.
      * {@code referentId} is null when the creator manages the side.
      */
-    record SideResponse(String name, List<UUID> playerIds, UUID referentId) {
+    /** @param teamId the team the side came from (US-53); null for a side composed by hand */
+    record SideResponse(String name, List<UUID> playerIds, UUID referentId, UUID teamId) {
     }
 
     /** Null in the response until somebody enters the score. */
@@ -65,7 +66,8 @@ record MatchResponse(
     }
 
     private static SideResponse side(Match match, Side side) {
-        return new SideResponse(match.sideName(side), match.playerIds(side), match.referentId(side));
+        return new SideResponse(match.sideName(side), match.playerIds(side), match.referentId(side),
+                match.teamId(side));
     }
 
     // A player's stats are always entered together, so they share the same author and time.

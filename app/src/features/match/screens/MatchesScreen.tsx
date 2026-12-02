@@ -8,11 +8,13 @@ import { Button, EqualGrid, Notice, Screen, Title, useWideLayout } from '@/share
 import { useMatchDraft, useWriteMatchDraft } from '../api/useMatchDraft';
 import { useMyMatches } from '../api/useMyMatches';
 import { draftSummary } from '../model/draft';
+import { ChallengesPanel } from '../components/ChallengesPanel';
 import { MatchCard } from '../components/MatchCard';
 
 /**
  * "Mes matchs" (US-13, #32): the matches the player played in or created, latest first, as
- * scoreboards; "Enregistrer un match" to record one. On a wide window, two cards per row, in the
+ * scoreboards; "Enregistrer un match" to record one, "Défier une équipe" to set up one to come
+ * (US-53), with the challenges of the player's teams. On a wide window, two cards per row, in the
  * page's two columns.
  */
 export function MatchesScreen() {
@@ -52,10 +54,16 @@ export function MatchesScreen() {
           </View>
         </View>
       ) : (
-        <View className={wide ? 'self-start' : ''}>
+        <View className={wide ? 'flex-row gap-3 self-start' : 'gap-3'}>
           <Button label="Enregistrer un match" onPress={() => router.push('/new-match')} />
+          <Button
+            label="Défier une équipe"
+            variant="secondary"
+            onPress={() => router.push('/challenge')}
+          />
         </View>
       )}
+      <ChallengesPanel showSent />
       {matches.isPending ? (
         <ActivityIndicator color={colors.brand} accessibilityLabel="Chargement des matchs" />
       ) : matches.isError ? (

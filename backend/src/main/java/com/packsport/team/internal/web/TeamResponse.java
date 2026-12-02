@@ -8,11 +8,15 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
-/** JSON representation of a team returned by the API. {@code color} is null when none was chosen. */
+/**
+ * JSON representation of a team returned by the API. {@code color} is null when none was chosen;
+ * {@code handle} is "Les Bleus#X4K", the full handle that finds the team (US-53).
+ */
 record TeamResponse(
         UUID id,
         String sportCode,
         String name,
+        String handle,
         TeamColor color,
         UUID createdBy,
         List<MemberResponse> members,
@@ -26,6 +30,7 @@ record TeamResponse(
                 team.getId(),
                 team.getSportCode(),
                 team.getName(),
+                team.handle(),
                 team.getColor(),
                 team.getCreatedBy(),
                 team.getMembers().stream()

@@ -1968,6 +1968,270 @@
               }
             }
           ]
+        },
+        {
+          "name": "My challenges",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('received and sent lists', () => { pm.expect(body.received).to.be.an('array'); pm.expect(body.sent).to.be.an('array'); });",
+                  "const seeded = body.received.find(c => c.challenger.name === 'FC Boulot');",
+                  "pm.collectionVariables.set('receivedChallengeId', seeded ? seeded.id : '');",
+                  "if (seeded) {",
+                  "    pm.collectionVariables.set('opponentTeamId', seeded.challenger.id);",
+                  "    // The # starts a URL's fragment: encoded for the query below.",
+                  "    pm.collectionVariables.set('opponentHandleQuery', encodeURIComponent(seeded.challenger.handle));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/challenges",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "challenges"
+              ]
+            },
+            "description": "US-53: the challenges of my teams. The demo data has FC Boulot challenging Les Bleus, Alice's team, to a match next week: it is kept to be accepted below."
+          }
+        },
+        {
+          "name": "Find a team by its full handle",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get('opponentHandleQuery')) { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('finds FC Boulot', () => pm.expect(pm.response.json().map(t => t.id)).to.include(pm.collectionVariables.get('opponentTeamId')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/teams/by-handle?handle={{opponentHandleQuery}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "teams",
+                "by-handle"
+              ],
+              "query": [
+                {
+                  "key": "handle",
+                  "value": "{{opponentHandleQuery}}"
+                }
+              ]
+            },
+            "description": "US-53: the team with this full handle, then the teams of the player with this handle. Never a part of a name. The # is encoded as %23."
+          }
+        },
+        {
+          "name": "Challenge a team",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get('opponentTeamId')) { pm.execution.skipRequest(); }",
+                  "const nextWeek = new Date(Date.now() + 7 * 24 * 3600 * 1000);",
+                  "pm.collectionVariables.set('challengeAt', nextWeek.toISOString());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 201', () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "pm.test('pending', () => pm.expect(body.status).to.eql('PENDING'));",
+                  "pm.collectionVariables.set('sentChallengeId', body.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/teams/{{teamId}}/challenges",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "teams",
+                "{{teamId}}",
+                "challenges"
+              ]
+            },
+            "description": "US-53: a member of the team created above challenges FC Boulot to a match next week. 201, PENDING.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"opponentTeamId\": \"{{opponentTeamId}}\",\n  \"playedAt\": \"{{challengeAt}}\",\n  \"location\": \"Le Five Paris 13\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Take the challenge back",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get('sentChallengeId')) { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/challenges/{{sentChallengeId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "challenges",
+                "{{sentChallengeId}}"
+              ]
+            },
+            "description": "US-53: a member of the challenging team takes it back while nobody answered. 204."
+          }
+        },
+        {
+          "name": "Accept the challenge",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get('receivedChallengeId')) { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('accepted, with its match', () => { pm.expect(body.status).to.eql('ACCEPTED'); pm.expect(body.matchId).to.be.a('string'); });",
+                  "pm.collectionVariables.set('challengeMatchId', body.matchId);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/challenges/{{receivedChallengeId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "challenges",
+                "{{receivedChallengeId}}"
+              ]
+            },
+            "description": "US-53: Alice accepts FC Boulot's challenge: the match is created, side A from FC Boulot, side B from Les Bleus managed by Alice. Skipped once the demo challenge is answered."
+          }
+        },
+        {
+          "name": "Get the challenge match",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get('challengeMatchId')) { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const match = pm.response.json();",
+                  "pm.test('both sides come from a team', () => { pm.expect(match.sideA.teamId).to.eql(pm.collectionVariables.get('opponentTeamId')); pm.expect(match.sideB.teamId).to.be.a('string'); });",
+                  "pm.test('Alice manages side B', () => pm.expect(match.sideB.referentId).to.eql(pm.collectionVariables.get('playerId')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/matches/{{challengeMatchId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "matches",
+                "{{challengeMatchId}}"
+              ]
+            },
+            "description": "US-53: each side of the match remembers its team; Alice manages side B."
+          }
         }
       ]
     },
@@ -3960,6 +4224,30 @@
     },
     {
       "key": "otherPlayerNameQuery",
+      "value": ""
+    },
+    {
+      "key": "receivedChallengeId",
+      "value": ""
+    },
+    {
+      "key": "opponentTeamId",
+      "value": ""
+    },
+    {
+      "key": "opponentHandleQuery",
+      "value": ""
+    },
+    {
+      "key": "challengeAt",
+      "value": ""
+    },
+    {
+      "key": "sentChallengeId",
+      "value": ""
+    },
+    {
+      "key": "challengeMatchId",
       "value": ""
     }
   ]

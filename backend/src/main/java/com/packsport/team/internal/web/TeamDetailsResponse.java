@@ -23,6 +23,7 @@ record TeamDetailsResponse(
         UUID id,
         String sportCode,
         String name,
+        String handle,
         TeamColor color,
         TeamRole myRole,
         List<MemberResponse> members,
@@ -42,7 +43,7 @@ record TeamDetailsResponse(
 
     static TeamDetailsResponse from(TeamDetails details, UUID viewerId) {
         Team team = details.team();
-        return new TeamDetailsResponse(team.getId(), team.getSportCode(), team.getName(), team.getColor(),
+        return new TeamDetailsResponse(team.getId(), team.getSportCode(), team.getName(), team.handle(), team.getColor(),
                 team.getMembers().stream()
                         .filter(member -> member.getPlayerId().equals(viewerId))
                         .map(member -> member.getRole())

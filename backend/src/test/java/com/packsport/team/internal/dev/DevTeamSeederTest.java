@@ -5,6 +5,7 @@ import com.packsport.player.PlayerDirectory;
 import com.packsport.team.internal.model.Team;
 import com.packsport.team.internal.model.TeamColor;
 import com.packsport.team.internal.repository.TeamRepository;
+import com.packsport.team.internal.service.TeamChallengeService;
 import com.packsport.team.internal.service.TeamService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -13,6 +14,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ActiveProfiles;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
@@ -77,6 +79,22 @@ class DevTeamSeederTest {
                 .singleElement()
                 .satisfies(guest -> assertThat(players.findProfile(guest).orElseThrow().displayName())
                         .isEqualTo("Tonton"));
+    }
+
+    @Autowired
+    private TeamChallengeService challenges;
+
+    @Test
+    void faridChallengedLesBleusToAMatchNextWeek() {
+        UUID alice = players.findAllIds().get(0);
+
+        assertThat(challenges.received(alice))
+                .singleElement()
+                .satisfies(view -> {
+                    assertThat(view.challenger().getName()).isEqualTo("FC Boulot");
+                    assertThat(view.challenged().getName()).isEqualTo("Les Bleus du mercredi");
+                    assertThat(view.challenge().getPlayedAt()).isAfter(Instant.now());
+                });
     }
 
     @Test

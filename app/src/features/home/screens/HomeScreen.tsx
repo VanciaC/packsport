@@ -4,7 +4,7 @@ import { Pressable, Text, View } from 'react-native';
 import { MyAvatarLink, useMe, useResendConfirmation } from '@/features/account';
 import { agreeAll } from '@/shared/grammar';
 import { useFriends } from '@/features/friend';
-import { MatchInvitations } from '@/features/match';
+import { ChallengesPanel, MatchInvitations } from '@/features/match';
 import { CardPreview, ProgressPanel, useLeftToRate, useLeftToRateSexes } from '@/features/rating';
 import { TeamInvitations } from '@/features/team';
 import { DEFAULT_SPORT } from '@/shared/config';
@@ -80,6 +80,8 @@ export function HomeScreen() {
       {/* #86: what friends asked, answered right here. */}
       <MatchInvitations />
       <TeamInvitations />
+      {/* US-53: another team challenges one of mine. */}
+      <ChallengesPanel />
 
       <Columns>
         <CardPreview playerId={me.data?.playerId} sportCode={DEFAULT_SPORT} />

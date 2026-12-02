@@ -11,12 +11,19 @@ import java.util.UUID;
  * @param guestNames new guests to create, players who don't use the app (US-12)
  * @param referentId one of {@code playerIds}, not a guest, who enters this side's stats and the score;
  *                   null to leave it to the match creator (US-17)
+ * @param teamId     the team the side came from (US-53), or null for a side composed by hand
  */
-public record SideEntry(String name, List<UUID> playerIds, List<String> guestNames, UUID referentId) {
+public record SideEntry(String name, List<UUID> playerIds, List<String> guestNames, UUID referentId,
+        UUID teamId) {
 
     public SideEntry {
         playerIds = playerIds == null ? List.of() : List.copyOf(playerIds);
         guestNames = guestNames == null ? List.of() : List.copyOf(guestNames);
+    }
+
+    /** A side composed by hand. */
+    public SideEntry(String name, List<UUID> playerIds, List<String> guestNames, UUID referentId) {
+        this(name, playerIds, guestNames, referentId, null);
     }
 
     /** A side without a referent. */

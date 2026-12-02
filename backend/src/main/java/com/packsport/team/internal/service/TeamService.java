@@ -14,7 +14,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -29,21 +31,28 @@ public class TeamService {
     private final SportCatalog sports;
     private final PlayerDirectory players;
     private final FriendDirectory friends;
+    private final TeamTagGenerator tags;
+
+    /** With 32,768 tags per name, hitting this many taken tags in a row means something is wrong. */
+    private static final int TAG_ATTEMPTS = 20;
 
     public TeamService(TeamRepository teams, TeamInvitationRepository invitations, SportCatalog sports,
-            PlayerDirectory players, FriendDirectory friends) {
+            PlayerDirectory players, FriendDirectory friends, TeamTagGenerator tags) {
         this.teams = teams;
         this.invitations = invitations;
         this.sports = sports;
         this.players = players;
         this.friends = friends;
+        this.tags = tags;
     }
 
     /**
-     * Creates a team whose creator becomes captain (US-07).
+     * Creates a team whose creator becomes captain (US-07), with a random tag free for its name
+     * (US-53). The unique index stays the last guard if two teams draw the same tag at once.
      *
      * @throws UnknownSportException    if the sport is not active
      * @throws IllegalArgumentException if the creator is unknown or a guest, or the name is invalid
+     * @throws IllegalStateException    if no free tag was found
      */
     @Transactional
     public Team create(CreateTeam command) {
@@ -57,7 +66,36 @@ public class TeamService {
                 throw new IllegalArgumentException("A guest cannot create a team");
             }
         }
-        return teams.save(new Team(command.sportCode(), command.name(), command.color(), command.createdBy()));
+        for (int attempt = 0; attempt < TAG_ATTEMPTS; attempt++) {
+            Team team = new Team(command.sportCode(), command.name(), command.color(), command.createdBy(),
+                    tags.next());
+            if (!teams.existsByHandle(team.getName(), team.getTag())) {
+                return teams.save(team);
+            }
+        }
+        throw new IllegalStateException("No free tag found for the team " + command.name());
+    }
+
+    /**
+     * The teams a full handle leads to (US-53): the team with this handle, then the teams of the
+     * player with this handle, each once. Never a part of a name: no list of every "Bleus" of the
+     * app. Empty when the text is not a full handle or leads nowhere.
+     */
+    public List<Team> findByHandle(String handle) {
+        int hash = handle == null ? -1 : handle.lastIndexOf('#');
+        if (hash < 0) {
+            return List.of();
+        }
+        String name = handle.substring(0, hash).strip();
+        String tag = handle.substring(hash + 1).strip().toUpperCase(Locale.ROOT);
+        if (name.isEmpty() || tag.length() != Team.TAG_LENGTH) {
+            return List.of();
+        }
+        Map<UUID, Team> found = new LinkedHashMap<>();
+        teams.findByHandle(name, tag).ifPresent(team -> found.put(team.getId(), team));
+        players.findByHandle(name + "#" + tag)
+                .ifPresent(player -> teams.findByMember(player.id()).forEach(team -> found.putIfAbsent(team.getId(), team)));
+        return List.copyOf(found.values());
     }
 
     /**

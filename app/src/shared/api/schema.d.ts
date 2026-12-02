@@ -283,7 +283,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    get: operations['mine_1'];
+    get: operations['mine_2'];
     put?: never;
     post?: never;
     delete?: never;
@@ -431,6 +431,38 @@ export interface paths {
     put: operations['seen'];
     post?: never;
     delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/me/challenges': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['mine_1'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/me/challenges/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put: operations['accept_2'];
+    post?: never;
+    delete: operations['decline_2'];
     options?: never;
     head?: never;
     patch?: never;
@@ -699,7 +731,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    get: operations['byHandle'];
+    get: operations['byHandle_1'];
     put?: never;
     post?: never;
     delete?: never;
@@ -804,6 +836,22 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/teams/by-handle': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['byHandle'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/teams/{id}': {
     parameters: {
       query?: never;
@@ -879,6 +927,22 @@ export interface paths {
     put?: never;
     post?: never;
     delete: operations['removeMember'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/teams/{teamId}/challenges': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['send'];
+    delete?: never;
     options?: never;
     head?: never;
     patch?: never;
@@ -970,6 +1034,30 @@ export interface components {
       shown?: boolean;
       /** Format: double */
       value?: number;
+    };
+    ChallengeResponse: {
+      challenged?: components['schemas']['TeamSummaryResponse'];
+      challenger?: components['schemas']['TeamSummaryResponse'];
+      /** Format: date-time */
+      createdAt?: string;
+      /** Format: uuid */
+      id?: string;
+      location?: string;
+      /** Format: uuid */
+      matchId?: string;
+      /** Format: date-time */
+      playedAt?: string;
+      /** Format: int32 */
+      playersPerSide?: number;
+      /** Format: uuid */
+      sentById?: string;
+      sentByName?: string;
+      /** @enum {string} */
+      status?: 'PENDING' | 'ACCEPTED' | 'DECLINED' | 'EXPIRED';
+    };
+    ChallengesResponse: {
+      received?: components['schemas']['ChallengeResponse'][];
+      sent?: components['schemas']['ChallengeResponse'][];
     };
     ComparisonCategoryResponse: {
       code?: string;
@@ -1528,6 +1616,15 @@ export interface components {
       };
       sportCode?: string;
     };
+    SendChallengeRequest: {
+      location?: string;
+      /** Format: uuid */
+      opponentTeamId: string;
+      /** Format: date-time */
+      playedAt: string;
+      /** Format: int32 */
+      playersPerSide?: number;
+    };
     SexRequest: {
       /** @enum {string} */
       sex: 'MAN' | 'WOMAN';
@@ -1544,6 +1641,8 @@ export interface components {
       playerIds?: string[];
       /** Format: uuid */
       referentId?: string;
+      /** Format: uuid */
+      teamId?: string;
     };
     SideView: {
       invited?: components['schemas']['PlayerView'][];
@@ -1605,6 +1704,7 @@ export interface components {
         | 'PINK'
         | 'BLACK'
         | 'WHITE';
+      handle?: string;
       /** Format: uuid */
       id?: string;
       invited?: components['schemas']['InvitedResponse'][];
@@ -1631,9 +1731,31 @@ export interface components {
       createdAt?: string;
       /** Format: uuid */
       createdBy?: string;
+      handle?: string;
       /** Format: uuid */
       id?: string;
       members?: components['schemas']['MemberResponse'][];
+      name?: string;
+      sportCode?: string;
+    };
+    TeamSummaryResponse: {
+      /** @enum {string} */
+      color?:
+        | 'RED'
+        | 'ORANGE'
+        | 'YELLOW'
+        | 'GREEN'
+        | 'SKY_BLUE'
+        | 'BLUE'
+        | 'PURPLE'
+        | 'PINK'
+        | 'BLACK'
+        | 'WHITE';
+      handle?: string;
+      /** Format: uuid */
+      id?: string;
+      /** Format: int32 */
+      memberCount?: number;
       name?: string;
       sportCode?: string;
     };
@@ -2131,7 +2253,7 @@ export interface operations {
       };
     };
   };
-  mine_1: {
+  mine_2: {
     parameters: {
       query?: never;
       header?: never;
@@ -2361,6 +2483,68 @@ export interface operations {
       };
       header?: never;
       path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  mine_1: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ChallengesResponse'];
+        };
+      };
+    };
+  };
+  accept_2: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ChallengeResponse'];
+        };
+      };
+    };
+  };
+  decline_2: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
       cookie?: never;
     };
     requestBody?: never;
@@ -2848,7 +3032,7 @@ export interface operations {
       };
     };
   };
-  byHandle: {
+  byHandle_1: {
     parameters: {
       query: {
         handle: string;
@@ -3009,6 +3193,28 @@ export interface operations {
       };
     };
   };
+  byHandle: {
+    parameters: {
+      query: {
+        handle: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['TeamSummaryResponse'][];
+        };
+      };
+    };
+  };
   get: {
     parameters: {
       query?: never;
@@ -3145,6 +3351,32 @@ export interface operations {
           [name: string]: unknown;
         };
         content?: never;
+      };
+    };
+  };
+  send: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        teamId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SendChallengeRequest'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ChallengeResponse'];
+        };
       };
     };
   };

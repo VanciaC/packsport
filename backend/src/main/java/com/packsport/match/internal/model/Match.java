@@ -82,6 +82,12 @@ public class Match {
     @Column(name = "side_b_referent_id", updatable = false)
     private UUID sideBReferentId;
 
+    @Column(name = "side_a_team_id", updatable = false)
+    private UUID sideATeamId;
+
+    @Column(name = "side_b_team_id", updatable = false)
+    private UUID sideBTeamId;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -165,6 +171,8 @@ public class Match {
         this.createdBy = createdBy;
         this.sideAReferentId = checkReferent(Side.A, sideA.referentId());
         this.sideBReferentId = checkReferent(Side.B, sideB.referentId());
+        this.sideATeamId = sideA.teamId();
+        this.sideBTeamId = sideB.teamId();
         this.createdAt = Instant.now();
     }
 
@@ -238,6 +246,14 @@ public class Match {
         }
         if (now.isBefore(playedAt)) {
             throw new IllegalArgumentException("The score cannot be entered before the match is played");
+        }
+        // A match created before kickoff (US-53) may still miss players: complete it first.
+        for (Side side : Side.values()) {
+            int size = playerIds(side).size();
+            if (size < playersPerSide) {
+                throw new IllegalArgumentException("Side " + side + " has " + size + " players, at least "
+                        + playersPerSide + " needed before the score, guests included");
+            }
         }
         scorePeriods.clear();
         score.periods().forEach(period -> scorePeriods.add(new ScorePeriod(period)));
@@ -420,14 +436,20 @@ public class Match {
         return side == Side.A ? sideAReferentId : sideBReferentId;
     }
 
+    /** The team a side came from (US-53), or null for a side composed by hand. */
+    public UUID teamId(Side side) {
+        return side == Side.A ? sideATeamId : sideBTeamId;
+    }
+
     public Instant getCreatedAt() {
         return createdAt;
     }
 
     private void addSide(Side side, List<UUID> playerIds) {
         int size = playerIds == null ? 0 : playerIds.size();
-        // Players without the app join as guests (US-12), so a side is always complete.
-        if (size < playersPerSide) {
+        // Players without the app join as guests (US-12), so a played side is always complete. A
+        // match to come (a challenge, US-53) is completed until kickoff, and checked at the score.
+        if (size < playersPerSide && !isUpcoming(Instant.now())) {
             throw new IllegalArgumentException("Side " + side + " has " + size
                     + " players, at least " + playersPerSide + " needed, guests included");
         }
