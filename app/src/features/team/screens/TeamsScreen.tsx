@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
 
@@ -81,6 +82,20 @@ function TeamPanel({ team }: { team: TeamDetails }) {
       title={team.name ?? ''}
       hint={`${memberCount(members.length)} · ${captain ? 'Tu es capitaine' : 'Tu es membre'}`}
     >
+      {/* US-53: the handle another team types to find this one, and a challenge from it. */}
+      <View className="flex-row flex-wrap items-center justify-between gap-2">
+        {team.handle ? (
+          <Text selectable className="font-body text-sm text-ink-muted">
+            Identifiant : <Text className="font-body-semibold text-ink">{team.handle}</Text>
+          </Text>
+        ) : null}
+        <Button
+          label="Défier une équipe"
+          variant="secondary"
+          size="sm"
+          onPress={() => router.push({ pathname: '/challenge', params: { team: team.id ?? '' } })}
+        />
+      </View>
       {members.map((member) => (
         <PersonRow
           key={member.playerId}

@@ -1,0 +1,78 @@
+import { formatDay, LOCATION_MAX, playedAt } from './newMatch';
+
+/**
+ * "Défier une équipe" (US-53), without React: a team of mine challenges another team to a match
+ * to come; it accepts or declines, and accepting creates the match.
+ */
+
+/** The team challenged, as found by a full handle. */
+export type Opponent = { id: string; name: string; handle: string };
+
+export type ChallengeForm = {
+  /** The team of mine that challenges. */
+  teamId: string | null;
+  opponent: Opponent | null;
+  /** "JJ/MM/AAAA", as typed. */
+  date: string;
+  /** "HH:MM", as typed. */
+  time: string;
+  location: string;
+  playersPerSide: number;
+};
+
+/** A new form: one week from today at 19:00, the sport's default format. */
+export function freshChallenge(
+  teamId: string | null,
+  playersPerSide: number,
+  now: Date = new Date(),
+): ChallengeForm {
+  const nextWeek = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 7);
+  return {
+    teamId,
+    opponent: null,
+    date: formatDay(nextWeek),
+    time: '19:00',
+    location: '',
+    playersPerSide,
+  };
+}
+
+/** Why the challenge can't be sent yet, or null. */
+export function challengeProblem(form: ChallengeForm, now: Date = new Date()): string | null {
+  if (!form.teamId) return 'Choisis ton équipe.';
+  if (!form.opponent) return 'Trouve l’équipe à défier par son identifiant.';
+  if (form.opponent.id === form.teamId) return 'Une équipe ne peut pas se défier elle-même.';
+  const at = playedAt(form.date, form.time);
+  if (!at) return 'Indique la date (JJ/MM/AAAA) et l’heure (HH:MM) du match.';
+  if (at.getTime() <= now.getTime()) return 'Un défi, c’est pour un match à venir.';
+  if (form.location.trim().length > LOCATION_MAX) {
+    return `Le lieu fait ${LOCATION_MAX} caractères maximum.`;
+  }
+  return null;
+}
+
+/** The body of POST /api/teams/{teamId}/challenges. Call only once `challengeProblem` is null. */
+export function challengeRequest(form: ChallengeForm) {
+  return {
+    opponentTeamId: form.opponent!.id,
+    playedAt: playedAt(form.date, form.time)!.toISOString(),
+    location: form.location.trim() || undefined,
+    playersPerSide: form.playersPerSide,
+  };
+}
+
+type Status = 'PENDING' | 'ACCEPTED' | 'DECLINED' | 'EXPIRED';
+
+/** What became of a challenge my team sent, in a few words. */
+export function sentStatusText(status: Status | undefined, opponent: string): string {
+  switch (status) {
+    case 'ACCEPTED':
+      return `${opponent} a accepté : le match est créé.`;
+    case 'DECLINED':
+      return `${opponent} a refusé.`;
+    case 'EXPIRED':
+      return 'Expiré : pas de réponse avant le match.';
+    default:
+      return `En attente de la réponse de ${opponent}.`;
+  }
+}

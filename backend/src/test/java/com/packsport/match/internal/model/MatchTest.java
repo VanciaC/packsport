@@ -408,6 +408,30 @@ class MatchTest {
         return match;
     }
 
+    @Test
+    void aMatchToComeMayMissPlayersUntilTheScore() {
+        // A challenge accepted (US-53): the teams complete their sides until kickoff.
+        Instant kickoff = Instant.now().plusSeconds(3600);
+        UUID teamA = UUID.randomUUID();
+        Match match = new Match("FOOTBALL", kickoff, null, 5, 0, CREATOR,
+                new Lineup("Les Bleus", players(3), null, teamA), new Lineup(null, players(5)));
+
+        assertThat(match.playerIds(Side.A)).hasSize(3);
+        assertThat(match.teamId(Side.A)).isEqualTo(teamA);
+        assertThat(match.teamId(Side.B)).isNull();
+        assertThatThrownBy(() -> match.recordScore(Score.of(1, 0), CREATOR, kickoff.plusSeconds(3600)))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("Side A has 3 players, at least 5 needed before the score");
+    }
+
+    @Test
+    void aMatchAlreadyPlayedNeedsFullSides() {
+        assertThatThrownBy(() -> new Match("FOOTBALL", PLAYED_AT, null, 5, 0, CREATOR,
+                new Lineup(null, players(3)), new Lineup(null, players(5))))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("at least 5 needed");
+    }
+
     private static Match match(Lineup sideA, Lineup sideB) {
         return match(5, 0, sideA, sideB);
     }

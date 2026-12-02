@@ -98,7 +98,7 @@ public class MatchService {
     private Lineup toLineup(SideEntry side) {
         List<UUID> playerIds = new ArrayList<>(side.playerIds());
         side.guestNames().forEach(name -> playerIds.add(players.registerGuest(name)));
-        return new Lineup(side.name(), playerIds, side.referentId());
+        return new Lineup(side.name(), playerIds, side.referentId(), side.teamId());
     }
 
     /**

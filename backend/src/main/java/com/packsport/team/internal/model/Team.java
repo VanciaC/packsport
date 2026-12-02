@@ -19,6 +19,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.regex.Pattern;
 
 /**
  * A team of players of one sport (US-07). The player who creates it becomes its
@@ -29,6 +30,9 @@ import java.util.UUID;
 public class Team {
 
     public static final int NAME_MAX_LENGTH = 50;
+    public static final int TAG_LENGTH = 3;
+
+    private static final Pattern TAG_FORMAT = Pattern.compile("[A-Z0-9]{" + TAG_LENGTH + "}");
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -39,6 +43,10 @@ public class Team {
 
     @Column(nullable = false, length = NAME_MAX_LENGTH)
     private String name;
+
+    /** With the name, the team's handle (US-53): "Les Bleus#X4K", unique without regard to case. */
+    @Column(nullable = false, length = TAG_LENGTH)
+    private String tag;
 
     @Enumerated(EnumType.STRING)
     private TeamColor color;
@@ -61,9 +69,11 @@ public class Team {
     /**
      * @param color     null when the creator picks no colour
      * @param createdBy the player creating the team, who becomes its captain
-     * @throws IllegalArgumentException if the sport or creator is missing, or the name is blank or too long
+     * @param tag       3 capital letters or digits, free for this name (the service draws it)
+     * @throws IllegalArgumentException if the sport or creator is missing, the name is blank or too
+     *                                  long, or the tag is not 3 capital letters or digits
      */
-    public Team(String sportCode, String name, TeamColor color, UUID createdBy) {
+    public Team(String sportCode, String name, TeamColor color, UUID createdBy, String tag) {
         if (sportCode == null || sportCode.isBlank()) {
             throw new IllegalArgumentException("Sport code must not be blank");
         }
@@ -72,6 +82,10 @@ public class Team {
         }
         this.sportCode = sportCode;
         this.name = normalizeName(name);
+        if (tag == null || !TAG_FORMAT.matcher(tag).matches()) {
+            throw new IllegalArgumentException("Tag must be " + TAG_LENGTH + " capital letters or digits, got " + tag);
+        }
+        this.tag = tag;
         this.color = color;
         this.createdBy = createdBy;
         this.createdAt = Instant.now();
@@ -135,6 +149,15 @@ public class Team {
 
     public String getName() {
         return name;
+    }
+
+    public String getTag() {
+        return tag;
+    }
+
+    /** The full handle, "Les Bleus#X4K" (US-53). */
+    public String handle() {
+        return name + "#" + tag;
     }
 
     /** Null when no colour was chosen. */

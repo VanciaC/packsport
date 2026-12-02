@@ -73,6 +73,7 @@ export default function SignedInLayout() {
             <TabTrigger name="profile" href="/profile" style={HIDDEN} />
             <TabTrigger name="self-assessment" href="/self-assessment" style={HIDDEN} />
             <TabTrigger name="new-match" href="/new-match" style={HIDDEN} />
+            <TabTrigger name="challenge" href="/challenge" style={HIDDEN} />
             <TabTrigger name="match" href="/match" style={HIDDEN} />
             <TabTrigger name="card-history" href="/card-history" style={HIDDEN} />
             <TabTrigger name="match-card" href="/match-card" style={HIDDEN} />
@@ -104,6 +105,7 @@ export default function SignedInLayout() {
           <TabTrigger name="profile" href="/profile" style={HIDDEN} />
           <TabTrigger name="self-assessment" href="/self-assessment" style={HIDDEN} />
           <TabTrigger name="new-match" href="/new-match" style={HIDDEN} />
+          <TabTrigger name="challenge" href="/challenge" style={HIDDEN} />
           <TabTrigger name="match" href="/match" style={HIDDEN} />
           <TabTrigger name="card-history" href="/card-history" style={HIDDEN} />
           <TabTrigger name="match-card" href="/match-card" style={HIDDEN} />
