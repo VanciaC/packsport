@@ -3,7 +3,7 @@ import { Pressable, Text, View } from 'react-native';
 
 import { MyAvatarLink, useMe, useResendConfirmation } from '@/features/account';
 import { agreeAll } from '@/shared/grammar';
-import { CardPreview, useLeftToRate, useLeftToRateSexes } from '@/features/rating';
+import { CardPreview, ProgressPanel, useLeftToRate, useLeftToRateSexes } from '@/features/rating';
 import { DEFAULT_SPORT } from '@/shared/config';
 import { useTheme } from '@/shared/theme';
 import {
@@ -24,8 +24,8 @@ import {
  * Home of a logged-in player, after the "Accueil" mock-up: the greeting, the email reminder,
  * the player card in short and the next things to do. On a wide window (#146) the card and
  * the shortcuts sit in the two columns every page shares; the logout is in the sidebar and in
- * "Mon profil". The mock-up's next match, form and badge blocks come with their stories (#37,
- * #39, #52, #56).
+ * "Mon profil". Under them, the progress match after match (US-31). The mock-up's next match
+ * and badge blocks come with their stories (#39, #56).
  */
 export function HomeScreen() {
   const me = useMe();
@@ -106,6 +106,9 @@ export function HomeScreen() {
           />
         </Panel>
       </Columns>
+
+      {/* US-31: the overall rating, or one category, match after match. */}
+      <ProgressPanel sportCode={DEFAULT_SPORT} />
     </Screen>
   );
 }

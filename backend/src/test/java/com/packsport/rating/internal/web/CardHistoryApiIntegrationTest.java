@@ -84,6 +84,11 @@ class CardHistoryApiIntegrationTest {
         assertThat(history).bodyJson().extractingPath("$.matches[1].matchId").isEqualTo(old);
         assertThat(history).bodyJson().extractingPath("$.matches[1].overall").isEqualTo(4.0);
         assertThat(history).bodyJson().extractingPath("$.matches[1].result").isEqualTo("LOSS");
+        // US-31: each radar category of the match, in the sport's order.
+        assertThat(history).bodyJson().extractingPath("$.matches[0].categories.length()").isEqualTo(6);
+        assertThat(history).bodyJson().extractingPath("$.matches[0].categories[0].code").isEqualTo("SPEED");
+        assertThat(history).bodyJson().extractingPath("$.matches[0].categories[0].rating").isEqualTo(8.0);
+        assertThat(history).bodyJson().extractingPath("$.matches[1].categories[0].rating").isEqualTo(4.0);
     }
 
     @Test
@@ -123,6 +128,7 @@ class CardHistoryApiIntegrationTest {
 
         assertThat(history).bodyJson().extractingPath("$.matches[0].matchId").isEqualTo(match);
         assertThat(history).bodyJson().extractingPath("$.matches[0].overall").isNull();
+        assertThat(history).bodyJson().extractingPath("$.matches[0].categories[0].rating").isNull();
     }
 
     @Test
@@ -135,6 +141,7 @@ class CardHistoryApiIntegrationTest {
         assertThat(history).bodyJson().extractingPath("$.matches.length()").isEqualTo(1);
         assertThat(history).bodyJson().extractingPath("$.matches[0].locked").isEqualTo(true);
         assertThat(history).bodyJson().extractingPath("$.matches[0].overall").isNull();
+        assertThat(history).bodyJson().extractingPath("$.matches[0].categories[0].rating").isNull();
         // Its card stays hidden too.
         assertThat(matchCard(target, match)).hasStatus(HttpStatus.NOT_FOUND);
     }

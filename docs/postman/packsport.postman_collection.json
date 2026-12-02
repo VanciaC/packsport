@@ -2202,7 +2202,7 @@
                 }
               ]
             },
-            "description": "US-18 (#37). The matches you were rated in, latest first, each with its own `overall` (`null` under 3 raters or while `locked`, RG-04). `period`: `ALL_TIME` (default), `SEASON` or `LAST_30_DAYS`. Saves the first unlocked match as `historyMatchId` for \"Get the card of one match\"."
+            "description": "US-18 (#37). The matches you were rated in, latest first, each with its own `overall` (`null` under 3 raters or while `locked`, RG-04). `period`: `ALL_TIME` (default), `SEASON` or `LAST_30_DAYS`. Saves the first unlocked match as `historyMatchId` for \"Get the card of one match\". Each row also gives `categories` (each radar category of that match, #52), which the home page's progress curve reads."
           },
           "event": [
             {
@@ -2219,6 +2219,12 @@
                   "});",
                   "pm.test(\"a locked row hides its rating\", () => {",
                   "  history.matches.filter((row) => row.locked).forEach((row) => pm.expect(row.overall).to.be.null);",
+                  "});",
+                  "pm.test(\"each row gives its radar categories\", () => {",
+                  "  history.matches.forEach((row) => {",
+                  "    pm.expect(row.categories).to.be.an(\"array\").that.is.not.empty;",
+                  "    row.categories.forEach((category) => pm.expect(category.code).to.be.a(\"string\"));",
+                  "  });",
                   "});",
                   "const open = history.matches.find((row) => !row.locked);",
                   "if (open) pm.collectionVariables.set(\"historyMatchId\", open.matchId);"

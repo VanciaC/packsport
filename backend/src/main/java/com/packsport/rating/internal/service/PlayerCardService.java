@@ -197,13 +197,19 @@ public class PlayerCardService {
                             .reversed())
                     .map(match -> {
                         boolean locked = lockedIds.contains(match.id());
-                        OptionalDouble overall = locked
-                                ? OptionalDouble.empty()
-                                : snapshot(sport, byMatch.get(match.id())).summary().overall();
+                        // A locked match shows nothing (RG-04): no snapshot of its ratings.
+                        RatingSummary summary = locked ? null : snapshot(sport, byMatch.get(match.id())).summary();
+                        OptionalDouble overall = locked ? OptionalDouble.empty() : summary.overall();
+                        List<CardHistory.CategoryValue> categories = new ArrayList<>();
+                        List<SportConfig.Category> radar = sport.radarCategories();
+                        for (int i = 0; i < radar.size(); i++) {
+                            categories.add(new CardHistory.CategoryValue(radar.get(i).code(),
+                                    locked ? OptionalDouble.empty() : summary.categories().get(i).value()));
+                        }
                         Side side = match.sideOf(playerId).orElseThrow();
                         return new CardHistory.Entry(match.id(), match.playedAt(), match.location(), side,
                                 nameOf(match, side), nameOf(match, side == Side.A ? Side.B : Side.A), match.score(),
-                                results.get(match.id()), overall, locked);
+                                results.get(match.id()), overall, locked, categories);
                     })
                     .toList();
             return new CardHistory(period, start.orElse(null), entries);

@@ -19,6 +19,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.OptionalDouble;
 import java.util.UUID;
 
 /**
@@ -50,16 +51,27 @@ class CardHistoryController {
      * @param overall      the overall rating of this match, out of 10 with one decimal, as the card
      *                     shows it; null while hidden (RG-09) or locked
      * @param locked       RG-04: rate enough players of this match to see its ratings
+     * @param categories   each radar category of this match, in the sport's order (US-31)
      */
     record EntryResponse(UUID matchId, Instant playedAt, String location, Side side, String ownName,
-            String opponentName, List<PeriodScore> score, MatchResult result, Double overall, boolean locked) {
+            String opponentName, List<PeriodScore> score, MatchResult result, Double overall, boolean locked,
+            List<CategoryRatingResponse> categories) {
 
         static EntryResponse from(CardHistory.Entry entry) {
             return new EntryResponse(entry.matchId(), entry.playedAt(), entry.location(), entry.side(),
-                    entry.ownName(), entry.opponentName(), entry.score(), entry.result(),
-                    entry.overall().isPresent() ? CardScale.toCardValue(entry.overall().getAsDouble()) : null,
-                    entry.locked());
+                    entry.ownName(), entry.opponentName(), entry.score(), entry.result(), cardValue(entry.overall()),
+                    entry.locked(), entry.categories().stream()
+                            .map(category -> new CategoryRatingResponse(category.code(), cardValue(category.value())))
+                            .toList());
         }
+    }
+
+    /** @param rating out of 10 with one decimal, as the card shows it; null under 3 raters or while locked */
+    record CategoryRatingResponse(String code, Double rating) {
+    }
+
+    private static Double cardValue(OptionalDouble value) {
+        return value.isPresent() ? CardScale.toCardValue(value.getAsDouble()) : null;
     }
 
     /** {@code period}: ALL_TIME (default), SEASON or LAST_30_DAYS; another value is a 400. */
