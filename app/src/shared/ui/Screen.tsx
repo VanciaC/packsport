@@ -10,17 +10,21 @@ import { useWideLayout } from './useWideLayout';
  * content column. `insideTabs`: the tab bar under the screen already keeps clear of the home
  * bar, so the screen leaves out the bottom safe area. On a wide window (desktop layout, #123),
  * a screen of the signed-in area uses the width next to the sidebar; the others (login...)
- * keep their narrow, centered column. The content rises into place when the screen opens
+ * keep their narrow, centered column, unless `wideColumn` asks for the wide one (a player's
+ * profile, open without the sidebar, US-61). The content rises into place when the screen opens
  * (#146): short, like a player stepping onto the pitch, skipped when motion is reduced.
  */
 export function Screen({
   children,
   insideTabs = false,
+  wideColumn = false,
 }: {
   children: ReactNode;
   insideTabs?: boolean;
+  /** Outside the tabs, the wide column all the same on a wide window. */
+  wideColumn?: boolean;
 }) {
-  const wide = useWideLayout() && insideTabs;
+  const wide = useWideLayout() && (insideTabs || wideColumn);
   const reduced = useReducedMotion();
   const [enter] = useState(() => new Animated.Value(0));
   useEffect(() => {

@@ -24,6 +24,7 @@ import {
   Segmented,
   ShareLinkButton,
   Title,
+  useWideLayout,
 } from '@/shared/ui';
 
 /**
@@ -41,6 +42,7 @@ export function PlayerProfileScreen() {
   const [picked, setSelected] = useState<number | null>(null);
   const signedIn = auth.status === 'signedIn';
   const mine = signedIn && auth.playerId === id;
+  const wide = useWideLayout();
 
   const back = (
     <View className="flex-row items-center justify-between">
@@ -58,7 +60,7 @@ export function PlayerProfileScreen() {
 
   if (card.isPending) {
     return (
-      <Screen>
+      <Screen wideColumn>
         {back}
         <ActivityIndicator color={colors.brand} accessibilityLabel="Chargement du profil" />
       </Screen>
@@ -66,7 +68,7 @@ export function PlayerProfileScreen() {
   }
   if (card.isError) {
     return (
-      <Screen>
+      <Screen wideColumn>
         {back}
         <Notice tone="error" message="Ce profil n’a pas pu être chargé. Réessaie plus tard." />
       </Screen>
@@ -74,7 +76,7 @@ export function PlayerProfileScreen() {
   }
   if (!card.data) {
     return (
-      <Screen>
+      <Screen wideColumn>
         {back}
         <Notice tone="info" message="Ce profil n’existe pas, ou ce joueur n’a pas de compte." />
       </Screen>
@@ -87,23 +89,26 @@ export function PlayerProfileScreen() {
   const selected = Math.min(picked ?? strongestIndex(lines), lines.length - 1);
 
   return (
-    <Screen>
+    <Screen wideColumn>
       {back}
-      <Title subtitle={profile.handle ? `@${profile.handle}` : undefined}>{name}</Title>
+      {/* On a computer, the name and the actions share a line, like "Ma carte". */}
+      <View className={wide ? 'flex-row flex-wrap items-center justify-between gap-4' : 'gap-5'}>
+        <Title subtitle={profile.handle ? `@${profile.handle}` : undefined}>{name}</Title>
 
-      <View className="flex-row flex-wrap items-start gap-3">
-        {mine ? (
-          <Text className="font-body text-sm text-ink-muted">
-            C’est ton profil, tel que les autres le voient.
-          </Text>
-        ) : signedIn ? (
-          <FriendButton playerId={id} sex={profile.sex} />
-        ) : null}
-        <ShareLinkButton
-          path={`/players/${id}`}
-          title={mine ? 'Mon profil sur PackSport' : `Le profil de ${name} sur PackSport`}
-          label={mine ? 'Partager mon profil' : 'Partager'}
-        />
+        <View className="flex-row flex-wrap items-start gap-3">
+          {mine ? (
+            <Text className="font-body text-sm text-ink-muted">
+              C’est ton profil, tel que les autres le voient.
+            </Text>
+          ) : signedIn ? (
+            <FriendButton playerId={id} sex={profile.sex} />
+          ) : null}
+          <ShareLinkButton
+            path={`/players/${id}`}
+            title={mine ? 'Mon profil sur PackSport' : `Le profil de ${name} sur PackSport`}
+            label={mine ? 'Partager mon profil' : 'Partager'}
+          />
+        </View>
       </View>
 
       {signedIn ? null : (
