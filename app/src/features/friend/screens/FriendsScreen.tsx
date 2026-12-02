@@ -2,26 +2,24 @@ import { useState, type ReactNode } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
 
 import { MyAvatarLink } from '@/features/account';
-import { SEARCH_MIN, usePlayerSearch } from '@/features/player';
+import { HandleLookup } from '@/features/player';
 import { agree } from '@/shared/grammar';
 import { useTheme } from '@/shared/theme';
-import { Button, Notice, Panel, Screen, TextField, Title, useDebouncedValue } from '@/shared/ui';
+import { Button, Notice, Panel, Screen, Title } from '@/shared/ui';
 
 import { useAddFriend, useFriends, useRemoveFriend, type Friend } from '../api/useFriends';
 import { PersonRow } from '../components/PersonRow';
 import { friendStatusOf } from '../model/friends';
 
 /**
- * "Mes amis" (#86): find a player of the app and ask them, answer the requests received, see
- * one's friends. Only friends can be invited to a team or a match.
+ * "Mes amis" (US-60): ask a player of the app by their full handle, answer the requests
+ * received, see one's friends. There is no search by name: "Hugo" alone finds nobody.
  */
 export function FriendsScreen() {
   const { colors } = useTheme();
   const friends = useFriends();
   const add = useAddFriend();
   const remove = useRemoveFriend();
-  const [query, setQuery] = useState('');
-  const search = usePlayerSearch(useDebouncedValue(query));
   const [error, setError] = useState<string | null>(null);
   const lists = friends.data;
   const busy = add.isPending || remove.isPending;
@@ -35,8 +33,6 @@ export function FriendsScreen() {
     setError(await remove.mutateAsync(playerId));
   };
 
-  const found = query.trim().length >= SEARCH_MIN ? (search.data ?? []) : [];
-
   return (
     <Screen insideTabs>
       <View className="flex-row items-center justify-between gap-3">
@@ -48,47 +44,40 @@ export function FriendsScreen() {
 
       {error ? <Notice tone="error" message={error} /> : null}
 
-      <Panel title="Ajouter un ami">
-        <TextField
-          label="Chercher un joueur de l’app"
-          hint={`Son pseudo, son nom ou son identifiant (Zizou#K7Q), ${SEARCH_MIN} lettres minimum.`}
-          value={query}
-          onChangeText={setQuery}
-          autoCapitalize="none"
-          autoCorrect={false}
-        />
-        {search.isFetching && found.length === 0 ? (
-          <ActivityIndicator color={colors.brand} accessibilityLabel="Recherche" />
-        ) : null}
-        {query.trim().length >= SEARCH_MIN && !search.isFetching && found.length === 0 ? (
-          <Text className="font-body text-sm text-ink-muted">Personne trouvé.</Text>
-        ) : null}
-        {found.map((player) => {
-          const status = friendStatusOf(lists, player.id ?? '');
-          return (
-            <PersonRow
-              key={player.id}
-              name={player.displayName ?? ''}
-              detail={player.handle ? `@${player.handle}` : null}
-              photoUrl={player.photoUrl}
-            >
-              {status === 'FRIEND' ? (
-                <Text className="font-body-semibold text-xs text-success">
-                  {agree(player.sex, 'Ton ami', 'Ton amie')}
-                </Text>
-              ) : status === 'REQUESTED' ? (
-                <Text className="font-body-semibold text-xs text-ink-muted">Demande envoyée</Text>
-              ) : (
-                <Button
-                  label={status === 'INCOMING' ? 'Accepter' : 'Ajouter'}
-                  size="sm"
-                  onPress={() => ask(player.id)}
-                  disabled={busy}
-                />
-              )}
-            </PersonRow>
-          );
-        })}
+      <Panel
+        title="Ajouter un ami"
+        hint="Demande-lui son identifiant complet : il est sur son profil, sous son nom."
+      >
+        <HandleLookup label="Son identifiant complet">
+          {(player, clear) => {
+            const status = friendStatusOf(lists, player.id ?? '');
+            return (
+              <PersonRow
+                name={player.displayName ?? ''}
+                detail={player.handle ? `@${player.handle}` : null}
+                photoUrl={player.photoUrl}
+              >
+                {status === 'FRIEND' ? (
+                  <Text className="font-body-semibold text-xs text-success">
+                    {agree(player.sex, 'Ton ami', 'Ton amie')}
+                  </Text>
+                ) : status === 'REQUESTED' ? (
+                  <Text className="font-body-semibold text-xs text-ink-muted">Demande envoyée</Text>
+                ) : (
+                  <Button
+                    label={status === 'INCOMING' ? 'Accepter' : 'Ajouter'}
+                    size="sm"
+                    onPress={async () => {
+                      await ask(player.id);
+                      clear();
+                    }}
+                    disabled={busy}
+                  />
+                )}
+              </PersonRow>
+            );
+          }}
+        </HandleLookup>
       </Panel>
 
       {friends.isPending ? (
@@ -120,7 +109,7 @@ export function FriendsScreen() {
           <Panel title={`Mes amis (${lists?.friends?.length ?? 0})`}>
             {(lists?.friends?.length ?? 0) === 0 ? (
               <Text className="font-body text-sm text-ink-muted">
-                Pas encore d’amis. Cherche tes coéquipiers ci-dessus et envoie-leur une demande.
+                Pas encore d’amis. Ajoute tes coéquipiers ci-dessus avec leur identifiant complet.
               </Text>
             ) : (
               lists!.friends!.map((friend) => (

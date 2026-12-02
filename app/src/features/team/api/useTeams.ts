@@ -58,6 +58,55 @@ export function useInviteToTeam() {
   });
 }
 
+/** A captain invites a player who is not a friend, by their full handle (US-60). */
+export function useInviteToTeamByHandle() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ teamId, handle }: { teamId: string; handle: string }) => {
+      const { response, error } = await api.POST('/api/teams/{id}/invitations', {
+        params: { path: { id: teamId } },
+        body: { handle },
+      });
+      return response.ok ? null : (problemDetail(error) ?? 'L’invitation n’a pas pu être envoyée.');
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: teamKeys.all }),
+  });
+}
+
+/**
+ * A captain adds a guest, someone without the app, by name (US-52): no invitation, they join
+ * straight away and are picked again for the team's matches.
+ */
+export function useAddTeamGuest() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ teamId, name }: { teamId: string; name: string }) => {
+      const { response, error } = await api.POST('/api/teams/{id}/guests', {
+        params: { path: { id: teamId } },
+        body: { name },
+      });
+      return response.ok ? null : (problemDetail(error) ?? 'L’invité n’a pas pu être ajouté.');
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: teamKeys.all }),
+  });
+}
+
+/** A captain takes a member, a guest or a player, out of the team (US-10). */
+export function useRemoveTeamMember() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ teamId, playerId }: TeamPlayer) => {
+      const { response, error } = await api.DELETE('/api/teams/{id}/members/{playerId}', {
+        params: { path: { id: teamId, playerId } },
+      });
+      return response.ok || response.status === 404
+        ? null
+        : (problemDetail(error) ?? 'Ça n’a pas marché. Réessaie.');
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: teamKeys.all }),
+  });
+}
+
 /** A captain takes an invitation back. */
 export function useCancelTeamInvitation() {
   const queryClient = useQueryClient();

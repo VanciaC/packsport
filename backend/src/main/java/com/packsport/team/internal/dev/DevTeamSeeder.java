@@ -21,6 +21,7 @@ import java.util.UUID;
  * as captain. Runs at startup with the {@code dev} profile only, after the account and friend
  * seeders. Then invitations (#86): Farid, captain of FC Boulot, has invited his friend Alice, the
  * demo login, who can accept or decline; Alice, captain of Les Bleus, has invited her friend Bob.
+ * Les Bleus already has two of Alice's friends and a guest, Tonton, who has no app (US-52).
  */
 @Component
 @Profile("dev")
@@ -56,9 +57,14 @@ class DevTeamSeeder implements ApplicationRunner {
         try {
             teamService.invite(boulot.getId(), players.get(5), players.get(0));
             teamService.invite(bleus.getId(), players.get(0), players.get(1));
+            for (UUID member : List.of(players.get(2), players.get(3))) {
+                teamService.invite(bleus.getId(), players.get(0), member);
+                teamService.accept(bleus.getId(), member);
+            }
         } catch (IllegalArgumentException notFriends) {
             log.warn("Demo team invitations not seeded: {}", notFriends.getMessage());
         }
+        teamService.addGuest(bleus.getId(), players.get(0), "Tonton");
         log.info("Seeded 2 demo teams");
     }
 }

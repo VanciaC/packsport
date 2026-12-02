@@ -54,31 +54,58 @@ public class MatchInvitationService {
     @Transactional
     public Optional<MatchInvitation> invite(UUID matchId, UUID inviterId, UUID playerId, Side side) {
         return matches.findById(matchId).map(match -> {
-            Instant now = Instant.now();
-            if (!match.isUpcoming(now)) {
-                throw new MatchInvitationClosedException();
-            }
-            if (!match.getCreatedBy().equals(inviterId) && !match.attended(inviterId)) {
-                throw new IllegalArgumentException("Only the creator or a player of the match can invite");
-            }
-            if (match.attended(playerId)) {
-                throw new IllegalArgumentException("The player is already in the match");
-            }
+            checkCanInvite(match, inviterId);
             if (!friends.areFriends(inviterId, playerId)) {
                 throw new IllegalArgumentException("Only your friends can be invited");
             }
-            Optional<MatchInvitation> existing = invitations.findById(new MatchInvitation.Key(matchId, playerId));
-            if (existing.isPresent() && existing.get().getSide() == side) {
-                return existing.get();
-            }
-            existing.ifPresent(invitations::delete);
-            if (freeSpots(match, side) <= 0) {
-                throw new IllegalArgumentException("Side " + side + " is full, pending invitations included");
-            }
-            // flush: the old row must be gone before the new one with the same key is inserted.
-            invitations.flush();
-            return invitations.save(new MatchInvitation(matchId, playerId, side, inviterId, now));
+            return invitation(match, inviterId, playerId, side);
         });
+    }
+
+    /**
+     * Invites a player who is not a friend, by their full handle ("Hugo#K7Q") (US-54, US-60):
+     * never a part of a name. Same rules as {@link #invite} otherwise.
+     *
+     * @return the invitation, or empty if no match has this id
+     * @throws IllegalArgumentException       if no player with an account has this handle, or as
+     *                                        for {@link #invite}
+     * @throws MatchInvitationClosedException if the match is already played
+     */
+    @Transactional
+    public Optional<MatchInvitation> inviteByHandle(UUID matchId, UUID inviterId, String handle, Side side) {
+        return matches.findById(matchId).map(match -> {
+            checkCanInvite(match, inviterId);
+            PlayerProfile invited = players.findByHandle(handle)
+                    .orElseThrow(() -> new IllegalArgumentException("No player has the handle " + handle));
+            return invitation(match, inviterId, invited.id(), side);
+        });
+    }
+
+    private static void checkCanInvite(Match match, UUID inviterId) {
+        if (!match.isUpcoming(Instant.now())) {
+            throw new MatchInvitationClosedException();
+        }
+        if (!match.getCreatedBy().equals(inviterId) && !match.attended(inviterId)) {
+            throw new IllegalArgumentException("Only the creator or a player of the match can invite");
+        }
+    }
+
+    private MatchInvitation invitation(Match match, UUID inviterId, UUID playerId, Side side) {
+        if (match.attended(playerId)) {
+            throw new IllegalArgumentException("The player is already in the match");
+        }
+        UUID matchId = match.getId();
+        Optional<MatchInvitation> existing = invitations.findById(new MatchInvitation.Key(matchId, playerId));
+        if (existing.isPresent() && existing.get().getSide() == side) {
+            return existing.get();
+        }
+        existing.ifPresent(invitations::delete);
+        if (freeSpots(match, side) <= 0) {
+            throw new IllegalArgumentException("Side " + side + " is full, pending invitations included");
+        }
+        // flush: the old row must be gone before the new one with the same key is inserted.
+        invitations.flush();
+        return invitations.save(new MatchInvitation(matchId, playerId, side, inviterId, Instant.now()));
     }
 
     /**

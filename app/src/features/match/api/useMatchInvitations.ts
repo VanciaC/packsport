@@ -35,6 +35,25 @@ export function useInviteToMatch() {
   });
 }
 
+/** Invites a player who is not a friend, by their full handle, to a side (US-54, US-60). */
+export function useInviteToMatchByHandle() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      matchId,
+      handle,
+      side,
+    }: Omit<Invite, 'playerId'> & { handle: string }) => {
+      const { response, error } = await api.POST('/api/matches/{matchId}/invitations', {
+        params: { path: { matchId } },
+        body: { handle, side },
+      });
+      return response.ok ? null : (problemDetail(error) ?? 'L’invitation n’a pas pu être envoyée.');
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: matchKeys.all }),
+  });
+}
+
 /** The player who invited, or the creator, takes an invitation back. */
 export function useCancelMatchInvitation() {
   const queryClient = useQueryClient();

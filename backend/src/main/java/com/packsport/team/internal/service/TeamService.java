@@ -71,18 +71,80 @@ public class TeamService {
     @Transactional
     public Optional<TeamInvitation> invite(UUID teamId, UUID captainId, UUID playerId) {
         return teams.findById(teamId).map(team -> {
-            if (!team.isCaptain(captainId)) {
-                throw new NotCaptainException();
-            }
-            if (team.isMember(playerId)) {
-                throw new IllegalArgumentException("The player is already in the team");
-            }
+            checkCaptain(team, captainId);
             if (!friends.areFriends(captainId, playerId)) {
                 throw new IllegalArgumentException("Only your friends can be invited");
             }
-            return invitations.findById(new TeamInvitation.Key(teamId, playerId))
-                    .orElseGet(() -> invitations.save(new TeamInvitation(teamId, playerId, captainId, Instant.now())));
+            return invitation(team, captainId, playerId);
         });
+    }
+
+    /**
+     * A captain invites a player who is not a friend, by their full handle (US-08, US-60):
+     * "Hugo#K7Q", never a part of a name.
+     *
+     * @return the invitation, or empty if no team has this id
+     * @throws NotCaptainException      if the player is not a captain of the team
+     * @throws IllegalArgumentException if no player with an account has this handle, or they are
+     *                                  already in the team
+     */
+    @Transactional
+    public Optional<TeamInvitation> inviteByHandle(UUID teamId, UUID captainId, String handle) {
+        return teams.findById(teamId).map(team -> {
+            checkCaptain(team, captainId);
+            PlayerProfile invited = players.findByHandle(handle)
+                    .orElseThrow(() -> new IllegalArgumentException("No player has the handle " + handle));
+            return invitation(team, captainId, invited.id());
+        });
+    }
+
+    /**
+     * A captain adds a guest, a player without the app, by name (US-12, US-52): no invitation,
+     * since a guest cannot answer one. The guest joins as a member, never as a captain, and is
+     * then picked in the team's matches instead of being created again.
+     *
+     * @return the team, or empty if no team has this id
+     * @throws NotCaptainException      if the player is not a captain of the team
+     * @throws IllegalArgumentException if the name is blank or too long
+     */
+    @Transactional
+    public Optional<Team> addGuest(UUID teamId, UUID captainId, String name) {
+        return teams.findById(teamId).map(team -> {
+            checkCaptain(team, captainId);
+            // Managed entity: the new member is written at commit, with the guest.
+            team.addMember(players.registerGuest(name), Instant.now());
+            return team;
+        });
+    }
+
+    /**
+     * A captain takes a member, a guest or a player, out of the team (US-10).
+     *
+     * @return false if the team does not exist or the player is not in it
+     * @throws NotCaptainException      if the player is not a captain of the team
+     * @throws IllegalArgumentException if the member is a captain
+     */
+    @Transactional
+    public boolean removeMember(UUID teamId, UUID captainId, UUID playerId) {
+        return teams.findById(teamId).map(team -> {
+            checkCaptain(team, captainId);
+            return team.removeMember(playerId);
+        }).orElse(false);
+    }
+
+    private static void checkCaptain(Team team, UUID playerId) {
+        if (!team.isCaptain(playerId)) {
+            throw new NotCaptainException();
+        }
+    }
+
+    private TeamInvitation invitation(Team team, UUID captainId, UUID playerId) {
+        if (team.isMember(playerId)) {
+            throw new IllegalArgumentException("The player is already in the team");
+        }
+        return invitations.findById(new TeamInvitation.Key(team.getId(), playerId))
+                .orElseGet(() -> invitations.save(
+                        new TeamInvitation(team.getId(), playerId, captainId, Instant.now())));
     }
 
     /**
@@ -97,9 +159,7 @@ public class TeamService {
         if (team.isEmpty()) {
             return false;
         }
-        if (!team.get().isCaptain(captainId)) {
-            throw new NotCaptainException();
-        }
+        checkCaptain(team.get(), captainId);
         return deleteInvitation(teamId, playerId);
     }
 

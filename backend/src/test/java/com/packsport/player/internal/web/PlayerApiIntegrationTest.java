@@ -16,6 +16,8 @@ import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.UUID;
+
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
@@ -60,41 +62,26 @@ class PlayerApiIntegrationTest {
     }
 
     @Test
-    void searchesPlayersByAPartOfTheirName() {
-        String zorglub = testPlayers.create("Zorglub");
-        String zorro = testPlayers.create("Zorro");
-        directory.registerGuest("Zorba");
-
-        MvcTestResult found = search(zorro, "ZOR");
-
-        // Ignoring case, by name; the guest belongs to one match and is never found.
-        assertThat(found).hasStatusOk();
-        assertThat(found).bodyJson().extractingPath("$[*].id").asArray().containsExactly(zorglub, zorro);
-    }
-
-    @Test
-    void searchesByTheStartOfAHandle() throws Exception {
+    void findsAPlayerOnlyByTheirFullHandle() {
         String zorro = testPlayers.create("Zorro");
         testPlayers.create("Zorro");
-        String tag = com.jayway.jsonpath.JsonPath.read(mvc.get().uri("/api/players/" + zorro)
-                .header(HttpHeaders.AUTHORIZATION, testPlayers.bearer(zorro)).exchange()
-                .getResponse().getContentAsString(), "$.tag");
+        directory.registerGuest("Zorba");
+        String handle = directory.findProfile(UUID.fromString(zorro)).orElseThrow().handle();
 
-        MvcTestResult found = search(zorro, "zorro#" + tag.toLowerCase());
+        // Case and spaces around the parts are ignored.
+        MvcTestResult found = byHandle(zorro, " zorro # " + handle.substring(handle.indexOf('#') + 1).toLowerCase());
+        assertThat(found).hasStatusOk();
+        assertThat(found).bodyJson().extractingPath("$.id").isEqualTo(zorro);
 
-        assertThat(found).bodyJson().extractingPath("$[*].id").asArray().containsExactly(zorro);
+        // A name, a partial handle, a wildcard or a guest's name: nobody (US-60).
+        assertThat(byHandle(zorro, "Zorro")).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(byHandle(zorro, handle.substring(0, handle.length() - 1))).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(byHandle(zorro, "Zorro#%%%")).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(byHandle(zorro, "Zorba")).hasStatus(HttpStatus.NOT_FOUND);
     }
 
-    @Test
-    void aTypedWildcardIsJustACharacter() {
-        String player = testPlayers.create("Zorro");
-
-        assertThat(search(player, "%")).bodyJson().extractingPath("$").asArray().isEmpty();
-        assertThat(search(player, "   ")).bodyJson().extractingPath("$").asArray().isEmpty();
-    }
-
-    private MvcTestResult search(String asPlayer, String query) {
-        return mvc.get().uri("/api/players").queryParam("q", query)
+    private MvcTestResult byHandle(String asPlayer, String handle) {
+        return mvc.get().uri("/api/players/by-handle").queryParam("handle", handle)
                 .header(HttpHeaders.AUTHORIZATION, testPlayers.bearer(asPlayer)).exchange();
     }
 

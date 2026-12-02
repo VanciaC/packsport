@@ -22,6 +22,7 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -121,6 +122,27 @@ class MatchInvitationApiIntegrationTest {
     }
 
     @Test
+    void aStrangerIsInvitedOnlyByTheirFullHandle() {
+        String match = createMatch(Instant.now().plus(2, ChronoUnit.DAYS));
+        String stranger = testPlayers.create("Inconnu");
+        String handle = directory.findProfile(UUID.fromString(stranger)).orElseThrow().handle();
+
+        // A name or a partial handle finds nobody: no list of every "Inconnu".
+        assertThat(inviteByHandle(creator, match, "Inconnu", "A")).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(inviteByHandle(creator, match, handle.substring(0, handle.length() - 1), "A"))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+
+        MvcTestResult invited = inviteByHandle(creator, match, handle.toLowerCase(), "A");
+        assertThat(invited).hasStatusOk();
+        assertThat(invited).bodyJson().extractingPath("$.playerId").isEqualTo(stranger);
+        assertThat(get(stranger, "/api/me/match-invitations")).bodyJson()
+                .extractingPath("$[0].matchId").isEqualTo(match);
+        // Not in the match: cannot invite, handle or not.
+        String outsider = testPlayers.create("Dehors");
+        assertThat(inviteByHandle(outsider, match, handle, "A")).hasStatus(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
     void aPlayedMatchTakesNoInvitation() {
         String match = createMatch(Instant.now().minus(1, ChronoUnit.HOURS));
 
@@ -147,6 +169,14 @@ class MatchInvitationApiIntegrationTest {
                 .header(HttpHeaders.AUTHORIZATION, testPlayers.bearer(by))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"side\": \"" + side + "\"}")
+                .exchange();
+    }
+
+    private MvcTestResult inviteByHandle(String by, String match, String handle, String side) {
+        return mvc.post().uri("/api/matches/" + match + "/invitations")
+                .header(HttpHeaders.AUTHORIZATION, testPlayers.bearer(by))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"handle\": \"" + handle + "\", \"side\": \"" + side + "\"}")
                 .exchange();
     }
 

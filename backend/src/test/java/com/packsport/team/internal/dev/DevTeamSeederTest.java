@@ -13,6 +13,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ActiveProfiles;
 
+import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -61,6 +62,21 @@ class DevTeamSeederTest {
         assertThat(teamService.invitationsOf(bob))
                 .extracting(invitation -> invitation.team().getName())
                 .containsExactly("Les Bleus du mercredi");
+    }
+
+    @Test
+    void lesBleusHasTwoOfAlicesFriendsAndAGuest() {
+        List<UUID> ids = players.findAllIds();
+        Team bleus = teams.findAll().stream()
+                .filter(team -> team.getName().equals("Les Bleus du mercredi"))
+                .findFirst().orElseThrow();
+
+        List<UUID> members = bleus.getMembers().stream().map(member -> member.getPlayerId()).toList();
+        assertThat(members).hasSize(4).startsWith(ids.get(0)).contains(ids.get(2), ids.get(3));
+        assertThat(members).filteredOn(players::isGuest)
+                .singleElement()
+                .satisfies(guest -> assertThat(players.findProfile(guest).orElseThrow().displayName())
+                        .isEqualTo("Tonton"));
     }
 
     @Test

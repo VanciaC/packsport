@@ -18,6 +18,8 @@ import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.UUID;
+
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
@@ -124,6 +126,72 @@ class TeamInvitationApiIntegrationTest {
         assertThat(mvc.put().uri("/api/teams/00000000-0000-0000-0000-000000000001/invitations/" + friend)
                 .header(HttpHeaders.AUTHORIZATION, testPlayers.bearer(captain))
                 .exchange()).hasStatus(HttpStatus.NOT_FOUND);
+    }
+
+    @Test
+    void aStrangerIsInvitedOnlyByTheirFullHandle() {
+        String handle = directory.findProfile(UUID.fromString(stranger)).orElseThrow().handle();
+
+        // A name or a partial handle finds nobody: no list of every "Inconnu".
+        assertThat(inviteByHandle(captain, "Inconnu")).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(inviteByHandle(captain, handle.substring(0, handle.length() - 1)))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+
+        MvcTestResult invited = inviteByHandle(captain, " " + handle.toLowerCase() + " ");
+        assertThat(invited).hasStatusOk();
+        assertThat(invited).bodyJson().extractingPath("$.invited[0].playerId").isEqualTo(stranger);
+        assertThat(get(stranger, "/api/me/team-invitations")).bodyJson()
+                .extractingPath("$[0].teamName").isEqualTo("FC Boulot");
+        // Only a captain invites.
+        assertThat(inviteByHandle(friend, handle)).hasStatus(HttpStatus.FORBIDDEN);
+    }
+
+    @Test
+    void aCaptainAddsAGuestByNameThenCanRemoveThem() throws Exception {
+        MvcTestResult added = addGuest(captain, "Tonton");
+        assertThat(added).hasStatusOk();
+        assertThat(added).bodyJson().extractingPath("$.members.length()").isEqualTo(2);
+        assertThat(added).bodyJson().extractingPath("$.members[1].displayName").isEqualTo("Tonton");
+        assertThat(added).bodyJson().extractingPath("$.members[1].guest").isEqualTo(true);
+        assertThat(added).bodyJson().extractingPath("$.members[1].role").isEqualTo("MEMBER");
+        assertThat(added).bodyJson().extractingPath("$.members[0].guest").isEqualTo(false);
+        String guest = JsonPath.read(added.getResponse().getContentAsString(), "$.members[1].playerId");
+
+        // No invitation for a guest: they have no app to answer it.
+        assertThat(get(captain, "/api/me/teams")).bodyJson().extractingPath("$[0].invited.length()").isEqualTo(0);
+        assertThat(addGuest(captain, "  ")).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(addGuest(friend, "Tata")).hasStatus(HttpStatus.FORBIDDEN);
+
+        // A captain cannot be removed: the team keeps one.
+        assertThat(removeMember(captain, captain)).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(removeMember(friend, guest)).hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(removeMember(captain, guest)).hasStatus(HttpStatus.NO_CONTENT);
+        assertThat(get(captain, "/api/me/teams")).bodyJson().extractingPath("$[0].members.length()").isEqualTo(1);
+        assertThat(removeMember(captain, guest)).hasStatus(HttpStatus.NOT_FOUND);
+        // The guest is still a player: their past matches keep them.
+        assertThat(directory.findProfile(UUID.fromString(guest))).isPresent();
+    }
+
+    private MvcTestResult inviteByHandle(String by, String handle) {
+        return mvc.post().uri("/api/teams/" + team + "/invitations")
+                .header(HttpHeaders.AUTHORIZATION, testPlayers.bearer(by))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"handle\": \"" + handle + "\"}")
+                .exchange();
+    }
+
+    private MvcTestResult addGuest(String by, String name) {
+        return mvc.post().uri("/api/teams/" + team + "/guests")
+                .header(HttpHeaders.AUTHORIZATION, testPlayers.bearer(by))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\": \"" + name + "\"}")
+                .exchange();
+    }
+
+    private MvcTestResult removeMember(String by, String playerId) {
+        return mvc.delete().uri("/api/teams/" + team + "/members/" + playerId)
+                .header(HttpHeaders.AUTHORIZATION, testPlayers.bearer(by))
+                .exchange();
     }
 
     private MvcTestResult invite(String by, String playerId) {

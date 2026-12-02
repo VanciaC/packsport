@@ -1,2 +1,7 @@
-/** Public API of the player feature: finding players with an account (to add to a match). */
-export { playerKeys, SEARCH_MIN, usePlayerSearch } from './api/usePlayerSearch';
+/**
+ * Public API of the player feature: reaching a player with an account by their full handle
+ * (US-60). There is no search by a part of a name.
+ */
+export { playerKeys, usePlayerByHandle, type FoundPlayer } from './api/usePlayerByHandle';
+export { HandleLookup } from './components/HandleLookup';
+export { fullHandle } from './model/handle';
