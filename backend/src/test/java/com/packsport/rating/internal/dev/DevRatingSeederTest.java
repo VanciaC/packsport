@@ -92,6 +92,17 @@ class DevRatingSeederTest {
     }
 
     @Test
+    void oneRaterInThreeSignsAndAliceSeesItOnHerLatestMatchCard() {
+        UUID alice = players.findAllIds().getFirst();
+
+        PlayerCard card = cards.card(alice, "FOOTBALL", CardPeriod.LAST_MATCH).orElseThrow();
+
+        assertThat(ratings.findAll()).anyMatch(PlayerRating::isSigned).anyMatch(rating -> !rating.isSigned());
+        assertThat(card.signedRatings()).isNotEmpty();
+        assertThat(card.anonymousWaiting()).isFalse();
+    }
+
+    @Test
     void fillsThePlayerCards() {
         UUID firstPlayer = players.findAllIds().getFirst();
 

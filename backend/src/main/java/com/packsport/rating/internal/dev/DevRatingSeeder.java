@@ -34,6 +34,9 @@ import java.util.UUID;
  * a match to rate and a card whose latest match is still locked (RG-04). Alice, the demo login,
  * rates everything: {@link DevCardViewSeeder} leaves her a new card to discover.
  * <p>
+ * One player in three signs their ratings (US-58), so the match cards show "Hugo t'a donné 7.5";
+ * with eleven raters per match, at least two stay anonymous (RG-05).
+ * <p>
  * Each player gets a level from their position in the player list, and each rating
  * varies around it by one point at most. On top of it, the matches oldest to latest move the
  * level ({@link #FORM}: rising with a dip) and each category a little apart, so the progress
@@ -102,7 +105,8 @@ class DevRatingSeeder implements ApplicationRunner {
                 for (UUID rated : present) {
                     if (!rated.equals(rater)) {
                         ratingService.rate(match.id(), rater, rated,
-                                scores(codes, level(allPlayers, rated) + form, index, random));
+                                scores(codes, level(allPlayers, rated) + form, index, random),
+                                allPlayers.indexOf(rater) % 3 == 2);
                         count++;
                     }
                 }
