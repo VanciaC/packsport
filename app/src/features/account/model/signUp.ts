@@ -1,3 +1,5 @@
+import type { DeclaredSex } from './sex';
+
 /**
  * The sign-up rules on the app side (US-01, #18), in the player's words. The API checks the
  * same ones (PasswordPolicy, RegisterRequest); checking first spares a refused request and
@@ -9,7 +11,14 @@ export const PASSWORD_MAX = 64;
 export const NICKNAME_MAX = 30;
 export const FULL_NAME_MAX = 60;
 
-export type SignUpForm = { email: string; password: string; nickname: string; fullName: string };
+export type SignUpForm = {
+  email: string;
+  password: string;
+  nickname: string;
+  fullName: string;
+  /** #183: null for "Non défini", which the player can set later in "Mon profil". */
+  sex: DeclaredSex | null;
+};
 
 /**
  * What the password still lacks, e.g. ["8 caractères minimum", "un chiffre"]: shown under the

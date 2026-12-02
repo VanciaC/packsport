@@ -2,7 +2,8 @@ import { router, type Href } from 'expo-router';
 import { Pressable, Text, View } from 'react-native';
 
 import { MyAvatarLink, useMe, useResendConfirmation } from '@/features/account';
-import { CardPreview, useLeftToRate } from '@/features/rating';
+import { agreeAll } from '@/shared/grammar';
+import { CardPreview, useLeftToRate, useLeftToRateSexes } from '@/features/rating';
 import { DEFAULT_SPORT } from '@/shared/config';
 import { useTheme } from '@/shared/theme';
 import {
@@ -30,6 +31,8 @@ export function HomeScreen() {
   const me = useMe();
   const resend = useResendConfirmation();
   const leftToRate = useLeftToRate(true);
+  // #183: the texts agree with the teammates waiting, "joueuses" when they are all women.
+  const leftSexes = useLeftToRateSexes(true);
   const wide = useWideLayout();
   const name = me.data?.displayName ?? '';
   const greeting = <Title subtitle={me.data?.handle}>Salut {name || '…'}</Title>;
@@ -76,10 +79,14 @@ export function HomeScreen() {
         <Panel title="À faire">
           <Shortcut
             icon="star"
-            label="Noter mes coéquipiers"
+            label={agreeAll(leftSexes, 'Noter mes coéquipiers', 'Noter mes coéquipières')}
             detail={
               leftToRate > 0
-                ? `${leftToRate} ${leftToRate > 1 ? 'joueurs attendent' : 'joueur attend'} ta note`
+                ? `${leftToRate} ${
+                    leftToRate > 1
+                      ? agreeAll(leftSexes, 'joueurs attendent', 'joueuses attendent')
+                      : agreeAll(leftSexes, 'joueur attend', 'joueuse attend')
+                  } ta note`
                 : 'Rien à noter pour l’instant'
             }
             badge={leftToRate}

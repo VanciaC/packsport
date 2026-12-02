@@ -1140,6 +1140,84 @@
           ]
         },
         {
+          "name": "Set my sex (once)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/sex",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "sex"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sex\": \"WOMAN\"\n}"
+            },
+            "description": "#183: MAN or WOMAN, for grammatical agreement in the apps (never shown on the card). Optional at sign-up (`sex` in the register body); while not defined, it can be set here, once. The same value again changes nothing."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Change my sex (refused)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/sex",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "sex"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sex\": \"MAN\"\n}"
+            },
+            "description": "#183: once set, the sex can no longer change: 409."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 409\", () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "Set my position in football",
           "request": {
             "method": "PUT",
@@ -1273,7 +1351,7 @@
                 "me"
               ]
             },
-            "description": "Reads back the strong foot and the position per sport."
+            "description": "Reads back the strong foot and the position per sport. And the sex (#183)."
           },
           "event": [
             {
@@ -1289,7 +1367,8 @@
                   "  pm.expect(body.showPosition).to.eql(true);",
                   "  pm.expect(body.showStrongFoot).to.eql(false);",
                   "});",
-                  "pm.test(\"atout in football\", () => pm.expect(body.atouts.FOOTBALL).to.eql(\"WALL\"));"
+                  "pm.test(\"atout in football\", () => pm.expect(body.atouts.FOOTBALL).to.eql(\"WALL\"));",
+                  "pm.test(\"sex, set once\", () => pm.expect(body.sex).to.eql(\"WOMAN\"));"
                 ]
               }
             }

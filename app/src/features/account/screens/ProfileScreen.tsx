@@ -147,6 +147,7 @@ export function ProfileScreen() {
             showStrongFoot: me.data.showStrongFoot ?? true,
             showAtout: me.data.showAtout ?? true,
             showManOfTheMatch: me.data.showManOfTheMatch ?? true,
+            sex: me.data.sex ?? null,
           }}
           photo={
             <Panel dense={wide} title="Ma photo">

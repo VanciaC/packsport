@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ActivityIndicator, Animated, Pressable, Text, View } from 'react-native';
 
 import { apiUrl } from '@/shared/config';
+import { agree, agreeAll } from '@/shared/grammar';
 import { useTheme } from '@/shared/theme';
 import { Avatar, Button, Icon, Notice, usePressScale } from '@/shared/ui';
 
@@ -40,6 +41,8 @@ export function ManOfTheMatchVote({ matchId }: { matchId: string }) {
   const choice = picked ?? myVote ?? null;
   const changed = choice !== null && choice !== myVote;
   const totalVotes = candidates.reduce((sum, candidate) => sum + (candidate.votes ?? 0), 0);
+  // #183: "la meilleure joueuse" when every candidate is a woman.
+  const sexes = candidates.map((candidate) => candidate.sex);
 
   return (
     <View className="gap-4 overflow-hidden rounded-[28px] border-2 border-highlight bg-surface p-5">
@@ -53,13 +56,18 @@ export function ManOfTheMatchVote({ matchId }: { matchId: string }) {
           </View>
         </View>
         <View className="flex-1">
-          <Text className="font-display text-3xl uppercase leading-8 text-ink">Homme du match</Text>
+          {/* Neutral (#183): the vote may elect a man or a woman. */}
+          <Text className="font-display text-3xl uppercase leading-8 text-ink">MVP du match</Text>
           <Text className="font-body text-sm text-ink-muted">
             {!open
               ? 'Le vote est fermé.'
               : winner
-                ? 'Vote pour le meilleur joueur de l’équipe gagnante.'
-                : 'Match nul : tous les joueurs peuvent être élus.'}
+                ? `Vote pour ${agreeAll(sexes, 'le meilleur joueur', 'la meilleure joueuse')} de l’équipe gagnante.`
+                : agreeAll(
+                    sexes,
+                    'Match nul : tous les joueurs peuvent être élus.',
+                    'Match nul : toutes les joueuses peuvent être élues.',
+                  )}
             {totalVotes > 0
               ? ` ${totalVotes} vote${totalVotes > 1 ? 's' : ''} pour l’instant.`
               : ''}
@@ -105,7 +113,7 @@ export function ManOfTheMatchVote({ matchId }: { matchId: string }) {
               ? 'Vote enregistré. Tu peux en changer tant que le vote est ouvert.'
               : choice
                 ? 'Valide pour envoyer ton vote.'
-                : 'Choisis un joueur, puis valide ton vote.'}
+                : `Choisis ${agreeAll(sexes, 'un joueur', 'une joueuse')}, puis valide ton vote.`}
           </Text>
         </View>
       ) : null}
@@ -144,7 +152,9 @@ function CandidateCard({
         accessibilityRole="radio"
         accessibilityState={{ checked: chosen, disabled }}
         accessibilityLabel={`${name}, ${candidate.votes ?? 0} vote${(candidate.votes ?? 0) > 1 ? 's' : ''}${
-          candidate.leader ? ', homme du match pour l’instant' : ''
+          candidate.leader
+            ? `, ${agree(candidate.sex, 'homme', 'femme')} du match pour l’instant`
+            : ''
         }`}
         disabled={disabled}
         onPress={onPress}

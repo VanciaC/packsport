@@ -3,6 +3,7 @@ import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 
 import { SEARCH_MIN, usePlayerSearch } from '@/features/player';
 import { apiUrl } from '@/shared/config';
+import { agreeAll } from '@/shared/grammar';
 import { useTheme } from '@/shared/theme';
 import { Avatar, Button, Icon, Panel, TextField, useDebouncedValue } from '@/shared/ui';
 
@@ -46,6 +47,9 @@ export function SidePicker({
     (player) => player.id && !picked.has(player.id) && !taken.has(player.id),
   );
 
+  // #183: "joueuses" when every one on the side is a woman; a guest has no sex, so masculine.
+  const sexes = [...side.players.map((player) => player.sex), ...side.guests.map(() => null)];
+
   const add = (player: PickedPlayer) => {
     onChange(withPlayer(side, player));
     setQuery('');
@@ -54,7 +58,7 @@ export function SidePicker({
   return (
     <Panel
       title={title}
-      hint={`${size} / ${playersPerSide} joueurs${size > playersPerSide ? ` (dont ${size - playersPerSide} remplaçant${size - playersPerSide > 1 ? 's' : ''})` : ''}`}
+      hint={`${size} / ${playersPerSide} ${agreeAll(sexes, 'joueurs', 'joueuses')}${size > playersPerSide ? ` (dont ${size - playersPerSide} remplaçant${size - playersPerSide > 1 ? 's' : ''})` : ''}`}
     >
       {/* Who is on the side: tap the cross to take a player out. */}
       {size > 0 ? (
@@ -116,6 +120,7 @@ export function SidePicker({
                       id: player.id!,
                       displayName: player.displayName ?? '',
                       photoUrl: player.photoUrl,
+                      sex: player.sex,
                     })
                   }
                   className="flex-row items-center gap-3 rounded-xl border border-line bg-canvas px-3 py-2 active:border-brand active:bg-raised"
@@ -169,7 +174,9 @@ export function SidePicker({
       {size >= playersPerSide ? (
         <View className="flex-row items-center gap-1.5">
           <Icon name="check" color={colors['fair-play']} size={16} strokeWidth={3} />
-          <Text className="font-body-semibold text-sm text-fair-play">Assez de joueurs</Text>
+          <Text className="font-body-semibold text-sm text-fair-play">
+            {agreeAll(sexes, 'Assez de joueurs', 'Assez de joueuses')}
+          </Text>
         </View>
       ) : null}
     </Panel>

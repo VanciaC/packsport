@@ -87,6 +87,47 @@ class MyPlayingProfileApiIntegrationTest {
     }
 
     @Test
+    void sexIsNotDefinedUntilThePlayerSaysIt() {
+        assertThat(me()).bodyJson().extractingPath("$.sex").isNull();
+
+        assertThat(put("/api/me/sex", "{\"sex\":\"WOMAN\"}")).hasStatus(HttpStatus.NO_CONTENT);
+
+        assertThat(me()).bodyJson().extractingPath("$.sex").isEqualTo("WOMAN");
+    }
+
+    @Test
+    void sexCanNoLongerChangeOnceSet() {
+        put("/api/me/sex", "{\"sex\":\"MAN\"}");
+
+        assertThat(put("/api/me/sex", "{\"sex\":\"MAN\"}")).hasStatus(HttpStatus.NO_CONTENT);
+        assertThat(put("/api/me/sex", "{\"sex\":\"WOMAN\"}")).hasStatus(HttpStatus.CONFLICT);
+        assertThat(me()).bodyJson().extractingPath("$.sex").isEqualTo("MAN");
+    }
+
+    @Test
+    void sexIsManOrWoman() {
+        assertThat(put("/api/me/sex", "{\"sex\":null}")).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(put("/api/me/sex", "{\"sex\":\"OTHER\"}")).hasStatus(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
+    void sexGivenAtSignUpIsOnMeButNotShownOnTheCard() throws Exception {
+        MvcTestResult signUp = mvc.post().uri("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"email\":\"lea@example.test\",\"password\":\"Strong-foot-2026!\",\"nickname\":\"Lea\","
+                        + "\"sex\":\"WOMAN\"}")
+                .exchange();
+        assertThat(signUp).hasStatus(HttpStatus.CREATED);
+        String bearer = "Bearer " + JsonPath.read(signUp.getResponse().getContentAsString(), "$.accessToken");
+
+        MvcTestResult me = mvc.get().uri("/api/me").header(HttpHeaders.AUTHORIZATION, bearer).exchange();
+        assertThat(me).bodyJson().extractingPath("$.sex").isEqualTo("WOMAN");
+        // Set at sign-up: it can no longer change.
+        MvcTestResult change = mvc.put().uri("/api/me/sex").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"sex\":\"MAN\"}").header(HttpHeaders.AUTHORIZATION, bearer).exchange();
+        assertThat(change).hasStatus(HttpStatus.CONFLICT);
+    }
+
+    @Test
     void refusesAFootThatDoesNotExist() {
         assertThat(put("/api/me/strong-foot", "{\"strongFoot\":\"HEAD\"}")).hasStatus(HttpStatus.BAD_REQUEST);
     }

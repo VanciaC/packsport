@@ -64,7 +64,7 @@ public class AccountService {
             throw new EmailAlreadyUsedException();
         }
         // Same transaction: if the account can't be saved, the player is rolled back too.
-        PlayerProfile player = players.registerWithAccount(command.nickname(), command.fullName());
+        PlayerProfile player = players.registerWithAccount(command.nickname(), command.fullName(), command.sex());
         Account account = accounts.save(new Account(player.id(), email, passwordEncoder.encode(command.password())));
         emails.sendConfirmation(account, player);
         return tokens.openSession(account, player, Instant.now());

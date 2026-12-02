@@ -2,6 +2,7 @@ package com.packsport.account.internal.dev;
 
 import com.packsport.account.internal.service.AccountService;
 import com.packsport.account.internal.service.RegisterAccount;
+import com.packsport.player.Sex;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.ApplicationArguments;
@@ -49,10 +50,20 @@ class DevAccountSeeder implements ApplicationRunner {
             String email = name.toLowerCase(Locale.ROOT) + "@packsport.dev";
             // Jules and Karim only give their real name: the card shows it instead of a nickname.
             boolean realNameOnly = name.equals("Jules") || name.equals("Karim");
+            Sex sex = sexOf(name);
             accountService.register(realNameOnly
-                    ? new RegisterAccount(email, PASSWORD, null, name + " Martin")
-                    : new RegisterAccount(email, PASSWORD, name, null));
+                    ? new RegisterAccount(email, PASSWORD, null, name + " Martin", sex)
+                    : new RegisterAccount(email, PASSWORD, name, null, sex));
         }
         log.info("Seeded {} demo players, e.g. alice@packsport.dev / {}", NICKNAMES.size(), PASSWORD);
+    }
+
+    /** #183: five women, six men, and Karim who left it undefined (he can set it in his profile). */
+    static Sex sexOf(String name) {
+        return switch (name) {
+            case "Alice", "Chloe", "Emma", "Ines", "Lea" -> Sex.WOMAN;
+            case "Karim" -> null;
+            default -> Sex.MAN;
+        };
     }
 }

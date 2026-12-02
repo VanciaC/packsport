@@ -17,7 +17,7 @@ Early development. The web version comes first, mobile after V1.
 ### What the player app does
 
 **Account**
-- Sign-up: email, password (its rules checked while typing), nickname and/or real name.
+- Sign-up: email, password (its rules checked while typing), nickname and/or real name, sex (Homme / Femme / Non défini, #183).
 - Self-assessment right after ("Comment tu te vois ?"): one slider per category, skippable, redone later from "Mon profil".
 - Login, forgotten password, and the email links (confirm the email, reset the password).
 
@@ -47,7 +47,7 @@ Early development. The web version comes first, mobile after V1.
 
 **"Mon profil"**
 - Profile photo: phone gallery, or a file on the web (JPEG, PNG or WebP, 5 MB at most), framed in the round avatar (drag, zoom slider) before saving; can be removed.
-- Identity: nickname, real name and tag (the handle must stay free).
+- Identity: nickname, real name and tag (the handle must stay free), and the sex: "Femme" or "Homme" once set, never changed; while not defined, it can be set here, once.
 - "Sur le terrain": favourite position, strong foot and atout (US-56: one of the five starter atouts, one per position, open to everyone; achievements will unlock more), each with a "show on my card" switch, on by default.
 - "Enregistrer" saves (a toast confirms), "Annuler les modifications" drops the changes. On a wide window: a save bar on top and three dense columns from 1280 px.
 
@@ -59,6 +59,7 @@ Early development. The web version comes first, mobile after V1.
 - "Nouveau match": date ("Aujourd'hui" / "Hier"), time, place in free text, format, then each side's players found by name or handle, or added as guests; side sizes are checked while filling. The form is kept as a draft on the device (SecureStore on a phone, localStorage on the web), offered again, deletable, and dropped after 3 days or once the match is created.
 
 **Look and feel**
+- Texts agree with the player's sex (#183): "Notée", "Valider cette joueuse", "Femme du match" for a woman; a group is feminine only when every one is a woman ("5 joueuses"), masculine otherwise and when the sex is not defined. The sex is never shown on the card; anonymous raters ("Noté par 4 joueurs") stay masculine.
 - Buttons are slanted blocks in condensed capitals with an arrow that darts forward; screens rise into place when they open.
 - Light animations (pressed buttons, sliding selector, card values coming in) follow the system's "reduce motion" setting.
 
@@ -92,7 +93,7 @@ The backend is a modular monolith. Each direct sub-package of `com.packsport` is
 | Module | Responsibility |
 |---|---|
 | `account` | Sign-up, login and tokens (JWT access token, refresh token); `@CurrentPlayer` gives controllers the logged-in player |
-| `player` | Players and their identity (nickname, real name, tag), photo, strong foot and favourite position per sport, including guests (players without an account) |
+| `player` | Players and their identity (nickname, real name, tag, sex set once), photo, strong foot and favourite position per sport, including guests (players without an account) |
 | `sport` | Sports and their configuration (rating categories, stats, positions) stored as data and served to the apps; scoring rules per sport behind `SportRules` |
 | `match` | Matches: format, sides and the players present on each side; `MatchDirectory` gives other modules a read-only `MatchSummary` |
 | `team` | Teams of one sport, their members and captains |
@@ -137,7 +138,7 @@ The player app lives in `app/`: Expo (React Native + TypeScript), run in the bro
 - **Structure**, mirroring the backend modules (rules in `CLAUDE.md`, checked by `npm run lint`):
   - `src/app/`: routes only (Expo Router): `(public)/login.tsx` is `/login` and just points to a feature's screen. Folders in parentheses are groups that never show in the URL: `(public)` for pages open to everyone (login, email links), `(signed-in)` for the rest, whose layout redirects to `/login` without a session and draws the bottom tab bar (Expo Router's headless tabs, `expo-router/ui`, styled by `TabBar` in `shared/ui`). On a wide window (`useWideLayout()`, 1024 px and more), the same layout draws the sidebar of the desktop mock-up (`SideNav`) instead, and `Screen` widens its column; phones and the installed PWA stay below that width. A new section is a route file in `(signed-in)/` plus a `TabTrigger` in both branches of that layout.
   - `src/features/<name>/` (`account`, `sport`, `home`, then `rating`...): `api/` hooks, `model/` pure logic, `components/`, `screens/`, and `index.ts`, the feature's public API.
-  - `src/shared/`: API client, UI kit, config; knows no feature.
+  - `src/shared/`: API client, UI kit, config, grammar (`agree` / `agreeAll`: masculine or feminine from the players' sex); knows no feature.
 - **Styles** use Tailwind classes through NativeWind (`className="bg-brand p-4"`). Colours are named by role (`canvas`, `ink`, `brand`...) and defined once, in a light and a dark version, in `app/src/shared/theme/palette.ts`; the app follows the device's theme live. The dark theme is the PackSport identity of the [mock-ups](https://claude.ai/artifact/VahfJuJfsSqNzxNXgcxfL7) (night blue, bright yellow); the light one keeps the same roles on a light page. A test checks that every text colour reaches a 4.5:1 contrast on its backgrounds in both themes.
 - **Fonts**: Barlow Condensed for titles and numbers, Inter for text, shipped with the app (`@expo-google-fonts`) and loaded before the first screen. Use one class per weight (`font-body`, `font-body-bold`, `font-display`...), never `font-bold`: a custom font has no bold of its own on mobile. After changing `tailwind.config.js`, restart Metro with `npx expo start --clear`.
 - **API calls** go through `app/src/shared/api/client.ts`, typed from the OpenAPI description: `api.GET('/api/players/{playerId}/card', ...)` fails to compile if the path, a parameter or a field is wrong. Screens never call it directly: each feature wraps its calls in hooks (`useMe`, `useSport`...). `app/src/shared/api/schema.d.ts` is generated (`make api-client`) and committed, so the app builds without a running API.

@@ -3,7 +3,7 @@
  * built from the ratings, and its screen with the radar chart.
  */
 export { useCardComparison } from './api/useCardComparison';
-export { useLeftToRate, useMatchesToRate } from './api/useMatchesToRate';
+export { useLeftToRate, useLeftToRateSexes, useMatchesToRate } from './api/useMatchesToRate';
 export { ratingKeys, usePlayerCard } from './api/usePlayerCard';
 export { CardPreview } from './components/CardPreview';
 export { formatRating } from './model/cardDisplay';

@@ -1,6 +1,7 @@
 import { Text, View } from 'react-native';
 
 import type { components } from '@/shared/api/schema';
+import { agree } from '@/shared/grammar';
 import { useTheme } from '@/shared/theme';
 import { CountUp, Icon, type IconName } from '@/shared/ui';
 
@@ -27,7 +28,13 @@ export function StatTotals({ card, tone }: { card: PlayerCard; tone: 'surface' |
   );
   // US-25: the man-of-the-match titles, unless the player hides them (null).
   if (card.manOfTheMatch != null) {
-    items.push({ key: 'MOTM', icon: 'trophy', total: card.manOfTheMatch, label: 'Homme du match' });
+    items.push({
+      key: 'MOTM',
+      icon: 'trophy',
+      total: card.manOfTheMatch,
+      // #183: the sex is never shown on the card, it only makes this word agree.
+      label: agree(card.sex, 'Homme du match', 'Femme du match'),
+    });
   }
 
   // Equal columns: the same room for each icon and number, whatever their width (#45).

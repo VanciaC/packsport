@@ -4,6 +4,7 @@ import { ActivityIndicator, Text, View } from 'react-native';
 
 import { useSport } from '@/features/sport';
 import { apiUrl, DEFAULT_SPORT } from '@/shared/config';
+import { agreeAll } from '@/shared/grammar';
 import { useTheme } from '@/shared/theme';
 import {
   Avatar,
@@ -208,7 +209,12 @@ function Sheet({
     return {
       name: sideLabel(view?.name, side),
       tag: match.mySide === side ? 'Ton équipe' : undefined,
-      detail: `${count} joueur${count > 1 ? 's' : ''}`,
+      // #183: "5 joueuses" when they are all women.
+      detail: `${count} ${agreeAll(
+        (view?.players ?? []).map((player) => player.sex),
+        count > 1 ? 'joueurs' : 'joueur',
+        count > 1 ? 'joueuses' : 'joueuse',
+      )}`,
       mine: match.mySide === side,
     };
   };
