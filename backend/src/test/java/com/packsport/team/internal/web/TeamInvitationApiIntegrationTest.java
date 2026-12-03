@@ -63,6 +63,28 @@ class TeamInvitationApiIntegrationTest {
     }
 
     @Test
+    void aPlayerBelongsToSeveralTeamsAtOnce() throws Exception {
+        // US-09: Zoé leads her Wednesday team and joins the captain's work team on top of it.
+        MvcTestResult own = mvc.post().uri("/api/teams")
+                .header(HttpHeaders.AUTHORIZATION, testPlayers.bearer(friend))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"sportCode\": \"FOOTBALL\", \"name\": \"Les Bleus du mercredi\"}")
+                .exchange();
+        assertThat(own).hasStatus(HttpStatus.CREATED);
+
+        invite(captain, friend);
+        assertThat(mvc.put().uri("/api/me/team-invitations/" + team)
+                .header(HttpHeaders.AUTHORIZATION, testPlayers.bearer(friend)).exchange()).hasStatusOk();
+
+        MvcTestResult teams = get(friend, "/api/me/teams");
+        assertThat(teams).bodyJson().extractingPath("$.length()").isEqualTo(2);
+        assertThat(teams).bodyJson().extractingPath("$[*].name").asArray()
+                .containsExactlyInAnyOrder("Les Bleus du mercredi", "FC Boulot");
+        assertThat(teams).bodyJson().extractingPath("$[*].myRole").asArray()
+                .containsExactlyInAnyOrder("CAPTAIN", "MEMBER");
+    }
+
+    @Test
     void aFriendInvitedJoinsOnceTheyAccept() {
         MvcTestResult invited = invite(captain, friend);
         assertThat(invited).hasStatusOk();
