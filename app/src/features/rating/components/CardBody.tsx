@@ -4,7 +4,6 @@ import { Pressable, Text, View } from 'react-native';
 import type { components } from '@/shared/api/schema';
 import { SectionTitle, useWideLayout } from '@/shared/ui';
 
-import { BigCard } from './BigCard';
 import { IdentityCard } from './IdentityCard';
 import { RadarChart } from './RadarChart';
 import { RecordPanel } from './RecordPanel';
@@ -59,7 +58,8 @@ export function CardBody({
       <View className="flex-row flex-wrap items-start gap-6">
         <View className="min-w-[340px] max-w-[440px] flex-1 gap-4">
           {top}
-          <BigCard card={card} selected={selected} onSelect={onSelect} />
+          {/* The same card as on a phone (#254): the yellow card is kept for the new-card ceremony. */}
+          <IdentityCard card={card} selected={selected} onSelect={onSelect} />
           <SignedRatingsPanel card={card} />
         </View>
         <View className="min-w-[340px] flex-[1.4] items-center gap-4 rounded-[28px] border border-line bg-surface p-6">

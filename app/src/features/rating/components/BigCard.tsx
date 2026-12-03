@@ -14,11 +14,10 @@ import { StatTotals } from './StatTotals';
 type PlayerCard = components['schemas']['PlayerCardResponse'];
 
 /**
- * The player card of the desktop mock-up (#123): one big yellow card, the overall rating (a
- * ring, like on the phone since #254) and the photo on top, the name, "atout" (US-56, hidden
- * while empty) and counters at the bottom,
- * the ball faintly in the corner. On a phone, `IdentityCard` shows the same data in a compact
- * row.
+ * The player card as a big yellow trading card (#123), shown by the new-card ceremony (#188): the
+ * overall rating (a ring, #254) and the photo on top, the name, "atout" (US-56, hidden while
+ * empty) and counters at the bottom, the ball faintly in the corner. "Ma carte" shows
+ * `IdentityCard` on every screen size since #254.
  */
 export function BigCard({
   card,
