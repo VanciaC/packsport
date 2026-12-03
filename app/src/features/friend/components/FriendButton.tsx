@@ -1,8 +1,7 @@
-import { useState } from 'react';
 import { Text, View } from 'react-native';
 
 import { agree, type Sex } from '@/shared/grammar';
-import { Button, Notice } from '@/shared/ui';
+import { Button, useErrorToast } from '@/shared/ui';
 
 import { useAddFriend, useFriends, useRemoveFriend } from '../api/useFriends';
 import { friendStatusOf } from '../model/friends';
@@ -15,7 +14,7 @@ export function FriendButton({ playerId, sex }: { playerId: string; sex?: Sex })
   const friends = useFriends();
   const add = useAddFriend();
   const remove = useRemoveFriend();
-  const [error, setError] = useState<string | null>(null);
+  const setError = useErrorToast();
   if (friends.isPending) return null;
   const status = friendStatusOf(friends.data, playerId);
 
@@ -47,7 +46,6 @@ export function FriendButton({ playerId, sex }: { playerId: string; sex?: Sex })
           />
         </View>
       )}
-      {error ? <Notice tone="error" message={error} /> : null}
     </View>
   );
 }

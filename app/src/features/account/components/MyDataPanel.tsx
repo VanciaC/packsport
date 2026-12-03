@@ -2,7 +2,7 @@ import { type Href, router } from 'expo-router';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 
-import { Button, Notice, Panel, TextField } from '@/shared/ui';
+import { Button, Notice, Panel, TextField, useErrorToast } from '@/shared/ui';
 
 import { useDeleteAccount, useExportMyData } from '../api/useMyData';
 import { deletionProblem } from '../model/myData';
@@ -14,6 +14,7 @@ import { deletionProblem } from '../model/myData';
  */
 export function MyDataPanel({ dense }: { dense?: boolean }) {
   const exporting = useExportMyData();
+  const showError = useErrorToast();
   const deleting = useDeleteAccount();
   const [asking, setAsking] = useState(false);
   const [password, setPassword] = useState('');
@@ -43,10 +44,9 @@ export function MyDataPanel({ dense }: { dense?: boolean }) {
             variant="secondary"
             size={dense ? 'sm' : 'md'}
             loading={exporting.isPending}
-            onPress={() => exporting.mutate()}
+            onPress={() => exporting.mutate(undefined, { onSuccess: showError })}
           />
         </View>
-        {exporting.data ? <Notice tone="error" message={exporting.data} /> : null}
         {asking ? (
           <View accessibilityRole="alert" className="gap-3">
             <Notice

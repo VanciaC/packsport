@@ -2,7 +2,14 @@ import { useRef, useState } from 'react';
 import { Text, View } from 'react-native';
 
 import { PersonRow } from '@/features/friend';
-import { Button, ConfirmButton, Notice, Panel, TextField, type TextFieldInput } from '@/shared/ui';
+import {
+  Button,
+  ConfirmButton,
+  Panel,
+  TextField,
+  type TextFieldInput,
+  useErrorToast,
+} from '@/shared/ui';
 
 import { useAddMatchGuest, useRemoveMatchPlayer } from '../api/useLineup';
 import type { MyMatch } from '../api/useMyMatches';
@@ -29,7 +36,7 @@ function SideLineup({ match, side }: { match: MyMatch; side: 'A' | 'B' }) {
   const add = useAddMatchGuest();
   const remove = useRemoveMatchPlayer();
   const [guest, setGuest] = useState('');
-  const [error, setError] = useState<string | null>(null);
+  const setError = useErrorToast();
   const guestInput = useRef<TextFieldInput>(null);
   const view = side === 'A' ? match.sideA : match.sideB;
   const missing = missingText(match, side);
@@ -50,7 +57,6 @@ function SideLineup({ match, side }: { match: MyMatch; side: 'A' | 'B' }) {
       title={`Composition · ${sideLabel(view?.name, side)}`}
       hint="Jusqu’au coup d’envoi : ajoute un invité sans l’app, ou retire un absent."
     >
-      {error ? <Notice tone="error" message={error} /> : null}
       <View className="gap-2">
         {(view?.players ?? []).map((player) => (
           <PersonRow

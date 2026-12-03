@@ -9,6 +9,7 @@ import { useEffect, useState } from 'react';
 import { AuthProvider, connectApiToSession } from '@/features/account';
 import { setUpServiceWorker } from '@/shared/pwa';
 import { fonts, ThemeProvider, useTheme } from '@/shared/theme';
+import { ToastProvider } from '@/shared/ui';
 
 // Every `api` call carries the logged-in player's token (shared/ can't import features itself).
 connectApiToSession();
@@ -41,7 +42,9 @@ export default function RootLayout() {
     <ThemeProvider>
       <QueryClientProvider client={queryClient}>
         <AuthProvider>
-          <ThemedStack />
+          <ToastProvider>
+            <ThemedStack />
+          </ToastProvider>
         </AuthProvider>
       </QueryClientProvider>
     </ThemeProvider>

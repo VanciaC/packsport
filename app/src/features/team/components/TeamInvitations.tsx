@@ -1,8 +1,7 @@
-import { useState } from 'react';
 import { View } from 'react-native';
 
 import { PersonRow } from '@/features/friend';
-import { Button, Notice, Panel } from '@/shared/ui';
+import { Button, Panel, useErrorToast } from '@/shared/ui';
 
 import { useAnswerTeamInvitation, useTeamInvitations } from '../api/useTeams';
 import { memberCount } from '../model/teams';
@@ -14,13 +13,12 @@ import { memberCount } from '../model/teams';
 export function TeamInvitations() {
   const invitations = useTeamInvitations();
   const answer = useAnswerTeamInvitation();
-  const [error, setError] = useState<string | null>(null);
+  const setError = useErrorToast();
   const list = invitations.data ?? [];
   if (list.length === 0) return null;
 
   return (
     <Panel title="Invitations d’équipe" hint="Un capitaine veut te compter parmi les siens">
-      {error ? <Notice tone="error" message={error} /> : null}
       {list.map((invitation) => (
         <PersonRow
           key={invitation.teamId}

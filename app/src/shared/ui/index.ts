@@ -39,3 +39,4 @@ export { Toggle } from './Toggle';
 export { Label, Title } from './Title';
 export { useDebouncedValue } from './useDebouncedValue';
 export { isWide, useWideLayout, WIDE_MIN_WIDTH } from './useWideLayout';
+export { ToastProvider, useErrorToast, useToast } from './ToastProvider';

@@ -1,9 +1,8 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
 import { View } from 'react-native';
 
 import { PersonRow } from '@/features/friend';
-import { Button, Notice, Panel } from '@/shared/ui';
+import { Button, Panel, useErrorToast } from '@/shared/ui';
 
 import { useAnswerMatchInvitation, useMatchInvitations } from '../api/useMatchInvitations';
 import { matchWhen, sideLabel } from '../model/matchDisplay';
@@ -16,7 +15,7 @@ import { matchWhen, sideLabel } from '../model/matchDisplay';
 export function MatchInvitations() {
   const invitations = useMatchInvitations();
   const answer = useAnswerMatchInvitation();
-  const [error, setError] = useState<string | null>(null);
+  const setError = useErrorToast();
   const list = invitations.data ?? [];
   if (list.length === 0) return null;
 
@@ -30,7 +29,6 @@ export function MatchInvitations() {
 
   return (
     <Panel title="Invitations à un match" hint="Un ami te garde une place">
-      {error ? <Notice tone="error" message={error} /> : null}
       {list.map((invitation) => (
         <PersonRow
           key={invitation.matchId}

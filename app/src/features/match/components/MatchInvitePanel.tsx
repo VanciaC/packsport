@@ -3,7 +3,7 @@ import { Text, View } from 'react-native';
 
 import { FriendPicker, PersonRow } from '@/features/friend';
 import { agree } from '@/shared/grammar';
-import { Button, Notice, Panel, Segmented } from '@/shared/ui';
+import { Button, Panel, Segmented, useErrorToast } from '@/shared/ui';
 
 import {
   useCancelMatchInvitation,
@@ -25,7 +25,7 @@ export function MatchInvitePanel({ match }: { match: MyMatch }) {
   const inviteByHandle = useInviteToMatchByHandle();
   const cancel = useCancelMatchInvitation();
   const [side, setSide] = useState<'A' | 'B'>(match.mySide ?? 'A');
-  const [error, setError] = useState<string | null>(null);
+  const setError = useErrorToast();
   const free = freeSpots(match, side);
   const waiting = (['A', 'B'] as const).flatMap((key) =>
     ((key === 'A' ? match.sideA : match.sideB)?.invited ?? []).map((player) => ({
@@ -48,7 +48,6 @@ export function MatchInvitePanel({ match }: { match: MyMatch }) {
         value={side}
         onChange={setSide}
       />
-      {error ? <Notice tone="error" message={error} /> : null}
       {free === 0 ? (
         <Text className="font-body text-sm text-ink-muted">
           Cette équipe est complète, remplaçants et invitations compris.
