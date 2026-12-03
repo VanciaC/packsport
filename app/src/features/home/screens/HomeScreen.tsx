@@ -2,11 +2,16 @@ import { router, type Href } from 'expo-router';
 import { Pressable, Text, View } from 'react-native';
 
 import { MyAvatarLink, useMe, useResendConfirmation } from '@/features/account';
-import { agreeAll } from '@/shared/grammar';
 import { useFriends } from '@/features/friend';
-import { ChallengesPanel, MatchInvitations } from '@/features/match';
-import { CardPreview, ProgressPanel, useLeftToRate, useLeftToRateSexes } from '@/features/rating';
-import { TeamInvitations } from '@/features/team';
+import { useMatchInvitations } from '@/features/match';
+import {
+  CardPreview,
+  ProgressPanel,
+  useCardNewsLabel,
+  useLeftToRate,
+  useLeftToRateSexes,
+} from '@/features/rating';
+import { useChallenges, useTeamInvitations } from '@/features/team';
 import { DEFAULT_SPORT } from '@/shared/config';
 import { useTheme } from '@/shared/theme';
 import {
@@ -23,9 +28,13 @@ import {
   type IconName,
 } from '@/shared/ui';
 
+import { homeNews, type NewsInput } from '../model/news';
+
 /**
  * Home of a logged-in player, after the "Accueil" mock-up: the greeting, the email reminder,
- * the player card in short and the next things to do. On a wide window (#146) the card and
+ * the player card in short and "Du nouveau !" (#221): only what is new or waiting (ratings, a
+ * new card, challenges, invitations, friend requests), each row opening the page where it is
+ * answered, or "Rien à signaler". On a wide window (#146) the card and
  * the shortcuts sit in the two columns every page shares; the logout is in the sidebar and in
  * "Mon profil". Under them, the progress match after match (US-31). The mock-up's next match
  * and badge blocks come with their stories (#39, #56).
@@ -38,6 +47,20 @@ export function HomeScreen() {
   const leftSexes = useLeftToRateSexes(true);
   const wide = useWideLayout();
   const friendRequests = useFriends().data?.incoming?.length ?? 0;
+  const cardNews = useCardNewsLabel(DEFAULT_SPORT);
+  const matchInvitations = useMatchInvitations().data?.length ?? 0;
+  const challengesReceived = useChallenges().data?.received?.length ?? 0;
+  const teamInvitations = useTeamInvitations().data?.length ?? 0;
+  const news = homeNews({
+    leftToRate,
+    leftSexes,
+    mySex: me.data?.sex,
+    cardNews: cardNews as NewsInput['cardNews'],
+    matchInvitations,
+    challengesReceived,
+    teamInvitations,
+    friendRequests,
+  });
   const name = me.data?.displayName ?? '';
   const greeting = <Title subtitle={me.data?.handle}>Salut {name || '…'}</Title>;
 
@@ -77,69 +100,37 @@ export function HomeScreen() {
         />
       ) : null}
 
-      {/* #86: what friends asked, answered right here. */}
-      <MatchInvitations />
-      <TeamInvitations />
-      {/* US-53: another team challenges one of mine. */}
-      <ChallengesPanel />
-
       <Columns>
-        <CardPreview playerId={me.data?.playerId} sportCode={DEFAULT_SPORT} />
-        <Panel title="À faire">
-          <Shortcut
-            icon="star"
-            label={agreeAll(leftSexes, 'Noter mes coéquipiers', 'Noter mes coéquipières')}
-            detail={
-              leftToRate > 0
-                ? `${leftToRate} ${
-                    leftToRate > 1
-                      ? agreeAll(leftSexes, 'joueurs attendent', 'joueuses attendent')
-                      : agreeAll(leftSexes, 'joueur attend', 'joueuse attend')
-                  } ta note`
-                : 'Rien à noter pour l’instant'
-            }
-            badge={leftToRate}
-            href="/rate"
-          />
-          <Shortcut
-            icon="card"
-            label="Voir ma carte"
-            detail="Ton radar et tes stats"
-            href="/card"
-          />
-          <Shortcut
-            icon="user-plus"
-            label="Mes amis"
-            detail={
-              friendRequests > 0
-                ? `${friendRequests} demande${friendRequests > 1 ? 's' : ''} à accepter`
-                : 'Ajoute tes coéquipiers pour les inviter'
-            }
-            badge={friendRequests}
-            href="/friends"
-          />
-          <Shortcut
-            icon="team"
-            label="Mes équipes"
-            detail="Tes équipes, inviter tes amis"
-            href="/teams"
-          />
-          <Shortcut
-            icon="check"
-            label="Mon auto-évaluation"
-            detail="Comment tu te vois, sur le graphique de ta carte"
-            href="/self-assessment"
-          />
+        {/* The overall rating opens the card (#221). */}
+        <CardPreview playerId={me.data?.playerId} sportCode={DEFAULT_SPORT} href="/card" />
+        <Panel title="Du nouveau !">
+          {news.length === 0 ? (
+            <Text className="font-body text-sm text-ink-muted">
+              Rien à signaler : tout est à jour.
+            </Text>
+          ) : (
+            news.map(({ key, ...item }) => <Shortcut key={key} {...item} />)
+          )}
         </Panel>
       </Columns>
 
+      {/* On a phone, the tab bar has no room for these pages: one compact row (#221). The
+          sidebar lists them on a wide window. */}
+      {wide ? null : (
+        <View className="flex-row flex-wrap gap-2">
+          <QuickLink icon="team" label="Mes équipes" href="/teams" />
+          <QuickLink icon="user-plus" label="Mes amis" href="/friends" />
+          <QuickLink icon="check" label="Auto-évaluation" href="/self-assessment" />
+        </View>
+      )}
+
       {/* US-31: the overall rating, or one category, match after match. */}
-      <ProgressPanel sportCode={DEFAULT_SPORT} />
+      <ProgressPanel sportCode={DEFAULT_SPORT} historyHref="/card-history" />
     </Screen>
   );
 }
 
-/** One row of "À faire": an icon, what to do, a line about it, and a chevron. */
+/** One row of "Du nouveau !": an icon, what is new, a line about it, and a chevron. */
 function Shortcut({
   icon,
   label,
@@ -172,6 +163,22 @@ function Shortcut({
       </View>
       {badge > 0 ? <CountBadge count={badge} /> : null}
       <Icon name="chevron-right" color={colors['ink-muted']} size={18} />
+    </Pressable>
+  );
+}
+
+/** A page that is always there, not news: a small pill with an icon. */
+function QuickLink({ icon, label, href }: { icon: IconName; label: string; href: Href }) {
+  const { colors } = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="link"
+      accessibilityLabel={label}
+      onPress={() => router.push(href)}
+      className="flex-row items-center gap-2 rounded-full border border-line bg-surface px-4 py-2 active:border-brand active:bg-raised"
+    >
+      <Icon name={icon} color={colors.brand} size={16} />
+      <Text className="font-body-semibold text-sm text-ink">{label}</Text>
     </Pressable>
   );
 }

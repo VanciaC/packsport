@@ -10,6 +10,7 @@ import { useMyMatches } from '../api/useMyMatches';
 import { draftSummary } from '../model/draft';
 import { ChallengesPanel } from '../components/ChallengesPanel';
 import { MatchCard } from '../components/MatchCard';
+import { MatchInvitations } from '../components/MatchInvitations';
 
 /**
  * "Mes matchs" (US-13, #32): the matches the player played in or created, latest first, as
@@ -63,6 +64,8 @@ export function MatchesScreen() {
           />
         </View>
       )}
+      {/* #86, #221: invitations to a match, answered here now that the home page only lists them. */}
+      <MatchInvitations />
       <ChallengesPanel showSent />
       {matches.isPending ? (
         <ActivityIndicator color={colors.brand} accessibilityLabel="Chargement des matchs" />

@@ -1,0 +1,66 @@
+import { homeNews, type NewsInput } from './news';
+
+const nothing: NewsInput = {
+  leftToRate: 0,
+  leftSexes: [],
+  mySex: 'MAN',
+  cardNews: null,
+  matchInvitations: 0,
+  challengesReceived: 0,
+  teamInvitations: 0,
+  friendRequests: 0,
+};
+
+describe('homeNews (#221)', () => {
+  it('is empty when nothing is new: the screen says "Rien à signaler"', () => {
+    expect(homeNews(nothing)).toEqual([]);
+  });
+
+  it('lists only what waits, rating first, each row opening its page', () => {
+    const items = homeNews({
+      ...nothing,
+      leftToRate: 3,
+      cardNews: 'nouvelle carte',
+      challengesReceived: 1,
+      matchInvitations: 2,
+      teamInvitations: 1,
+      friendRequests: 2,
+    });
+    expect(items.map((item) => [item.key, item.href])).toEqual([
+      ['rate', '/rate'],
+      ['card', '/card'],
+      ['challenges', '/matches'],
+      ['match-invitations', '/matches'],
+      ['team-invitations', '/teams'],
+      ['friends', '/friends'],
+    ]);
+    expect(items[0]).toMatchObject({ detail: '3 joueurs attendent ta note', badge: 3 });
+    expect(items[1].label).toBe('Nouvelle carte dispo !');
+    expect(items[2]).toMatchObject({
+      label: 'Une équipe te défie',
+      detail: '1 défi à accepter ou refuser',
+    });
+    expect(items[3].detail).toBe('2 invitations à un match');
+  });
+
+  it('new ratings without a new card still show', () => {
+    expect(homeNews({ ...nothing, cardNews: 'nouvelles notes' })[0].label).toBe(
+      'Nouvelles notes !',
+    );
+  });
+
+  it('agrees with the sexes (#183)', () => {
+    const items = homeNews({
+      ...nothing,
+      mySex: 'WOMAN',
+      leftToRate: 1,
+      leftSexes: ['WOMAN'],
+      matchInvitations: 1,
+    });
+    expect(items[0]).toMatchObject({
+      label: 'Noter mes coéquipières',
+      detail: '1 joueuse attend ta note',
+    });
+    expect(items[1].label).toBe('Invitée à un match');
+  });
+});
