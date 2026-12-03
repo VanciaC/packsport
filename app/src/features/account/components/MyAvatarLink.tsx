@@ -22,9 +22,9 @@ export function MyAvatarLink() {
   return (
     <Link href="/profile" asChild>
       <Pressable accessibilityRole="link" accessibilityLabel="Mon profil et réglages" hitSlop={8}>
-        <Avatar name={name} photoUri={apiUrl(me.data?.photoUrl)} />
-        <View className="absolute -bottom-1.5 -right-1.5 h-[22px] w-[22px] items-center justify-center rounded-full border-2 border-canvas bg-brand">
-          <Icon name="settings" color={colors['on-brand']} size={14} strokeWidth={2.4} />
+        <Avatar name={name} photoUri={apiUrl(me.data?.photoUrl)} size={52} />
+        <View className="absolute -bottom-1.5 -right-1.5 h-6 w-6 items-center justify-center rounded-full border-2 border-canvas bg-brand">
+          <Icon name="settings" color={colors['on-brand']} size={15} strokeWidth={2.4} />
         </View>
       </Pressable>
     </Link>

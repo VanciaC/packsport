@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Children, isValidElement, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   Animated,
   Pressable,
@@ -22,9 +22,14 @@ import { NewBadge } from './NewBadge';
  * the router (expo-router's headless tabs pass `isFocused` and `onPress`). Since #233 it floats:
  * a rounded bar lifted off the page edges, the central action rising out of it. Keeps clear of
  * the home bar, and centers its tabs on wide web screens.
+ * <p>
+ * #254: the tabs before the central action and those after it fill two halves of equal width, so
+ * the action stays in the middle of the bar while the active tab grows on either side.
  */
 export function TabBar({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
   const { colors } = useTheme();
+  const items = Children.toArray(children);
+  const middle = items.findIndex(isActionTrigger);
   return (
     <SafeAreaView edges={['bottom', 'left', 'right']} className="bg-canvas px-3 pb-2 pt-1">
       <View
@@ -41,10 +46,25 @@ export function TabBar({ children, style }: { children: ReactNode; style?: Style
         ]}
         className="h-16 w-full max-w-md flex-row items-center self-center rounded-[28px] border border-line bg-surface px-1"
       >
-        {children}
+        {middle < 0 ? (
+          children
+        ) : (
+          <>
+            <View className="flex-1 flex-row items-center">{items.slice(0, middle)}</View>
+            {items[middle]}
+            <View className="flex-1 flex-row items-center">{items.slice(middle + 1)}</View>
+          </>
+        )}
       </View>
     </SafeAreaView>
   );
+}
+
+/** The router's trigger wrapping the central action: `<TabTrigger asChild><TabAction /></TabTrigger>`. */
+function isActionTrigger(item: ReturnType<typeof Children.toArray>[number]): boolean {
+  if (!isValidElement(item)) return false;
+  const inner = (item.props as { children?: ReactNode }).children;
+  return isValidElement(inner) && inner.type === TabAction;
 }
 
 type TabProps = Omit<PressableProps, 'children'> & {
@@ -213,7 +233,7 @@ export function TabAction({
 }) {
   const { colors } = useTheme();
   return (
-    <View className="flex-1 items-center">
+    <View className="w-20 items-center">
       <Pressable
         {...pressable}
         accessibilityRole="button"
