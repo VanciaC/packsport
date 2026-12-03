@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 
-import { Button, Notice, Panel, Slider } from '@/shared/ui';
+import { Button, Notice, Panel, sheetState, Slider } from '@/shared/ui';
 
 import { useMatchTeamRatings, useRateTeam, type MatchTeamRatings } from '../api/useTeamRatings';
 import {
@@ -38,8 +38,8 @@ export function TeamRatingPanel({ matchId }: { matchId: string }) {
       title="Note d’équipe"
       hint={
         data.canRate
-          ? 'Comment chaque équipe a joué ensemble. La tienne d’abord, l’adversaire si tu veux.'
-          : `Comment chaque équipe a joué ensemble. Visible à partir de ${MIN_TEAM_RATERS} votants.`
+          ? `Comment chaque équipe a joué ensemble : la tienne d’abord, l’adversaire si tu veux. La note de l’équipe est la médiane des votes, visible à partir de ${MIN_TEAM_RATERS} votants.`
+          : `Comment chaque équipe a joué ensemble : la médiane des votes, visible à partir de ${MIN_TEAM_RATERS} votants.`
       }
     >
       {sides.map((side) => (
@@ -56,6 +56,11 @@ export function TeamRatingPanel({ matchId }: { matchId: string }) {
   );
 }
 
+/**
+ * One side: its name, then one tile per criterion with the team's median ("Équipe", RG-09) and,
+ * for a side the player rates, their own value ("Toi"), which follows the slider live (#246).
+ * The form under it works like a player's sheet (#245): "Valider", then locked behind "Modifier".
+ */
 function SideBlock({
   matchId,
   side,
@@ -72,134 +77,159 @@ function SideBlock({
   // The other side is optional (US-55): its form opens on demand, or straight away once rated.
   const [open, setOpen] = useState(mine || Boolean(side.given));
   const name = side.name?.trim() || `Équipe ${side.side}`;
+  const rate = useRateTeam(matchId);
+  // What the API holds for this player, or the starting values: the baseline of a change.
+  const saved = startingTeamScores(categories, side.given);
+  const [scores, setScores] = useState<TeamScores>(saved);
+  const [editing, setEditing] = useState(false);
+  const [message, setMessage] = useState<{ tone: 'error' | 'success'; text: string } | null>(null);
+  const validated = Boolean(side.given);
+  const changed = categories.some(
+    (category) => scores[category.code ?? ''] !== saved[category.code ?? ''],
+  );
+  const { locked, canValidate } = sheetState(validated, editing, changed);
+  const rating = canRate && open;
+  // "Toi" while the form is open, or once a rating was given.
+  const showMine = rating || validated;
+
+  const validate = async () => {
+    const problem = await rate.mutateAsync({ side: side.side!, scores });
+    if (problem) {
+      setMessage({ tone: 'error', text: problem });
+      return;
+    }
+    setMessage({ tone: 'success', text: 'Note validée.' });
+    setEditing(false);
+  };
 
   return (
-    <View className="gap-2 rounded-xl border border-line bg-canvas p-3">
-      <View className="flex-row flex-wrap items-baseline justify-between gap-2">
+    <View className="gap-3 rounded-xl border border-line bg-canvas p-3">
+      <View className="gap-0.5">
         <Text className="font-body-bold text-base text-ink">
           {name}
           <Text className="font-body text-sm text-ink-muted">
             {mine ? ' · ton équipe' : ' · adversaire'}
           </Text>
         </Text>
-        <Text className="font-body text-xs text-ink-muted">{ratersText(side.raterCount ?? 0)}</Text>
+        <Text className="font-body text-xs text-ink-muted">
+          {`Note de l’équipe · ${ratersText(side.raterCount ?? 0).toLowerCase()}`}
+        </Text>
       </View>
       <View className="flex-row flex-wrap gap-2">
-        {(side.scores ?? []).map((score) => {
-          const category = categories.find((candidate) => candidate.code === score.code);
+        {categories.map((category) => {
+          const code = category.code ?? '';
+          const label = criterionName(code, category.name);
+          const median = side.scores?.find((score) => score.code === code)?.value;
+          const known = median !== null && median !== undefined;
+          const own = showMine ? scores[code] : undefined;
           return (
             <View
-              key={score.code}
+              key={code}
               accessible
-              accessibilityLabel={`${criterionName(score.code, category?.name)} : ${
-                score.value === null || score.value === undefined
-                  ? 'pas encore assez de votes'
-                  : `${formatTeamScore(score.value)} sur 10`
-              }`}
-              className="min-w-[120px] flex-1 rounded-lg bg-surface px-3 py-2"
+              accessibilityLabel={`${label} : équipe ${
+                known ? `${formatTeamScore(median)} sur 10` : 'pas encore assez de votes'
+              }${own === undefined ? '' : `, toi ${formatTeamScore(own)}`}`}
+              className="min-w-[120px] flex-1 gap-1 rounded-lg bg-surface px-3 py-2"
             >
-              <Text className="font-body text-xs text-ink-muted">
-                {criterionName(score.code, category?.name)}
-              </Text>
-              <Text
-                className={`font-display-bold text-xl ${
-                  score.value === null || score.value === undefined ? 'text-ink-muted' : 'text-ink'
-                }`}
-              >
-                {formatTeamScore(score.value)}
-              </Text>
+              <Text className="font-body text-xs text-ink-muted">{label}</Text>
+              <View className="flex-row items-end justify-between gap-2">
+                <View>
+                  <Text
+                    className={`font-display-bold text-xl leading-6 ${known ? 'text-ink' : 'text-ink-muted'}`}
+                  >
+                    {formatTeamScore(median)}
+                  </Text>
+                  <Text className="font-body-bold text-[10px] uppercase tracking-widest text-ink-muted">
+                    Équipe
+                  </Text>
+                </View>
+                {own === undefined ? null : (
+                  <View className="items-end">
+                    <Text className="font-display-bold text-lg leading-6 text-brand">
+                      {formatTeamScore(own)}
+                    </Text>
+                    <Text className="font-body-bold text-[10px] uppercase tracking-widest text-brand">
+                      Toi
+                    </Text>
+                  </View>
+                )}
+              </View>
             </View>
           );
         })}
       </View>
-      {canRate ? (
-        open ? (
-          <>
-            <SideForm matchId={matchId} side={side} categories={categories} />
+      {rating ? (
+        <View className="gap-3 border-t border-line pt-3">
+          {categories.map((category) => {
+            const code = category.code ?? '';
+            const label = criterionName(code, category.name);
+            return (
+              <View key={code} className="gap-1">
+                <View className="flex-row items-baseline justify-between gap-3">
+                  <Text className="font-body-semibold text-sm text-ink">{label}</Text>
+                  <Text className="font-display-bold text-lg text-brand">
+                    {formatTeamScore(scores[code])}
+                  </Text>
+                </View>
+                <Slider
+                  value={scores[code] ?? TEAM_RATING_MIN}
+                  onChange={(value) => {
+                    setMessage(null);
+                    setScores((current) => ({ ...current, [code]: value }));
+                  }}
+                  min={TEAM_RATING_MIN}
+                  max={TEAM_RATING_MAX}
+                  step={TEAM_RATING_STEP}
+                  label={label}
+                  valueText={formatTeamScore(scores[code])}
+                  disabled={locked}
+                />
+              </View>
+            );
+          })}
+          {message ? <Notice tone={message.tone} message={message.text} /> : null}
+          <View className="flex-row flex-wrap gap-2">
+            {locked ? (
+              <Button
+                label="Modifier ma note"
+                variant="secondary"
+                size="sm"
+                onPress={() => {
+                  setMessage(null);
+                  setEditing(true);
+                }}
+              />
+            ) : (
+              <Button
+                label={mine ? 'Valider ma note d’équipe' : 'Valider ma note de l’adversaire'}
+                size="sm"
+                loading={rate.isPending}
+                disabled={!canValidate}
+                onPress={validate}
+              />
+            )}
             {/* The other side is optional: its form closes again (asked on 2026-12-03). A note
                 already sent stays; closing only hides the form. */}
             {mine ? null : (
-              <View className="self-start">
-                <Button
-                  label="Refermer"
-                  variant="secondary"
-                  size="sm"
-                  onPress={() => setOpen(false)}
-                />
-              </View>
+              <Button
+                label="Refermer"
+                variant="secondary"
+                size="sm"
+                onPress={() => setOpen(false)}
+              />
             )}
-          </>
-        ) : (
-          <View className="self-start">
-            <Button
-              label={side.given ? 'Revoir ma note de l’adversaire' : 'Noter aussi l’adversaire'}
-              variant="secondary"
-              size="sm"
-              onPress={() => setOpen(true)}
-            />
           </View>
-        )
+        </View>
+      ) : canRate ? (
+        <View className="self-start">
+          <Button
+            label={validated ? 'Revoir ma note de l’adversaire' : 'Noter aussi l’adversaire'}
+            variant="secondary"
+            size="sm"
+            onPress={() => setOpen(true)}
+          />
+        </View>
       ) : null}
-    </View>
-  );
-}
-
-function SideForm({
-  matchId,
-  side,
-  categories,
-}: {
-  matchId: string;
-  side: SideRatings;
-  categories: Category[];
-}) {
-  const rate = useRateTeam(matchId);
-  const [scores, setScores] = useState<TeamScores>(() =>
-    startingTeamScores(categories, side.given),
-  );
-  const [message, setMessage] = useState<{ tone: 'error' | 'success'; text: string } | null>(null);
-
-  const save = async () => {
-    const problem = await rate.mutateAsync({ side: side.side!, scores });
-    setMessage(
-      problem ? { tone: 'error', text: problem } : { tone: 'success', text: 'Note enregistrée.' },
-    );
-  };
-
-  return (
-    <View className="gap-3 border-t border-line pt-3">
-      {categories.map((category) => {
-        const code = category.code ?? '';
-        const name = criterionName(code, category.name);
-        return (
-          <View key={code} className="gap-1">
-            <View className="flex-row items-baseline justify-between gap-3">
-              <Text className="font-body-semibold text-sm text-ink">{name}</Text>
-              <Text className="font-display-bold text-lg text-brand">
-                {formatTeamScore(scores[code])}
-              </Text>
-            </View>
-            <Slider
-              value={scores[code] ?? TEAM_RATING_MIN}
-              onChange={(value) => setScores((current) => ({ ...current, [code]: value }))}
-              min={TEAM_RATING_MIN}
-              max={TEAM_RATING_MAX}
-              step={TEAM_RATING_STEP}
-              label={name}
-              valueText={formatTeamScore(scores[code])}
-            />
-          </View>
-        );
-      })}
-      {message ? <Notice tone={message.tone} message={message.text} /> : null}
-      <View className="self-start">
-        <Button
-          label={side.given ? 'Modifier ma note' : 'Enregistrer ma note'}
-          size="sm"
-          loading={rate.isPending}
-          onPress={save}
-        />
-      </View>
     </View>
   );
 }
