@@ -852,6 +852,22 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/public/team-links/{token}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['preview'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/sports': {
     parameters: {
       query?: never;
@@ -878,6 +894,22 @@ export interface paths {
     get: operations['get_1'];
     put?: never;
     post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/team-links/{token}/join': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['join'];
     delete?: never;
     options?: never;
     head?: never;
@@ -975,6 +1007,22 @@ export interface paths {
     put: operations['invite'];
     post?: never;
     delete: operations['cancelInvitation'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/teams/{id}/invite-link': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['renewInviteLink'];
+    delete: operations['disableInviteLink'];
     options?: never;
     head?: never;
     patch?: never;
@@ -1820,10 +1868,31 @@ export interface components {
       handle?: string;
       /** Format: uuid */
       id?: string;
+      inviteToken?: string;
       invited?: components['schemas']['InvitedResponse'][];
       members?: components['schemas']['MemberResponse'][];
       /** @enum {string} */
       myRole?: 'CAPTAIN' | 'MEMBER';
+      name?: string;
+      sportCode?: string;
+    };
+    TeamLinkResponse: {
+      captainName?: string;
+      /** @enum {string} */
+      color?:
+        | 'RED'
+        | 'ORANGE'
+        | 'YELLOW'
+        | 'GREEN'
+        | 'SKY_BLUE'
+        | 'BLUE'
+        | 'PURPLE'
+        | 'PINK'
+        | 'BLACK'
+        | 'WHITE';
+      handle?: string;
+      /** Format: int32 */
+      memberCount?: number;
       name?: string;
       sportCode?: string;
     };
@@ -3357,6 +3426,28 @@ export interface operations {
       };
     };
   };
+  preview: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        token: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['TeamLinkResponse'];
+        };
+      };
+    };
+  };
   list: {
     parameters: {
       query?: never;
@@ -3395,6 +3486,28 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['SportConfig'];
+        };
+      };
+    };
+  };
+  join: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        token: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['TeamDetailsResponse'];
         };
       };
     };
@@ -3549,6 +3662,48 @@ export interface operations {
       path: {
         id: string;
         playerId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  renewInviteLink: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['TeamDetailsResponse'];
+        };
+      };
+    };
+  };
+  disableInviteLink: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
       };
       cookie?: never;
     };

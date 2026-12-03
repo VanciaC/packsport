@@ -1,24 +1,27 @@
-import { Link, Redirect } from 'expo-router';
+import { type Href, Link, Redirect, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 
 import { Button, Logo, Notice, Screen, TextField, Title } from '@/shared/ui';
 
 import { useAuth } from '../api/AuthProvider';
+import { safeNext } from '../model/next';
 
 /**
  * The door of the app. No mock-up for it yet: it takes the identity of the others (night
  * blue, yellow pill button) and keeps the logo big, since it is the first screen a player sees.
+ * `?next=/join/…` brings the player back to the page that sent them here, once logged in (US-08).
  */
 export function LoginScreen() {
   const { status, signIn } = useAuth();
+  const next = safeNext(useLocalSearchParams().next);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   if (status === 'signedIn') {
-    return <Redirect href="/" />;
+    return <Redirect href={(next ?? '/') as Href} />;
   }
 
   async function submit() {
@@ -67,7 +70,7 @@ export function LoginScreen() {
         Mot de passe oublié ?
       </Link>
       <Link
-        href="/sign-up"
+        href={next ? { pathname: '/sign-up', params: { next } } : '/sign-up'}
         className="self-center font-body-semibold text-base text-brand underline"
       >
         Pas encore de compte ? Crée-le

@@ -76,7 +76,8 @@ Early development. The web version comes first, mobile after V1.
 - Add a player of the app by their full handle (`Hugo#K7Q`, shown under their name on their profile) and send a request: there is no search by name, so "Hugo" alone finds nobody (US-60). Accept or decline the requests received; your friends, with "Retirer"; the requests sent, with "Annuler".
 
 **"Mes équipes" (US-07, #86)**
-- The invitations received, then your teams with their members (captains and guests marked). A captain manages the roster: invites a friend, or another player by full handle (US-60); adds a guest, someone without the app, by name, who joins at once (US-52); takes a member out ("Retirer", never a captain); sees and cancels the invitations waiting. "Créer une équipe" makes you its captain.
+- The invitations received, then your teams with their members (captains and guests marked). A captain manages the roster: invites a friend, or another player by full handle (US-60); adds a guest, someone without the app, by name, who joins at once (US-52); takes a member out ("Retirer", never a captain); sees and cancels the invitations waiting; shares the team's invitation link (US-08, #25), makes a new one (the old one stops working) or turns it off. "Créer une équipe" makes you its captain.
+- The invitation link opens `/join/<token>`, with or without an account: the team, its captain and its size, then "Rejoindre l'équipe", or "Créer mon compte" / "J'ai déjà un compte", which come back to the link (`?next=`) to join. A link turned off or replaced says so.
 
 **Look and feel**
 - Texts agree with the player's sex (#183): "Notée", "Valider cette joueuse", "Femme du match" for a woman; a group is feminine only when every one is a woman ("5 joueuses"), masculine otherwise and when the sex is not defined. The sex is never shown on the card; anonymous raters ("Noté par 4 joueurs") stay masculine.
@@ -116,7 +117,7 @@ The backend is a modular monolith. Each direct sub-package of `com.packsport` is
 | `player` | Players and their identity (nickname, real name, tag, sex set once), photo, strong foot and favourite position per sport, including guests (players without an account) |
 | `sport` | Sports and their configuration (rating categories, collective criteria of a side, stats, positions) stored as data and served to the apps; scoring rules per sport behind `SportRules` |
 | `match` | Matches: format, sides and the players present on each side, and the friends invited to a side (US-54); `MatchDirectory` gives other modules a read-only `MatchSummary` |
-| `team` | Teams of one sport, their members and captains; a captain invites friends, who join on accepting |
+| `team` | Teams of one sport, their members and captains; a captain invites friends, who join on accepting, or shares an invitation link, which anyone with an account can join by |
 | `friend` | Friend requests and friendships; `FriendDirectory` tells the other modules who are friends, since only friends can be invited to a team or a match |
 | `media` | Uploaded images: checked, cropped and re-encoded (`ImageProcessor`), stored in a local folder or an S3 bucket behind `ImageStorage`, served at a public URL. Other modules keep an image id through `ImageLibrary` |
 | `rating` | Ratings players give each other after a match, the collective rating of a side (US-55), self-assessments, the player card, and the rating rules in one place (`RatingCalculator`): 1 to 10 scale by half points, median per match, card value as the mean of the match medians from 3 distinct raters, overall rating as the mean of the radar categories |
@@ -237,6 +238,10 @@ Browsers only let the web player app call the API from an allowed origin (CORS):
 | `GET` | `/api/me/teams` | Your teams by name: `handle` (`Les Bleus#X4K`, US-53), `myRole`, `members` (`displayName`, `photoUrl`, `role`, `guest`...), and for a captain the players `invited` |
 | `GET` | `/api/me/team-invitations` | The invitations into a team you have not answered: `teamName`, `memberCount`, `invitedByName` |
 | `PUT` / `DELETE` | `/api/me/team-invitations/{teamId}` | Accept (join as a member; answers the team) or decline |
+| `POST` | `/api/teams/{id}/invite-link` | A captain makes the team's invitation link (US-08), or a new one: the old link stops working. Answers the team as the captain sees it, with `inviteToken` (the app opens `/join/{inviteToken}`); only captains see it in `/api/me/teams`. Not a captain: `403` |
+| `DELETE` | `/api/teams/{id}/invite-link` | A captain turns the link off. `204`, even if the team had none; not a captain: `403` |
+| `GET` | `/api/public/team-links/{token}` | The team behind a link, open without an account: `name`, `handle`, `color`, `captainName`, `memberCount`, never its members. Unknown or turned off: `404` |
+| `POST` | `/api/team-links/{token}/join` | The logged-in player joins the team as a member at once, no answer from the captain needed (the link is their consent); an invitation they had into it is used up. Already in: nothing changes. Answers the team. Unknown or turned off: `404` |
 | `GET` | `/api/me/friends` | Your `friends`, the requests received (`incoming`) and sent (`outgoing`), each by name (#86) |
 | `PUT` | `/api/me/friends/{playerId}` | Ask a player to be friends (`status`: `REQUESTED`), or accept their request (`FRIEND`). A guest, yourself or an unknown player: `400` |
 | `DELETE` | `/api/me/friends/{playerId}` | Decline a request, cancel one sent, or end a friendship |

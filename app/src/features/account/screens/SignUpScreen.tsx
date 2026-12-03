@@ -1,4 +1,4 @@
-import { Link, Redirect } from 'expo-router';
+import { type Href, Link, Redirect, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 
@@ -14,6 +14,7 @@ import {
   signUpProblem,
   type SignUpForm,
 } from '../model/signUp';
+import { safeNext } from '../model/next';
 import { SEXES } from '../model/sex';
 
 /** "Non défini" is a choice at sign-up (#183): sent as no value, settable later in the profile. */
@@ -22,10 +23,12 @@ const SIGN_UP_SEXES = [...SEXES, { value: 'UNDEFINED' as const, label: 'Non déf
 /**
  * "Créer un compte" (US-01, #18): email, password typed twice (#182), and a nickname or a real name. The API logs
  * the player in at once and sends the confirmation email; the app then opens the
- * self-assessment (US-04), so the card can show "how I see myself" from day one.
+ * self-assessment (US-04), so the card can show "how I see myself" from day one. With
+ * `?next=/join/…` (US-08), the new player goes back to that page instead, to join the team.
  */
 export function SignUpScreen() {
   const { status, signUp } = useAuth();
+  const next = safeNext(useLocalSearchParams().next);
   const [form, setForm] = useState<SignUpForm>({
     email: '',
     password: '',
@@ -38,9 +41,9 @@ export function SignUpScreen() {
   const [submitting, setSubmitting] = useState(false);
   const [done, setDone] = useState(false);
 
-  if (done) return <Redirect href="/self-assessment" />;
+  if (done) return <Redirect href={(next ?? '/self-assessment') as Href} />;
   // Already logged in (a returning player who opened this page): straight home.
-  if (status === 'signedIn' && !submitting) return <Redirect href="/" />;
+  if (status === 'signedIn' && !submitting) return <Redirect href={(next ?? '/') as Href} />;
 
   const problem = signUpProblem(form);
   const missing = passwordMissing(form.password);
@@ -139,7 +142,10 @@ export function SignUpScreen() {
         loading={submitting}
         disabled={problem !== null}
       />
-      <Link href="/login" className="self-center font-body-semibold text-base text-brand underline">
+      <Link
+        href={next ? { pathname: '/login', params: { next } } : '/login'}
+        className="self-center font-body-semibold text-base text-brand underline"
+      >
         J’ai déjà un compte
       </Link>
     </Screen>

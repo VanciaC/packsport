@@ -14,10 +14,12 @@ import java.util.UUID;
 
 /**
  * A team as the logged-in player sees it (#86): its members with their names, and for a captain
- * the friends invited who have not answered.
+ * the friends invited who have not answered and the team's invitation link (US-08).
  *
- * @param myRole  CAPTAIN or MEMBER; null if the player is not in the team
- * @param invited empty unless the player is a captain
+ * @param myRole      CAPTAIN or MEMBER; null if the player is not in the team
+ * @param invited     empty unless the player is a captain
+ * @param inviteToken the token of the link the app opens at /join/{token}; null unless the player
+ *                    is a captain and the team has a link
  */
 record TeamDetailsResponse(
         UUID id,
@@ -27,7 +29,8 @@ record TeamDetailsResponse(
         TeamColor color,
         TeamRole myRole,
         List<MemberResponse> members,
-        List<InvitedResponse> invited) {
+        List<InvitedResponse> invited,
+        String inviteToken) {
 
     /**
      * @param photoUrl relative to the API; null if none
@@ -59,7 +62,8 @@ record TeamDetailsResponse(
                                 .map(profile -> new InvitedResponse(profile.id(), profile.displayName(),
                                         profile.handle(), profile.photoUrl(), profile.sex(),
                                         invitation.getCreatedAt())))
-                        .toList());
+                        .toList(),
+                details.inviteToken());
     }
 
     private static Optional<PlayerProfile> profile(TeamDetails details, UUID playerId) {

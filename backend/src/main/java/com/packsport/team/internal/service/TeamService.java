@@ -8,6 +8,7 @@ import com.packsport.sport.UnknownSportException;
 import com.packsport.team.internal.model.Team;
 import com.packsport.team.internal.model.TeamInvitation;
 import com.packsport.team.internal.repository.TeamInvitationRepository;
+import com.packsport.team.internal.repository.TeamInviteLinkRepository;
 import com.packsport.team.internal.repository.TeamRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -28,6 +29,7 @@ public class TeamService {
 
     private final TeamRepository teams;
     private final TeamInvitationRepository invitations;
+    private final TeamInviteLinkRepository links;
     private final SportCatalog sports;
     private final PlayerDirectory players;
     private final FriendDirectory friends;
@@ -36,10 +38,11 @@ public class TeamService {
     /** With 32,768 tags per name, hitting this many taken tags in a row means something is wrong. */
     private static final int TAG_ATTEMPTS = 20;
 
-    public TeamService(TeamRepository teams, TeamInvitationRepository invitations, SportCatalog sports,
-            PlayerDirectory players, FriendDirectory friends, TeamTagGenerator tags) {
+    public TeamService(TeamRepository teams, TeamInvitationRepository invitations, TeamInviteLinkRepository links,
+            SportCatalog sports, PlayerDirectory players, FriendDirectory friends, TeamTagGenerator tags) {
         this.teams = teams;
         this.invitations = invitations;
+        this.links = links;
         this.sports = sports;
         this.players = players;
         this.friends = friends;
@@ -241,15 +244,19 @@ public class TeamService {
         return teams.findByMember(playerId).stream().map(team -> details(team, playerId)).toList();
     }
 
-    /** A team as the viewer sees it: the pending invitations only for its captains. */
+    /** A team as the viewer sees it: the pending invitations and the invitation link only for its captains. */
     public TeamDetails details(Team team, UUID viewerId) {
-        List<TeamInvitation> pending = team.isCaptain(viewerId)
+        boolean captain = team.isCaptain(viewerId);
+        List<TeamInvitation> pending = captain
                 ? invitations.findByTeamIdOrderByCreatedAt(team.getId())
                 : List.of();
+        String inviteToken = captain
+                ? links.findById(team.getId()).map(link -> link.getToken()).orElse(null)
+                : null;
         Set<UUID> ids = new HashSet<>();
         team.getMembers().forEach(member -> ids.add(member.getPlayerId()));
         pending.forEach(invitation -> ids.add(invitation.getPlayerId()));
-        return new TeamDetails(team, players.findProfiles(ids), pending);
+        return new TeamDetails(team, players.findProfiles(ids), pending, inviteToken);
     }
 
     private boolean deleteInvitation(UUID teamId, UUID playerId) {

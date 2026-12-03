@@ -4,6 +4,7 @@ import com.packsport.account.CurrentPlayer;
 import com.packsport.sport.UnknownSportException;
 import com.packsport.team.internal.model.Team;
 import com.packsport.team.internal.service.NotCaptainException;
+import com.packsport.team.internal.service.TeamInviteLinkService;
 import com.packsport.team.internal.service.TeamService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -28,9 +29,11 @@ import java.util.UUID;
 class TeamController {
 
     private final TeamService teamService;
+    private final TeamInviteLinkService inviteLinks;
 
-    TeamController(TeamService teamService) {
+    TeamController(TeamService teamService, TeamInviteLinkService inviteLinks) {
         this.teamService = teamService;
+        this.inviteLinks = inviteLinks;
     }
 
     /** Creates a team; its creator becomes captain (US-07). */
@@ -98,6 +101,24 @@ class TeamController {
     ResponseEntity<Void> cancelInvitation(
             @CurrentPlayer UUID captainId, @PathVariable UUID id, @PathVariable UUID playerId) {
         return teamService.cancelInvitation(id, captainId, playerId)
+                ? ResponseEntity.noContent().build()
+                : ResponseEntity.notFound().build();
+    }
+
+    /**
+     * A captain makes the team's invitation link, or a new one that kills the old (US-08). Answers
+     * the team as the captain sees it, with the link's token.
+     */
+    @PostMapping("/{id}/invite-link")
+    ResponseEntity<TeamDetailsResponse> renewInviteLink(@CurrentPlayer UUID captainId, @PathVariable UUID id) {
+        return ResponseEntity.of(inviteLinks.renew(id, captainId)
+                .map(team -> TeamDetailsResponse.from(teamService.details(team, captainId), captainId)));
+    }
+
+    /** A captain turns the team's invitation link off (US-08). 204 even if it had none. */
+    @DeleteMapping("/{id}/invite-link")
+    ResponseEntity<Void> disableInviteLink(@CurrentPlayer UUID captainId, @PathVariable UUID id) {
+        return inviteLinks.disable(id, captainId)
                 ? ResponseEntity.noContent().build()
                 : ResponseEntity.notFound().build();
     }
