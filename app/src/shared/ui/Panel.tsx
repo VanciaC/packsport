@@ -9,9 +9,12 @@ export function Panel({
   title,
   hint,
   dense = false,
+  action,
   children,
 }: {
   title: string;
+  /** A small link or button at the end of the title line, e.g. "Historique". */
+  action?: ReactNode;
   /** Tighter padding, for pages that should fit on one screen. */
   dense?: boolean;
   /** One line under the title. */
@@ -35,6 +38,7 @@ export function Panel({
           >
             {title}
           </Text>
+          {action ? <View className="ml-auto">{action}</View> : null}
         </View>
         {hint ? <Text className="font-body text-sm text-ink-muted">{hint}</Text> : null}
       </View>

@@ -1,0 +1,106 @@
+import type { Href } from 'expo-router';
+
+import { agree, agreeAll, type Sex } from '@/shared/grammar';
+import type { IconName } from '@/shared/ui';
+
+/**
+ * "Du nouveau !" on the home page (#221), without React: only what is new or waiting for the
+ * player, each row opening the page where it is dealt with. Nothing left: "Rien à signaler".
+ */
+
+export type NewsInput = {
+  /** Teammates left to rate, and their sexes for the wording (#183). */
+  leftToRate: number;
+  leftSexes: Sex[];
+  /** The player's own sex: "Invitée" for a woman. */
+  mySex: Sex;
+  /** What reached the card since the last look (#188): a new match card, new ratings, or null. */
+  cardNews: 'nouvelle carte' | 'nouvelles notes' | null;
+  matchInvitations: number;
+  challengesReceived: number;
+  teamInvitations: number;
+  friendRequests: number;
+};
+
+export type NewsItem = {
+  key: string;
+  icon: IconName;
+  label: string;
+  detail: string;
+  /** The count on the row; 0 shows none. */
+  badge: number;
+  href: Href;
+};
+
+const plural = (count: number, one: string, many: string) => `${count} ${count > 1 ? many : one}`;
+
+/** The rows of "Du nouveau !", most urgent first: rating closes after 72 hours. */
+export function homeNews(input: NewsInput): NewsItem[] {
+  const items: NewsItem[] = [];
+  if (input.leftToRate > 0) {
+    const waiting =
+      input.leftToRate > 1
+        ? agreeAll(input.leftSexes, 'joueurs attendent', 'joueuses attendent')
+        : agreeAll(input.leftSexes, 'joueur attend', 'joueuse attend');
+    items.push({
+      key: 'rate',
+      icon: 'star',
+      label: agreeAll(input.leftSexes, 'Noter mes coéquipiers', 'Noter mes coéquipières'),
+      detail: `${input.leftToRate} ${waiting} ta note`,
+      badge: input.leftToRate,
+      href: '/rate',
+    });
+  }
+  if (input.cardNews) {
+    const newCard = input.cardNews === 'nouvelle carte';
+    items.push({
+      key: 'card',
+      icon: 'card',
+      label: newCard ? 'Nouvelle carte dispo !' : 'Nouvelles notes !',
+      detail: newCard ? 'La carte de ton dernier match t’attend' : 'Ta carte a bougé, va voir',
+      badge: 0,
+      href: '/card',
+    });
+  }
+  if (input.challengesReceived > 0) {
+    items.push({
+      key: 'challenges',
+      icon: 'trophy',
+      label: input.challengesReceived > 1 ? 'Des équipes te défient' : 'Une équipe te défie',
+      detail: `${plural(input.challengesReceived, 'défi', 'défis')} à accepter ou refuser`,
+      badge: input.challengesReceived,
+      href: '/matches',
+    });
+  }
+  if (input.matchInvitations > 0) {
+    items.push({
+      key: 'match-invitations',
+      icon: 'calendar',
+      label: agree(input.mySex, 'Invité à un match', 'Invitée à un match'),
+      detail: `${plural(input.matchInvitations, 'invitation', 'invitations')} à un match`,
+      badge: input.matchInvitations,
+      href: '/matches',
+    });
+  }
+  if (input.teamInvitations > 0) {
+    items.push({
+      key: 'team-invitations',
+      icon: 'team',
+      label: agree(input.mySex, 'Invité dans une équipe', 'Invitée dans une équipe'),
+      detail: `${plural(input.teamInvitations, 'invitation', 'invitations')} à rejoindre une équipe`,
+      badge: input.teamInvitations,
+      href: '/teams',
+    });
+  }
+  if (input.friendRequests > 0) {
+    items.push({
+      key: 'friends',
+      icon: 'user-plus',
+      label: 'Demandes d’amis',
+      detail: `${plural(input.friendRequests, 'demande', 'demandes')} à accepter`,
+      badge: input.friendRequests,
+      href: '/friends',
+    });
+  }
+  return items;
+}
