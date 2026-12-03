@@ -2544,6 +2544,44 @@
       "description": "Pickup match, score and player stats.",
       "item": [
         {
+          "name": "Search sports centers",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "const centers = pm.response.json();",
+                  "pm.test(\"a list of centers\", () => pm.expect(centers).to.be.an(\"array\"));",
+                  "pm.test(\"each with its pitches\", () => centers.forEach(c => pm.expect(c.pitchCount).to.be.at.least(1)));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/centers?query=lyon",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "centers"
+              ],
+              "query": [
+                {
+                  "key": "query",
+                  "value": "lyon"
+                }
+              ]
+            },
+            "description": "#89. Sports centers whose name, postal code or city contain every word of the query, accents ignored: up to 20. With the dev profile, demo centers (Lyon, Villeurbanne, Paris, Saint-Étienne, Marseille, Toulouse); with PACKSPORT_CENTERS_IMPORT_ENABLED=true, the centers of Data ES too."
+          }
+        },
+        {
           "name": "Create a pickup match",
           "request": {
             "method": "POST",

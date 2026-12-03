@@ -55,6 +55,17 @@ packsport:
     # on port 8081). Comma-separated in PACKSPORT_CORS_ALLOWED_ORIGINS for several origins.
     allowed-origins: ${PACKSPORT_CORS_ALLOWED_ORIGINS:${packsport.app-base-url}}
 
+  # Sports centers (#89), imported every week from Data ES, the census of sports facilities of the
+  # French sports ministry (Licence Ouverte 2.0). Off by default: tests and local runs never call
+  # it, and the dev profile seeds demo centers. PACKSPORT_CENTERS_IMPORT_ENABLED=true turns it on;
+  # the first start with no imported center runs it at once.
+  centers:
+    import:
+      enabled: ${PACKSPORT_CENTERS_IMPORT_ENABLED:false}
+      # Mondays at 4:00, server time.
+      cron: "0 0 4 * * MON"
+      base-url: https://equipements.sports.gouv.fr/api/explore/v2.1
+
   # Where uploaded images go (#92). `local` by default: a folder, no extra service, for running
   # without Docker (docs/run-without-docker.md). The dev profile uses `s3` with RustFS, started
   # by docker compose; production uses an S3 bucket (#71).

@@ -132,6 +132,22 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/centers': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['search'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/images/{id}': {
     parameters: {
       query?: never;
@@ -1246,6 +1262,20 @@ export interface components {
       /** Format: double */
       value?: number;
     };
+    CenterResponse: {
+      address?: string;
+      city?: string;
+      /** Format: uuid */
+      id?: string;
+      /** Format: double */
+      latitude?: number;
+      /** Format: double */
+      longitude?: number;
+      name?: string;
+      /** Format: int32 */
+      pitchCount?: number;
+      postalCode?: string;
+    };
     ChallengeResponse: {
       challenged?: components['schemas']['TeamSummaryResponse'];
       challenger?: components['schemas']['TeamSummaryResponse'];
@@ -2259,6 +2289,28 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['TokenResponse'];
+        };
+      };
+    };
+  };
+  search: {
+    parameters: {
+      query?: {
+        query?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['CenterResponse'][];
         };
       };
     };
