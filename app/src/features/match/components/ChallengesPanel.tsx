@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useState, type ReactNode } from 'react';
+import { type ReactNode } from 'react';
 import { Text, View } from 'react-native';
 
 import {
@@ -8,7 +8,7 @@ import {
   useDeclineChallenge,
   type Challenge,
 } from '@/features/team';
-import { Button, Notice, Panel } from '@/shared/ui';
+import { Button, Panel, useErrorToast } from '@/shared/ui';
 
 import { sentStatusText } from '../model/challenge';
 import { matchWhen } from '../model/matchDisplay';
@@ -22,7 +22,7 @@ export function ChallengesPanel({ showSent = false }: { showSent?: boolean }) {
   const challenges = useChallenges();
   const accept = useAcceptChallenge();
   const decline = useDeclineChallenge();
-  const [error, setError] = useState<string | null>(null);
+  const setError = useErrorToast();
   const received = challenges.data?.received ?? [];
   const sent = showSent ? (challenges.data?.sent ?? []) : [];
   if (received.length === 0 && sent.length === 0) return null;
@@ -40,7 +40,6 @@ export function ChallengesPanel({ showSent = false }: { showSent?: boolean }) {
 
   return (
     <Panel title="Défis" hint="Entre équipes, pour un match à venir">
-      {error ? <Notice tone="error" message={error} /> : null}
       {received.map((challenge) => (
         <Row
           key={challenge.id}

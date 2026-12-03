@@ -24,6 +24,7 @@ import {
   Stepper,
   Title,
   Toast,
+  useErrorToast,
 } from '@/shared/ui';
 
 import {
@@ -179,6 +180,7 @@ function Sheet({
 
   const validate = useValidateMatch(match.id!);
   const remove = useDeleteMatch(match.id!);
+  const showError = useErrorToast();
   const status = matchStatus({
     validatedAt: stored.validatedAt,
     validatesAt: stored.validatesAt,
@@ -194,10 +196,12 @@ function Sheet({
       .mutateAsync()
       .catch(() => 'Pas de connexion au serveur. Réessaie.');
     if (error === null) show('Match validé');
+    else showError(error);
   };
   const doDelete = async () => {
     const error = await remove.mutateAsync().catch(() => 'Pas de connexion au serveur. Réessaie.');
     if (error === null) router.replace('/matches');
+    else showError(error);
   };
 
   // Where the match stands, top right of the board like the other pages (#45): the countdown
@@ -443,8 +447,6 @@ function Sheet({
         </View>
         {creatorActions}
       </View>
-      {validate.data ? <Notice tone="error" message={validate.data} /> : null}
-      {remove.data ? <Notice tone="error" message={remove.data} /> : null}
       {toast}
       {board}
       {/* Under the board, where the score and the stats are entered (#45). */}

@@ -1,11 +1,11 @@
-import { useState, type ReactNode } from 'react';
+import { type ReactNode } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
 
 import { MyAvatarLink } from '@/features/account';
 import { HandleLookup } from '@/features/player';
 import { agree } from '@/shared/grammar';
 import { useTheme } from '@/shared/theme';
-import { Button, Notice, Panel, Screen, Title } from '@/shared/ui';
+import { Button, Panel, Screen, Title, useErrorToast } from '@/shared/ui';
 
 import { useAddFriend, useFriends, useRemoveFriend, type Friend } from '../api/useFriends';
 import { PersonRow } from '../components/PersonRow';
@@ -20,7 +20,7 @@ export function FriendsScreen() {
   const friends = useFriends();
   const add = useAddFriend();
   const remove = useRemoveFriend();
-  const [error, setError] = useState<string | null>(null);
+  const setError = useErrorToast();
   const lists = friends.data;
   const busy = add.isPending || remove.isPending;
 
@@ -41,8 +41,6 @@ export function FriendsScreen() {
         </View>
         <MyAvatarLink />
       </View>
-
-      {error ? <Notice tone="error" message={error} /> : null}
 
       <Panel
         title="Ajouter un ami"

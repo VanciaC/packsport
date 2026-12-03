@@ -14,8 +14,9 @@ import {
   Panel,
   Screen,
   TextField,
-  type TextFieldInput,
   Title,
+  type TextFieldInput,
+  useErrorToast,
 } from '@/shared/ui';
 
 import { useTeamGuestClaimLink } from '../api/useTeamLink';
@@ -77,7 +78,7 @@ function TeamPanel({ team }: { team: TeamDetails }) {
   const cancel = useCancelTeamInvitation();
   const remove = useRemoveTeamMember();
   const claimLink = useTeamGuestClaimLink(team.id ?? '');
-  const [error, setError] = useState<string | null>(null);
+  const setError = useErrorToast();
   const captain = team.myRole === 'CAPTAIN';
   const members = team.members ?? [];
   const invited = team.invited ?? [];
@@ -169,7 +170,6 @@ function TeamPanel({ team }: { team: TeamDetails }) {
           <Text className="font-body-bold text-xs uppercase tracking-widest text-ink-muted">
             Inviter un joueur
           </Text>
-          {error ? <Notice tone="error" message={error} /> : null}
           <FriendPicker
             excluded={takenInTeam(team)}
             busy={invite.isPending || inviteByHandle.isPending}

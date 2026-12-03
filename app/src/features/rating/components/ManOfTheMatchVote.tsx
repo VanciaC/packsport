@@ -4,7 +4,7 @@ import { ActivityIndicator, Animated, Pressable, Text, View } from 'react-native
 import { apiUrl } from '@/shared/config';
 import { agree, agreeAll } from '@/shared/grammar';
 import { useTheme } from '@/shared/theme';
-import { Avatar, Button, Icon, Notice, usePressScale } from '@/shared/ui';
+import { Avatar, Button, Icon, Notice, usePressScale, useErrorToast } from '@/shared/ui';
 
 import { useManOfTheMatch, useVoteManOfTheMatch, type Ballot } from '../api/useManOfTheMatch';
 
@@ -22,6 +22,7 @@ export function ManOfTheMatchVote({ matchId }: { matchId: string }) {
   const { colors } = useTheme();
   const ballot = useManOfTheMatch(matchId);
   const vote = useVoteManOfTheMatch(matchId);
+  const showError = useErrorToast();
   // The card picked, not sent yet; the vote sent until then.
   const [picked, setPicked] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
@@ -75,8 +76,6 @@ export function ManOfTheMatchVote({ matchId }: { matchId: string }) {
         </View>
       </View>
 
-      {vote.data ? <Notice tone="error" message={vote.data} /> : null}
-
       <View className="flex-row flex-wrap gap-3">
         {candidates.map((candidate) => (
           <CandidateCard
@@ -104,6 +103,7 @@ export function ManOfTheMatchVote({ matchId }: { matchId: string }) {
                 .mutateAsync(choice)
                 .catch(() => 'Pas de connexion au serveur.');
               setSaved(error === null);
+              showError(error);
             }}
             loading={vote.isPending}
             disabled={!changed}

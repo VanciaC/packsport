@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 
-import { Button, Notice, ShareLinkButton } from '@/shared/ui';
+import { Button, ShareLinkButton, useErrorToast } from '@/shared/ui';
 
 import { claimDeadline, claimPath } from '../model/guestClaim';
 
@@ -21,16 +21,20 @@ export function GuestClaimLink({
   /** Asks the API for a new link (the match's or the team's route). */
   make: () => Promise<MadeClaimLink>;
 }) {
-  const [made, setMade] = useState<MadeClaimLink | null>(null);
+  const [made, setMade] = useState<{ token: string; expiresAt?: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  const showError = useErrorToast();
 
   async function create() {
     setBusy(true);
-    setMade(await make());
+    const result = await make();
     setBusy(false);
+    // A failure shows as a toast (#225): the button stays, nothing moves beside it.
+    if ('error' in result) showError(result.error);
+    else setMade(result);
   }
 
-  if (made && 'token' in made) {
+  if (made) {
     const until = claimDeadline(made.expiresAt);
     return (
       <View className="gap-1">
@@ -47,16 +51,13 @@ export function GuestClaimLink({
   }
 
   return (
-    <View className="gap-1">
-      <Button
-        label="Lien de récupération"
-        icon="share"
-        variant="secondary"
-        size="sm"
-        loading={busy}
-        onPress={create}
-      />
-      {made && 'error' in made ? <Notice tone="error" message={made.error} /> : null}
-    </View>
+    <Button
+      label="Lien de récupération"
+      icon="share"
+      variant="secondary"
+      size="sm"
+      loading={busy}
+      onPress={create}
+    />
   );
 }

@@ -10,19 +10,22 @@ import { ENTER_MS, NATIVE_DRIVER, useReducedMotion } from './motion';
 const VISIBLE_MS = 2800;
 
 /**
- * A short confirmation that slides in, stays a moment and goes, e.g. "Modifications
- * enregistrées". Screen readers announce it. `onHide` lets the screen clear the message; a new
- * `id` shows the same message again.
+ * A short message that slides in, stays a moment and goes: a confirmation ("Modifications
+ * enregistrées") or, with `tone="error"`, an action that failed (#225), without pushing the page.
+ * Screen readers announce it. `onHide` lets the screen clear the message; a new `id` shows the
+ * same message again.
  */
 export function Toast({
   message,
   id,
   onHide,
+  tone = 'success',
 }: {
   message: string;
   /** Changes on every save, so saving twice shows the toast twice. */
   id: number;
   onHide: () => void;
+  tone?: 'success' | 'error';
 }) {
   const { colors } = useTheme();
   const reduced = useReducedMotion();
@@ -52,16 +55,29 @@ export function Toast({
   const translateY = progress.interpolate({ inputRange: [0, 1], outputRange: [12, 0] });
   return (
     <Animated.View style={{ opacity: progress, transform: [{ translateY }] }}>
-      <View
-        accessibilityRole="alert"
-        accessibilityLiveRegion="polite"
-        className="flex-row items-center gap-3 rounded-2xl bg-brand px-4 py-3"
-      >
-        <View className="h-6 w-6 items-center justify-center rounded-full bg-on-brand">
-          <Icon name="check" color={colors.brand} size={16} strokeWidth={3} />
+      {tone === 'error' ? (
+        <View
+          accessibilityRole="alert"
+          accessibilityLiveRegion="assertive"
+          className="flex-row items-center gap-3 rounded-2xl border border-danger bg-danger-soft px-4 py-3"
+        >
+          <View className="h-6 w-6 items-center justify-center rounded-full bg-danger">
+            <Text className="font-body-bold text-sm text-danger-soft">!</Text>
+          </View>
+          <Text className="flex-1 font-body-semibold text-sm text-danger">{message}</Text>
         </View>
-        <Text className="flex-1 font-body-semibold text-sm text-on-brand">{message}</Text>
-      </View>
+      ) : (
+        <View
+          accessibilityRole="alert"
+          accessibilityLiveRegion="polite"
+          className="flex-row items-center gap-3 rounded-2xl bg-brand px-4 py-3"
+        >
+          <View className="h-6 w-6 items-center justify-center rounded-full bg-on-brand">
+            <Icon name="check" color={colors.brand} size={16} strokeWidth={3} />
+          </View>
+          <Text className="flex-1 font-body-semibold text-sm text-on-brand">{message}</Text>
+        </View>
+      )}
     </Animated.View>
   );
 }
