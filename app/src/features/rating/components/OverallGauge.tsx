@@ -21,11 +21,11 @@ const FILL_MS = 900;
  */
 export function OverallGauge({
   value,
-  size = 92,
+  size = 112,
   tone = 'surface',
 }: {
   value: number | null | undefined;
-  /** Width and height in points: 92 on the phone card, larger on the desktop card. */
+  /** Width and height in points: 112 on the phone card, larger on the desktop card. */
   size?: number;
   tone?: 'surface' | 'highlight';
 }) {
@@ -33,8 +33,8 @@ export function OverallGauge({
   const reduced = useReducedMotion();
   const ratio = gaugeRatio(value);
   const shown = value !== null && value !== undefined;
-  const stroke = Math.round(size * 0.085);
-  const knob = Math.round(stroke * 1.6);
+  const stroke = Math.round(size * 0.1);
+  const knob = Math.round(stroke * 1.5);
   // The knob sticks out of the arc: the ring sits inside a margin of the drawing.
   const radius = size / 2 - knob / 2 - 1;
   const circumference = 2 * Math.PI * radius;
@@ -46,6 +46,7 @@ export function OverallGauge({
 
   const [fill] = useState(() => new Animated.Value(reduced ? ratio : 0));
   const [pop] = useState(() => new Animated.Value(1));
+  const [twinkle] = useState(() => new Animated.Value(0));
   const [counted, setCounted] = useState(reduced ? ratio : 0);
   useEffect(() => {
     if (reduced) {
@@ -64,13 +65,17 @@ export function OverallGauge({
       }),
       Animated.timing(pop, { toValue: 1.12, duration: 120, useNativeDriver: false }),
       Animated.spring(pop, { toValue: 1, friction: 4, tension: 160, useNativeDriver: false }),
+      // Then the knob twinkles, like the selected value of the radar chart: it draws the eye.
+      Animated.loop(
+        Animated.timing(twinkle, { toValue: 1, duration: 1600, useNativeDriver: false }),
+      ),
     ]);
     animation.start();
     return () => {
       animation.stop();
       fill.removeListener(id);
     };
-  }, [fill, pop, ratio, reduced]);
+  }, [fill, pop, twinkle, ratio, reduced]);
 
   const offset = fill.interpolate({ inputRange: [0, 1], outputRange: [circumference, 0] });
   const turn = fill.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] });
@@ -123,20 +128,39 @@ export function OverallGauge({
             width: size,
             height: size,
             alignItems: 'center',
+            paddingTop: 1,
             transform: [{ rotate: turn }],
           }}
         >
           <View
-            style={{
-              marginTop: 1,
-              width: knob,
-              height: knob,
-              borderRadius: knob / 2,
-              backgroundColor: arc,
-              borderWidth: 3,
-              borderColor: onYellow ? colors['on-highlight'] : colors.surface,
-            }}
-          />
+            style={{ width: knob, height: knob, alignItems: 'center', justifyContent: 'center' }}
+          >
+            {reduced ? null : (
+              <Animated.View
+                style={{
+                  position: 'absolute',
+                  width: knob,
+                  height: knob,
+                  borderRadius: knob / 2,
+                  backgroundColor: arc,
+                  opacity: twinkle.interpolate({ inputRange: [0, 1], outputRange: [0.6, 0] }),
+                  transform: [
+                    { scale: twinkle.interpolate({ inputRange: [0, 1], outputRange: [1, 2.6] }) },
+                  ],
+                }}
+              />
+            )}
+            <View
+              style={{
+                width: knob,
+                height: knob,
+                borderRadius: knob / 2,
+                backgroundColor: arc,
+                borderWidth: 3,
+                borderColor: onYellow ? colors['on-highlight'] : colors.surface,
+              }}
+            />
+          </View>
         </Animated.View>
       ) : null}
       <Animated.View style={{ alignItems: 'center', transform: [{ scale: pop }] }}>
@@ -147,10 +171,8 @@ export function OverallGauge({
           {formatRating(figure)}
         </Text>
         <Text
-          style={{ fontSize: Math.max(9, Math.round(size * 0.09)) }}
-          className={`font-body-bold uppercase tracking-widest ${
-            onYellow ? 'text-highlight' : 'text-ink-muted'
-          }`}
+          style={{ fontSize: Math.max(8, Math.round(size * 0.075)), letterSpacing: 1 }}
+          className={`font-body-bold uppercase ${onYellow ? 'text-highlight' : 'text-ink-muted'}`}
         >
           Globale
         </Text>

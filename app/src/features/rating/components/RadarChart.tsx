@@ -134,7 +134,7 @@ type Props = {
  * <p>
  * #252: on bands like a mown pitch, the shape grows out of the center and glides to new values,
  * each label carries its value, and the selected value pulses. No motion when it is reduced.
- * #254: the shape glows like a neon tube, the selected branch drawn from the center to its value.
+ * #254: the shape glows like a neon tube.
  */
 export function RadarChart({
   lines,
@@ -259,18 +259,6 @@ export function RadarChart({
         strokeWidth={2.5}
         strokeLinejoin="round"
       />
-      {/* The selected branch, from the center to its value. */}
-      {marker ? (
-        <Line
-          x1={center}
-          y1={center}
-          x2={marker.x}
-          y2={marker.y}
-          stroke={colors.brand}
-          strokeWidth={2.5}
-          strokeLinecap="round"
-        />
-      ) : null}
       {/* A dot on every value; handles to grab when the chart is editable. */}
       {lines.map((line, index) => {
         const value = values[index];
@@ -304,7 +292,7 @@ export function RadarChart({
         <AnimatedCircle
           cx={marker.x}
           cy={marker.y}
-          r={pulse.interpolate({ inputRange: [0, 1], outputRange: [7, 12] })}
+          r={pulse.interpolate({ inputRange: [0, 1], outputRange: [6, 18] })}
           fill={colors.brand}
           opacity={pulse.interpolate({ inputRange: [0, 1], outputRange: [0.45, 0] })}
         />
