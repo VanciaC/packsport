@@ -3,7 +3,7 @@ import { ActivityIndicator, Text, View } from 'react-native';
 
 import { MyAvatarLink, useMe } from '@/features/account';
 import { useTheme } from '@/shared/theme';
-import { Button, EqualGrid, Notice, Screen, Title, useWideLayout } from '@/shared/ui';
+import { Button, EqualGrid, Notice, Screen, Title, useWideLayout, ScrollAnchor } from '@/shared/ui';
 
 import { useMatchDraft, useWriteMatchDraft } from '../api/useMatchDraft';
 import { useMyMatches } from '../api/useMyMatches';
@@ -65,8 +65,12 @@ export function MatchesScreen() {
         </View>
       )}
       {/* #86, #221: invitations to a match, answered here now that the home page only lists them. */}
-      <MatchInvitations />
-      <ChallengesPanel showSent />
+      <ScrollAnchor id="match-invitations">
+        <MatchInvitations />
+      </ScrollAnchor>
+      <ScrollAnchor id="challenges">
+        <ChallengesPanel showSent />
+      </ScrollAnchor>
       {matches.isPending ? (
         <ActivityIndicator color={colors.brand} accessibilityLabel="Chargement des matchs" />
       ) : matches.isError ? (

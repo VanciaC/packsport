@@ -41,6 +41,15 @@ describe('homeNews (#221)', () => {
       detail: '1 défi à accepter ou refuser',
     });
     expect(items[3].detail).toBe('2 invitations à un match');
+    // #232: each opens its page at its section; rating and the card at the top.
+    expect(items.map((item) => item.focus)).toEqual([
+      undefined,
+      undefined,
+      'challenges',
+      'match-invitations',
+      'team-invitations',
+      'friend-requests',
+    ]);
   });
 
   it('new ratings without a new card still show', () => {

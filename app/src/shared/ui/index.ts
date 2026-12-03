@@ -40,3 +40,5 @@ export { Label, Title } from './Title';
 export { useDebouncedValue } from './useDebouncedValue';
 export { isWide, useWideLayout, WIDE_MIN_WIDTH } from './useWideLayout';
 export { ToastProvider, useErrorToast, useToast } from './ToastProvider';
+export { ScrollAnchor } from './ScrollAnchor';
+export { focusParams } from './scrollFocus';

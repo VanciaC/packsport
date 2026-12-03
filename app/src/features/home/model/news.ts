@@ -30,6 +30,8 @@ export type NewsItem = {
   /** The count on the row; 0 shows none. */
   badge: number;
   href: Href;
+  /** The section of the page to show (#232); none: the top of the page. */
+  focus?: string;
 };
 
 const plural = (count: number, one: string, many: string) => `${count} ${count > 1 ? many : one}`;
@@ -65,6 +67,7 @@ export function homeNews(input: NewsInput): NewsItem[] {
   if (input.challengesReceived > 0) {
     items.push({
       key: 'challenges',
+      focus: 'challenges',
       icon: 'trophy',
       label: input.challengesReceived > 1 ? 'Des équipes te défient' : 'Une équipe te défie',
       detail: `${plural(input.challengesReceived, 'défi', 'défis')} à accepter ou refuser`,
@@ -75,6 +78,7 @@ export function homeNews(input: NewsInput): NewsItem[] {
   if (input.matchInvitations > 0) {
     items.push({
       key: 'match-invitations',
+      focus: 'match-invitations',
       icon: 'calendar',
       label: agree(input.mySex, 'Invité à un match', 'Invitée à un match'),
       detail: `${plural(input.matchInvitations, 'invitation', 'invitations')} à un match`,
@@ -85,6 +89,7 @@ export function homeNews(input: NewsInput): NewsItem[] {
   if (input.teamInvitations > 0) {
     items.push({
       key: 'team-invitations',
+      focus: 'team-invitations',
       icon: 'team',
       label: agree(input.mySex, 'Invité dans une équipe', 'Invitée dans une équipe'),
       detail: `${plural(input.teamInvitations, 'invitation', 'invitations')} à rejoindre une équipe`,
@@ -95,6 +100,7 @@ export function homeNews(input: NewsInput): NewsItem[] {
   if (input.friendRequests > 0) {
     items.push({
       key: 'friends',
+      focus: 'friend-requests',
       icon: 'user-plus',
       label: 'Demandes d’amis',
       detail: `${plural(input.friendRequests, 'demande', 'demandes')} à accepter`,
