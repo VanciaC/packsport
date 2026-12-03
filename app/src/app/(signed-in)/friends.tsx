@@ -1,1 +1,1 @@
-export { FriendsScreen as default } from '@/features/friend';
+export { FriendsRoute as default } from '@/features/pack';

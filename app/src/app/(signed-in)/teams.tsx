@@ -1,1 +1,1 @@
-export { TeamsScreen as default } from '@/features/team';
+export { TeamsRoute as default } from '@/features/pack';

@@ -114,11 +114,25 @@ function SideBlock({
       </View>
       {canRate ? (
         open ? (
-          <SideForm matchId={matchId} side={side} categories={categories} />
+          <>
+            <SideForm matchId={matchId} side={side} categories={categories} />
+            {/* The other side is optional: its form closes again (asked on 2026-12-03). A note
+                already sent stays; closing only hides the form. */}
+            {mine ? null : (
+              <View className="self-start">
+                <Button
+                  label="Refermer"
+                  variant="secondary"
+                  size="sm"
+                  onPress={() => setOpen(false)}
+                />
+              </View>
+            )}
+          </>
         ) : (
           <View className="self-start">
             <Button
-              label="Noter aussi l’adversaire"
+              label={side.given ? 'Revoir ma note de l’adversaire' : 'Noter aussi l’adversaire'}
               variant="secondary"
               size="sm"
               onPress={() => setOpen(true)}

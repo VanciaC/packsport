@@ -44,9 +44,6 @@ import { memberCount, takenInTeam } from '../model/teams';
  * captain.
  */
 export function TeamsScreen() {
-  const { colors } = useTheme();
-  const teams = useMyTeams();
-
   return (
     <Screen insideTabs>
       <View className="flex-row items-center justify-between gap-3">
@@ -55,7 +52,18 @@ export function TeamsScreen() {
         </View>
         <MyAvatarLink />
       </View>
+      <TeamsContent />
+    </Screen>
+  );
+}
 
+/** The page without its frame and title: also the "Équipes" side of "Pack" on a phone (#233). */
+export function TeamsContent() {
+  const { colors } = useTheme();
+  const teams = useMyTeams();
+
+  return (
+    <>
       <ScrollAnchor id="team-invitations">
         <TeamInvitations />
       </ScrollAnchor>
@@ -71,7 +79,7 @@ export function TeamsScreen() {
       )}
 
       <CreateTeam />
-    </Screen>
+    </>
   );
 }
 

@@ -4,4 +4,4 @@ export { FriendButton } from './components/FriendButton';
 export { FriendPicker } from './components/FriendPicker';
 export { PersonRow } from './components/PersonRow';
 export { pickableFriends } from './model/friends';
-export { FriendsScreen } from './screens/FriendsScreen';
+export { FriendsContent, FriendsScreen } from './screens/FriendsScreen';

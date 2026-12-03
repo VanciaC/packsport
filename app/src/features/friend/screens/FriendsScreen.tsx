@@ -16,6 +16,21 @@ import { friendStatusOf } from '../model/friends';
  * received, see one's friends. There is no search by name: "Hugo" alone finds nobody.
  */
 export function FriendsScreen() {
+  return (
+    <Screen insideTabs>
+      <View className="flex-row items-center justify-between gap-3">
+        <View className="min-w-0 flex-1">
+          <Title subtitle="Tu peux inviter tes amis dans tes équipes et tes matchs">Mes amis</Title>
+        </View>
+        <MyAvatarLink />
+      </View>
+      <FriendsContent />
+    </Screen>
+  );
+}
+
+/** The page without its frame and title: also the "Amis" side of "Pack" on a phone (#233). */
+export function FriendsContent() {
   const { colors } = useTheme();
   const friends = useFriends();
   const add = useAddFriend();
@@ -34,14 +49,7 @@ export function FriendsScreen() {
   };
 
   return (
-    <Screen insideTabs>
-      <View className="flex-row items-center justify-between gap-3">
-        <View className="min-w-0 flex-1">
-          <Title subtitle="Tu peux inviter tes amis dans tes équipes et tes matchs">Mes amis</Title>
-        </View>
-        <MyAvatarLink />
-      </View>
-
+    <>
       <Panel
         title="Ajouter un ami"
         hint="Demande-lui son identifiant complet : il est sur son profil, sous son nom."
@@ -144,7 +152,7 @@ export function FriendsScreen() {
           ) : null}
         </>
       )}
-    </Screen>
+    </>
   );
 }
 
