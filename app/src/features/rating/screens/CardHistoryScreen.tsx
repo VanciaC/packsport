@@ -46,7 +46,7 @@ export function CardHistoryScreen() {
     <Screen insideTabs>
       <View className="flex-row items-center justify-between gap-3">
         <View className="min-w-0 flex-1 flex-row items-center gap-3">
-          <BackButton label="Retour à ma carte" onPress={() => router.navigate('/card')} />
+          <BackButton fallback="/card" />
           <View className="min-w-0 flex-1">
             <Title subtitle="Tes cartes de match, de la plus récente à la plus ancienne">
               Historique

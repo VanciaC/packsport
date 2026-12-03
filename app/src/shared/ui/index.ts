@@ -1,6 +1,6 @@
 // Design system of the app: generic building blocks, no business logic, no API calls.
 export { Avatar } from './Avatar';
-export { BackButton } from './BackButton';
+export { BackButton, goBack } from './BackButton';
 export { Button } from './Button';
 export { Card } from './Card';
 export { ChoiceList, type ChoiceOption } from './ChoiceList';

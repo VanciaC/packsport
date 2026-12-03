@@ -1,4 +1,4 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
 
@@ -58,15 +58,11 @@ import {
  */
 export function MatchScreen() {
   const { colors } = useTheme();
-  // `from=match-card`: opened from a match card of the history (#37), the arrow goes back there.
+  // `from=match-card`: opened from a match card of the history (#37). The arrow goes back to the
+  // page before (#224); this only says where to go when there is none.
   const { id, from } = useLocalSearchParams<{ id: string; from?: string }>();
-  const back =
-    from === 'match-card'
-      ? {
-          label: 'Retour à la carte de match',
-          go: () => router.navigate({ pathname: '/match-card', params: { matchId: id } }),
-        }
-      : { label: 'Retour à mes matchs', go: backToMatches };
+  const back: Href =
+    from === 'match-card' ? { pathname: '/match-card', params: { matchId: id } } : '/matches';
   const mine = useMyMatches();
   const sheet = useMatch(id);
   const match = (mine.data ?? []).find((candidate) => candidate.id === id);
@@ -120,7 +116,7 @@ function Sheet({
   stored: Stored;
   onSaved: (text: string) => void;
   /** Where the arrow goes: "Mes matchs", or the page the match was opened from. */
-  back: { label: string; go: () => void };
+  back: Href;
   toast: ReactNode;
 }) {
   const sport = useSport(DEFAULT_SPORT);
@@ -438,7 +434,7 @@ function Sheet({
     <Screen insideTabs>
       <View className="flex-row flex-wrap items-center justify-between gap-3">
         <View className="flex-row items-center gap-3">
-          <BackButton label={back.label} onPress={back.go} />
+          <BackButton fallback={back} />
           <Title subtitle="Résultat du match">Le match</Title>
         </View>
         {creatorActions}
@@ -467,11 +463,3 @@ function Sheet({
 
 /** A stat column: the same width in the heading and in every row, so they line up (#45). */
 const STAT_COLUMN = 'w-[112px] items-center';
-
-/**
- * Back to "Mes matchs" (#45), unless the page was opened from elsewhere (`from`). Not router.back(): the pages are sibling tabs, and going back
- * from a tab lands on the first one, the home page.
- */
-function backToMatches() {
-  router.navigate('/matches');
-}
