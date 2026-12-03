@@ -1,6 +1,16 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Animated, Platform, View, type GestureResponderEvent } from 'react-native';
-import Svg, { Circle, G, type GProps, Line, Polygon, Text as SvgText } from 'react-native-svg';
+import Svg, {
+  Circle,
+  Defs,
+  G,
+  type GProps,
+  Line,
+  LinearGradient,
+  Polygon,
+  Stop,
+  Text as SvgText,
+} from 'react-native-svg';
 
 import { useTheme } from '@/shared/theme';
 import { useReducedMotion } from '@/shared/ui';
@@ -8,7 +18,6 @@ import { useReducedMotion } from '@/shared/ui';
 import type { RadarLine } from '../model/myCard';
 import { formatRating } from '../model/cardDisplay';
 import {
-  facets,
   labelPoint,
   nearestBranch,
   pointOn,
@@ -18,7 +27,6 @@ import {
   ringPoints,
   tweenValues,
   valueOnBranch,
-  walls,
 } from '../model/radar';
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
@@ -126,8 +134,7 @@ type Props = {
  * <p>
  * #252: on bands like a mown pitch, the shape grows out of the center and glides to new values,
  * each label carries its value, and the selected value pulses. No motion when it is reduced.
- * #254: the shape stands in relief, a yellow stone cut in facets and lit from the top left, with
- * the side of its slab and a soft shadow on the pitch.
+ * #254: the shape is a glossy yellow lifted by a soft shadow, the selected branch drawn to its value.
  */
 export function RadarChart({
   lines,
@@ -139,6 +146,8 @@ export function RadarChart({
   onChange,
 }: Props) {
   const { colors } = useTheme();
+  // One gradient per chart: SVG ids are global to the page on the web.
+  const gradient = `radar-${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   const dragging = useRef(-1);
   // Room for two lines by each tip: the category, then its value.
   const FRAME = { size, margin: labels ? Math.round(size * 0.14) : 4 };
@@ -173,8 +182,8 @@ export function RadarChart({
   };
   const center = FRAME.size / 2;
   const outline = polygonPoints(FRAME, values);
-  // How thick the stone is: a few points, more on a larger chart.
-  const depth = Math.max(3, Math.round(FRAME.size * 0.025));
+  // How far the shadow falls: a few points, more on a larger chart.
+  const depth = Math.max(3, Math.round(FRAME.size * 0.02));
 
   const chosenValue = values[selected];
   const marker =
@@ -190,6 +199,12 @@ export function RadarChart({
       accessibilityRole="image"
       accessibilityLabel="Graphe araignée de tes catégories. Les notes sont détaillées sous le graphe."
     >
+      <Defs>
+        <LinearGradient id={gradient} x1="0" y1="0" x2="1" y2="1">
+          <Stop offset="0" stopColor={colors.highlight} stopOpacity={1} />
+          <Stop offset="1" stopColor={colors.highlight} stopOpacity={0.6} />
+        </LinearGradient>
+      </Defs>
       {/* From the outside in, one band in two lighter: like the stripes of a mown pitch. */}
       {[...RADAR_RINGS].reverse().map((level, band) => (
         <Polygon
@@ -218,65 +233,38 @@ export function RadarChart({
       })}
 
       {/*
-        The shape in relief (#254): a yellow stone cut in facets, standing on the pitch. Its
-        shadow first, soft (the same outline twice, lower and fainter), then the side of the
-        slab, then the facets, each shaded by how it faces the light (top left). The yellow and
-        its shade are the card's, the same in both themes.
+        The shape (#254): lifted off the pitch by a soft shadow, filled with a bright yellow that
+        thins out toward the bottom right like light on a glossy surface, with a crisp edge.
+        Yellow and night blue are the card's colours, the same in both themes.
       */}
-      <G transform={`translate(0 ${depth * 2})`}>
-        <Polygon points={outline} fill={colors['on-highlight']} opacity={0.14} />
+      <G transform={`translate(0 ${depth})`}>
+        <Polygon
+          points={outline}
+          fill={colors['on-highlight']}
+          opacity={0.22}
+          strokeLinejoin="round"
+        />
       </G>
-      <G transform={`translate(0 ${depth * 1.3})`}>
-        <Polygon points={outline} fill={colors['on-highlight']} opacity={0.2} />
-      </G>
-      {walls(FRAME, values, depth).map((side, index) => (
-        <G key={`side-${index}`}>
-          <Polygon points={side.points} fill={colors.highlight} />
-          <Polygon
-            points={side.points}
-            fill={colors['on-highlight']}
-            opacity={0.65 - side.light * 0.5}
-          />
-        </G>
-      ))}
-      {facets(FRAME, values).map((face, index) => (
-        <G key={`face-${index}`}>
-          <Polygon
-            points={face.points}
-            fill={colors.highlight}
-            stroke={colors.highlight}
-            strokeWidth={0.5}
-          />
-          <Polygon
-            points={face.points}
-            fill={colors['on-highlight']}
-            opacity={(1 - face.light) * 0.45}
-          />
-        </G>
-      ))}
-      {/* The ridges, from the top to each value, and a bright edge: crisp like a cut stone. */}
-      {values.map((value, index) => {
-        const tip = pointOn(FRAME, count, index, value ?? 0);
-        return (
-          <Line
-            key={`ridge-${lines[index]?.code ?? index}`}
-            x1={center}
-            y1={center}
-            x2={tip.x}
-            y2={tip.y}
-            stroke={colors['on-highlight']}
-            strokeOpacity={0.22}
-            strokeWidth={1}
-          />
-        );
-      })}
       <Polygon
         points={outline}
-        fill="none"
+        fill={`url(#${gradient})`}
         stroke={colors.highlight}
-        strokeWidth={2}
+        strokeWidth={2.5}
         strokeLinejoin="round"
       />
+      {/* The selected branch, from the center to its value. */}
+      {marker ? (
+        <Line
+          x1={center}
+          y1={center}
+          x2={marker.x}
+          y2={marker.y}
+          stroke={colors['on-highlight']}
+          strokeOpacity={0.45}
+          strokeWidth={2}
+          strokeLinecap="round"
+        />
+      ) : null}
       {/* A dot on every value; handles to grab when the chart is editable. */}
       {lines.map((line, index) => {
         const value = values[index];
@@ -287,10 +275,10 @@ export function RadarChart({
             key={`dot-${line.code}`}
             cx={dot.x}
             cy={dot.y}
-            r={onChange ? 6 : 4.5}
-            fill={colors.brand}
-            stroke={colors.canvas}
-            strokeWidth={onChange ? 2.5 : 2}
+            r={onChange ? 6 : 4}
+            fill={colors.highlight}
+            stroke={colors['on-highlight']}
+            strokeWidth={2}
           />
         );
       })}
@@ -310,9 +298,9 @@ export function RadarChart({
         <AnimatedCircle
           cx={marker.x}
           cy={marker.y}
-          r={pulse.interpolate({ inputRange: [0, 1], outputRange: [6, 20] })}
-          fill={colors.brand}
-          opacity={pulse.interpolate({ inputRange: [0, 1], outputRange: [0.45, 0] })}
+          r={pulse.interpolate({ inputRange: [0, 1], outputRange: [7, 12] })}
+          fill={colors.highlight}
+          opacity={pulse.interpolate({ inputRange: [0, 1], outputRange: [0.6, 0] })}
         />
       ) : null}
       {marker ? (
@@ -320,8 +308,8 @@ export function RadarChart({
           cx={marker.x}
           cy={marker.y}
           r={6}
-          fill={colors.canvas}
-          stroke={colors.brand}
+          fill={colors['on-highlight']}
+          stroke={colors.highlight}
           strokeWidth={3}
         />
       ) : null}

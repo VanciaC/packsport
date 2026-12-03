@@ -15,7 +15,7 @@ type PlayerCard = components['schemas']['PlayerCardResponse'];
 
 /**
  * The player card of the desktop mock-up (#123): one big yellow card, the overall rating (a
- * medal, like on the phone since #254) and the photo on top, the name, "atout" (US-56, hidden
+ * ring, like on the phone since #254) and the photo on top, the name, "atout" (US-56, hidden
  * while empty) and counters at the bottom,
  * the ball faintly in the corner. On a phone, `IdentityCard` shows the same data in a compact
  * row.
@@ -57,7 +57,7 @@ export function BigCard({
 
       <View className="flex-row items-start justify-between gap-4">
         <View className="flex-1 items-start">
-          <OverallGauge value={overallValue} size={168} />
+          <OverallGauge value={overallValue} size={156} tone="highlight" />
           {unlocked ? null : (
             <Text className="mt-2 font-body-medium text-sm text-on-highlight">
               Ta note s’affiche dès que 3 joueurs t’ont noté.

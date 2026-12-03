@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Animated, Text } from 'react-native';
+import { Animated, Text, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 
 import { useTheme } from '@/shared/theme';
@@ -13,42 +13,46 @@ const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 const FILL_MS = 900;
 
 /**
- * The overall rating as a medal (#251, #254): the figure in yellow on a night-blue disc, in a
- * yellow ring that fills up to the rating out of 10. When the card opens, the ring draws itself
- * while the figure counts up with it, then the medal pops and a halo lights up around it. All of
- * it at once under reduced motion. Night blue and yellow are the card's colours in both themes,
- * so the medal stands out on a white card, a dark one and the yellow card of the desktop.
+ * The overall rating (#251, #254): the figure in the middle of a ring that fills up to the rating
+ * out of 10, a bright knob running at the tip of the arc. When the card opens, the arc draws
+ * itself while the figure counts up with it, then the figure pops. All at once under reduced
+ * motion. `tone` follows the card it sits on: yellow on a plain card, night blue on the yellow
+ * card of the desktop.
  */
 export function OverallGauge({
   value,
-  size = 104,
+  size = 92,
+  tone = 'surface',
 }: {
   value: number | null | undefined;
-  /** Width and height in points, halo included: 104 on the phone card, larger on the desktop. */
+  /** Width and height in points: 92 on the phone card, larger on the desktop card. */
   size?: number;
+  tone?: 'surface' | 'highlight';
 }) {
   const { colors } = useTheme();
   const reduced = useReducedMotion();
   const ratio = gaugeRatio(value);
   const shown = value !== null && value !== undefined;
-  const stroke = Math.round(size * 0.08);
-  // The halo needs room around the medal: the medal sits inside a margin of the drawing.
-  const halo = Math.round(size * 0.08);
-  const radius = size / 2 - halo - stroke / 2;
+  const stroke = Math.round(size * 0.085);
+  const knob = Math.round(stroke * 1.6);
+  // The knob sticks out of the arc: the ring sits inside a margin of the drawing.
+  const radius = size / 2 - knob / 2 - 1;
   const circumference = 2 * Math.PI * radius;
+  const onYellow = tone === 'highlight';
+  const arc = onYellow ? colors['on-highlight'] : colors.highlight;
+  const track = onYellow ? colors['on-highlight'] : colors.line;
 
   const [fill] = useState(() => new Animated.Value(reduced ? ratio : 0));
-  const [pop] = useState(() => new Animated.Value(reduced ? 1 : 0));
+  const [pop] = useState(() => new Animated.Value(1));
   const [counted, setCounted] = useState(reduced ? ratio : 0);
   useEffect(() => {
     if (reduced) {
       fill.setValue(ratio);
-      pop.setValue(1);
       return;
     }
-    // The figure follows the ring: 7.4 counts 0.0, 0.1… up to 7.4.
+    // The figure follows the arc: 7.4 counts 0.0, 0.1… up to 7.4.
     const id = fill.addListener(({ value: at }) => setCounted(at));
-    pop.setValue(0);
+    pop.setValue(1);
     const animation = Animated.sequence([
       Animated.timing(fill, {
         toValue: ratio,
@@ -56,6 +60,7 @@ export function OverallGauge({
         // SVG attributes and a listener: not on the native driver.
         useNativeDriver: false,
       }),
+      Animated.timing(pop, { toValue: 1.12, duration: 120, useNativeDriver: false }),
       Animated.spring(pop, { toValue: 1, friction: 4, tension: 160, useNativeDriver: false }),
     ]);
     animation.start();
@@ -66,24 +71,19 @@ export function OverallGauge({
   }, [fill, pop, ratio, reduced]);
 
   const offset = fill.interpolate({ inputRange: [0, 1], outputRange: [circumference, 0] });
+  const turn = fill.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] });
   const center = size / 2;
-  // While it counts, the figure at the ring's tip; the exact value once still, or when locked.
+  // While it counts, the figure at the arc's tip; the exact value once still, or when locked.
   const figure = shown && !reduced && counted < ratio ? Math.round(counted * 100) / 10 : value;
 
   return (
-    <Animated.View
+    <View
       accessible
       accessibilityLabel={
         shown ? `Note globale ${formatRating(value)} sur 10` : 'Note globale masquée'
       }
-      // Animated views are styled inline: className is not applied to them.
-      style={{
-        width: size,
-        height: size,
-        alignItems: 'center',
-        justifyContent: 'center',
-        transform: [{ scale: pop.interpolate({ inputRange: [0, 1], outputRange: [0.92, 1] }) }],
-      }}
+      style={{ width: size, height: size }}
+      className="items-center justify-center"
     >
       {/* Starts at the top and turns clockwise. */}
       <Svg
@@ -91,26 +91,12 @@ export function OverallGauge({
         height={size}
         style={{ position: 'absolute', transform: [{ rotate: '-90deg' }] }}
       >
-        {/* The halo: lights up once the ring is full. */}
-        {shown ? (
-          <AnimatedCircle
-            cx={center}
-            cy={center}
-            r={size / 2 - halo / 2}
-            stroke={colors.highlight}
-            strokeWidth={halo}
-            strokeOpacity={pop.interpolate({ inputRange: [0, 1], outputRange: [0, 0.35] })}
-            fill="none"
-          />
-        ) : null}
-        {/* The medal: a night-blue disc, the ring's track faint on it. */}
-        <Circle cx={center} cy={center} r={radius + stroke / 2} fill={colors['on-highlight']} />
         <Circle
           cx={center}
           cy={center}
           r={radius}
-          stroke={colors.highlight}
-          strokeOpacity={0.22}
+          stroke={track}
+          strokeOpacity={onYellow ? 0.15 : 1}
           strokeWidth={stroke}
           fill="none"
         />
@@ -118,7 +104,7 @@ export function OverallGauge({
           cx={center}
           cy={center}
           r={radius}
-          stroke={colors.highlight}
+          stroke={arc}
           strokeWidth={stroke}
           strokeLinecap="round"
           strokeDasharray={`${circumference} ${circumference}`}
@@ -126,18 +112,47 @@ export function OverallGauge({
           fill="none"
         />
       </Svg>
-      <Text
-        style={{ fontSize: Math.round(size * 0.32), lineHeight: Math.round(size * 0.34) }}
-        className="font-display text-highlight"
-      >
-        {formatRating(figure)}
-      </Text>
-      <Text
-        style={{ fontSize: Math.max(9, Math.round(size * 0.085)) }}
-        className="font-body-bold uppercase tracking-widest text-highlight"
-      >
-        Globale
-      </Text>
-    </Animated.View>
+      {/* The knob: a dot at the top of a layer that turns with the arc, so it rides its tip. */}
+      {shown ? (
+        <Animated.View
+          pointerEvents="none"
+          style={{
+            position: 'absolute',
+            width: size,
+            height: size,
+            alignItems: 'center',
+            transform: [{ rotate: turn }],
+          }}
+        >
+          <View
+            style={{
+              marginTop: 1,
+              width: knob,
+              height: knob,
+              borderRadius: knob / 2,
+              backgroundColor: arc,
+              borderWidth: 3,
+              borderColor: onYellow ? colors.highlight : colors.surface,
+            }}
+          />
+        </Animated.View>
+      ) : null}
+      <Animated.View style={{ alignItems: 'center', transform: [{ scale: pop }] }}>
+        <Text
+          style={{ fontSize: Math.round(size * 0.34), lineHeight: Math.round(size * 0.36) }}
+          className={`font-display ${onYellow ? 'text-on-highlight' : 'text-ink'}`}
+        >
+          {formatRating(figure)}
+        </Text>
+        <Text
+          style={{ fontSize: Math.max(9, Math.round(size * 0.09)) }}
+          className={`font-body-bold uppercase tracking-widest ${
+            onYellow ? 'text-on-highlight' : 'text-ink-muted'
+          }`}
+        >
+          Globale
+        </Text>
+      </Animated.View>
+    </View>
   );
 }
