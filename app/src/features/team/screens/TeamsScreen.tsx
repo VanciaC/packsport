@@ -17,6 +17,7 @@ import {
   Title,
   type TextFieldInput,
   useErrorToast,
+  ScrollAnchor,
 } from '@/shared/ui';
 
 import { useTeamGuestClaimLink } from '../api/useTeamLink';
@@ -55,7 +56,9 @@ export function TeamsScreen() {
         <MyAvatarLink />
       </View>
 
-      <TeamInvitations />
+      <ScrollAnchor id="team-invitations">
+        <TeamInvitations />
+      </ScrollAnchor>
 
       {teams.isPending ? (
         <ActivityIndicator color={colors.brand} accessibilityLabel="Chargement de tes équipes" />

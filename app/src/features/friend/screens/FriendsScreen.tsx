@@ -5,7 +5,7 @@ import { MyAvatarLink } from '@/features/account';
 import { HandleLookup } from '@/features/player';
 import { agree } from '@/shared/grammar';
 import { useTheme } from '@/shared/theme';
-import { Button, Panel, Screen, Title, useErrorToast } from '@/shared/ui';
+import { Button, Panel, Screen, Title, useErrorToast, ScrollAnchor } from '@/shared/ui';
 
 import { useAddFriend, useFriends, useRemoveFriend, type Friend } from '../api/useFriends';
 import { PersonRow } from '../components/PersonRow';
@@ -84,25 +84,27 @@ export function FriendsScreen() {
       ) : (
         <>
           {(lists?.incoming?.length ?? 0) > 0 ? (
-            <Panel title="Demandes reçues" hint="Ces joueurs veulent être tes amis">
-              {lists!.incoming!.map((friend) => (
-                <FriendRow key={friend.playerId} friend={friend}>
-                  <Button
-                    label="Refuser"
-                    variant="secondary"
-                    size="sm"
-                    onPress={() => drop(friend.playerId)}
-                    disabled={busy}
-                  />
-                  <Button
-                    label="Accepter"
-                    size="sm"
-                    onPress={() => ask(friend.playerId)}
-                    disabled={busy}
-                  />
-                </FriendRow>
-              ))}
-            </Panel>
+            <ScrollAnchor id="friend-requests">
+              <Panel title="Demandes reçues" hint="Ces joueurs veulent être tes amis">
+                {lists!.incoming!.map((friend) => (
+                  <FriendRow key={friend.playerId} friend={friend}>
+                    <Button
+                      label="Refuser"
+                      variant="secondary"
+                      size="sm"
+                      onPress={() => drop(friend.playerId)}
+                      disabled={busy}
+                    />
+                    <Button
+                      label="Accepter"
+                      size="sm"
+                      onPress={() => ask(friend.playerId)}
+                      disabled={busy}
+                    />
+                  </FriendRow>
+                ))}
+              </Panel>
+            </ScrollAnchor>
           ) : null}
 
           <Panel title={`Mes amis (${lists?.friends?.length ?? 0})`}>
