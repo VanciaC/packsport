@@ -61,6 +61,10 @@ public class TeamChallenge {
     @Column(name = "match_id")
     private UUID matchId;
 
+    /** A center of the list (#89); the location then holds its label. Null for free text or none. */
+    @Column(name = "center_id")
+    private UUID centerId;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -104,6 +108,18 @@ public class TeamChallenge {
     }
 
     /** The status at {@code now}: a pending challenge is expired once kickoff has passed. */
+    public UUID getCenterId() {
+        return centerId;
+    }
+
+    /** Played at a center of the list (#89): the location becomes its label. */
+    public void playAt(UUID centerId, String label) {
+        this.centerId = Objects.requireNonNull(centerId, "centerId");
+        String trimmed = label.strip();
+        int max = MatchScheduler.LOCATION_MAX_LENGTH;
+        this.location = trimmed.length() > max ? trimmed.substring(0, max).strip() : trimmed;
+    }
+
     public Status statusAt(Instant now) {
         return status == Status.PENDING && !playedAt.isAfter(now) ? Status.EXPIRED : status;
     }

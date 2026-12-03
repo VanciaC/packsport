@@ -10,7 +10,8 @@ import java.util.UUID;
  * A challenge between two teams (US-53).
  *
  * @param sentByName null if that player no longer exists
- * @param location   null when none was given
+ * @param location   null when none was given; the center's name when one was picked
+ * @param centerId   the center of the list (#89), or null
  * @param status     PENDING, ACCEPTED, DECLINED, or EXPIRED once kickoff passed without an answer
  * @param matchId    the match created on acceptance; null otherwise
  */
@@ -22,6 +23,7 @@ record ChallengeResponse(
         String sentByName,
         Instant playedAt,
         String location,
+        UUID centerId,
         int playersPerSide,
         TeamChallenge.Status status,
         UUID matchId,
@@ -32,7 +34,7 @@ record ChallengeResponse(
         return new ChallengeResponse(challenge.getId(), TeamSummaryResponse.from(view.challenger()),
                 TeamSummaryResponse.from(view.challenged()), challenge.getSentBy(),
                 view.sentBy() == null ? null : view.sentBy().displayName(), challenge.getPlayedAt(),
-                challenge.getLocation(), challenge.getPlayersPerSide(), view.status(), challenge.getMatchId(),
+                challenge.getLocation(), challenge.getCenterId(), challenge.getPlayersPerSide(), view.status(), challenge.getMatchId(),
                 challenge.getCreatedAt());
     }
 }

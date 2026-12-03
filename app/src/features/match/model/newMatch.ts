@@ -1,3 +1,4 @@
+import type { PickedCenter } from '@/features/center';
 import type { Sex } from '@/shared/grammar';
 
 /**
@@ -46,8 +47,10 @@ export type NewMatchForm = {
   date: string;
   /** "HH:MM", as typed. */
   time: string;
-  /** Free text until the centers exist (US-13). */
+  /** What the "Lieu" field shows: a center's label, or free text (#89). */
   location: string;
+  /** The center picked from the list; null when the location is free text, or empty. */
+  center: PickedCenter | null;
   playersPerSide: number;
   sideA: SideDraft;
   sideB: SideDraft;
@@ -137,6 +140,7 @@ export function newMatchRequest(form: NewMatchForm, sportCode: string) {
     sportCode,
     playedAt: playedAt(form.date, form.time)!.toISOString(),
     location: form.location.trim() || undefined,
+    centerId: form.center?.id,
     playersPerSide: form.playersPerSide,
     sideA: side(form.sideA),
     sideB: side(form.sideB),

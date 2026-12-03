@@ -37,7 +37,7 @@ class MatchServiceTest {
 
         // Side B is one player short: the match is rejected after the guests were saved.
         CreatePickupMatch tooShort = new CreatePickupMatch("FOOTBALL", Instant.parse("2026-11-26T19:00:00Z"),
-                null, null, null, creator,
+                null, null, null, null, creator,
                 SideEntry.of(null, sideA),
                 new SideEntry(null, List.of(), List.of("Karim", "Max", "Sam", "Leo")));
 

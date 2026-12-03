@@ -118,7 +118,7 @@ The backend is a modular monolith. Each direct sub-package of `com.packsport` is
 | `account` | Sign-up, login and tokens (JWT access token, refresh token); `@CurrentPlayer` gives controllers the logged-in player, and refuses a deleted one; the data export and the deletion of the account (US-06) |
 | `player` | Players and their identity (nickname, real name, tag, sex set once), photo, strong foot and favourite position per sport, including guests (players without an account); the links that let a guest take back their profile by signing up (US-52) |
 | `sport` | Sports and their configuration (rating categories, collective criteria of a side, stats, positions) stored as data and served to the apps; scoring rules per sport behind `SportRules` |
-| `match` | Matches: format, sides and the players present on each side, and the friends invited to a side (US-54); `MatchDirectory` gives other modules a read-only `MatchSummary` |
+| `match` | Matches: format, sides and the players present on each side, the center they are played at (#89), and the friends invited to a side (US-54); `MatchDirectory` gives other modules a read-only `MatchSummary` |
 | `team` | Teams of one sport, their members and captains; a captain invites friends, who join on accepting, or shares an invitation link, which anyone with an account can join by |
 | `friend` | Friend requests and friendships; `FriendDirectory` tells the other modules who are friends, since only friends can be invited to a team or a match |
 | `media` | Uploaded images: checked, cropped and re-encoded (`ImageProcessor`), stored in a local folder or an S3 bucket behind `ImageStorage`, served at a public URL. Other modules keep an image id through `ImageLibrary` |
@@ -228,7 +228,7 @@ Browsers only let the web player app call the API from an allowed origin (CORS):
 | `GET` | `/api/players` | List players |
 | `GET` | `/api/players/by-handle?handle=Zizou%23K7Q` | The player with an account with exactly this handle, case and spaces around the parts ignored, or `404`. A name or a partial handle finds nobody (US-60): no search lists every player with the same name. Guests are never found |
 | `GET` | `/api/players/{id}` | Get one player |
-| `POST` | `/api/matches` | Create a pickup match (players chosen directly, no team). The logged-in player is its creator. Each side lists existing `playerIds`, can add `guestNames` and can name a `referentId` |
+| `POST` | `/api/matches` | Create a pickup match (players chosen directly, no team). The logged-in player is its creator. Each side lists existing `playerIds`, can add `guestNames` and can name a `referentId`. Where: `centerId`, a center of `GET /api/centers` (#89), whose label ("Le Five, Créteil") becomes the `location`; or `location` alone, as free text. Unknown center: `400` |
 | `GET` | `/api/matches/{id}` | Get one match |
 | `POST` | `/api/teams` | Create a team: `sportCode`, `name`, optional `color` from a fixed palette (`RED`, `BLUE`...). The logged-in player becomes captain |
 | `GET` | `/api/teams/{id}` | Get one team with its members and their role |
@@ -240,7 +240,7 @@ Browsers only let the web player app call the API from an allowed origin (CORS):
 | `POST` | `/api/matches/{matchId}/guests/{guestId}/claim-link` | Same, by the match's creator for a guest of the match. Not the creator: `403` |
 | `DELETE` | `/api/teams/{id}/members/{playerId}` | A captain takes a member out (US-10); the player keeps their past matches. A captain: `400`; not in the team: `404` |
 | `GET` | `/api/teams/by-handle?handle=Les Bleus%23X4K` | The teams a full handle leads to (US-53): the team with that handle, then the teams of the player with that handle (`Hugo#K7Q`), each with `id`, `name`, `handle`, `color`, `memberCount`. Never a part of a name; nothing matches: `[]`. Encode the `#` (`%23`) in a URL |
-| `POST` | `/api/teams/{id}/challenges` | A member of the team challenges another one to a match to come (US-53): `opponentTeamId`, `playedAt`, optional `location` and `playersPerSide` (the sport's default). `201` with the challenge (`status` `PENDING`). Not a member: `403`; same team, a date already past, another sport or a format the sport has not: `400`; unknown team: `404` |
+| `POST` | `/api/teams/{id}/challenges` | A member of the team challenges another one to a match to come (US-53): `opponentTeamId`, `playedAt`, optional `centerId` (a center of the list, #89, which the match keeps) or free-text `location`, and `playersPerSide` (the sport's default). `201` with the challenge (`status` `PENDING`). Not a member: `403`; same team, a date already past, another sport or a format the sport has not: `400`; unknown team: `404` |
 | `GET` | `/api/me/challenges` | Your teams' challenges: `received` (not answered yet, soonest first) and `sent` (whatever became of them, until a week after kickoff). Each has `challenger` and `challenged` (as in `by-handle`), `sentByName`, `playedAt`, `location`, `playersPerSide`, `status` (`PENDING`, `ACCEPTED`, `DECLINED`, or `EXPIRED` once kickoff passed without an answer) and `matchId` once accepted |
 | `PUT` | `/api/me/challenges/{id}` | A member of the challenged team accepts: the match is created, side A from the challenging team managed by the sender, side B from yours managed by you, each named after its team (`sideA.teamId`, `sideB.teamId` in the match). Members fill each side up to the format plus substitutes: the sender or you first, then the captains, then the others by arrival; a side may miss players until kickoff, and the score needs full sides. Not a member: `403`; answered already or past kickoff: `409` |
 | `DELETE` | `/api/me/challenges/{id}` | Declined by a member of the challenged team, or taken back by a member of the challenging team while nobody answered. `204`; neither team: `403`; answered already: `409` |
@@ -312,6 +312,8 @@ Outside the `dev` profile, the bucket is set by `PACKSPORT_STORAGE_S3_BUCKET`, `
 ### Sports centers
 
 The center list comes from [Data ES](https://equipements.sports.gouv.fr/), the census of sports facilities of the French sports ministry, under the Licence Ouverte 2.0 (free reuse, citing the source). The import keeps the pitches of type *Terrain de foot 5x5*, *Terrain de soccer* (indoor centers) and *Terrain de futsal extérieur*, groups them by installation (one center, its pitches counted: about 450 centers) and leaves out those out of service. It runs every Monday at 4:00, and at the first start with no imported center, when `PACKSPORT_CENTERS_IMPORT_ENABLED=true`; it updates centers by their Data ES number, so it never duplicates them, and a center gone from the source stays, inactive, for the matches played there. Off by default: tests and `make api` never call Data ES, and the `dev` profile seeds demo centers instead.
+
+A match, or a team challenge, points to a center through `center_id` (V38), and copies its label into `location`: every screen that shows the location shows the center, and a place not in the list stays as free text.
 
 ### Players and handles
 

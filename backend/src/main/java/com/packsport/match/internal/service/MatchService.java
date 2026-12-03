@@ -1,5 +1,7 @@
 package com.packsport.match.internal.service;
 
+import com.packsport.center.CenterDirectory;
+import com.packsport.center.CenterSummary;
 import com.packsport.match.internal.model.Lineup;
 import com.packsport.match.internal.model.Match;
 import com.packsport.match.internal.repository.MatchRepository;
@@ -30,11 +32,14 @@ public class MatchService {
     private final MatchRepository matches;
     private final SportCatalog sports;
     private final PlayerDirectory players;
+    private final CenterDirectory centers;
 
-    public MatchService(MatchRepository matches, SportCatalog sports, PlayerDirectory players) {
+    public MatchService(MatchRepository matches, SportCatalog sports, PlayerDirectory players,
+            CenterDirectory centers) {
         this.matches = matches;
         this.sports = sports;
         this.players = players;
+        this.centers = centers;
     }
 
     /**
@@ -46,10 +51,13 @@ public class MatchService {
      * @throws UnknownSportException    if the sport is not active
      * @throws UnknownPlayersException  if a player id, the creator included, matches no player
      * @throws IllegalArgumentException if the format is not allowed, a match rule is broken,
-     *                                  or the creator or a referent is a guest
+     *                                  the creator or a referent is a guest, or no center has the id
      */
     @Transactional
     public Match createPickup(CreatePickupMatch command) {
+        // An inactive center is accepted: the team challenge that picked it may be a week old.
+        Optional<CenterSummary> center = Optional.ofNullable(command.centerId()).map(id -> centers.find(id)
+                .orElseThrow(() -> new IllegalArgumentException("No center has the id " + id)));
         SportConfig sport = sports.findActive(command.sportCode())
                 .orElseThrow(() -> new UnknownSportException(command.sportCode()));
 
@@ -92,6 +100,7 @@ public class MatchService {
                 command.createdBy(),
                 toLineup(command.sideA()),
                 toLineup(command.sideB()));
+        center.ifPresent(found -> match.playAt(found.id(), found.label()));
         return matches.save(match);
     }
 

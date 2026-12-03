@@ -1,5 +1,6 @@
 package com.packsport.match.internal.web;
 
+import com.packsport.TestCenters;
 import com.packsport.TestPlayers;
 import com.packsport.TestcontainersConfiguration;
 import com.packsport.account.internal.service.TokenService;
@@ -12,6 +13,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
@@ -44,6 +46,9 @@ class MatchApiIntegrationTest {
 
     @Autowired
     private TokenService tokens;
+
+    @Autowired
+    private JdbcTemplate jdbc;
 
     private TestPlayers testPlayers;
 
@@ -90,6 +95,46 @@ class MatchApiIntegrationTest {
                 .containsExactlyInAnyOrderElementsOf(sideA);
         assertThat(fetched).bodyJson().extractingPath("$.sideB.playerIds").asArray()
                 .containsExactlyInAnyOrderElementsOf(sideB);
+    }
+
+    @Test
+    void aCenterOfTheListGivesItsNameToTheLocation() {
+        UUID center = TestCenters.create(jdbc, "Le Five", "Créteil");
+
+        MvcTestResult created = createMatch("""
+                {
+                  "sportCode": "FOOTBALL",
+                  "playedAt": "2026-11-26T19:00:00Z",
+                  "location": "ignored when a center is picked",
+                  "centerId": "%s",
+                  "sideA": {"playerIds": %s},
+                  "sideB": {"playerIds": %s}
+                }
+                """.formatted(center, json(createPlayers(5)), json(createPlayers(5))));
+
+        assertThat(created).hasStatus(HttpStatus.CREATED);
+        assertThat(created).bodyJson().extractingPath("$.centerId").isEqualTo(center.toString());
+        assertThat(created).bodyJson().extractingPath("$.location").isEqualTo("Le Five, Créteil");
+    }
+
+    @Test
+    void anUnknownCenterIsRefusedAndAFreeLocationHasNoCenter() {
+        String body = """
+                {
+                  "sportCode": "FOOTBALL",
+                  "playedAt": "2026-11-26T19:00:00Z",
+                  "location": "Le terrain du lycée",
+                  %s
+                  "sideA": {"playerIds": %s},
+                  "sideB": {"playerIds": %s}
+                }
+                """;
+        assertThat(createMatch(body.formatted("\"centerId\": \"" + UUID.randomUUID() + "\",",
+                json(createPlayers(5)), json(createPlayers(5))))).hasStatus(HttpStatus.BAD_REQUEST);
+
+        MvcTestResult free = createMatch(body.formatted("", json(createPlayers(5)), json(createPlayers(5))));
+        assertThat(free).bodyJson().extractingPath("$.centerId").isNull();
+        assertThat(free).bodyJson().extractingPath("$.location").isEqualTo("Le terrain du lycée");
     }
 
     @Test

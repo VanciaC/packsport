@@ -19,12 +19,14 @@ import java.util.UUID;
  * are optional and default to the sport's configuration. On each side, {@code playerIds}
  * lists existing players and {@code guestNames} creates guests for players without the app.
  * The logged-in player creates the match and manages the sides that have no
- * {@code referentId} (score and stats).
+ * {@code referentId} (score and stats). {@code centerId} picks a center of the list (#89), and
+ * then replaces {@code location}; without it, {@code location} is free text.
  */
 record CreatePickupMatchRequest(
         @NotBlank String sportCode,
         @NotNull Instant playedAt,
         @Size(max = Match.LOCATION_MAX_LENGTH) String location,
+        UUID centerId,
         @Positive Integer playersPerSide,
         @PositiveOrZero Integer maxSubstitutes,
         @NotNull @Valid SideRequest sideA,
@@ -42,7 +44,7 @@ record CreatePickupMatchRequest(
     }
 
     CreatePickupMatch toCommand(UUID createdBy) {
-        return new CreatePickupMatch(sportCode, playedAt, location, playersPerSide, maxSubstitutes, createdBy,
+        return new CreatePickupMatch(sportCode, playedAt, location, centerId, playersPerSide, maxSubstitutes, createdBy,
                 sideA.toEntry(), sideB.toEntry());
     }
 }

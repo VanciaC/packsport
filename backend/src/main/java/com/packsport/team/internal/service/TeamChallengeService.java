@@ -1,5 +1,7 @@
 package com.packsport.team.internal.service;
 
+import com.packsport.center.CenterDirectory;
+import com.packsport.center.CenterSummary;
 import com.packsport.match.MatchScheduler;
 import com.packsport.match.TeamMatch;
 import com.packsport.player.PlayerDirectory;
@@ -45,9 +47,11 @@ public class TeamChallengeService {
     private final SportCatalog sports;
     private final PlayerDirectory players;
     private final MatchScheduler matches;
+    private final CenterDirectory centers;
 
     public TeamChallengeService(TeamChallengeRepository challenges, TeamRepository teams, SportCatalog sports,
-            PlayerDirectory players, MatchScheduler matches) {
+            PlayerDirectory players, MatchScheduler matches, CenterDirectory centers) {
+        this.centers = centers;
         this.challenges = challenges;
         this.teams = teams;
         this.sports = sports;
@@ -61,7 +65,8 @@ public class TeamChallengeService {
      * @return the challenge, or empty if no team has {@code teamId}
      * @throws NotTeamMemberException   if the sender is not a member of the team
      * @throws IllegalArgumentException if the opponent does not exist, plays another sport, is the
-     *                                  same team, the format is not the sport's, or the match is not to come
+     *                                  same team, the format is not the sport's, the match is not to
+     *                                  come, or no center has the id
      */
     @Transactional
     public Optional<ChallengeView> send(SendChallenge command) {
@@ -80,8 +85,14 @@ public class TeamChallengeService {
                 throw new IllegalArgumentException(playersPerSide + " players per side is not a format of "
                         + sport.code() + ", choose one of " + sport.formats());
             }
-            TeamChallenge challenge = challenges.save(new TeamChallenge(team.getId(), opponent.getId(),
-                    command.sentBy(), command.playedAt(), command.location(), playersPerSide, Instant.now()));
+            TeamChallenge challenge = new TeamChallenge(team.getId(), opponent.getId(), command.sentBy(),
+                    command.playedAt(), command.location(), playersPerSide, Instant.now());
+            if (command.centerId() != null) {
+                CenterSummary center = centers.find(command.centerId()).orElseThrow(
+                        () -> new IllegalArgumentException("No center has the id " + command.centerId()));
+                challenge.playAt(center.id(), center.label());
+            }
+            challenges.save(challenge);
             return view(challenge, Map.of(team.getId(), team, opponent.getId(), opponent), Instant.now());
         });
     }
@@ -130,7 +141,8 @@ public class TeamChallengeService {
             List<UUID> sideB = ChallengeLineup.players(challenged, playerId, new HashSet<>(sideA), max);
             List<String> names = ChallengeLineup.names(challenger, challenged);
             UUID matchId = matches.scheduleTeamMatch(new TeamMatch(challenger.getSportCode(),
-                    challenge.getPlayedAt(), challenge.getLocation(), challenge.getPlayersPerSide(),
+                    challenge.getPlayedAt(), challenge.getLocation(), challenge.getCenterId(),
+                    challenge.getPlayersPerSide(),
                     challenge.getSentBy(),
                     new TeamMatch.Side(challenger.getId(), names.get(0), sideA,
                             sideA.contains(challenge.getSentBy()) ? challenge.getSentBy() : null),

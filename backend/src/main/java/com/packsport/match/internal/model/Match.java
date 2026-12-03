@@ -61,6 +61,10 @@ public class Match {
     @Column(length = LOCATION_MAX_LENGTH)
     private String location;
 
+    /** The center of the list it is played at (#89); null when the location is free text or none. */
+    @Column(name = "center_id")
+    private UUID centerId;
+
     @Column(name = "players_per_side", nullable = false)
     private int playersPerSide;
 
@@ -432,6 +436,20 @@ public class Match {
 
     public String getLocation() {
         return location;
+    }
+
+    public UUID getCenterId() {
+        return centerId;
+    }
+
+    /**
+     * Played at a center of the list (#89): the location becomes its label, cut to
+     * {@link #LOCATION_MAX_LENGTH}, so every screen showing the location shows the center.
+     */
+    public void playAt(UUID centerId, String label) {
+        this.centerId = Objects.requireNonNull(centerId, "centerId");
+        String trimmed = label.strip();
+        this.location = trimmed.length() > LOCATION_MAX_LENGTH ? trimmed.substring(0, LOCATION_MAX_LENGTH).strip() : trimmed;
     }
 
     public int getPlayersPerSide() {

@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
 
 import { useMe } from '@/features/account';
+import { CenterField } from '@/features/center';
 import { useSport } from '@/features/sport';
 import { DEFAULT_SPORT } from '@/shared/config';
 import { useTheme } from '@/shared/theme';
@@ -67,6 +68,7 @@ function freshForm(me: Me, playersPerSide: number): NewMatchForm {
     date: formatDay(new Date()),
     time: '19:00',
     location: '',
+    center: null,
     playersPerSide,
     sideA: me?.playerId
       ? {
@@ -195,12 +197,11 @@ function Form({
                 />
               </View>
             </View>
-            <TextField
-              label="Lieu"
-              hint="Le centre ou le terrain, en texte libre pour l’instant."
-              value={form.location}
+            <CenterField
+              location={form.location}
+              center={form.center}
               maxLength={LOCATION_MAX}
-              onChangeText={(location) => set({ location })}
+              onChange={set}
             />
             <View className="gap-2">
               <Text className="font-body-semibold text-sm text-ink-muted">Format</Text>

@@ -14,6 +14,7 @@ const form: ChallengeForm = {
   date: '09/12/2026',
   time: '19:00',
   location: ' Le Five Paris 13 ',
+  center: null,
   playersPerSide: 5,
 };
 
@@ -25,6 +26,7 @@ describe('freshChallenge', () => {
       date: '09/12/2026',
       time: '19:00',
       location: '',
+      center: null,
       playersPerSide: 5,
     });
   });
@@ -61,9 +63,15 @@ describe('challengeRequest', () => {
       opponentTeamId: 'bleus',
       playedAt: new Date(2026, 11, 9, 19, 0).toISOString(),
       location: 'Le Five Paris 13',
+      centerId: undefined,
       playersPerSide: 5,
     });
     expect(challengeRequest({ ...form, location: '  ' }).location).toBeUndefined();
+  });
+
+  test('with a center of the list (#89)', () => {
+    const center = { id: 'c1', label: 'Le Five, Créteil' };
+    expect(challengeRequest({ ...form, location: center.label, center }).centerId).toBe('c1');
   });
 });
 

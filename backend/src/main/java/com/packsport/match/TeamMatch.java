@@ -8,12 +8,14 @@ import java.util.UUID;
  * A match between two teams, set up before it is played (US-53): what the team module gives the
  * match module when a challenge is accepted. The match keeps its own copy of the line-ups.
  *
+ * @param centerId  a center of the list (#89), or null for the free-text location
  * @param createdBy the member who sent the challenge
  */
 public record TeamMatch(
         String sportCode,
         Instant playedAt,
         String location,
+        UUID centerId,
         int playersPerSide,
         UUID createdBy,
         Side sideA,

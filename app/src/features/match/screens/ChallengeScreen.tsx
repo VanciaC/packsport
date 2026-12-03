@@ -2,6 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 
+import { CenterField } from '@/features/center';
 import { useSport } from '@/features/sport';
 import { useMyTeams, useSendChallenge, useTeamsByHandle } from '@/features/team';
 import { DEFAULT_SPORT } from '@/shared/config';
@@ -203,12 +204,11 @@ export function ChallengeScreen() {
                 />
               </View>
             </View>
-            <TextField
-              label="Lieu"
-              hint="Le centre ou le terrain, en texte libre pour l’instant."
-              value={form.location}
+            <CenterField
+              location={form.location}
+              center={form.center}
               maxLength={LOCATION_MAX}
-              onChangeText={(location) => set({ location })}
+              onChange={set}
             />
             <View className="gap-2">
               <Text className="font-body-semibold text-sm text-ink-muted">Format</Text>

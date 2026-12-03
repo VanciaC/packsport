@@ -1277,6 +1277,8 @@ export interface components {
       postalCode?: string;
     };
     ChallengeResponse: {
+      /** Format: uuid */
+      centerId?: string;
       challenged?: components['schemas']['TeamSummaryResponse'];
       challenger?: components['schemas']['TeamSummaryResponse'];
       /** Format: date-time */
@@ -1320,6 +1322,8 @@ export interface components {
       token: string;
     };
     CreatePickupMatchRequest: {
+      /** Format: uuid */
+      centerId?: string;
       location?: string;
       /** Format: int32 */
       maxSubstitutes?: number;
@@ -1482,6 +1486,8 @@ export interface components {
       password: string;
     };
     MatchResponse: {
+      /** Format: uuid */
+      centerId?: string;
       /** Format: date-time */
       createdAt?: string;
       /** Format: uuid */
@@ -1897,6 +1903,8 @@ export interface components {
       sportCode?: string;
     };
     SendChallengeRequest: {
+      /** Format: uuid */
+      centerId?: string;
       location?: string;
       /** Format: uuid */
       opponentTeamId: string;
