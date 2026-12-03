@@ -164,7 +164,11 @@ describe('toggleMetric', () => {
     expect(toggleMetric(both, 'OVERALL')).toEqual({ visible: ['TECHNIQUE'], focus: 'TECHNIQUE' });
   });
 
-  it('never leaves the chart empty', () => {
-    expect(toggleMetric(overall, 'OVERALL')).toBe(overall);
+  it('takes the last line away too, leaving no lead', () => {
+    expect(toggleMetric(overall, 'OVERALL')).toEqual({ visible: [], focus: null });
+  });
+
+  it('brings a line back on an empty chart, which then leads', () => {
+    expect(toggleMetric({ visible: [], focus: null }, 'OVERALL')).toEqual(overall);
   });
 });

@@ -32,8 +32,9 @@ const SERIES: ColorToken[] = [
  * The ratings match after match (US-31), shared by "Ma progression" on the home page and the top
  * of the card history (US-18), so both read the same: the leading line's value and its change
  * over the period, the chart, then the legend. The legend is the control: tap a category to add
- * its line next to the overall rating, tap it again to take it away; each entry gives its value
- * at the match picked. Tap the chart to pick a match; the latest one by default, and again when
+ * its line next to the overall rating, tap it again to take it away, the overall rating too: the
+ * chart may show no line at all, its frame and dates stay. Each entry gives its value at the
+ * match picked. Tap the chart to pick a match; the latest one by default, and again when
  * the period changes. Locked matches (RG-04) are left out and a value under 3 raters is skipped.
  */
 export function ProgressView({
@@ -69,19 +70,24 @@ export function ProgressView({
         color: colors[SERIES[index % SERIES.length]!],
       })),
   ];
+  // With no line shown, the matches with any value keep the frame and the dates in place.
+  const shownCodes =
+    selection.visible.length > 0 ? selection.visible : metrics.map((metric) => metric.code);
   const points = progressPoints(
     entries,
     metrics.map((metric) => metric.code),
-  ).filter((point) => selection.visible.some((metric) => point.values[metric] != null));
+  ).filter((point) => shownCodes.some((metric) => point.values[metric] != null));
   const last = points.length - 1;
   const index = picked?.period === period ? picked.index : null;
   const selected = index === null || index > last ? last : index;
   const point = points[selected];
-  const focus = metrics.find((metric) => metric.code === selection.focus) ?? metrics[0]!;
-  const focusSeries = points
-    .map((match) => match.values[focus.code])
-    .filter((value): value is number => value != null);
-  const change = progressChange(focusSeries);
+  const focus = metrics.find((metric) => metric.code === selection.focus) ?? null;
+  const focusSeries = focus
+    ? points
+        .map((match) => match.values[focus.code])
+        .filter((value): value is number => value != null)
+    : [];
+  const change = focus ? progressChange(focusSeries) : null;
   const tone =
     change === null || change === 0
       ? 'text-ink-muted'
@@ -100,28 +106,41 @@ export function ProgressView({
 
   return (
     <View className="gap-3">
-      <View className="flex-row flex-wrap items-end justify-between gap-x-4 gap-y-1">
-        <View>
-          <View className="flex-row items-center gap-1.5">
-            <View className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: focus.color }} />
-            <Text className="font-body-bold text-[10px] uppercase tracking-wider text-ink-muted">
-              {focus.name} · {selected === last ? 'dernier match' : shortDate(point!.playedAt)}
+      {focus ? (
+        <View className="flex-row flex-wrap items-end justify-between gap-x-4 gap-y-1">
+          <View>
+            <View className="flex-row items-center gap-1.5">
+              <View className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: focus.color }} />
+              <Text className="font-body-bold text-[10px] uppercase tracking-wider text-ink-muted">
+                {focus.name} · {selected === last ? 'dernier match' : shortDate(point!.playedAt)}
+              </Text>
+            </View>
+            <Text className="font-display text-5xl leading-[52px] text-ink">
+              {formatRating(point?.values[focus.code])}
             </Text>
           </View>
-          <Text className="font-display text-5xl leading-[52px] text-ink">
-            {formatRating(point?.values[focus.code])}
+          <Text className={`mb-2 font-body-semibold text-sm ${tone}`}>
+            {progressText(change, period)}
           </Text>
         </View>
-        <Text className={`mb-2 font-body-semibold text-sm ${tone}`}>
-          {progressText(change, period)}
+      ) : (
+        <Text className="font-body text-sm text-ink-muted">
+          Aucune courbe affichée. Touche une note ci-dessous pour la voir.
         </Text>
-      </View>
+      )}
 
       <View
         accessible
-        accessibilityLabel={`${focus.name} : ${points
-          .map((match) => `${shortDate(match.playedAt)} ${formatRating(match.values[focus.code])}`)
-          .join(', ')}`}
+        accessibilityLabel={
+          focus
+            ? `${focus.name} : ${points
+                .map(
+                  (match) =>
+                    `${shortDate(match.playedAt)} ${formatRating(match.values[focus.code])}`,
+                )
+                .join(', ')}`
+            : 'Aucune courbe affichée'
+        }
       >
         <ProgressChart
           points={points}

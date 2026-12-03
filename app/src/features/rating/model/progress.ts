@@ -116,12 +116,15 @@ export function dateTickIndices(count: number, max: number): number[] {
   return [...new Set(indices)];
 }
 
-/** The lines the chart draws, and the one leading: its value is the big one, its line on top. */
-export type ProgressSelection = { visible: ProgressMetric[]; focus: ProgressMetric };
+/**
+ * The lines the chart draws, and the one leading: its value is the big one, its line on top.
+ * No line at all is allowed: the focus is then null.
+ */
+export type ProgressSelection = { visible: ProgressMetric[]; focus: ProgressMetric | null };
 
 /**
  * A tap on a legend entry: a hidden metric is added and leads; a shown one is taken away, and
- * the lead goes to the last one left. The last line shown stays: the chart is never empty.
+ * the lead goes to the last one left, or to none when it was the only line.
  */
 export function toggleMetric(
   selection: ProgressSelection,
@@ -130,10 +133,9 @@ export function toggleMetric(
   if (!selection.visible.includes(metric)) {
     return { visible: [...selection.visible, metric], focus: metric };
   }
-  if (selection.visible.length === 1) return selection;
   const visible = selection.visible.filter((shown) => shown !== metric);
   return {
     visible,
-    focus: selection.focus === metric ? visible[visible.length - 1]! : selection.focus,
+    focus: selection.focus === metric ? (visible[visible.length - 1] ?? null) : selection.focus,
   };
 }
