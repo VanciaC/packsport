@@ -20,8 +20,11 @@ type Auth = {
   playerId: string | null;
   /** Resolves with an error message to show, or null when logged in. */
   signIn: (email: string, password: string) => Promise<string | null>;
-  /** Signs up and logs in at once (US-01). Resolves with an error message, or null. */
-  signUp: (form: SignUpForm) => Promise<string | null>;
+  /**
+   * Signs up and logs in at once (US-01). With a guest's link (US-52), the account takes back
+   * that guest's profile. Resolves with an error message, or null.
+   */
+  signUp: (form: SignUpForm, claimToken?: string) => Promise<string | null>;
   signOut: () => Promise<void>;
 };
 
@@ -37,13 +40,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [playerId, setPlayerId] = useState<string | null>(null);
 
   useEffect(() => {
+    let wasSignedIn = false;
     const unsubscribe = onSessionChange((tokens) => {
       setPlayerId(tokens?.playerId ?? null);
       setStatus(tokens ? 'signedIn' : 'signedOut');
-      if (!tokens) {
-        // Another player may log in next: drop everything cached for this one.
+      if (!tokens && wasSignedIn) {
+        // Another player may log in next: drop everything cached for this one. Only on a real
+        // logout: a call made while logged out also ends here, and clearing then would cancel
+        // the public queries in flight, which would start again, and again.
         queryClient.clear();
       }
+      wasSignedIn = tokens !== null;
     });
     refresh().then((tokens) => {
       if (!tokens) {
@@ -74,7 +81,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
         return problemDetail(error) ?? 'Connexion impossible. Réessaie plus tard.';
       },
-      async signUp({ email, password, nickname, fullName, sex }) {
+      async signUp({ email, password, nickname, fullName, sex }, claimToken) {
         const { data, error, response } = await publicApi.POST('/api/auth/register', {
           body: {
             email: email.trim(),
@@ -82,17 +89,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             nickname: nickname.trim() || undefined,
             fullName: fullName.trim() || undefined,
             sex: sex ?? undefined,
+            claimToken,
           },
         });
         if (data) {
           await startSession(data);
           return null;
         }
+        if (response.status === 409 && claimToken) {
+          return 'Un compte existe déjà avec cet email : ce profil d’invité ne peut pas y être rattaché. Inscris-toi avec un autre email.';
+        }
         if (response.status === 409) {
           return 'Un compte existe déjà avec cet email. Connecte-toi, ou réinitialise ton mot de passe.';
         }
         if (response.status === 400) {
-          return problemDetail(error) ?? 'Vérifie les informations saisies.';
+          const detail = problemDetail(error);
+          if (claimToken && detail?.includes('guest')) {
+            return 'Ce lien de récupération ne marche plus. Demande un nouveau lien à celui qui te l’a envoyé.';
+          }
+          return detail ?? 'Vérifie les informations saisies.';
         }
         return 'Inscription impossible pour le moment. Réessaie plus tard.';
       },

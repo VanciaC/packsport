@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
 
-import { MyAvatarLink } from '@/features/account';
+import { GuestClaimLink, MyAvatarLink } from '@/features/account';
 import { FriendPicker, PersonRow } from '@/features/friend';
 import { DEFAULT_SPORT } from '@/shared/config';
 import { agree } from '@/shared/grammar';
@@ -18,6 +18,7 @@ import {
   Title,
 } from '@/shared/ui';
 
+import { useTeamGuestClaimLink } from '../api/useTeamLink';
 import {
   useAddTeamGuest,
   useCancelTeamInvitation,
@@ -36,7 +37,8 @@ import { memberCount, takenInTeam } from '../model/teams';
 /**
  * "Mes équipes" (US-07, #86): the invitations received, the teams the player belongs to with
  * their members, and for a captain the roster: invite a friend or a player by full handle (US-60),
- * share the team's invitation link (US-08), add a guest by name (US-52), take a member out (US-10). Creating a team makes the player its
+ * share the team's invitation link (US-08), add a guest by name (US-52) and send them the link to take back their profile, take a member
+ * out (US-10). Creating a team makes the player its
  * captain.
  */
 export function TeamsScreen() {
@@ -74,6 +76,7 @@ function TeamPanel({ team }: { team: TeamDetails }) {
   const inviteByHandle = useInviteToTeamByHandle();
   const cancel = useCancelTeamInvitation();
   const remove = useRemoveTeamMember();
+  const claimLink = useTeamGuestClaimLink(team.id ?? '');
   const [error, setError] = useState<string | null>(null);
   const captain = team.myRole === 'CAPTAIN';
   const members = team.members ?? [];
@@ -107,6 +110,13 @@ function TeamPanel({ team }: { team: TeamDetails }) {
           photoUrl={member.photoUrl}
           profileId={member.guest ? null : member.playerId}
         >
+          {captain && member.guest ? (
+            // US-52: the guest creates their account on this profile, matches and ratings included.
+            <GuestClaimLink
+              guestName={member.displayName ?? ''}
+              make={() => claimLink.mutateAsync(member.playerId!)}
+            />
+          ) : null}
           {captain && member.role !== 'CAPTAIN' ? (
             // Confirmed first: "Retirer" sits next to the names and is easy to hit by mistake.
             <ConfirmButton

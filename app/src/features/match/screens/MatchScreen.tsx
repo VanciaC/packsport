@@ -34,6 +34,7 @@ import {
   useValidateMatch,
 } from '../api/useMatchSheet';
 import { useMyMatches, type MyMatch } from '../api/useMyMatches';
+import { GuestClaimsPanel } from '../components/GuestClaimsPanel';
 import { LineupPanel } from '../components/LineupPanel';
 import { MatchInvitePanel } from '../components/MatchInvitePanel';
 import { ValidationNote } from '../components/ValidationNote';
@@ -451,6 +452,8 @@ function Sheet({
       </Columns>
       {/* US-55: how each side played together, once the score is in. */}
       {match.id ? <TeamRatingPanel matchId={match.id} /> : null}
+      {/* US-52: the creator sends each guest the link to take back their profile. */}
+      <GuestClaimsPanel match={match} />
       {/* #210: until kickoff, the manager of a side adds guests and takes out absents. */}
       <LineupPanel match={match} />
       {/* US-54: before the match, its players invite their friends to a side. */}

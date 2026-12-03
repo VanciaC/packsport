@@ -223,6 +223,23 @@ public class Player {
         this.tag = identity.tag();
     }
 
+    /**
+     * US-52: the guest takes back their profile with an account. The row stays the same, so
+     * every match, stat and rating the guest had follows without a copy; it gets the names the
+     * player typed and a tag, and stops being a guest. The caller checks that the handle is free.
+     *
+     * @throws IllegalStateException if the player is not a guest
+     */
+    public void claimAsAccountHolder(Identity identity) {
+        if (!guest) {
+            throw new IllegalStateException("Only a guest can be claimed");
+        }
+        this.guest = false;
+        this.nickname = identity.nickname();
+        this.fullName = identity.fullName();
+        this.tag = identity.tag();
+    }
+
     /** Null for guests. */
     public String getTag() {
         return tag;

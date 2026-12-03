@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
+import type { MadeClaimLink } from '@/features/account';
 import { api } from '@/shared/api/client';
 import { problemDetail } from '@/shared/api/problem';
 import type { components } from '@/shared/api/schema';
@@ -75,5 +76,26 @@ export function useDisableInviteLink() {
       return response.ok ? null : (problemDetail(error) ?? 'Ça n’a pas marché. Réessaie.');
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: teamKeys.all }),
+  });
+}
+
+/**
+ * A captain makes the link a guest of the team uses to take back their profile (US-52). A new
+ * one kills the one made before.
+ */
+export function useTeamGuestClaimLink(teamId: string) {
+  return useMutation({
+    mutationFn: async (guestId: string): Promise<MadeClaimLink> => {
+      const { data, response } = await api.POST('/api/teams/{id}/guests/{guestId}/claim-link', {
+        params: { path: { id: teamId, guestId } },
+      });
+      if (data?.token) return { token: data.token, expiresAt: data.expiresAt };
+      return {
+        error:
+          response.status === 403
+            ? 'Seul le capitaine peut créer ce lien.'
+            : 'Le lien n’a pas pu être créé. Réessaie.',
+      };
+    },
   });
 }

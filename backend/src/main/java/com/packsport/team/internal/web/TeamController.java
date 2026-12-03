@@ -1,9 +1,11 @@
 package com.packsport.team.internal.web;
 
 import com.packsport.account.CurrentPlayer;
+import com.packsport.player.GuestClaimLink;
 import com.packsport.sport.UnknownSportException;
 import com.packsport.team.internal.model.Team;
 import com.packsport.team.internal.service.NotCaptainException;
+import com.packsport.team.internal.service.TeamGuestClaimService;
 import com.packsport.team.internal.service.TeamInviteLinkService;
 import com.packsport.team.internal.service.TeamService;
 import jakarta.validation.Valid;
@@ -30,10 +32,12 @@ class TeamController {
 
     private final TeamService teamService;
     private final TeamInviteLinkService inviteLinks;
+    private final TeamGuestClaimService guestClaims;
 
-    TeamController(TeamService teamService, TeamInviteLinkService inviteLinks) {
+    TeamController(TeamService teamService, TeamInviteLinkService inviteLinks, TeamGuestClaimService guestClaims) {
         this.teamService = teamService;
         this.inviteLinks = inviteLinks;
+        this.guestClaims = guestClaims;
     }
 
     /** Creates a team; its creator becomes captain (US-07). */
@@ -85,6 +89,17 @@ class TeamController {
             @CurrentPlayer UUID captainId, @PathVariable UUID id, @Valid @RequestBody AddGuestRequest request) {
         return ResponseEntity.of(teamService.addGuest(id, captainId, request.name())
                 .map(team -> TeamDetailsResponse.from(teamService.details(team, captainId), captainId)));
+    }
+
+    /**
+     * A captain makes the link a guest of the team uses to take back their profile (US-52): valid
+     * 7 days, single use; the one made before stops working. The token is shown this once: the app
+     * opens /claim/{token}. Not a guest of the team: 400; not a captain: 403.
+     */
+    @PostMapping("/{id}/guests/{guestId}/claim-link")
+    ResponseEntity<GuestClaimLink> guestClaimLink(
+            @CurrentPlayer UUID captainId, @PathVariable UUID id, @PathVariable UUID guestId) {
+        return ResponseEntity.of(guestClaims.claimLink(id, guestId, captainId));
     }
 
     /** A captain takes a member out of the team (US-10); a captain cannot be removed. */
