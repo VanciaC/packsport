@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import type { components } from '@/shared/api/schema';
-import { useWideLayout } from '@/shared/ui';
+import { SectionTitle, useWideLayout } from '@/shared/ui';
 
 import { BigCard } from './BigCard';
 import { IdentityCard } from './IdentityCard';
@@ -89,12 +89,7 @@ export function CardBody({
       <IdentityCard card={card} selected={selected} onSelect={onSelect} />
       {top}
 
-      <View className="flex-row items-center justify-between">
-        <Text accessibilityRole="header" className="font-display-bold text-xl uppercase text-ink">
-          {title}
-        </Text>
-        {toggle}
-      </View>
+      <SectionTitle action={toggle}>{title}</SectionTitle>
 
       <RadarChart lines={lines} showSelf={selfShown} selected={selected} onSelect={onSelect} />
 

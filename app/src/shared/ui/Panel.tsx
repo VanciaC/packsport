@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
 import { Text, View } from 'react-native';
 
+import { SectionTitle } from './SectionTitle';
+
 /**
  * A framed block of a page with its title in the display font (#146), e.g. "Mon identité" or
  * "Sur le terrain": groups what belongs together, so a long page reads as a few blocks.
@@ -26,20 +28,7 @@ export function Panel({
       className={`rounded-2xl border border-line bg-surface ${dense ? 'gap-3 p-4' : 'gap-4 p-5'}`}
     >
       <View className="gap-1">
-        <View className="flex-row items-center gap-2">
-          {/* A short yellow stripe before the title, like a team's colours. */}
-          <View
-            className="h-5 w-1.5 rounded-sm bg-brand"
-            style={{ transform: [{ skewX: '-12deg' }] }}
-          />
-          <Text
-            accessibilityRole="header"
-            className="font-display-bold text-xl uppercase tracking-wide text-ink"
-          >
-            {title}
-          </Text>
-          {action ? <View className="ml-auto">{action}</View> : null}
-        </View>
+        <SectionTitle action={action}>{title}</SectionTitle>
         {hint ? <Text className="font-body text-sm text-ink-muted">{hint}</Text> : null}
       </View>
       {children}
