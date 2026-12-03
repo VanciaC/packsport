@@ -10,12 +10,14 @@ import java.util.UUID;
 
 /**
  * A team with what a page shows of it (#86): its members' profiles and, for its captains, the
- * friends invited who have not answered yet.
+ * friends invited who have not answered yet and the token of the team's invitation link (US-08).
  *
- * @param profiles the members and invited players, by id
- * @param pending  oldest first; empty unless the viewer is a captain
+ * @param profiles    the members and invited players, by id
+ * @param pending     oldest first; empty unless the viewer is a captain
+ * @param inviteToken null unless the viewer is a captain and the team has a link
  */
-public record TeamDetails(Team team, Map<UUID, PlayerProfile> profiles, List<TeamInvitation> pending) {
+public record TeamDetails(Team team, Map<UUID, PlayerProfile> profiles, List<TeamInvitation> pending,
+        String inviteToken) {
 
     public TeamDetails {
         profiles = Map.copyOf(profiles);

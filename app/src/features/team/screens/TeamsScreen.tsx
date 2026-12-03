@@ -28,6 +28,7 @@ import {
   useRemoveTeamMember,
   type TeamDetails,
 } from '../api/useTeams';
+import { InviteLink } from '../components/InviteLink';
 import { TeamInvitations } from '../components/TeamInvitations';
 import { TeamRatingSummaryLine } from '../components/TeamRatingSummaryLine';
 import { memberCount, takenInTeam } from '../model/teams';
@@ -35,7 +36,7 @@ import { memberCount, takenInTeam } from '../model/teams';
 /**
  * "Mes équipes" (US-07, #86): the invitations received, the teams the player belongs to with
  * their members, and for a captain the roster: invite a friend or a player by full handle (US-60),
- * add a guest by name (US-52), take a member out (US-10). Creating a team makes the player its
+ * share the team's invitation link (US-08), add a guest by name (US-52), take a member out (US-10). Creating a team makes the player its
  * captain.
  */
 export function TeamsScreen() {
@@ -170,6 +171,7 @@ function TeamPanel({ team }: { team: TeamDetails }) {
             }
           />
           <AddGuest teamId={team.id!} onError={setError} />
+          <InviteLink team={team} onError={setError} />
         </View>
       ) : null}
     </Panel>

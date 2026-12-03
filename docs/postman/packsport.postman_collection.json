@@ -1908,6 +1908,245 @@
           ]
         },
         {
+          "name": "Make the team's invitation link",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/teams/{{teamId}}/invite-link",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "teams",
+                "{{teamId}}",
+                "invite-link"
+              ]
+            },
+            "description": "US-08 (#25). A captain makes the team's invitation link; the app opens it at /join/{token}. Answers the team as the captain sees it, with `inviteToken`. Not a captain: 403."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "const token = pm.response.json().inviteToken;",
+                  "pm.test(\"a link token\", () => pm.expect(token).to.match(/^[A-Za-z0-9_-]{22}$/));",
+                  "pm.collectionVariables.set(\"inviteToken\", token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Open the invitation link, without a token",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/public/team-links/{{inviteToken}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "public",
+                "team-links",
+                "{{inviteToken}}"
+              ]
+            },
+            "description": "US-08 (#25). The page of the link, open to anyone: the team's `name`, `handle`, `color`, `captainName`, `memberCount`; never its members. Unknown or turned off: 404.",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"open without a token\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"the team, not its members\", () => {",
+                  "    const team = pm.response.json();",
+                  "    pm.expect(team.captainName).to.be.a(\"string\");",
+                  "    pm.expect(team).to.not.have.property(\"members\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Join by the link (already in: nothing changes)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/team-links/{{inviteToken}}/join",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "team-links",
+                "{{inviteToken}}",
+                "join"
+              ]
+            },
+            "description": "US-08 (#25). The logged-in player joins the team as a member, at once: the link is the captain's consent. Already in: nothing changes. Answers the team. Unknown or turned off: 404."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"still the captain\", () => pm.expect(pm.response.json().myRole).to.eql(\"CAPTAIN\"));",
+                  "pm.collectionVariables.set(\"oldInviteToken\", pm.collectionVariables.get(\"inviteToken\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Make a new link, which kills the old",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/teams/{{teamId}}/invite-link",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "teams",
+                "{{teamId}}",
+                "invite-link"
+              ]
+            },
+            "description": "US-08 (#25). A new token: the link shared before stops working."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "const token = pm.response.json().inviteToken;",
+                  "pm.test(\"another token\", () => pm.expect(token).to.not.eql(pm.collectionVariables.get(\"oldInviteToken\")));",
+                  "pm.collectionVariables.set(\"inviteToken\", token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "The old link no longer works",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/public/team-links/{{oldInviteToken}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "public",
+                "team-links",
+                "{{oldInviteToken}}"
+              ]
+            },
+            "description": "US-08 (#25). The link replaced by a new one: 404.",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Turn the invitation link off",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/teams/{{teamId}}/invite-link",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "teams",
+                "{{teamId}}",
+                "invite-link"
+              ]
+            },
+            "description": "US-08 (#25). A captain turns the link off: 204, even if the team had none. Not a captain: 403."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "The turned-off link no longer works",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/public/team-links/{{inviteToken}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "public",
+                "team-links",
+                "{{inviteToken}}"
+              ]
+            },
+            "description": "US-08 (#25). A turned-off link: 404.",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "My teams",
           "request": {
             "method": "GET",
@@ -4438,6 +4677,14 @@
     },
     {
       "key": "matchGuestId",
+      "value": ""
+    },
+    {
+      "key": "inviteToken",
+      "value": ""
+    },
+    {
+      "key": "oldInviteToken",
       "value": ""
     }
   ]
