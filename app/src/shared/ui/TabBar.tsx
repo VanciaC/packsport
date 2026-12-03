@@ -59,6 +59,15 @@ type TabProps = Omit<PressableProps, 'children'> & {
   badge?: number;
 };
 
+/** How much wider than the others the active tab grows, to fit its label next to its icon. */
+const ACTIVE_GROW = 2.4;
+
+/**
+ * A tab of the bar (#242). The active one is a slanted pill in the brand colour, like the app's
+ * buttons and the stripe of its section titles, with its icon and its name; the others show their
+ * icon alone. Switching tabs, the new pill widens with a spring, its name fades in and its icon
+ * bounces; under reduced motion it simply appears. Screen readers announce every tab by name.
+ */
 export function Tab({
   label,
   icon,
@@ -69,41 +78,96 @@ export function Tab({
   ...pressable
 }: TabProps) {
   const { colors } = useTheme();
-  const color = isFocused ? colors.brand : colors['ink-muted'];
   const bounce = useFocusBounce(isFocused);
+  const open = useOpenAnimation(isFocused);
+  const color = isFocused ? colors['on-brand'] : colors['ink-muted'];
   return (
-    <Pressable
-      {...pressable}
-      accessibilityRole="tab"
-      accessibilityLabel={
-        soon ? `${label}, bientôt disponible` : withCount(withNews(label, news), badge)
-      }
-      accessibilityState={{ selected: isFocused, disabled: soon }}
-      disabled={soon || pressable.disabled}
-      className={`min-h-11 flex-1 items-center justify-center gap-1 ${soon ? 'opacity-50' : ''}`}
+    // Animated views are styled inline: className is not applied to them.
+    <Animated.View
+      style={{
+        flexGrow: open.interpolate({ inputRange: [0, 1], outputRange: [1, ACTIVE_GROW] }),
+        flexBasis: 0,
+      }}
     >
-      {/* Styled inline: className is not applied to Animated views. */}
-      <Animated.View style={{ transform: [{ scale: bounce }] }}>
-        <View className={`rounded-full px-3 py-1 ${isFocused ? 'bg-raised' : ''}`}>
-          <Icon name={icon} color={color} />
-        </View>
-        {news ? (
-          <View className="absolute -right-3 -top-2">
-            <NewBadge />
-          </View>
-        ) : badge > 0 ? (
-          <View className="absolute -right-0.5 -top-1.5">
-            <CountBadge count={badge} />
-          </View>
-        ) : null}
-      </Animated.View>
-      <Text
-        className={`text-[11px] ${isFocused ? 'font-body-semibold text-brand' : 'font-body text-ink-muted'}`}
+      <Pressable
+        {...pressable}
+        accessibilityRole="tab"
+        accessibilityLabel={
+          soon ? `${label}, bientôt disponible` : withCount(withNews(label, news), badge)
+        }
+        accessibilityState={{ selected: isFocused, disabled: soon }}
+        disabled={soon || pressable.disabled}
+        className={`min-h-11 items-center justify-center ${soon ? 'opacity-50' : ''}`}
       >
-        {label}
-      </Text>
-    </Pressable>
+        <View className="h-10 flex-row items-center justify-center gap-1.5 px-3">
+          {/* The pill, slanted like the app's buttons; behind the content, which stays upright. */}
+          {isFocused ? (
+            <Animated.View
+              style={{
+                position: 'absolute',
+                top: 0,
+                bottom: 0,
+                left: 0,
+                right: 0,
+                borderRadius: 12,
+                backgroundColor: colors.brand,
+                opacity: open,
+                transform: [{ skewX: '-12deg' }],
+              }}
+            />
+          ) : null}
+          <Animated.View style={{ transform: [{ scale: bounce }] }}>
+            <Icon name={icon} color={color} size={22} strokeWidth={isFocused ? 2.4 : 2} />
+            {news ? (
+              <View className="absolute -right-4 -top-3">
+                <NewBadge />
+              </View>
+            ) : badge > 0 ? (
+              <View className="absolute -right-2.5 -top-2.5">
+                <CountBadge count={badge} />
+              </View>
+            ) : null}
+          </Animated.View>
+          {isFocused ? (
+            <Animated.View style={{ flexShrink: 1, opacity: open }}>
+              <Text
+                numberOfLines={1}
+                importantForAccessibility="no"
+                className="font-display-bold text-sm uppercase tracking-wide text-on-brand"
+              >
+                {label}
+              </Text>
+            </Animated.View>
+          ) : null}
+        </View>
+      </Pressable>
+    </Animated.View>
   );
+}
+
+/**
+ * 0 to 1 as a tab becomes the active one: drives its width and the fade of its pill and name.
+ * Already open on the first render, and no animation when motion is reduced. Width cannot move
+ * on the native driver, so this one runs on the JavaScript thread.
+ */
+function useOpenAnimation(isFocused: boolean) {
+  const reduced = useReducedMotion();
+  const [open] = useState(() => new Animated.Value(isFocused ? 1 : 0));
+  useEffect(() => {
+    if (reduced) {
+      open.setValue(isFocused ? 1 : 0);
+      return;
+    }
+    const spring = Animated.spring(open, {
+      toValue: isFocused ? 1 : 0,
+      friction: 7,
+      tension: 120,
+      useNativeDriver: false,
+    });
+    spring.start();
+    return () => spring.stop();
+  }, [isFocused, reduced, open]);
+  return open;
 }
 
 /**
