@@ -2,15 +2,12 @@ package com.packsport.player.internal.service;
 
 import com.packsport.player.GuestClaimLink;
 import com.packsport.player.GuestClaimPreview;
-import com.packsport.player.GuestMergeConflictException;
-import com.packsport.player.GuestMerging;
 import com.packsport.player.InvalidGuestClaimException;
 import com.packsport.player.Sex;
 import com.packsport.player.internal.model.GuestClaim;
 import com.packsport.player.internal.model.Player;
 import com.packsport.player.internal.repository.GuestClaimRepository;
 import com.packsport.player.internal.repository.PlayerRepository;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -26,9 +23,10 @@ import java.util.UUID;
 
 /**
  * Taking back a guest's profile (US-52). A match creator or a team captain makes a link for one
- * guest (the module that knows them checks they may); whoever opens it either creates their
- * account on the guest's row, or, already registered, merges the guest into their account. Either
- * way the matches, stats and ratings follow without a copy. The link works once, for 7 days.
+ * guest (the module that knows them checks they may); whoever opens it creates their account on
+ * the guest's row, so the matches, stats and ratings follow without a copy. The link works once,
+ * for 7 days. There is no merge into an existing account: it could overwrite data no one meant
+ * to touch, and cannot be undone.
  */
 @Service
 @Transactional(readOnly = true)
@@ -40,14 +38,11 @@ public class GuestClaimService {
     private final GuestClaimRepository claims;
     private final PlayerRepository players;
     private final TagGenerator tags;
-    private final ApplicationEventPublisher events;
 
-    public GuestClaimService(GuestClaimRepository claims, PlayerRepository players, TagGenerator tags,
-            ApplicationEventPublisher events) {
+    public GuestClaimService(GuestClaimRepository claims, PlayerRepository players, TagGenerator tags) {
         this.claims = claims;
         this.players = players;
         this.tags = tags;
-        this.events = events;
     }
 
     /**
@@ -103,27 +98,6 @@ public class GuestClaimService {
             }
         }
         throw new IllegalStateException("No free tag found for " + nickname + " / " + fullName);
-    }
-
-    /**
-     * A registered player opens the link: the guest is merged into their account. Each module
-     * moves what it has of the guest ({@link GuestMerging}), then the guest's row is deleted.
-     *
-     * @throws InvalidGuestClaimException  if the link no longer works
-     * @throws IllegalArgumentException    if the player is unknown or a guest
-     * @throws GuestMergeConflictException if the guest and the player played the same match
-     */
-    @Transactional
-    public void mergeInto(String token, UUID playerId) {
-        GuestClaim claim = usable(token).orElseThrow(InvalidGuestClaimException::new);
-        players.findById(playerId).filter(player -> !player.isGuest())
-                .orElseThrow(() -> new IllegalArgumentException("Only a player with an account can take back a guest"));
-        UUID guestId = claim.getGuestId();
-        // Synchronous: the listeners run here, in this transaction. The match module checks
-        // first and may refuse before anything is written.
-        events.publishEvent(new GuestMerging(guestId, playerId));
-        claims.deleteById(guestId);
-        players.deleteById(guestId);
     }
 
     private Optional<GuestClaim> usable(String token) {

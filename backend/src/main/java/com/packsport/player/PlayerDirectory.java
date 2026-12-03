@@ -68,18 +68,6 @@ public class PlayerDirectory {
         return toProfile(guestClaims.claimWithNewAccount(token, nickname, fullName, sex));
     }
 
-    /**
-     * US-52: a registered player takes back a guest's profile through its link; the guest is
-     * merged into their account and disappears.
-     *
-     * @throws InvalidGuestClaimException  if the link no longer works
-     * @throws GuestMergeConflictException if the guest and the player played the same match
-     */
-    @Transactional
-    public void mergeGuest(String token, UUID playerId) {
-        guestClaims.mergeInto(token, playerId);
-    }
-
     /** Returns the given ids that match no player, in the order they were given. */
     public Set<UUID> findMissing(Collection<UUID> ids) {
         if (ids.isEmpty()) {

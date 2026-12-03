@@ -66,7 +66,6 @@ export function SignUpScreen() {
   if (status === 'signedIn' && !submitting) {
     return <Redirect href={(next ?? (claimToken ? claimPath(claimToken) : '/')) as Href} />;
   }
-  const back = next ?? (claimToken ? claimPath(claimToken) : null);
 
   const problem = signUpProblem(form);
   const missing = passwordMissing(form.password);
@@ -178,7 +177,7 @@ export function SignUpScreen() {
         disabled={problem !== null}
       />
       <Link
-        href={back ? { pathname: '/login', params: { next: back } } : '/login'}
+        href={next ? { pathname: '/login', params: { next } } : '/login'}
         className="self-center font-body-semibold text-base text-brand underline"
       >
         J’ai déjà un compte

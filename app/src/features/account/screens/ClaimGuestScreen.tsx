@@ -1,19 +1,20 @@
 import { type Href, router, useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
 
 import { agree } from '@/shared/grammar';
 import { useTheme } from '@/shared/theme';
-import { Button, ConfirmButton, Logo, Notice, Panel, Screen, Title } from '@/shared/ui';
+import { Button, Logo, Notice, Panel, Screen, Title } from '@/shared/ui';
 
 import { useAuth } from '../api/AuthProvider';
-import { useGuestClaim, useMergeGuest } from '../api/useGuestClaim';
+import { useGuestClaim } from '../api/useGuestClaim';
 import { useMe } from '../api/useMe';
-import { claimDeadline, claimPath } from '../model/guestClaim';
+import { claimDeadline } from '../model/guestClaim';
 
 /**
- * The page a guest's link opens (US-52): whose profile it is and who sent it. Without an
- * account, "Créer mon compte" signs up on the guest's profile, so the matches and ratings follow;
- * with one, the guest's profile is merged into it, unless both played the same match.
+ * The page a guest's link opens (US-52): whose profile it is and who sent it. "Créer mon compte"
+ * signs up on the guest's profile, so the matches and ratings follow. Someone already logged in
+ * is told the link is for a new account only.
  */
 export function ClaimGuestScreen() {
   const { colors } = useTheme();
@@ -77,7 +78,7 @@ export function ClaimGuestScreen() {
         </Text>
       </Panel>
       {auth.status === 'signedIn' ? (
-        <MergeGuest token={token ?? ''} guestName={guestName ?? ''} />
+        <AlreadySignedIn token={token ?? ''} guestName={guestName ?? ''} />
       ) : (
         <View className="gap-3">
           <Button
@@ -86,16 +87,10 @@ export function ClaimGuestScreen() {
               router.push({ pathname: '/sign-up', params: { claim: token ?? '' } } as Href)
             }
           />
-          <Button
-            label="J’ai déjà un compte"
-            variant="secondary"
-            onPress={() =>
-              router.push({
-                pathname: '/login',
-                params: { next: claimPath(token ?? '') },
-              } as Href)
-            }
-          />
+          <Text className="font-body text-sm text-ink-muted">
+            Avec un email qui n’a pas encore de compte : un compte existant ne peut pas reprendre ce
+            profil.
+          </Text>
         </View>
       )}
     </Screen>
@@ -103,39 +98,29 @@ export function ClaimGuestScreen() {
 }
 
 /**
- * Logged in: the guest is merged into the account, after a confirmation; refused when both
- * played the same match. Its own component, so the account is asked for only when there is one.
+ * Logged in: this link is for creating an account, never for taking a guest into an existing
+ * one, which could overwrite data no one meant to touch. The player may log out to create it.
  */
-function MergeGuest({ token, guestName }: { token: string; guestName: string }) {
-  const merge = useMergeGuest(token);
+function AlreadySignedIn({ token, guestName }: { token: string; guestName: string }) {
+  const { signOut } = useAuth();
   const me = useMe();
-  const refused = merge.data ?? null;
+  const [leaving, setLeaving] = useState(false);
 
   return (
     <View className="gap-3">
-      <Text className="font-body text-sm text-ink-muted">
-        Tu es déjà {agree(me.data?.sex, 'connecté', 'connectée')} : le profil « {guestName} » sera
-        fusionné dans ton compte, puis disparaîtra. Si tu n’es pas {guestName}, ne fais rien.
-      </Text>
-      {refused ? (
-        <Notice
-          tone="error"
-          message={
-            refused.sharedMatches && refused.sharedMatches.length > 0
-              ? `${refused.error} (${refused.sharedMatches.map((date) => claimDeadline(date)).join(', ')})`
-              : refused.error
-          }
-        />
-      ) : null}
+      <Notice
+        tone="info"
+        message={`Tu es déjà ${agree(me.data?.sex, 'connecté', 'connectée')}. Ce lien sert à créer un nouveau compte pour « ${guestName} » : il ne peut pas être rattaché à un compte existant.`}
+      />
       <View className="self-start">
-        <ConfirmButton
-          label="Récupérer ce profil"
-          title={`Fusionner « ${guestName} » dans ton compte ?`}
-          message="Ses matchs, ses stats et ses notes passent sur ton compte. C’est définitif."
-          confirmLabel="Fusionner"
-          loading={merge.isPending}
-          onConfirm={async () => {
-            if ((await merge.mutateAsync()) === null) router.replace('/card');
+        <Button
+          label="Me déconnecter pour créer le compte"
+          variant="secondary"
+          loading={leaving}
+          onPress={async () => {
+            setLeaving(true);
+            await signOut();
+            router.replace({ pathname: '/sign-up', params: { claim: token } } as Href);
           }}
         />
       </View>

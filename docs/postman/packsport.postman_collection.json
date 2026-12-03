@@ -3888,23 +3888,34 @@
           ]
         },
         {
-          "name": "Merge a guest with a dead link",
+          "name": "Sign up again through the used link",
           "request": {
             "method": "POST",
-            "header": [],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "url": {
-              "raw": "{{baseUrl}}/api/me/guest-claims/{{guestClaimToken}}",
+              "raw": "{{baseUrl}}/api/auth/register",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
-                "me",
-                "guest-claims",
-                "{{guestClaimToken}}"
+                "auth",
+                "register"
               ]
             },
-            "description": "US-52 (#82). A registered player merges the guest of a link into their account: 204. Here the link was used: 404. A guest who played one of the same matches as the account: 409 with `sharedMatches`, nothing changed."
+            "description": "US-52 (#82). A link works once: signing up with it again gives 400. There is no merge into an existing account: an email that already has one gives 409, and the link stays usable.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"postman-late-{{$timestamp}}@packsport.dev\",\n  \"password\": \"Postman-pass1\",\n  \"nickname\": \"Postman late\",\n  \"claimToken\": \"{{guestClaimToken}}\"\n}"
+            }
           },
           "event": [
             {
@@ -3912,7 +3923,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"status 404\", () => pm.response.to.have.status(404));"
+                  "pm.test(\"status 400\", () => pm.response.to.have.status(400));"
                 ]
               }
             }

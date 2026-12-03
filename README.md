@@ -78,7 +78,7 @@ Early development. The web version comes first, mobile after V1.
 **"Mes équipes" (US-07, #86)**
 - The invitations received, then your teams with their members (captains and guests marked). A captain manages the roster: invites a friend, or another player by full handle (US-60); adds a guest, someone without the app, by name, who joins at once (US-52); takes a member out ("Retirer", never a captain); sees and cancels the invitations waiting; shares the team's invitation link (US-08, #25), makes a new one (the old one stops working) or turns it off. "Créer une équipe" makes you its captain.
 - The invitation link opens `/join/<token>`, with or without an account: the team, its captain and its size, then "Rejoindre l'équipe", or "Créer mon compte" / "J'ai déjà un compte", which come back to the link (`?next=`) to join. A link turned off or replaced says so.
-- A captain also sends each guest of the team a "Lien de récupération" (US-52, #82). It opens `/claim/<token>`: whose profile it is and who sent it. "Créer mon compte" signs up on the guest's profile (their name offered, editable): the matches, stats and ratings follow without a copy. Someone who already has an account merges the guest into it, after a confirmation; refused, with nothing changed, if both played the same match. A link used, expired or replaced says so.
+- A captain also sends each guest of the team a "Lien de récupération" (US-52, #82). It opens `/claim/<token>`: whose profile it is and who sent it. "Créer mon compte" signs up on the guest's profile (their name offered, editable): the matches, stats and ratings follow without a copy. An existing account never takes a guest (no merge: it could overwrite data): someone logged in is offered to log out and create the account. A link used, expired or replaced says so.
 
 **Look and feel**
 - Texts agree with the player's sex (#183): "Notée", "Valider cette joueuse", "Femme du match" for a woman; a group is feminine only when every one is a woman ("5 joueuses"), masculine otherwise and when the sex is not defined. The sex is never shown on the card; anonymous raters ("Noté par 4 joueurs") stay masculine.
@@ -115,7 +115,7 @@ The backend is a modular monolith. Each direct sub-package of `com.packsport` is
 | Module | Responsibility |
 |---|---|
 | `account` | Sign-up, login and tokens (JWT access token, refresh token); `@CurrentPlayer` gives controllers the logged-in player |
-| `player` | Players and their identity (nickname, real name, tag, sex set once), photo, strong foot and favourite position per sport, including guests (players without an account); the links that let a guest take back their profile, by signing up or by merging into an existing account (US-52) |
+| `player` | Players and their identity (nickname, real name, tag, sex set once), photo, strong foot and favourite position per sport, including guests (players without an account); the links that let a guest take back their profile by signing up (US-52) |
 | `sport` | Sports and their configuration (rating categories, collective criteria of a side, stats, positions) stored as data and served to the apps; scoring rules per sport behind `SportRules` |
 | `match` | Matches: format, sides and the players present on each side, and the friends invited to a side (US-54); `MatchDirectory` gives other modules a read-only `MatchSummary` |
 | `team` | Teams of one sport, their members and captains; a captain invites friends, who join on accepting, or shares an invitation link, which anyone with an account can join by |
@@ -200,9 +200,8 @@ Browsers only let the web player app call the API from an allowed origin (CORS):
 
 | Method | Path | Description |
 |---|---|---|
-| `POST` | `/api/auth/register` | Sign up with `email`, `password` (8 to 64 characters, with a letter, a digit and a special character), `nickname` and/or `fullName` (one is required), optional `claimToken` (a guest's link, US-52: the account takes back that guest's profile, same player id; a dead link: `400`). Returns the tokens: the player is logged in |
+| `POST` | `/api/auth/register` | Sign up with `email`, `password` (8 to 64 characters, with a letter, a digit and a special character), `nickname` and/or `fullName` (one is required), optional `claimToken` (a guest's link, US-52: the account takes back that guest's profile, same player id; a dead link: `400`; an email that already has an account: `409`, the link stays usable). Returns the tokens: the player is logged in |
 | `GET` | `/api/public/guest-claims/{token}` | The guest a link takes back (US-52), open without an account: `guestName`, `invitedByName`, `expiresAt`. Used, expired (7 days) or replaced: `404` |
-| `POST` | `/api/me/guest-claims/{token}` | A registered player merges the guest into their account (US-52): their places in matches and teams, stats, ratings and votes received move to it (`ON UPDATE CASCADE`, V35), and the guest disappears. `204`; dead link: `404`; both played the same match: `409` with `sharedMatches`, nothing changed |
 | `POST` | `/api/auth/login` | Log in with `email` and `password`. After 5 failures in 15 minutes, the email is blocked for the rest of the window (`429` with `Retry-After`) |
 | `POST` | `/api/auth/refresh` | Exchange a `refreshToken` for a new pair. Each refresh token works once; replaying an old one closes the whole session |
 | `POST` | `/api/auth/logout` | Close the session of a `refreshToken` |

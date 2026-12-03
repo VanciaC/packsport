@@ -96,6 +96,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           await startSession(data);
           return null;
         }
+        if (response.status === 409 && claimToken) {
+          return 'Un compte existe déjà avec cet email : ce profil d’invité ne peut pas y être rattaché. Inscris-toi avec un autre email.';
+        }
         if (response.status === 409) {
           return 'Un compte existe déjà avec cet email. Connecte-toi, ou réinitialise ton mot de passe.';
         }

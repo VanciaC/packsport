@@ -31,8 +31,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * End-to-end test of US-52: the creator of a match (or a team's captain) makes a link for a guest,
- * who takes back their profile by signing up through it, or by merging it into the account they
- * already have. Their matches, stats and ratings follow without a copy. Each test is rolled back.
+ * who takes back their profile by signing up through it: their matches, stats and ratings follow
+ * without a copy. An existing account never takes a guest (no merge). Each test is rolled back.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -134,38 +134,23 @@ class GuestClaimApiIntegrationTest {
     }
 
     @Test
-    void aRegisteredPlayerMergesTheGuestIntoTheirAccount() {
-        String karim = testPlayers.create("Karim");
+    void anExistingAccountNeverTakesTheGuest() {
         String token = token(matchLink(creator(), guest));
+        assertThat(register("karim@example.com", "")).hasStatus(HttpStatus.CREATED);
 
-        assertThat(merge(karim, token)).hasStatus(HttpStatus.NO_CONTENT);
+        // Signing up again with that email is refused before the link is used.
+        assertThat(register("karim@example.com", token)).hasStatus(HttpStatus.CONFLICT);
+        // And there is no route to merge a guest into an account.
+        assertThat(mvc.post().uri("/api/me/guest-claims/" + token)
+                .header(HttpHeaders.AUTHORIZATION, testPlayers.bearer(sideB.get(0))).exchange())
+                .hasStatus(HttpStatus.NOT_FOUND);
 
-        // The match, the stats line and the rating received now belong to the account.
-        assertThat(count("SELECT count(*) FROM match_player WHERE player_id = ?::uuid", karim)).isEqualTo(1);
-        assertThat(count("SELECT count(*) FROM player_rating WHERE rated_id = ?::uuid", karim)).isEqualTo(1);
-        assertThat(count("SELECT count(*) FROM player_rating_score s JOIN player_rating r ON r.id = s.rating_id"
-                + " WHERE r.rated_id = ?::uuid", karim)).isEqualTo(7);
-        assertThat(count("SELECT count(*) FROM match_player WHERE player_id = ?::uuid", guest)).isZero();
-        assertThat(directory.findProfile(UUID.fromString(guest))).isEmpty();
-        assertThat(mvc.get().uri("/api/public/guest-claims/" + token).exchange()).hasStatus(HttpStatus.NOT_FOUND);
-        assertThat(merge(karim, token)).hasStatus(HttpStatus.NOT_FOUND);
-    }
-
-    @Test
-    void aMergeIsRefusedWhenBothPlayedTheSameMatch() {
-        String token = token(matchLink(creator(), guest));
-
-        MvcTestResult refused = merge(sideB.get(0), token);
-
-        assertThat(refused).hasStatus(HttpStatus.CONFLICT);
-        assertThat(refused).bodyJson().extractingPath("$.sharedMatches.length()").isEqualTo(1);
-        // Nothing moved.
-        assertThat(count("SELECT count(*) FROM match_player WHERE player_id = ?::uuid", guest)).isEqualTo(1);
+        assertThat(mvc.get().uri("/api/public/guest-claims/" + token).exchange()).hasStatusOk();
         assertThat(directory.isGuest(UUID.fromString(guest))).isTrue();
     }
 
     @Test
-    void aTeamCaptainMakesTheLinkAndTheMergeKeepsOnePlaceInTheTeam() throws Exception {
+    void aTeamCaptainMakesTheLinkAndTheGuestKeepsTheirPlace() throws Exception {
         String captain = creator();
         MvcTestResult team = mvc.post().uri("/api/teams")
                 .header(HttpHeaders.AUTHORIZATION, testPlayers.bearer(captain))
@@ -179,20 +164,17 @@ class GuestClaimApiIntegrationTest {
                 .content("{\"name\": \"Tonton\"}")
                 .exchange();
         String tonton = JsonPath.read(added.getResponse().getContentAsString(), "$.members[1].playerId");
-        // Tonton's account is in the team already, as a member.
-        String account = testPlayers.create("Tonton");
-        entityManager.flush();
-        jdbc.update("INSERT INTO team_member (team_id, player_id, role, joined_at) VALUES (?::uuid, ?::uuid, 'MEMBER', now())",
-                teamId, account);
 
+        // Only a captain, and only for a guest of the team.
         assertThat(teamLink(sideA.get(1), teamId, tonton)).hasStatus(HttpStatus.FORBIDDEN);
-        assertThat(teamLink(captain, teamId, account)).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(teamLink(captain, teamId, captain)).hasStatus(HttpStatus.BAD_REQUEST);
         String token = token(teamLink(captain, teamId, tonton));
 
-        assertThat(merge(account, token)).hasStatus(HttpStatus.NO_CONTENT);
+        assertThat(register("tonton@example.com", token)).hasStatus(HttpStatus.CREATED);
 
-        assertThat(count("SELECT count(*) FROM team_member WHERE team_id = ?::uuid", teamId)).isEqualTo(2);
-        assertThat(count("SELECT count(*) FROM team_member WHERE player_id = ?::uuid", tonton)).isZero();
+        // Same row: still in the team, now with an account.
+        assertThat(count("SELECT count(*) FROM team_member WHERE player_id = ?::uuid", tonton)).isEqualTo(1);
+        assertThat(directory.isGuest(UUID.fromString(tonton))).isFalse();
     }
 
     @Test
@@ -234,11 +216,6 @@ class GuestClaimApiIntegrationTest {
                          "claimToken": "%s"}
                         """.formatted(email, claimToken))
                 .exchange();
-    }
-
-    private MvcTestResult merge(String playerId, String token) {
-        return mvc.post().uri("/api/me/guest-claims/" + token)
-                .header(HttpHeaders.AUTHORIZATION, testPlayers.bearer(playerId)).exchange();
     }
 
     /** Reads the database, past what JPA has not written yet. */
