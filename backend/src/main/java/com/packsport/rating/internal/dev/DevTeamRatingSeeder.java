@@ -30,10 +30,14 @@ import java.util.UUID;
  * each player with an account rates their own side, and one in two the other side too, so the
  * match pages show both sides' "Note d'équipe" with enough voters (RG-09). The winning side gets
  * a point more. A fixed seed keeps the demo the same on every reset.
+ * <p>
+ * After the player ratings (#244): once every player of a match has rated their side, rating closes
+ * early, so each player rates the other side first and their own side last. The last call of a
+ * match is the one that closes it, never one before a call still to come.
  */
 @Component
 @Profile("dev")
-@Order(4)
+@Order(5)
 class DevTeamRatingSeeder implements ApplicationRunner {
 
     private static final Logger log = LoggerFactory.getLogger(DevTeamRatingSeeder.class);
@@ -77,13 +81,13 @@ class DevTeamRatingSeeder implements ApplicationRunner {
                     continue;
                 }
                 Side mine = match.sideOf(rater).orElseThrow();
-                teamRatings.rate(match.id(), rater, mine, scores(codes, mine == winner, random));
-                count++;
                 if (i % 2 == 0) {
                     Side other = mine == Side.A ? Side.B : Side.A;
                     teamRatings.rate(match.id(), rater, other, scores(codes, other == winner, random));
                     count++;
                 }
+                teamRatings.rate(match.id(), rater, mine, scores(codes, mine == winner, random));
+                count++;
             }
         }
         log.info("Seeded {} demo team ratings", count);
