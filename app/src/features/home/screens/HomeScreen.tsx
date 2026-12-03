@@ -115,16 +115,6 @@ export function HomeScreen() {
         </Panel>
       </Columns>
 
-      {/* On a phone, the tab bar has no room for these pages: one compact row (#221). The
-          sidebar lists them on a wide window. */}
-      {wide ? null : (
-        <View className="flex-row flex-wrap gap-2">
-          <QuickLink icon="team" label="Mes équipes" href="/teams" />
-          <QuickLink icon="user-plus" label="Mes amis" href="/friends" />
-          <QuickLink icon="check" label="Auto-évaluation" href="/self-assessment" />
-        </View>
-      )}
-
       {/* US-31: the overall rating, or one category, match after match. */}
       <ProgressPanel sportCode={DEFAULT_SPORT} historyHref="/card-history" />
     </Screen>
@@ -167,22 +157,6 @@ function Shortcut({
       </View>
       {badge > 0 ? <CountBadge count={badge} /> : null}
       <Icon name="chevron-right" color={colors['ink-muted']} size={18} />
-    </Pressable>
-  );
-}
-
-/** A page that is always there, not news: a small pill with an icon. */
-function QuickLink({ icon, label, href }: { icon: IconName; label: string; href: Href }) {
-  const { colors } = useTheme();
-  return (
-    <Pressable
-      accessibilityRole="link"
-      accessibilityLabel={label}
-      onPress={() => router.push(href)}
-      className="flex-row items-center gap-2 rounded-full border border-line bg-surface px-4 py-2 active:border-brand active:bg-raised"
-    >
-      <Icon name={icon} color={colors.brand} size={16} />
-      <Text className="font-body-semibold text-sm text-ink">{label}</Text>
     </Pressable>
   );
 }

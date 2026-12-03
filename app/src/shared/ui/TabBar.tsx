@@ -1,5 +1,6 @@
-import type { ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
+  Animated,
   Pressable,
   Text,
   View,
@@ -13,20 +14,32 @@ import { useTheme } from '@/shared/theme';
 
 import { withCount, withNews } from './badgeLabel';
 import { Icon, type IconName } from './Icon';
+import { NATIVE_DRIVER, useReducedMotion } from './motion';
 import { NewBadge } from './NewBadge';
 
 /**
- * The bottom navigation bar of the mock-ups. Generic: the routes layout says which tabs exist
- * and wires them to the router (expo-router's headless tabs pass `isFocused` and `onPress`).
- * Keeps clear of the home bar, and centers its tabs on wide web screens.
+ * The bottom navigation bar. Generic: the routes layout says which tabs exist and wires them to
+ * the router (expo-router's headless tabs pass `isFocused` and `onPress`). Since #233 it floats:
+ * a rounded bar lifted off the page edges, the central action rising out of it. Keeps clear of
+ * the home bar, and centers its tabs on wide web screens.
  */
 export function TabBar({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
+  const { colors } = useTheme();
   return (
-    <SafeAreaView edges={['bottom', 'left', 'right']} className="border-t border-line bg-surface">
+    <SafeAreaView edges={['bottom', 'left', 'right']} className="bg-canvas px-3 pb-2 pt-1">
       <View
         accessibilityRole="tablist"
-        style={style}
-        className="h-[68px] w-full max-w-md flex-row items-center self-center"
+        style={[
+          {
+            shadowColor: colors.ink,
+            shadowOpacity: 0.18,
+            shadowRadius: 16,
+            shadowOffset: { width: 0, height: 6 },
+            elevation: 8,
+          },
+          style,
+        ]}
+        className="h-16 w-full max-w-md flex-row items-center self-center rounded-[28px] border border-line bg-surface px-1"
       >
         {children}
       </View>
@@ -42,6 +55,8 @@ type TabProps = Omit<PressableProps, 'children'> & {
   soon?: boolean;
   /** What is new behind the tab, e.g. "nouvelle carte": a "NEW" sticker on the icon; null for none. */
   news?: string | null;
+  /** What waits behind the tab, e.g. invitations: a count on the icon, hidden at 0. */
+  badge?: number;
 };
 
 export function Tab({
@@ -50,27 +65,38 @@ export function Tab({
   isFocused = false,
   soon = false,
   news = null,
+  badge = 0,
   ...pressable
 }: TabProps) {
   const { colors } = useTheme();
   const color = isFocused ? colors.brand : colors['ink-muted'];
+  const bounce = useFocusBounce(isFocused);
   return (
     <Pressable
       {...pressable}
       accessibilityRole="tab"
-      accessibilityLabel={soon ? `${label}, bientôt disponible` : withNews(label, news)}
+      accessibilityLabel={
+        soon ? `${label}, bientôt disponible` : withCount(withNews(label, news), badge)
+      }
       accessibilityState={{ selected: isFocused, disabled: soon }}
       disabled={soon || pressable.disabled}
       className={`min-h-11 flex-1 items-center justify-center gap-1 ${soon ? 'opacity-50' : ''}`}
     >
-      <View>
-        <Icon name={icon} color={color} />
+      {/* Styled inline: className is not applied to Animated views. */}
+      <Animated.View style={{ transform: [{ scale: bounce }] }}>
+        <View className={`rounded-full px-3 py-1 ${isFocused ? 'bg-raised' : ''}`}>
+          <Icon name={icon} color={color} />
+        </View>
         {news ? (
-          <View className="absolute -right-5 -top-2">
+          <View className="absolute -right-3 -top-2">
             <NewBadge />
           </View>
+        ) : badge > 0 ? (
+          <View className="absolute -right-0.5 -top-1.5">
+            <CountBadge count={badge} />
+          </View>
         ) : null}
-      </View>
+      </Animated.View>
       <Text
         className={`text-[11px] ${isFocused ? 'font-body-semibold text-brand' : 'font-body text-ink-muted'}`}
       >
@@ -78,6 +104,31 @@ export function Tab({
       </Text>
     </Pressable>
   );
+}
+
+/**
+ * A small spring when a tab becomes the active one (#233): the icon swells and settles. None
+ * when motion is reduced, nor on the first render.
+ */
+function useFocusBounce(isFocused: boolean) {
+  const reduced = useReducedMotion();
+  const [scale] = useState(() => new Animated.Value(1));
+  const was = useRef(isFocused);
+  useEffect(() => {
+    const became = isFocused && !was.current;
+    was.current = isFocused;
+    if (!became || reduced) return;
+    scale.setValue(0.8);
+    const spring = Animated.spring(scale, {
+      toValue: 1,
+      friction: 4,
+      tension: 180,
+      useNativeDriver: NATIVE_DRIVER,
+    });
+    spring.start();
+    return () => spring.stop();
+  }, [isFocused, reduced, scale]);
+  return scale;
 }
 
 /**

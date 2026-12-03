@@ -22,15 +22,15 @@ Early development. The web version comes first, mobile after V1.
 - Login, forgotten password, and the email links (confirm the email, reset the password).
 
 **Navigation**
-- Phone: a bottom tab bar (home, "Noter", "Matchs", "Ma carte"; badges shown but inactive until their screen exists). The avatar in a screen header opens "Mon profil".
+- Phone: a floating, rounded tab bar (#233): "Accueil", "Matchs", the raised "Noter" button, "Ma carte" and "Pack"; the active icon springs into place (not with reduced motion). The avatar in a screen header opens "Mon profil", which also leads to the self-assessment.
 - An unconfirmed email shows a notice on the home page with "Renvoyer l’email" inside it.
 - Badges: "Noter" counts the players left to rate; "Ma carte" gets a beating "NEW" sticker when a new card or new ratings arrived since you last looked at it (#188).
-- "Mes amis" and "Mes équipes" (#86): in the sidebar on a wide window, with the friend requests and team invitations waiting as badges; on a phone, from the home page's quick links.
+- "Mes amis" and "Mes équipes" (#86): in the sidebar on a wide window, with the friend requests and team invitations waiting as badges. On a phone they share the "Pack" tab (#233): two segments, "Équipes" and "Amis", switched by a tap or a sideways swipe, each with what waits there; the tab counts both. The segment is in the URL (`/pack?tab=amis`), and `/teams` and `/friends` open "Pack" on a phone, `/pack` the right page on a wide window, so every link works at every width.
 - Wide window (1024 px and more): the desktop layout of the mock-ups. A sidebar holds the sport under the logo, the player at the bottom (opens "Mon profil") and, apart, a red logout button that asks for a confirmation. Every screen uses the same two columns.
 
 **Home**
 - The invitations waiting for an answer (#86): to a match ("Je viens" puts you on the side, "Pas dispo" frees the spot) and into a team ("Rejoindre", "Refuser").
-- The card, whose overall rating opens "Ma carte", and "Du nouveau !" (#221): only what is new or waiting (teammates to rate, a new card or new ratings, challenges, match and team invitations, friend requests), each row opening the page where it is answered, or "Rien à signaler". On a phone, a row of quick links to "Mes équipes", "Mes amis" and the self-assessment, which the tab bar has no room for. "Ma progression" links to the card history.
+- The card, whose overall rating opens "Ma carte", and "Du nouveau !" (#221): only what is new or waiting (teammates to rate, a new card or new ratings, challenges, match and team invitations, friend requests), each row opening the page where it is answered, at the section to look at, outlined in yellow for a moment (#232), or "Rien à signaler". "Ma progression" links to the card history.
 - "Ma progression" (#52): a chart of your ratings match after match over all matches, the season or 30 days, with a scale and the dates under it. The legend is the control: tap a category (VIT, TEC, FRA...) to draw its line next to the overall rating, in its own colour, tap again to take it away; each entry shows its value at the picked match. Tap the chart to pick a match (the latest by default): the leading line's value is shown big with its change over the period. Locked matches and values under 3 raters are left out.
 
 **"Noter" (rate the teammates, US-20)**
@@ -43,7 +43,7 @@ Early development. The web version comes first, mobile after V1.
   - "Signer ma note" (US-58), off by default: the rated player then sees your name and your rating on that match's card; it can be switched until rating closes;
   - "Pas assez vu" skips a teammate (US-21): they get no rating from the player and stop counting as left to rate, remembered by the API until the player rates them after all; "Valider ce joueur" sends that rating and moves on, "Valider toutes mes notes" ends the rating.
 - Man of the match (US-25): the candidates as cards with their goals, assists and votes; the leaders wear the trophy.
-- "Note d’équipe" (US-55): a third tab rates how each side played together, on four criteria (cohésion, communication, état d’esprit, organisation), your side first and the other one if you wish. The match page shows both sides' results, and "Mes équipes" each team's, over the matches it played as a side (US-53). Each criterion shows its median from three voters (RG-09), never who gave what.
+- "Note d’équipe" (US-55): a third tab rates how each side played together, on four criteria (cohésion, communication, état d’esprit, organisation), your side first and the other one if you wish (its form closes again with "Refermer"). The match page shows both sides' results, and "Mes équipes" each team's, over the matches it played as a side (US-53). Each criterion shows its median from three voters (RG-09), never who gave what.
 
 **"Ma carte"**
 - Overall rating, photo, position and strong foot next to the handle, the chosen atout under the name.
