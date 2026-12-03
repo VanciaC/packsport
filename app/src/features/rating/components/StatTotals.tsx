@@ -1,7 +1,6 @@
 import { Text, View } from 'react-native';
 
 import type { components } from '@/shared/api/schema';
-import { agree } from '@/shared/grammar';
 import { useTheme } from '@/shared/theme';
 import { CountUp, Icon, type IconName } from '@/shared/ui';
 
@@ -32,8 +31,8 @@ export function StatTotals({ card, tone }: { card: PlayerCard; tone: 'surface' |
       key: 'MOTM',
       icon: 'trophy',
       total: card.manOfTheMatch,
-      // #183: the sex is never shown on the card, it only makes this word agree.
-      label: agree(card.sex, 'Homme du match', 'Femme du match'),
+      // The same word for everyone (#254), whatever the sex.
+      label: 'MVP',
     });
   }
 

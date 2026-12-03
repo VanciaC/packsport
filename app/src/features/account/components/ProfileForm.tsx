@@ -3,7 +3,6 @@ import { Text, useWindowDimensions, View } from 'react-native';
 
 import { positionLabel, useSport } from '@/features/sport';
 import { DEFAULT_SPORT } from '@/shared/config';
-import { agree } from '@/shared/grammar';
 import {
   Button,
   ChoiceList,
@@ -219,7 +218,7 @@ export function ProfileForm({
         onChange={(showAtout) => edit({ showAtout })}
       />
       <Toggle
-        label={`Afficher mes titres ${agree(saved.sex, 'd’homme', 'de femme')} du match sur ma carte`}
+        label="Afficher mes titres de MVP sur ma carte"
         value={draft.showManOfTheMatch}
         disabled={busy}
         onChange={(showManOfTheMatch) => edit({ showManOfTheMatch })}

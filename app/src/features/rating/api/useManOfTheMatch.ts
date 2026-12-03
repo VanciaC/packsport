@@ -27,8 +27,7 @@ export function useManOfTheMatch(matchId: string | undefined) {
 /** The API's refusal in the player's words. */
 function refusal(status: number, detail: string | undefined): string {
   if (status === 409) return 'Le vote pour ce match est fermé.';
-  if (detail?.includes('winning team'))
-    return 'L’homme du match est un joueur de l’équipe gagnante.';
+  if (detail?.includes('winning team')) return 'Le MVP est un joueur de l’équipe gagnante.';
   return 'Ton vote n’a pas pu être enregistré. Réessaie.';
 }
 

@@ -20,7 +20,8 @@ export type IconName =
   | 'user-plus'
   | 'share'
   | 'download'
-  | 'trash';
+  | 'trash'
+  | 'settings';
 
 export function Icon({
   name,
@@ -76,6 +77,16 @@ export function Icon({
         </>
       ) : null}
       {name === 'download' ? <Path {...stroke} d="M12 3v12M7 10l5 5 5-5M4 21h16" /> : null}
+      {/* A cog: the settings (#254). */}
+      {name === 'settings' ? (
+        <>
+          <Path
+            {...stroke}
+            d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"
+          />
+          <Circle {...stroke} cx={12} cy={12} r={3} />
+        </>
+      ) : null}
       {name === 'trash' ? (
         <Path {...stroke} d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6" />
       ) : null}
@@ -101,15 +112,20 @@ export function Icon({
           />
         </>
       ) : null}
-      {/* A football boot seen from the side, studs under the sole (assists, #54). */}
+      {/*
+        A modern low-cut football boot seen from the side (#254): the heel on the left, the collar
+        dipping to the laces, a long vamp tapering to the toe; a speed stripe and studs under the
+        sole (assists, #54).
+      */}
       {name === 'boot' ? (
         <>
           <Path
             {...stroke}
-            d="M3 16.5V14c0-1.4 1-2.3 2.4-2.3H8l2.4-5.2h3.4l1 4.3c3.3.3 6.2 1.5 6.2 3.6v2.1z"
+            d="M3.5 16.5c-.6 0-1-.4-1-1v-4c0-.8.6-1.4 1.4-1.4h1.3c1 0 1.8-.6 2.2-1.5l.6-1.4c.3-.7 1-1.2 1.8-1.2h.8c.6 0 1 .5 1.1 1.1.2 1.4 1.5 2.5 3.4 2.9l3.5.7c1.7.3 2.9 1.6 2.9 3.2v.6c0 1.1-.9 2-2 2z"
           />
-          <Path {...stroke} d="M11 9l2.4.9M10.2 10.8l2.4.9" />
-          <Path {...stroke} d="M5.5 16.5v2.3M9.5 16.5v2.3M13.5 16.5v2.3M17.5 16.5v2.3" />
+          <Path {...stroke} d="M12.6 9.4l1.3-1.5M14.8 10.2l1.3-1.5" />
+          <Path {...stroke} d="M6.5 13.6c3.2.3 6.6-.1 9.5-1.4" />
+          <Path {...stroke} d="M5 16.5v2M8.5 16.5v2M15 16.5v2M18.5 16.5v2" />
         </>
       ) : null}
       {/* A pass: the ball's curved path to a teammate, an arrow at its end (assists, #54). */}

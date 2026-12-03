@@ -29,8 +29,6 @@ import {
   valueOnBranch,
 } from '../model/radar';
 
-const AnimatedCircle = Animated.createAnimatedComponent(Circle);
-
 /**
  * The values to draw, moving (#252): out of the center when the chart opens, then gliding to new
  * values (another period), with a spring's small overshoot. Straight to the values when motion
@@ -79,19 +77,30 @@ function useMovingValues(
   return moving ? shown : values;
 }
 
-/** A ring that grows and fades around the selected value, again and again (#252). */
-function usePulse(active: boolean) {
+/**
+ * A ring that grows and fades around the selected value, again and again (#252). A plain SVG
+ * circle redrawn from state on each frame: an `Animated` SVG element gets `collapsable={false}`,
+ * which the web writes to the DOM with a React warning. Only this small component redraws.
+ * Nothing under reduced motion.
+ */
+function Pulse({ x, y, color }: { x: number; y: number; color: string }) {
   const reduced = useReducedMotion();
-  const [pulse] = useState(() => new Animated.Value(0));
+  const [at, setAt] = useState(0);
   useEffect(() => {
-    if (!active || reduced) return;
+    if (reduced) return;
+    const progress = new Animated.Value(0);
+    const id = progress.addListener(({ value }) => setAt(value));
     const loop = Animated.loop(
-      Animated.timing(pulse, { toValue: 1, duration: 1600, useNativeDriver: false }),
+      Animated.timing(progress, { toValue: 1, duration: 1600, useNativeDriver: false }),
     );
     loop.start();
-    return () => loop.stop();
-  }, [active, reduced, pulse]);
-  return active && !reduced ? pulse : null;
+    return () => {
+      loop.stop();
+      progress.removeListener(id);
+    };
+  }, [reduced]);
+  if (reduced) return null;
+  return <Circle cx={x} cy={y} r={6 + 12 * at} fill={color} opacity={0.45 * (1 - at)} />;
 }
 
 /**
@@ -134,6 +143,7 @@ type Props = {
  * <p>
  * #252: on bands like a mown pitch, the shape grows out of the center and glides to new values,
  * each label carries its value, and the selected value pulses. No motion when it is reduced.
+ * #254: the shape glows like a neon tube.
  */
 export function RadarChart({
   lines,
@@ -161,7 +171,6 @@ export function RadarChart({
     !onChange,
   );
   const chosen = lines[selected];
-  const pulse = usePulse(chosen?.value != null && !onChange);
   if (count < 3) return null; // fewer than three branches would not make a shape
 
   // The finger, in the drawing's coordinates: the editable chart is drawn at exactly `size`.
@@ -180,6 +189,7 @@ export function RadarChart({
     }
   };
   const center = FRAME.size / 2;
+  const outline = polygonPoints(FRAME, values);
 
   const chosenValue = values[selected];
   const marker =
@@ -199,7 +209,7 @@ export function RadarChart({
         {/* Brighter at the center, fading to the edge: the shape glows like a stadium light. */}
         <RadialGradient id={gradient} cx="50%" cy="50%" r="50%">
           <Stop offset="0" stopColor={colors.brand} stopOpacity={0.6} />
-          <Stop offset="1" stopColor={colors.brand} stopOpacity={0.15} />
+          <Stop offset="1" stopColor={colors.brand} stopOpacity={0.14} />
         </RadialGradient>
       </Defs>
       {/* From the outside in, one band in two lighter: like the stripes of a mown pitch. */}
@@ -229,17 +239,29 @@ export function RadarChart({
         );
       })}
 
-      {/* A soft halo under the outline, then the shape filled with the gradient. */}
+      {/*
+        The shape (#254): a neon tube. Two wide, faint strokes make the glow around the edge, then
+        the shape filled with the gradient and a crisp edge on top. The brand colour: yellow on
+        the dark theme, night blue on the light one.
+      */}
       <Polygon
-        points={polygonPoints(FRAME, values)}
+        points={outline}
         fill="none"
         stroke={colors.brand}
-        strokeOpacity={0.18}
-        strokeWidth={10}
+        strokeOpacity={0.1}
+        strokeWidth={14}
         strokeLinejoin="round"
       />
       <Polygon
-        points={polygonPoints(FRAME, values)}
+        points={outline}
+        fill="none"
+        stroke={colors.brand}
+        strokeOpacity={0.22}
+        strokeWidth={6}
+        strokeLinejoin="round"
+      />
+      <Polygon
+        points={outline}
         fill={`url(#${gradient})`}
         stroke={colors.brand}
         strokeWidth={2.5}
@@ -255,10 +277,10 @@ export function RadarChart({
             key={`dot-${line.code}`}
             cx={dot.x}
             cy={dot.y}
-            r={onChange ? 6 : 4.5}
+            r={onChange ? 6 : 4}
             fill={colors.brand}
             stroke={colors.canvas}
-            strokeWidth={onChange ? 2.5 : 2}
+            strokeWidth={2}
           />
         );
       })}
@@ -274,15 +296,7 @@ export function RadarChart({
         />
       ) : null}
 
-      {marker && pulse ? (
-        <AnimatedCircle
-          cx={marker.x}
-          cy={marker.y}
-          r={pulse.interpolate({ inputRange: [0, 1], outputRange: [6, 20] })}
-          fill={colors.brand}
-          opacity={pulse.interpolate({ inputRange: [0, 1], outputRange: [0.45, 0] })}
-        />
-      ) : null}
+      {marker && !onChange ? <Pulse x={marker.x} y={marker.y} color={colors.brand} /> : null}
       {marker ? (
         <Circle
           cx={marker.x}

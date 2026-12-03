@@ -102,7 +102,8 @@ function BallMark() {
     <View
       pointerEvents="none"
       className="absolute -right-8 -top-6"
-      style={{ transform: [{ rotate: '-14deg' }] }}
+      // Faint (#254): the overall rating's ring sits in front of it.
+      style={{ opacity: 0.35, transform: [{ rotate: '-14deg' }] }}
     >
       <Svg width={170} height={170} viewBox="0 0 100 100" fill="none">
         <Circle cx={50} cy={50} r={44} stroke={colors.line} strokeWidth={5} />

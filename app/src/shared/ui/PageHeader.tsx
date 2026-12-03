@@ -32,7 +32,8 @@ export function PageHeader({
         {children}
       </View>
       {action ? (
-        <View style={{ height: LINE }} className="justify-center">
+        // At least the first line's height; a larger avatar (#254) is aligned to the title's top.
+        <View style={{ minHeight: LINE }} className="justify-center">
           {action}
         </View>
       ) : null}

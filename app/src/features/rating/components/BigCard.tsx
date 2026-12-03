@@ -8,15 +8,16 @@ import { Avatar } from '@/shared/ui';
 
 import { cardAtout, cardSubtitle, formatRating } from '../model/cardDisplay';
 import { CategoryGrid } from './CategoryGrid';
+import { OverallGauge } from './OverallGauge';
 import { StatTotals } from './StatTotals';
 
 type PlayerCard = components['schemas']['PlayerCardResponse'];
 
 /**
- * The player card of the desktop mock-up (#123): one big yellow card, the overall rating and
- * the photo on top, the name, "atout" (US-56, hidden while empty) and counters at the bottom,
- * the ball faintly in the corner. On a phone, `IdentityCard` shows the same data in a compact
- * row.
+ * The player card as a big yellow trading card (#123), shown by the new-card ceremony (#188): the
+ * overall rating (a ring, #254) and the photo on top, the name, "atout" (US-56, hidden while
+ * empty) and counters at the bottom, the ball faintly in the corner. "Ma carte" shows
+ * `IdentityCard` on every screen size since #254.
  */
 export function BigCard({
   card,
@@ -54,20 +55,8 @@ export function BigCard({
       </View>
 
       <View className="flex-row items-start justify-between gap-4">
-        <View className="flex-1">
-          <Text
-            accessibilityLabel={
-              unlocked
-                ? `Note globale ${formatRating(overallValue)} sur 10`
-                : 'Note globale masquée'
-            }
-            className="font-display text-[110px] leading-[100px] text-on-highlight"
-          >
-            {formatRating(overallValue)}
-          </Text>
-          <Text className="font-body-bold text-xs uppercase tracking-[1.5px] text-on-highlight">
-            Note globale
-          </Text>
+        <View className="flex-1 items-start">
+          <OverallGauge value={overallValue} size={156} tone="highlight" />
           {unlocked ? null : (
             <Text className="mt-2 font-body-medium text-sm text-on-highlight">
               Ta note s’affiche dès que 3 joueurs t’ont noté.
