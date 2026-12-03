@@ -54,7 +54,6 @@ import {
   matchOutcome,
   playedOn,
   radarAverage,
-  sheetState,
   startingScores,
   teamName,
   type RatingCategory,
