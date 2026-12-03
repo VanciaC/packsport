@@ -78,3 +78,12 @@ export function statTotals(
       : [],
   );
 }
+
+/**
+ * How much of the overall rating's ring is filled: the rating out of 10, from 0 to 1. Empty
+ * while the rating is hidden (RG-04, RG-09).
+ */
+export function gaugeRatio(value: number | null | undefined): number {
+  if (value === null || value === undefined || Number.isNaN(value)) return 0;
+  return Math.min(1, Math.max(0, value / 10));
+}

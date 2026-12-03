@@ -57,7 +57,7 @@ export function TeamsScreen() {
   );
 }
 
-/** The page without its frame and title: also the "Équipes" side of "Pack" on a phone (#233). */
+/** The page without its frame and title: also the "Équipes" side of "Social" on a phone (#233). */
 export function TeamsContent() {
   const { colors } = useTheme();
   const teams = useMyTeams();

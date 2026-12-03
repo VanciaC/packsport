@@ -1,11 +1,11 @@
-import { isHorizontalSwipe, packTab, segmentLabel, swipedTab } from './pack';
+import { isHorizontalSwipe, socialTab, segmentLabel, swipedTab } from './social';
 
-describe('packTab (#233)', () => {
+describe('socialTab (#233)', () => {
   it('reads the segment from the URL, the teams by default', () => {
-    expect(packTab('amis')).toBe('amis');
-    expect(packTab(['amis'])).toBe('amis');
-    expect(packTab(undefined)).toBe('equipes');
-    expect(packTab('n’importe quoi')).toBe('equipes');
+    expect(socialTab('amis')).toBe('amis');
+    expect(socialTab(['amis'])).toBe('amis');
+    expect(socialTab(undefined)).toBe('equipes');
+    expect(socialTab('n’importe quoi')).toBe('equipes');
   });
 });
 

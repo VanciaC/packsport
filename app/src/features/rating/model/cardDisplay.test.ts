@@ -1,4 +1,11 @@
-import { cardAtout, cardSubtitle, formatRating, HIDDEN_VALUE, statTotals } from './cardDisplay';
+import {
+  cardAtout,
+  cardSubtitle,
+  formatRating,
+  gaugeRatio,
+  HIDDEN_VALUE,
+  statTotals,
+} from './cardDisplay';
 
 describe('formatRating', () => {
   test.each([
@@ -67,5 +74,22 @@ describe('statTotals', () => {
       { code: 'ACES', label: 'ACES', icon: null, total: 0 },
     ]);
     expect(statTotals(null)).toEqual([]);
+  });
+});
+
+describe('gaugeRatio', () => {
+  it('fills the ring with the rating out of 10', () => {
+    expect(gaugeRatio(4.8)).toBeCloseTo(0.48);
+    expect(gaugeRatio(10)).toBe(1);
+  });
+
+  it('stays within the ring', () => {
+    expect(gaugeRatio(12)).toBe(1);
+    expect(gaugeRatio(-1)).toBe(0);
+  });
+
+  it('is empty while the rating is hidden', () => {
+    expect(gaugeRatio(null)).toBe(0);
+    expect(gaugeRatio(undefined)).toBe(0);
   });
 });
