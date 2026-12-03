@@ -7,8 +7,6 @@ import { useReducedMotion } from '@/shared/ui';
 
 import { formatRating, gaugeRatio } from '../model/cardDisplay';
 
-const AnimatedCircle = Animated.createAnimatedComponent(Circle);
-
 /** How long the ring takes to fill, in ms: a short wind-up, like a speedometer. */
 const FILL_MS = 900;
 
@@ -77,7 +75,9 @@ export function OverallGauge({
     };
   }, [fill, pop, twinkle, ratio, reduced]);
 
-  const offset = fill.interpolate({ inputRange: [0, 1], outputRange: [circumference, 0] });
+  // Drawn from state, not an `Animated` SVG element: the web would get `collapsable={false}` on
+  // the DOM circle, with a React warning. The listener already updates `counted` on each frame.
+  const offset = circumference * (1 - (reduced ? ratio : counted));
   const turn = fill.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] });
   const center = size / 2;
   // While it counts, the figure at the arc's tip; the exact value once still, or when locked.
@@ -107,7 +107,7 @@ export function OverallGauge({
           strokeWidth={stroke}
           fill={disc}
         />
-        <AnimatedCircle
+        <Circle
           cx={center}
           cy={center}
           r={radius}

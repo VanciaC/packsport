@@ -29,8 +29,6 @@ import {
   valueOnBranch,
 } from '../model/radar';
 
-const AnimatedCircle = Animated.createAnimatedComponent(Circle);
-
 /**
  * The values to draw, moving (#252): out of the center when the chart opens, then gliding to new
  * values (another period), with a spring's small overshoot. Straight to the values when motion
@@ -79,19 +77,30 @@ function useMovingValues(
   return moving ? shown : values;
 }
 
-/** A ring that grows and fades around the selected value, again and again (#252). */
-function usePulse(active: boolean) {
+/**
+ * A ring that grows and fades around the selected value, again and again (#252). A plain SVG
+ * circle redrawn from state on each frame: an `Animated` SVG element gets `collapsable={false}`,
+ * which the web writes to the DOM with a React warning. Only this small component redraws.
+ * Nothing under reduced motion.
+ */
+function Pulse({ x, y, color }: { x: number; y: number; color: string }) {
   const reduced = useReducedMotion();
-  const [pulse] = useState(() => new Animated.Value(0));
+  const [at, setAt] = useState(0);
   useEffect(() => {
-    if (!active || reduced) return;
+    if (reduced) return;
+    const progress = new Animated.Value(0);
+    const id = progress.addListener(({ value }) => setAt(value));
     const loop = Animated.loop(
-      Animated.timing(pulse, { toValue: 1, duration: 1600, useNativeDriver: false }),
+      Animated.timing(progress, { toValue: 1, duration: 1600, useNativeDriver: false }),
     );
     loop.start();
-    return () => loop.stop();
-  }, [active, reduced, pulse]);
-  return active && !reduced ? pulse : null;
+    return () => {
+      loop.stop();
+      progress.removeListener(id);
+    };
+  }, [reduced]);
+  if (reduced) return null;
+  return <Circle cx={x} cy={y} r={6 + 12 * at} fill={color} opacity={0.45 * (1 - at)} />;
 }
 
 /**
@@ -162,7 +171,6 @@ export function RadarChart({
     !onChange,
   );
   const chosen = lines[selected];
-  const pulse = usePulse(chosen?.value != null && !onChange);
   if (count < 3) return null; // fewer than three branches would not make a shape
 
   // The finger, in the drawing's coordinates: the editable chart is drawn at exactly `size`.
@@ -288,15 +296,7 @@ export function RadarChart({
         />
       ) : null}
 
-      {marker && pulse ? (
-        <AnimatedCircle
-          cx={marker.x}
-          cy={marker.y}
-          r={pulse.interpolate({ inputRange: [0, 1], outputRange: [6, 18] })}
-          fill={colors.brand}
-          opacity={pulse.interpolate({ inputRange: [0, 1], outputRange: [0.45, 0] })}
-        />
-      ) : null}
+      {marker && !onChange ? <Pulse x={marker.x} y={marker.y} color={colors.brand} /> : null}
       {marker ? (
         <Circle
           cx={marker.x}
