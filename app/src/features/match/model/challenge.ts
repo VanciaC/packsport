@@ -1,3 +1,5 @@
+import type { PickedCenter } from '@/features/center';
+
 import { formatDay, LOCATION_MAX, playedAt } from './newMatch';
 
 /**
@@ -16,7 +18,10 @@ export type ChallengeForm = {
   date: string;
   /** "HH:MM", as typed. */
   time: string;
+  /** A center's label, or free text (#89). */
   location: string;
+  /** The center picked from the list, or null. */
+  center: PickedCenter | null;
   playersPerSide: number;
 };
 
@@ -33,6 +38,7 @@ export function freshChallenge(
     date: formatDay(nextWeek),
     time: '19:00',
     location: '',
+    center: null,
     playersPerSide,
   };
 }
@@ -57,6 +63,7 @@ export function challengeRequest(form: ChallengeForm) {
     opponentTeamId: form.opponent!.id,
     playedAt: playedAt(form.date, form.time)!.toISOString(),
     location: form.location.trim() || undefined,
+    centerId: form.center?.id,
     playersPerSide: form.playersPerSide,
   };
 }

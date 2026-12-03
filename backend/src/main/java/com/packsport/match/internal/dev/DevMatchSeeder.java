@@ -120,7 +120,7 @@ class DevMatchSeeder implements ApplicationRunner {
     private Match create(UUID creator, Instant playedAt, String location, SideEntry sideA, SideEntry sideB, Score score) {
         // Format and substitutes left null: they come from the FOOTBALL configuration.
         Match match = matchService.createPickup(
-                new CreatePickupMatch("FOOTBALL", playedAt, location, null, null, creator, sideA, sideB));
+                new CreatePickupMatch("FOOTBALL", playedAt, location, null, null, null, creator, sideA, sideB));
         if (score != null) {
             matchService.recordScore(match.getId(), new RecordScore(creator, score));
         }

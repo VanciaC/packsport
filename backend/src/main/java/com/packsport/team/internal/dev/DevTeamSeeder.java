@@ -78,7 +78,7 @@ class DevTeamSeeder implements ApplicationRunner {
         // Next week, at 19:00 in Paris: a match to come, which Alice can accept.
         Instant nextWeek = LocalDate.now(PARIS).plusDays(7).atTime(19, 0).atZone(PARIS).toInstant();
         challengeService.send(new SendChallenge(boulot.getId(), players.get(5), bleus.getId(), nextWeek,
-                "Le Five Paris 13", null));
+                "Le Five Paris 13", null, null));
         log.info("Seeded 2 demo teams");
     }
 }

@@ -2554,7 +2554,9 @@
                   "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
                   "const centers = pm.response.json();",
                   "pm.test(\"a list of centers\", () => pm.expect(centers).to.be.an(\"array\"));",
-                  "pm.test(\"each with its pitches\", () => centers.forEach(c => pm.expect(c.pitchCount).to.be.at.least(1)));"
+                  "pm.test(\"each with its pitches\", () => centers.forEach(c => pm.expect(c.pitchCount).to.be.at.least(1)));",
+                  "// Kept for \"Create a match at a center\"; empty when the list is.",
+                  "pm.collectionVariables.set(\"centerId\", centers.length ? centers[0].id : \"\");"
                 ]
               }
             }
@@ -2580,6 +2582,62 @@
             },
             "description": "#89. Sports centers whose name, postal code or city contain every word of the query, accents ignored: up to 20. With the dev profile, demo centers (Lyon, Villeurbanne, Paris, Saint-Étienne, Marseille, Toulouse); with PACKSPORT_CENTERS_IMPORT_ENABLED=true, the centers of Data ES too."
           }
+        },
+        {
+          "name": "Create a match at a center of the list",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/matches",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "matches"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sportCode\": \"FOOTBALL\",\n  \"playedAt\": \"{{playedAt}}\",\n  \"centerId\": \"{{centerId}}\",\n  \"sideA\": { \"name\": \"Bibs\", \"playerIds\": {{sideAPlayerIds}} },\n  \"sideB\": { \"name\": \"Shirts\", \"playerIds\": {{sideBPlayerIds}}, \"guestNames\": [\"Guest Postman\"] }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "#89. The center found by \"Search sports centers\": the match keeps its id, and its label becomes the location. Skipped when the search found none."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get(\"centerId\")) pm.execution.skipRequest();",
+                  "pm.collectionVariables.set(\"playedAt\", new Date(Date.now() - 2 * 3600 * 1000).toISOString());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 201\", () => pm.response.to.have.status(201));",
+                  "const m = pm.response.json();",
+                  "pm.test(\"keeps the center\", () => pm.expect(m.centerId).to.eql(pm.collectionVariables.get(\"centerId\")));",
+                  "pm.test(\"the center's label is the location\", () => pm.expect(m.location).to.be.a(\"string\").and.not.empty);"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Create a pickup match",
@@ -5002,6 +5060,10 @@
     },
     {
       "key": "claimEmail",
+      "value": ""
+    },
+    {
+      "key": "centerId",
       "value": ""
     }
   ]

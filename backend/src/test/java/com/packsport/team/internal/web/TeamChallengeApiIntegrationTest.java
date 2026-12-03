@@ -1,6 +1,7 @@
 package com.packsport.team.internal.web;
 
 import com.jayway.jsonpath.JsonPath;
+import com.packsport.TestCenters;
 import com.packsport.TestPlayers;
 import com.packsport.TestcontainersConfiguration;
 import com.packsport.account.internal.service.TokenService;
@@ -14,6 +15,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 import org.springframework.transaction.annotation.Transactional;
@@ -46,6 +48,9 @@ class TeamChallengeApiIntegrationTest {
 
     @Autowired
     private TokenService tokens;
+
+    @Autowired
+    private JdbcTemplate jdbc;
 
     private TestPlayers testPlayers;
     private String farid;
@@ -136,6 +141,25 @@ class TeamChallengeApiIntegrationTest {
         assertThat(answer(alice, id)).hasStatus(HttpStatus.CONFLICT);
         assertThat(get(alice, "/api/me/challenges")).bodyJson().extractingPath("$.received.length()").isEqualTo(0);
         assertThat(get(farid, "/api/me/challenges")).bodyJson().extractingPath("$.sent[0].matchId").isEqualTo(match);
+    }
+
+    @Test
+    void theMatchOfAChallengeKeepsItsCenter() throws Exception {
+        UUID center = TestCenters.create(jdbc, "UrbanSoccer Toulouse", "Toulouse");
+        MvcTestResult sent = post(farid, "/api/teams/" + boulot + "/challenges", "{\"opponentTeamId\": \"" + bleus
+                + "\", \"playedAt\": \"" + NEXT_WEEK + "\", \"centerId\": \"" + center + "\"}");
+        assertThat(sent).hasStatus(HttpStatus.CREATED);
+        assertThat(sent).bodyJson().extractingPath("$.centerId").isEqualTo(center.toString());
+        assertThat(sent).bodyJson().extractingPath("$.location").isEqualTo("UrbanSoccer Toulouse");
+
+        String match = read(answer(bob, read(sent, "$.id")), "$.matchId");
+        MvcTestResult created = get(bob, "/api/matches/" + match);
+        assertThat(created).bodyJson().extractingPath("$.centerId").isEqualTo(center.toString());
+        assertThat(created).bodyJson().extractingPath("$.location").isEqualTo("UrbanSoccer Toulouse");
+
+        assertThat(post(farid, "/api/teams/" + boulot + "/challenges", "{\"opponentTeamId\": \"" + bleus
+                + "\", \"playedAt\": \"" + NEXT_WEEK + "\", \"centerId\": \"" + UUID.randomUUID() + "\"}"))
+                .hasStatus(HttpStatus.BAD_REQUEST);
     }
 
     @Test

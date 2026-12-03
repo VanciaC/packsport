@@ -18,6 +18,7 @@ const form: NewMatchForm = {
   date: '20/11/2026',
   time: '19:30',
   location: ' Le Five Paris 13 ',
+  center: null,
   playersPerSide: 5,
   sideA: { players: players(1, 5), guests: [] },
   sideB: { players: players(10, 4), guests: ['Karim'] },
@@ -85,6 +86,14 @@ describe('newMatchRequest', () => {
     expect(body.sideA.playerIds).toEqual(['1', '2', '3', '4', '5']);
     expect(body.sideB.guestNames).toEqual(['Karim']);
     expect(newMatchRequest({ ...form, location: '  ' }, 'FOOTBALL').location).toBeUndefined();
+    expect(body.centerId).toBeUndefined();
+  });
+
+  test('with a center of the list (#89)', () => {
+    const center = { id: 'c1', label: 'Le Five, Créteil' };
+    const body = newMatchRequest({ ...form, location: center.label, center }, 'FOOTBALL');
+    expect(body.centerId).toBe('c1');
+    expect(body.location).toBe('Le Five, Créteil');
   });
 });
 

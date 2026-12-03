@@ -36,7 +36,7 @@ public class MatchScheduler {
      */
     public UUID scheduleTeamMatch(TeamMatch match) {
         return matches.createPickup(new CreatePickupMatch(match.sportCode(), match.playedAt(), match.location(),
-                match.playersPerSide(), null, match.createdBy(), side(match.sideA()), side(match.sideB())))
+                match.centerId(), match.playersPerSide(), null, match.createdBy(), side(match.sideA()), side(match.sideB())))
                 .getId();
     }
 

@@ -29,6 +29,7 @@ export function isWorthKeeping(form: NewMatchForm, fresh: NewMatchForm): boolean
     form.date === fresh.date &&
     form.time === fresh.time &&
     form.location.trim() === fresh.location.trim() &&
+    (form.center?.id ?? null) === (fresh.center?.id ?? null) &&
     form.playersPerSide === fresh.playersPerSide &&
     sameSide(form.sideA, fresh.sideA) &&
     sameSide(form.sideB, fresh.sideB)
@@ -58,7 +59,12 @@ export function parseDraft(text: string | null): MatchDraft | null {
     ) {
       return null;
     }
-    return value as MatchDraft;
+    // Drafts saved before the centers (#89) have none.
+    const center = form.center ?? null;
+    if (center !== null && (typeof center.id !== 'string' || typeof center.label !== 'string')) {
+      return null;
+    }
+    return { ...(value as MatchDraft), form: { ...(form as NewMatchForm), center } };
   } catch {
     return null;
   }

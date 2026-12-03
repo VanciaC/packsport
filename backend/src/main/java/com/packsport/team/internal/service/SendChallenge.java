@@ -9,9 +9,10 @@ import java.util.UUID;
  * @param teamId         the challenging team, which the sender belongs to
  * @param sentBy         the logged-in player
  * @param opponentId     the challenged team
- * @param location       free text, null or blank for none
+ * @param location       free text, null or blank for none; ignored when {@code centerId} is set
+ * @param centerId       a center of the list (#89), or null
  * @param playersPerSide null for the sport's default format
  */
 public record SendChallenge(UUID teamId, UUID sentBy, UUID opponentId, Instant playedAt, String location,
-        Integer playersPerSide) {
+        UUID centerId, Integer playersPerSide) {
 }

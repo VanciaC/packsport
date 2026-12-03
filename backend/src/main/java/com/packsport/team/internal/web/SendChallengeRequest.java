@@ -11,15 +11,17 @@ import java.util.UUID;
 
 /**
  * Body of POST /api/teams/{id}/challenges (US-53). {@code playersPerSide} is optional and
- * defaults to the sport's format; {@code location} is free text.
+ * defaults to the sport's format; {@code location} is free text, replaced by the center's name when {@code centerId} picks one
+ * of the list (#89).
  */
 record SendChallengeRequest(
         @NotNull UUID opponentTeamId,
         @NotNull Instant playedAt,
         @Size(max = MatchScheduler.LOCATION_MAX_LENGTH) String location,
+        UUID centerId,
         @Positive Integer playersPerSide) {
 
     SendChallenge toCommand(UUID teamId, UUID sentBy) {
-        return new SendChallenge(teamId, sentBy, opponentTeamId, playedAt, location, playersPerSide);
+        return new SendChallenge(teamId, sentBy, opponentTeamId, playedAt, location, centerId, playersPerSide);
     }
 }
