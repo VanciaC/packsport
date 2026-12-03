@@ -16,4 +16,5 @@ export { teamKeys, useMyTeams, useTeamInvitations, type TeamDetails } from './ap
 export { TeamInvitations } from './components/TeamInvitations';
 export { JoinTeamScreen } from './screens/JoinTeamScreen';
 export { TeamRatingPanel } from './components/TeamRatingPanel';
+export { useMatchTeamRatings } from './api/useTeamRatings';
 export { TeamsContent, TeamsScreen } from './screens/TeamsScreen';

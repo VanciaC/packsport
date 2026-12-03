@@ -13,6 +13,9 @@ public interface PlayerRatingRepository extends JpaRepository<PlayerRating, UUID
 
     List<PlayerRating> findByMatchIdAndRaterIdOrderByUpdatedAt(UUID matchId, UUID raterId);
 
+    /** Every rating given in one match: who has finished (#244). */
+    List<PlayerRating> findByMatchId(UUID matchId);
+
     /** How many players a player rated in one match: unlocks their own ratings (RG-04). */
     long countByMatchIdAndRaterId(UUID matchId, UUID raterId);
 

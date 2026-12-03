@@ -9,4 +9,6 @@ import java.util.UUID;
 public interface RatingSkipRepository extends JpaRepository<RatingSkip, RatingSkip.Key> {
 
     List<RatingSkip> findByMatchIdAndRaterId(UUID matchId, UUID raterId);
+
+    List<RatingSkip> findByMatchId(UUID matchId);
 }

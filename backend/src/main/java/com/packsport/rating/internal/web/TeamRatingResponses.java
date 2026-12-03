@@ -31,16 +31,19 @@ final class TeamRatingResponses {
 
     /**
      * @param closesAt   null while there is no score
+     * @param closedEarly rating closed before the end of the window: every player had finished (#244)
      * @param mySide     null if you did not play
      * @param canRate    the window is open and you played, with an account
      * @param categories the sport's collective criteria, in display order
      * @param sides      side A then side B
      */
-    record MatchTeamRatingsResponse(Instant closesAt, boolean open, Side mySide, boolean canRate,
+    record MatchTeamRatingsResponse(Instant closesAt, boolean open, boolean closedEarly, Side mySide,
+            boolean canRate,
             List<SportConfig.TeamCategory> categories, List<TeamRatingSideResponse> sides) {
 
         static MatchTeamRatingsResponse from(MatchTeamRatings ratings) {
-            return new MatchTeamRatingsResponse(ratings.closesAt(), ratings.open(), ratings.mySide(),
+            return new MatchTeamRatingsResponse(ratings.closesAt(), ratings.open(), ratings.closedEarly(),
+                    ratings.mySide(),
                     ratings.canRate(), ratings.categories(),
                     ratings.sides().stream()
                             .map(side -> new TeamRatingSideResponse(side.side(), side.name(), side.raterCount(),

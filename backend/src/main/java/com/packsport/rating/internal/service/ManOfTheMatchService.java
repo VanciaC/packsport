@@ -35,9 +35,11 @@ public class ManOfTheMatchService {
     private final MatchDirectory matches;
     private final PlayerDirectory players;
     private final SportCatalog sports;
+    private final RatingWindows windows;
 
     public ManOfTheMatchService(ManOfTheMatchVoteRepository votes, MatchDirectory matches,
-            PlayerDirectory players, SportCatalog sports) {
+            PlayerDirectory players, SportCatalog sports, RatingWindows windows) {
+        this.windows = windows;
         this.votes = votes;
         this.matches = matches;
         this.players = players;
@@ -55,7 +57,7 @@ public class ManOfTheMatchService {
     public Optional<ManOfTheMatchBallot> vote(UUID matchId, UUID voterId, UUID votedId) {
         return matches.findSummary(matchId).map(match -> {
             Instant now = Instant.now();
-            if (!RatingWindow.isOpen(match.scoreEnteredAt(), now)) {
+            if (!windows.isOpen(match, now)) {
                 throw new RatingClosedException(match.hasScore()
                         ? "The vote for this match is over" : "The vote opens once the score is entered");
             }
@@ -129,8 +131,8 @@ public class ManOfTheMatchService {
                 .toList();
         UUID myVote = matchVotes.stream().filter(vote -> vote.getVoterId().equals(viewerId))
                 .map(ManOfTheMatchVote::getVotedId).findFirst().orElse(null);
-        return new ManOfTheMatchBallot(match.id(), RatingWindow.isOpen(match.scoreEnteredAt(), now),
-                RatingWindow.closesAt(match.scoreEnteredAt()).orElse(null), winner(match).orElse(null), myVote,
+        return new ManOfTheMatchBallot(match.id(), windows.isOpen(match, now),
+                windows.closesAt(match).orElse(null), winner(match).orElse(null), myVote,
                 candidates, leaders(matchVotes));
     }
 

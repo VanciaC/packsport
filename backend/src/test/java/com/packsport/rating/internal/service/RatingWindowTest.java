@@ -35,4 +35,23 @@ class RatingWindowTest {
         assertThat(RatingWindow.isOpen(SCORE_ENTERED, end.minusSeconds(1))).isTrue();
         assertThat(RatingWindow.isOpen(SCORE_ENTERED, end)).isFalse();
     }
+
+    @Test
+    void closesEarlyOnceEveryoneHasFinished() {
+        Instant early = SCORE_ENTERED.plus(Duration.ofHours(5));
+
+        assertThat(RatingWindow.closesAt(SCORE_ENTERED, early)).contains(early);
+        assertThat(RatingWindow.isOpen(SCORE_ENTERED, early, early.minusSeconds(1))).isTrue();
+        assertThat(RatingWindow.isOpen(SCORE_ENTERED, early, early)).isFalse();
+    }
+
+    @Test
+    void withoutAnEarlyClosureKeepsTheFullWindow() {
+        Instant end = SCORE_ENTERED.plus(Duration.ofHours(72));
+
+        assertThat(RatingWindow.closesAt(SCORE_ENTERED, null)).contains(end);
+        assertThat(RatingWindow.isOpen(SCORE_ENTERED, null, end.minusSeconds(1))).isTrue();
+        // A closure after the end changes nothing: the window was already over.
+        assertThat(RatingWindow.closesAt(SCORE_ENTERED, end.plusSeconds(60))).contains(end);
+    }
 }
