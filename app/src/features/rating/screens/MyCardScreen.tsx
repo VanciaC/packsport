@@ -5,7 +5,7 @@ import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import { MyAvatarLink, useMe } from '@/features/account';
 import { DEFAULT_SPORT } from '@/shared/config';
 import { useTheme } from '@/shared/theme';
-import { Icon, Notice, Screen, Segmented, Title } from '@/shared/ui';
+import { Icon, Notice, PageHeader, Screen, Segmented, Title } from '@/shared/ui';
 
 import { useCardComparison } from '../api/useCardComparison';
 import { useCardHistory } from '../api/useCardHistory';
@@ -69,20 +69,17 @@ export function MyCardScreen() {
   // The page's name, as on every tab (the logo and the sport stay on the home page and the
   // sidebar).
   const header = (
-    <View className="flex-row items-center justify-between gap-3">
-      <View className="min-w-0 flex-1">
-        <Title
-          subtitle={
-            card.data
-              ? cardBasis(card.data.matchesRated ?? 0, period, card.data.periodStart)
-              : undefined
-          }
-        >
-          Ma carte
-        </Title>
-      </View>
-      <MyAvatarLink />
-    </View>
+    <PageHeader action={<MyAvatarLink />}>
+      <Title
+        subtitle={
+          card.data
+            ? cardBasis(card.data.matchesRated ?? 0, period, card.data.periodStart)
+            : undefined
+        }
+      >
+        Ma carte
+      </Title>
+    </PageHeader>
   );
 
   if (card.isPending) {

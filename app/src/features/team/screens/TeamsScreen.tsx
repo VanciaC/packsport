@@ -11,13 +11,14 @@ import {
   Button,
   ConfirmButton,
   Notice,
+  PageHeader,
   Panel,
   Screen,
+  ScrollAnchor,
   TextField,
   Title,
   type TextFieldInput,
   useErrorToast,
-  ScrollAnchor,
 } from '@/shared/ui';
 
 import { useTeamGuestClaimLink } from '../api/useTeamLink';
@@ -46,12 +47,9 @@ import { memberCount, takenInTeam } from '../model/teams';
 export function TeamsScreen() {
   return (
     <Screen insideTabs>
-      <View className="flex-row items-center justify-between gap-3">
-        <View className="min-w-0 flex-1">
-          <Title subtitle="Tes équipes et leurs joueurs">Mes équipes</Title>
-        </View>
-        <MyAvatarLink />
-      </View>
+      <PageHeader action={<MyAvatarLink />}>
+        <Title subtitle="Tes équipes et leurs joueurs">Mes équipes</Title>
+      </PageHeader>
       <TeamsContent />
     </Screen>
   );

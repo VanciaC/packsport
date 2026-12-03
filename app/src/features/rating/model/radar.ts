@@ -106,3 +106,22 @@ function clamp(value: number, min: number, max: number) {
 function round(value: number) {
   return Math.round(value * 100) / 100;
 }
+
+/**
+ * The values drawn `t` of the way (0 to 1, past 1 with a spring's overshoot) from `from` to `to`
+ * (#252): the shape grows out of the center when the chart opens, then glides to new values when
+ * the period changes. A missing value counts as 0, the center, like in `polygonPoints`; one still
+ * missing at the end stays missing. Never below 0, so an overshoot cannot cross the center.
+ */
+export function tweenValues(
+  from: readonly (number | null | undefined)[],
+  to: readonly (number | null | undefined)[],
+  t: number,
+): (number | null)[] {
+  return to.map((target, index) => {
+    if (target === null || target === undefined)
+      return t >= 1 ? null : (from[index] ?? 0) * (1 - t);
+    const start = from[index] ?? 0;
+    return Math.max(0, start + (target - start) * t);
+  });
+}

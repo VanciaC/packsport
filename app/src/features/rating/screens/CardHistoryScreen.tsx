@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { ActivityIndicator } from 'react-native';
 
 import { MyAvatarLink } from '@/features/account';
 import { MatchCard, useMyMatches } from '@/features/match';
@@ -10,6 +10,7 @@ import {
   BackButton,
   EqualGrid,
   Notice,
+  PageHeader,
   Screen,
   Segmented,
   Title,
@@ -44,17 +45,11 @@ export function CardHistoryScreen() {
 
   return (
     <Screen insideTabs>
-      <View className="flex-row items-center justify-between gap-3">
-        <View className="min-w-0 flex-1 flex-row items-center gap-3">
-          <BackButton fallback="/card" />
-          <View className="min-w-0 flex-1">
-            <Title subtitle="Tes cartes de match, de la plus récente à la plus ancienne">
-              Historique
-            </Title>
-          </View>
-        </View>
-        <MyAvatarLink />
-      </View>
+      <PageHeader leading={<BackButton fallback="/card" />} action={<MyAvatarLink />}>
+        <Title subtitle="Tes cartes de match, de la plus récente à la plus ancienne">
+          Historique
+        </Title>
+      </PageHeader>
       <Segmented options={HISTORY_PERIODS} value={period} onChange={setPeriod} label="Période" />
 
       {history.isPending ? (

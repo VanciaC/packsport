@@ -3,7 +3,16 @@ import { ActivityIndicator, Text, View } from 'react-native';
 
 import { MyAvatarLink, useMe } from '@/features/account';
 import { useTheme } from '@/shared/theme';
-import { Button, EqualGrid, Notice, Screen, Title, useWideLayout, ScrollAnchor } from '@/shared/ui';
+import {
+  Button,
+  EqualGrid,
+  Notice,
+  PageHeader,
+  Screen,
+  ScrollAnchor,
+  Title,
+  useWideLayout,
+} from '@/shared/ui';
 
 import { useMatchDraft, useWriteMatchDraft } from '../api/useMatchDraft';
 import { useMyMatches } from '../api/useMyMatches';
@@ -29,15 +38,11 @@ export function MatchesScreen() {
 
   return (
     <Screen insideTabs>
-      <View className="flex-row items-center justify-between gap-3">
-        {/* min-w-0 flex-1: a long subtitle wraps instead of pushing the avatar off the screen. */}
-        <View className="min-w-0 flex-1">
-          <Title subtitle="Tes matchs joués ou créés, du plus récent au plus ancien">
-            Mes matchs
-          </Title>
-        </View>
-        <MyAvatarLink />
-      </View>
+      <PageHeader action={<MyAvatarLink />}>
+        <Title subtitle="Tes matchs joués ou créés, du plus récent au plus ancien">
+          Mes matchs
+        </Title>
+      </PageHeader>
       {draft.data ? (
         // A match being entered (#153): resumed where the player left it, or thrown away.
         <View className="gap-3 rounded-2xl border-2 border-dashed border-brand bg-raised p-4">

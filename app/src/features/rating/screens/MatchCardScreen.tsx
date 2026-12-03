@@ -7,7 +7,7 @@ import { MatchCard, useMyMatches } from '@/features/match';
 import { DEFAULT_SPORT } from '@/shared/config';
 import { agree } from '@/shared/grammar';
 import { useTheme } from '@/shared/theme';
-import { BackButton, Notice, Screen, Title } from '@/shared/ui';
+import { BackButton, Notice, PageHeader, Screen, Title } from '@/shared/ui';
 
 import { useCardComparison } from '../api/useCardComparison';
 import { useMatchCard } from '../api/usePlayerCard';
@@ -31,17 +31,11 @@ export function MatchCardScreen() {
   const [picked, setSelected] = useState<number | null>(null);
 
   const header = (
-    <View className="flex-row items-center justify-between gap-3">
-      <View className="min-w-0 flex-1 flex-row items-center gap-3">
-        <BackButton fallback="/card-history" />
-        <View className="min-w-0 flex-1">
-          <Title subtitle={card.data ? cardBasis(1, 'MATCH', card.data.periodStart) : undefined}>
-            Carte de match
-          </Title>
-        </View>
-      </View>
-      <MyAvatarLink />
-    </View>
+    <PageHeader leading={<BackButton fallback="/card-history" />} action={<MyAvatarLink />}>
+      <Title subtitle={card.data ? cardBasis(1, 'MATCH', card.data.periodStart) : undefined}>
+        Carte de match
+      </Title>
+    </PageHeader>
   );
 
   if (card.isPending) {
