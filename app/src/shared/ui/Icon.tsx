@@ -6,6 +6,8 @@ export type IconName =
   | 'calendar'
   | 'star'
   | 'card'
+  | 'player-card'
+  | 'paw'
   | 'trophy'
   | 'shield'
   | 'team'
@@ -61,6 +63,28 @@ export function Icon({
         <>
           <Rect {...stroke} x={5} y={3} width={14} height={18} rx={2} />
           <Path {...stroke} d="M9 8h6M9 12h6M9 16h3" />
+        </>
+      ) : null}
+      {/* A collectible player card: a portrait frame, the player's head and shoulders, the rating
+          strip at the bottom ("Ma carte", #233). */}
+      {name === 'player-card' ? (
+        <>
+          <Rect {...stroke} x={4.5} y={2.5} width={15} height={19} rx={3} />
+          <Circle {...stroke} cx={12} cy={9} r={2.6} />
+          <Path {...stroke} d="M7.8 15.5c.9-1.8 2.4-2.7 4.2-2.7s3.3.9 4.2 2.7M8 18.5h8" />
+        </>
+      ) : null}
+      {/* A paw print: the pack (#233), teams and friends. */}
+      {name === 'paw' ? (
+        <>
+          <Path
+            {...stroke}
+            d="M12 12.5c-2.6 0-5 2.6-5 5 0 1.6 1.2 2.5 2.6 2.5 1 0 1.6-.5 2.4-.5s1.4.5 2.4.5c1.4 0 2.6-.9 2.6-2.5 0-2.4-2.4-5-5-5z"
+          />
+          <Circle {...stroke} cx={8.6} cy={6.2} r={1.9} />
+          <Circle {...stroke} cx={15.4} cy={6.2} r={1.9} />
+          <Circle {...stroke} cx={4.6} cy={10.6} r={1.7} />
+          <Circle {...stroke} cx={19.4} cy={10.6} r={1.7} />
         </>
       ) : null}
       {name === 'team' ? (

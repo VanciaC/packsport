@@ -15,7 +15,6 @@ import { useTheme } from '@/shared/theme';
 import { withCount, withNews } from './badgeLabel';
 import { Icon, type IconName } from './Icon';
 import { NATIVE_DRIVER, useReducedMotion } from './motion';
-import { NewBadge } from './NewBadge';
 
 /**
  * The bottom navigation bar. Generic: the routes layout says which tabs exist and wires them to
@@ -32,14 +31,14 @@ export function TabBar({ children, style }: { children: ReactNode; style?: Style
         style={[
           {
             shadowColor: colors.ink,
-            shadowOpacity: 0.18,
-            shadowRadius: 16,
+            shadowOpacity: 0.22,
+            shadowRadius: 20,
             shadowOffset: { width: 0, height: 6 },
             elevation: 8,
           },
           style,
         ]}
-        className="h-16 w-full max-w-md flex-row items-center self-center rounded-[28px] border border-line bg-surface px-1"
+        className="h-[62px] w-full max-w-md flex-row items-center self-center rounded-full border border-line bg-surface px-2"
       >
         {children}
       </View>
@@ -69,7 +68,6 @@ export function Tab({
   ...pressable
 }: TabProps) {
   const { colors } = useTheme();
-  const color = isFocused ? colors.brand : colors['ink-muted'];
   const bounce = useFocusBounce(isFocused);
   return (
     <Pressable
@@ -80,28 +78,43 @@ export function Tab({
       }
       accessibilityState={{ selected: isFocused, disabled: soon }}
       disabled={soon || pressable.disabled}
-      className={`min-h-11 flex-1 items-center justify-center gap-1 ${soon ? 'opacity-50' : ''}`}
+      className={`min-h-11 flex-1 flex-col items-center justify-center ${soon ? 'opacity-50' : ''}`}
     >
-      {/* Styled inline: className is not applied to Animated views. */}
-      <Animated.View style={{ transform: [{ scale: bounce }] }}>
-        <View className={`rounded-full px-3 py-1 ${isFocused ? 'bg-raised' : ''}`}>
-          <Icon name={icon} color={color} />
+      {/* Icons speak; only the active tab says its name, in a pill (#233). Styled inline:
+          className is not applied to Animated views. */}
+      <Animated.View
+        style={{
+          transform: [{ scale: bounce }],
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 6,
+          borderRadius: 999,
+          paddingVertical: 8,
+          paddingHorizontal: isFocused ? 12 : 8,
+          backgroundColor: isFocused ? colors['brand-soft'] : 'transparent',
+        }}
+      >
+        <View>
+          <Icon
+            name={icon}
+            color={isFocused ? colors.brand : colors['ink-muted']}
+            size={24}
+            strokeWidth={isFocused ? 2.4 : 1.9}
+          />
+          {news ? (
+            <View className="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full border-2 border-surface bg-danger" />
+          ) : badge > 0 ? (
+            <View className="absolute -right-2.5 -top-2">
+              <CountBadge count={badge} />
+            </View>
+          ) : null}
         </View>
-        {news ? (
-          <View className="absolute -right-3 -top-2">
-            <NewBadge />
-          </View>
-        ) : badge > 0 ? (
-          <View className="absolute -right-0.5 -top-1.5">
-            <CountBadge count={badge} />
-          </View>
+        {isFocused ? (
+          <Text numberOfLines={1} className="font-display-bold text-sm uppercase text-brand">
+            {label}
+          </Text>
         ) : null}
       </Animated.View>
-      <Text
-        className={`text-[11px] ${isFocused ? 'font-body-semibold text-brand' : 'font-body text-ink-muted'}`}
-      >
-        {label}
-      </Text>
     </Pressable>
   );
 }
@@ -156,7 +169,14 @@ export function TabAction({
         accessibilityLabel={soon ? `${label}, bientôt disponible` : withCount(label, badge)}
         accessibilityState={{ disabled: soon }}
         disabled={soon || pressable.disabled}
-        className="-mt-7 h-[58px] w-[58px] items-center justify-center rounded-full border-[5px] border-canvas bg-highlight"
+        style={{
+          shadowColor: colors.highlight,
+          shadowOpacity: 0.55,
+          shadowRadius: 14,
+          shadowOffset: { width: 0, height: 4 },
+          elevation: 10,
+        }}
+        className="-mt-6 h-14 w-14 items-center justify-center rounded-full border-4 border-surface bg-highlight active:scale-95"
       >
         <Icon name={icon} color={colors['on-highlight']} size={26} strokeWidth={2.4} />
         {badge > 0 ? (

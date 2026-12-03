@@ -22,7 +22,7 @@ Early development. The web version comes first, mobile after V1.
 - Login, forgotten password, and the email links (confirm the email, reset the password).
 
 **Navigation**
-- Phone: a floating, rounded tab bar (#233): "Accueil", "Matchs", the raised "Noter" button, "Ma carte" and "Pack"; the active icon springs into place (not with reduced motion). The avatar in a screen header opens "Mon profil", which also leads to the self-assessment.
+- Phone: a floating, rounded tab bar (#233): icons first: home, a ball for "Matchs", the raised glowing "Noter" star, a player card for "Ma carte", a paw for "Pack". Only the active tab shows its name, in a pill that springs into place (not with reduced motion); news shows as a dot, waiting items as a count. The avatar in a screen header opens "Mon profil", which also leads to the self-assessment.
 - An unconfirmed email shows a notice on the home page with "Renvoyer l’email" inside it.
 - Badges: "Noter" counts the players left to rate; "Ma carte" gets a beating "NEW" sticker when a new card or new ratings arrived since you last looked at it (#188).
 - "Mes amis" and "Mes équipes" (#86): in the sidebar on a wide window, with the friend requests and team invitations waiting as badges. On a phone they share the "Pack" tab (#233): two segments, "Équipes" and "Amis", switched by a tap or a sideways swipe, each with what waits there; the tab counts both. The segment is in the URL (`/pack?tab=amis`), and `/teams` and `/friends` open "Pack" on a phone, `/pack` the right page on a wide window, so every link works at every width.

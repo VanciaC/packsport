@@ -62,7 +62,7 @@ export default function SignedInLayout() {
               <SideNavItem label="Accueil" icon="home" />
             </TabTrigger>
             <TabTrigger name="card" href="/card" asChild>
-              <SideNavItem label="Ma carte" icon="card" news={cardNews} />
+              <SideNavItem label="Ma carte" icon="player-card" news={cardNews} />
             </TabTrigger>
             <TabTrigger name="rate" href="/rate" asChild>
               <SideNavItem label="Noter" icon="star" badge={leftToRate} />
@@ -101,17 +101,17 @@ export default function SignedInLayout() {
             <Tab label="Accueil" icon="home" />
           </TabTrigger>
           <TabTrigger name="matches" href="/matches" asChild>
-            <Tab label="Matchs" icon="calendar" />
+            <Tab label="Matchs" icon="ball" />
           </TabTrigger>
           <TabTrigger name="rate" href="/rate" asChild>
             <TabAction label="Noter un match" icon="star" badge={leftToRate} />
           </TabTrigger>
           <TabTrigger name="card" href="/card" asChild>
-            <Tab label="Ma carte" icon="card" news={cardNews} />
+            <Tab label="Carte" icon="player-card" news={cardNews} />
           </TabTrigger>
           {/* #233: the teams and the friends share one tab on a phone; badges will go in the card. */}
           <TabTrigger name="pack" href="/pack" asChild>
-            <Tab label="Pack" icon="team" badge={teamInvitations + friendRequests} />
+            <Tab label="Pack" icon="paw" badge={teamInvitations + friendRequests} />
           </TabTrigger>
           <TabTrigger name="profile" href="/profile" style={HIDDEN} />
           <TabTrigger name="self-assessment" href="/self-assessment" style={HIDDEN} />
