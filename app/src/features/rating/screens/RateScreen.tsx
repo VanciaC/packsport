@@ -9,6 +9,7 @@ import {
   View,
 } from 'react-native';
 
+import { MyAvatarLink } from '@/features/account';
 import { MatchCard, useMyMatches } from '@/features/match';
 import { TeamRatingPanel, useMatchTeamRatings } from '@/features/team';
 import { useSport } from '@/features/sport';
@@ -26,6 +27,7 @@ import {
   Label,
   NATIVE_DRIVER,
   Notice,
+  PageHeader,
   Panel,
   Scoreboard,
   ScoreBoxes,
@@ -179,7 +181,11 @@ export function RateScreen() {
 }
 
 function Header({ subtitle }: { subtitle?: string }) {
-  return <Title subtitle={subtitle}>Note tes potes</Title>;
+  return (
+    <PageHeader action={<MyAvatarLink />}>
+      <Title subtitle={subtitle}>Note tes potes</Title>
+    </PageHeader>
+  );
 }
 
 /**
