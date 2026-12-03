@@ -16,8 +16,8 @@ const FILL_MS = 900;
  * The overall rating (#251, #254): the figure in the middle of a ring that fills up to the rating
  * out of 10, a bright knob running at the tip of the arc. When the card opens, the arc draws
  * itself while the figure counts up with it, then the figure pops. All at once under reduced
- * motion. `tone` follows the card it sits on: yellow on a plain card, night blue on the yellow
- * card of the desktop.
+ * motion. On a plain disc: the page's colour on the phone card, night blue on the yellow card of
+ * the desktop (`tone="highlight"`).
  */
 export function OverallGauge({
   value,
@@ -39,8 +39,10 @@ export function OverallGauge({
   const radius = size / 2 - knob / 2 - 1;
   const circumference = 2 * Math.PI * radius;
   const onYellow = tone === 'highlight';
-  const arc = onYellow ? colors['on-highlight'] : colors.highlight;
-  const track = onYellow ? colors['on-highlight'] : colors.line;
+  // On the yellow card the gauge is a night-blue disc with a yellow arc; elsewhere the page's.
+  const disc = onYellow ? colors['on-highlight'] : colors.canvas;
+  const arc = colors.highlight;
+  const track = onYellow ? colors.highlight : colors.line;
 
   const [fill] = useState(() => new Animated.Value(reduced ? ratio : 0));
   const [pop] = useState(() => new Animated.Value(1));
@@ -96,9 +98,9 @@ export function OverallGauge({
           cy={center}
           r={radius}
           stroke={track}
-          strokeOpacity={onYellow ? 0.15 : 1}
+          strokeOpacity={onYellow ? 0.22 : 1}
           strokeWidth={stroke}
-          fill="none"
+          fill={disc}
         />
         <AnimatedCircle
           cx={center}
@@ -132,7 +134,7 @@ export function OverallGauge({
               borderRadius: knob / 2,
               backgroundColor: arc,
               borderWidth: 3,
-              borderColor: onYellow ? colors.highlight : colors.surface,
+              borderColor: onYellow ? colors['on-highlight'] : colors.surface,
             }}
           />
         </Animated.View>
@@ -140,14 +142,14 @@ export function OverallGauge({
       <Animated.View style={{ alignItems: 'center', transform: [{ scale: pop }] }}>
         <Text
           style={{ fontSize: Math.round(size * 0.34), lineHeight: Math.round(size * 0.36) }}
-          className={`font-display ${onYellow ? 'text-on-highlight' : 'text-ink'}`}
+          className={`font-display ${onYellow ? 'text-highlight' : 'text-ink'}`}
         >
           {formatRating(figure)}
         </Text>
         <Text
           style={{ fontSize: Math.max(9, Math.round(size * 0.09)) }}
           className={`font-body-bold uppercase tracking-widest ${
-            onYellow ? 'text-on-highlight' : 'text-ink-muted'
+            onYellow ? 'text-highlight' : 'text-ink-muted'
           }`}
         >
           Globale

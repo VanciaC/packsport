@@ -6,8 +6,8 @@ import Svg, {
   G,
   type GProps,
   Line,
-  LinearGradient,
   Polygon,
+  RadialGradient,
   Stop,
   Text as SvgText,
 } from 'react-native-svg';
@@ -134,7 +134,7 @@ type Props = {
  * <p>
  * #252: on bands like a mown pitch, the shape grows out of the center and glides to new values,
  * each label carries its value, and the selected value pulses. No motion when it is reduced.
- * #254: the shape is a glossy yellow lifted by a soft shadow, the selected branch drawn to its value.
+ * #254: the shape glows like a neon tube, the selected branch drawn from the center to its value.
  */
 export function RadarChart({
   lines,
@@ -182,8 +182,6 @@ export function RadarChart({
   };
   const center = FRAME.size / 2;
   const outline = polygonPoints(FRAME, values);
-  // How far the shadow falls: a few points, more on a larger chart.
-  const depth = Math.max(3, Math.round(FRAME.size * 0.02));
 
   const chosenValue = values[selected];
   const marker =
@@ -200,10 +198,11 @@ export function RadarChart({
       accessibilityLabel="Graphe araignée de tes catégories. Les notes sont détaillées sous le graphe."
     >
       <Defs>
-        <LinearGradient id={gradient} x1="0" y1="0" x2="1" y2="1">
-          <Stop offset="0" stopColor={colors.highlight} stopOpacity={1} />
-          <Stop offset="1" stopColor={colors.highlight} stopOpacity={0.6} />
-        </LinearGradient>
+        {/* Brighter at the center, fading to the edge: the shape glows like a stadium light. */}
+        <RadialGradient id={gradient} cx="50%" cy="50%" r="50%">
+          <Stop offset="0" stopColor={colors.brand} stopOpacity={0.6} />
+          <Stop offset="1" stopColor={colors.brand} stopOpacity={0.14} />
+        </RadialGradient>
       </Defs>
       {/* From the outside in, one band in two lighter: like the stripes of a mown pitch. */}
       {[...RADAR_RINGS].reverse().map((level, band) => (
@@ -233,22 +232,30 @@ export function RadarChart({
       })}
 
       {/*
-        The shape (#254): lifted off the pitch by a soft shadow, filled with a bright yellow that
-        thins out toward the bottom right like light on a glossy surface, with a crisp edge.
-        Yellow and night blue are the card's colours, the same in both themes.
+        The shape (#254): a neon tube. Two wide, faint strokes make the glow around the edge, then
+        the shape filled with the gradient and a crisp edge on top. The brand colour: yellow on
+        the dark theme, night blue on the light one.
       */}
-      <G transform={`translate(0 ${depth})`}>
-        <Polygon
-          points={outline}
-          fill={colors['on-highlight']}
-          opacity={0.22}
-          strokeLinejoin="round"
-        />
-      </G>
+      <Polygon
+        points={outline}
+        fill="none"
+        stroke={colors.brand}
+        strokeOpacity={0.1}
+        strokeWidth={14}
+        strokeLinejoin="round"
+      />
+      <Polygon
+        points={outline}
+        fill="none"
+        stroke={colors.brand}
+        strokeOpacity={0.22}
+        strokeWidth={6}
+        strokeLinejoin="round"
+      />
       <Polygon
         points={outline}
         fill={`url(#${gradient})`}
-        stroke={colors.highlight}
+        stroke={colors.brand}
         strokeWidth={2.5}
         strokeLinejoin="round"
       />
@@ -259,9 +266,8 @@ export function RadarChart({
           y1={center}
           x2={marker.x}
           y2={marker.y}
-          stroke={colors['on-highlight']}
-          strokeOpacity={0.45}
-          strokeWidth={2}
+          stroke={colors.brand}
+          strokeWidth={2.5}
           strokeLinecap="round"
         />
       ) : null}
@@ -276,8 +282,8 @@ export function RadarChart({
             cx={dot.x}
             cy={dot.y}
             r={onChange ? 6 : 4}
-            fill={colors.highlight}
-            stroke={colors['on-highlight']}
+            fill={colors.brand}
+            stroke={colors.canvas}
             strokeWidth={2}
           />
         );
@@ -299,8 +305,8 @@ export function RadarChart({
           cx={marker.x}
           cy={marker.y}
           r={pulse.interpolate({ inputRange: [0, 1], outputRange: [7, 12] })}
-          fill={colors.highlight}
-          opacity={pulse.interpolate({ inputRange: [0, 1], outputRange: [0.6, 0] })}
+          fill={colors.brand}
+          opacity={pulse.interpolate({ inputRange: [0, 1], outputRange: [0.45, 0] })}
         />
       ) : null}
       {marker ? (
@@ -308,8 +314,8 @@ export function RadarChart({
           cx={marker.x}
           cy={marker.y}
           r={6}
-          fill={colors['on-highlight']}
-          stroke={colors.highlight}
+          fill={colors.canvas}
+          stroke={colors.brand}
           strokeWidth={3}
         />
       ) : null}
