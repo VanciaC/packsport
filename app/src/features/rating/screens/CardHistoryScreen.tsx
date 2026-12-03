@@ -25,7 +25,8 @@ import { HISTORY_PERIODS, type HistoryPeriod } from '../model/cardPeriod';
 
 /**
  * The card history (US-18): every match the player was rated in over the period, latest first.
- * On top, the period on the card's yellow (matches, average and best rating, one bar per match);
+ * On top, the period (matches, average and best rating, then the same progress chart as on the
+ * home page);
  * then each match as the same card as in "Mes matchs" and "Noter", its card rating in the footer
  * with the change against the match before. Tapping one opens its card; a locked one (RG-04)
  * leads to "Noter". Opened from "Ma carte", on the period it showed (`?period=`).
@@ -67,7 +68,12 @@ export function CardHistoryScreen() {
         />
       ) : (
         <>
-          <HistorySummary summary={historySummary(entries)} />
+          <HistorySummary
+            summary={historySummary(entries)}
+            sportCode={DEFAULT_SPORT}
+            period={period}
+            entries={entries}
+          />
           <EqualGrid columns={wide ? 2 : 1}>
             {entries.map((entry, index) => {
               const row = historyRow(entry);
