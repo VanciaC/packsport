@@ -30,6 +30,7 @@ import {
   Scoreboard,
   ScoreBoxes,
   Screen,
+  sheetState,
   SportTabs,
   Title,
   Toggle,
@@ -53,6 +54,7 @@ import {
   matchOutcome,
   playedOn,
   radarAverage,
+  sheetState,
   startingScores,
   teamName,
   type RatingCategory,
@@ -331,12 +333,13 @@ function RateMatch({
     if (index !== null) setCurrent(index);
   };
 
-  /** "Valider ce joueur": saves this teammate only, then the next one. */
-  const validate = async (rating: Rating) => {
+  /** "Valider ce joueur": saves this teammate only, then the next one. True once saved. */
+  const validate = async (rating: Rating): Promise<boolean> => {
     const next = await save(rating);
-    if (next === null) return;
+    if (next === null) return false;
     setSaved(`Notes de ${squad[current]?.displayName ?? 'ce joueur'} enregistrées`);
     moveOn(next);
+    return true;
   };
 
   /** "Pas assez vu" (US-21): remembered by the API, so the teammate stays skipped on return. */
@@ -499,6 +502,7 @@ function RateMatch({
                 : 'Adversaire · facultatif'
             }
             direction={direction}
+            validated={statuses[current] === 'rated'}
             categories={categories}
             sending={rate.isPending || skipping.isPending}
             error={error}
@@ -527,6 +531,7 @@ function TeammateForm({
   teammate,
   position,
   direction,
+  validated,
   categories,
   sending,
   error,
@@ -541,13 +546,15 @@ function TeammateForm({
   /** "Joueur 3/9" ("Joueuse", #183), or "Adversaire · facultatif" (US-22): who this player is. */
   position: string;
   direction: 1 | -1;
+  /** Already rated: the sliders stay locked until "Modifier" (#245). */
+  validated: boolean;
   categories: Category[];
   sending: boolean;
   error: string | null;
   /** "Notes de Bob enregistrées", after the teammate before was validated. */
   saved: string | null;
-  /** Saves this teammate only. */
-  onSubmit: (rating: Rating) => void;
+  /** Saves this teammate only; true once saved. */
+  onSubmit: (rating: Rating) => Promise<boolean>;
   onSkip: () => void;
   /** This teammate's rating while changed and not saved yet, else null. */
   onPending: (rating: Rating | null) => void;
@@ -577,14 +584,24 @@ function TeammateForm({
       else if (dx > 60) onPrevious?.();
     },
   };
-  const [initial] = useState<Scores>(() => startingScores(categories, teammate.given));
+  // What was last saved, to tell whether the sliders moved since.
+  const [initial, setInitial] = useState<Scores>(() => startingScores(categories, teammate.given));
   const [scores, setScores] = useState<Scores>(initial);
   // US-58: anonymous by default; a signed rating stays signed when changed.
-  const [signedBefore] = useState(() => teammate.signed === true);
+  const [signedBefore, setSignedBefore] = useState(() => teammate.signed === true);
   const [signed, setSigned] = useState(signedBefore);
   const changed =
     signed !== signedBefore ||
     categories.some((category) => scores[category.code] !== initial[category.code]);
+  // #245: a validated player is locked until "Modifier"; then "Valider" waits for a change.
+  const [editing, setEditing] = useState(false);
+  const { locked, canValidate } = sheetState(validated, editing, changed);
+  const submit = async () => {
+    if (!(await onSubmit({ scores, signed }))) return;
+    setInitial(scores);
+    setSignedBefore(signed);
+    setEditing(false);
+  };
   useEffect(
     () => onPending(changed ? { scores, signed } : null),
     [changed, scores, signed, onPending],
@@ -692,7 +709,7 @@ function TeammateForm({
               wide
                 ? (index, value) => {
                     const code = radar[index]?.code;
-                    if (code) setScores({ ...scores, [code]: value });
+                    if (code && !locked) setScores({ ...scores, [code]: value });
                   }
                 : undefined
             }
@@ -715,11 +732,17 @@ function TeammateForm({
             inRadar={category.inRadar}
             value={scores[category.code]!}
             onChange={(value) => setScores({ ...scores, [category.code]: value })}
+            disabled={locked}
           />
         ))}
       </View>
       <View className="gap-0.5 rounded-xl border border-line px-3 py-2">
-        <Toggle label="Signer ma note" value={signed} onChange={setSigned} disabled={sending} />
+        <Toggle
+          label="Signer ma note"
+          value={signed}
+          onChange={setSigned}
+          disabled={sending || locked}
+        />
         <Text className="font-body text-xs text-ink-muted">
           {signed
             ? `${name} verra ton nom et ta note.`
@@ -739,15 +762,25 @@ function TeammateForm({
             label={agree(teammate.sex, 'Pas assez vu', 'Pas assez vue')}
             variant="secondary"
             onPress={onSkip}
-            disabled={sending}
+            disabled={sending || locked}
           />
         </View>
         <View className="flex-1">
-          <Button
-            label={agree(teammate.sex, 'Valider ce joueur', 'Valider cette joueuse')}
-            onPress={() => onSubmit({ scores, signed })}
-            loading={sending}
-          />
+          {locked ? (
+            <Button
+              label={agree(teammate.sex, 'Modifier ce joueur', 'Modifier cette joueuse')}
+              variant="secondary"
+              onPress={() => setEditing(true)}
+              disabled={sending}
+            />
+          ) : (
+            <Button
+              label={agree(teammate.sex, 'Valider ce joueur', 'Valider cette joueuse')}
+              onPress={submit}
+              loading={sending}
+              disabled={!canValidate}
+            />
+          )}
         </View>
       </View>
     </View>
