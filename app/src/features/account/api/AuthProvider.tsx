@@ -20,8 +20,11 @@ type Auth = {
   playerId: string | null;
   /** Resolves with an error message to show, or null when logged in. */
   signIn: (email: string, password: string) => Promise<string | null>;
-  /** Signs up and logs in at once (US-01). Resolves with an error message, or null. */
-  signUp: (form: SignUpForm) => Promise<string | null>;
+  /**
+   * Signs up and logs in at once (US-01). With a guest's link (US-52), the account takes back
+   * that guest's profile. Resolves with an error message, or null.
+   */
+  signUp: (form: SignUpForm, claimToken?: string) => Promise<string | null>;
   signOut: () => Promise<void>;
 };
 
@@ -74,7 +77,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
         return problemDetail(error) ?? 'Connexion impossible. Réessaie plus tard.';
       },
-      async signUp({ email, password, nickname, fullName, sex }) {
+      async signUp({ email, password, nickname, fullName, sex }, claimToken) {
         const { data, error, response } = await publicApi.POST('/api/auth/register', {
           body: {
             email: email.trim(),
@@ -82,6 +85,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             nickname: nickname.trim() || undefined,
             fullName: fullName.trim() || undefined,
             sex: sex ?? undefined,
+            claimToken,
           },
         });
         if (data) {
@@ -92,7 +96,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           return 'Un compte existe déjà avec cet email. Connecte-toi, ou réinitialise ton mot de passe.';
         }
         if (response.status === 400) {
-          return problemDetail(error) ?? 'Vérifie les informations saisies.';
+          const detail = problemDetail(error);
+          if (claimToken && detail?.includes('guest')) {
+            return 'Ce lien de récupération ne marche plus. Demande un nouveau lien à celui qui te l’a envoyé.';
+          }
+          return detail ?? 'Vérifie les informations saisies.';
         }
         return 'Inscription impossible pour le moment. Réessaie plus tard.';
       },

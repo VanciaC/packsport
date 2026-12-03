@@ -3731,6 +3731,194 @@
           ]
         },
         {
+          "name": "Make the guest's claim link",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/matches/{{upcomingMatchId}}/guests/{{matchGuestId}}/claim-link",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "matches",
+                "{{upcomingMatchId}}",
+                "guests",
+                "{{matchGuestId}}",
+                "claim-link"
+              ]
+            },
+            "description": "US-52 (#82). The match's creator makes the link a guest uses to take back their profile: `token` (shown this once, the app opens /claim/{token}) and `expiresAt` (7 days). A new link kills the old. Not the creator: 403; not a guest of the match: 400."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "const link = pm.response.json();",
+                  "pm.test(\"a link token\", () => pm.expect(link.token).to.match(/^[A-Za-z0-9_-]{43}$/));",
+                  "pm.collectionVariables.set(\"guestClaimToken\", link.token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Open the guest's claim link, without a token",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/public/guest-claims/{{guestClaimToken}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "public",
+                "guest-claims",
+                "{{guestClaimToken}}"
+              ]
+            },
+            "description": "US-52 (#82). The page of the link, open to anyone: `guestName`, `invitedByName`, `expiresAt`. Used, expired or replaced: 404.",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"open without a token\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"the guest's name\", () => pm.expect(pm.response.json().guestName).to.be.a(\"string\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sign up through the guest's link",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "register"
+              ]
+            },
+            "description": "US-52 (#82). Signing up with `claimToken`: the guest's row becomes the new account's player (same id), so their matches and ratings follow. A dead link: 400.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{claimEmail}}\",\n  \"password\": \"Postman-pass1\",\n  \"nickname\": \"Postman guest\",\n  \"claimToken\": \"{{guestClaimToken}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"claimEmail\", `postman-guest-${Date.now()}@packsport.dev`);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"the guest became the player\", () => pm.expect(pm.response.json().player.id).to.eql(pm.collectionVariables.get(\"matchGuestId\")));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "The used claim link no longer works",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/public/guest-claims/{{guestClaimToken}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "public",
+                "guest-claims",
+                "{{guestClaimToken}}"
+              ]
+            },
+            "description": "US-52 (#82). A link works once: 404.",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Merge a guest with a dead link",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/guest-claims/{{guestClaimToken}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "guest-claims",
+                "{{guestClaimToken}}"
+              ]
+            },
+            "description": "US-52 (#82). A registered player merges the guest of a link into their account: 204. Here the link was used: 404. A guest who played one of the same matches as the account: 409 with `sharedMatches`, nothing changed."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "Take the guest out of the match",
           "request": {
             "method": "DELETE",
@@ -4685,6 +4873,14 @@
     },
     {
       "key": "oldInviteToken",
+      "value": ""
+    },
+    {
+      "key": "guestClaimToken",
+      "value": ""
+    },
+    {
+      "key": "claimEmail",
       "value": ""
     }
   ]

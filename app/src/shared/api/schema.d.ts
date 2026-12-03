@@ -228,6 +228,22 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/matches/{matchId}/guests/{guestId}/claim-link': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['claimLink'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/matches/{matchId}/invitations': {
     parameters: {
       query?: never;
@@ -564,6 +580,22 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/me/guest-claims/{token}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['merge'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/me/identity': {
     parameters: {
       query?: never;
@@ -836,6 +868,22 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/public/guest-claims/{token}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['preview_1'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/public/players/{playerId}/card': {
     parameters: {
       query?: never;
@@ -974,6 +1022,22 @@ export interface paths {
     get?: never;
     put?: never;
     post: operations['addGuest'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/teams/{id}/guests/{guestId}/claim-link': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['guestClaimLink'];
     delete?: never;
     options?: never;
     head?: never;
@@ -1298,6 +1362,17 @@ export interface components {
       closesAt?: string;
       open?: boolean;
       ratings?: components['schemas']['RatingResponse'][];
+    };
+    GuestClaimLink: {
+      /** Format: date-time */
+      expiresAt?: string;
+      token?: string;
+    };
+    GuestClaimPreview: {
+      /** Format: date-time */
+      expiresAt?: string;
+      guestName?: string;
+      invitedByName?: string;
     };
     IdentityRequest: {
       fullName?: string;
@@ -1737,6 +1812,7 @@ export interface components {
       refreshToken: string;
     };
     RegisterRequest: {
+      claimToken?: string;
       /** Format: email */
       email: string;
       fullName?: string;
@@ -2331,6 +2407,29 @@ export interface operations {
       };
     };
   };
+  claimLink: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        matchId: string;
+        guestId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['GuestClaimLink'];
+        };
+      };
+    };
+  };
   inviteByHandle_1: {
     parameters: {
       query?: never;
@@ -2919,6 +3018,26 @@ export interface operations {
       };
     };
   };
+  merge: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        token: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
   changeIdentity: {
     parameters: {
       query?: never;
@@ -3401,6 +3520,28 @@ export interface operations {
       };
     };
   };
+  preview_1: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        token: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['GuestClaimPreview'];
+        };
+      };
+    };
+  };
   card: {
     parameters: {
       query: {
@@ -3602,6 +3743,29 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['TeamDetailsResponse'];
+        };
+      };
+    };
+  };
+  guestClaimLink: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+        guestId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['GuestClaimLink'];
         };
       };
     };

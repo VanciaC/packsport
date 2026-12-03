@@ -51,8 +51,11 @@ public class AccountService {
     /**
      * Creates the player and their account, and logs them in (US-01). The player gets
      * a random tag, so two players can share a nickname. A confirmation email leaves once
-     * the account is saved; the player can use the app before confirming.
+     * the account is saved; the player can use the app before confirming. With a guest's link
+     * (US-52), the guest's row becomes the player instead of a new one: their matches and ratings
+     * follow.
      *
+     * @throws com.packsport.player.InvalidGuestClaimException if the guest's link no longer works
      * @throws EmailAlreadyUsedException if the email has an account
      * @throws IllegalArgumentException  if the password breaks {@link PasswordPolicy}, or both names are missing
      */
@@ -64,7 +67,10 @@ public class AccountService {
             throw new EmailAlreadyUsedException();
         }
         // Same transaction: if the account can't be saved, the player is rolled back too.
-        PlayerProfile player = players.registerWithAccount(command.nickname(), command.fullName(), command.sex());
+        PlayerProfile player = command.claimToken() == null || command.claimToken().isBlank()
+                ? players.registerWithAccount(command.nickname(), command.fullName(), command.sex())
+                : players.claimGuestWithAccount(command.claimToken(), command.nickname(), command.fullName(),
+                        command.sex());
         Account account = accounts.save(new Account(player.id(), email, passwordEncoder.encode(command.password())));
         emails.sendConfirmation(account, player);
         return tokens.openSession(account, player, Instant.now());

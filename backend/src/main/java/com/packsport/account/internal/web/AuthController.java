@@ -9,6 +9,7 @@ import com.packsport.account.internal.service.InvalidEmailTokenException;
 import com.packsport.account.internal.service.InvalidRefreshTokenException;
 import com.packsport.account.internal.service.TooManyEmailsException;
 import com.packsport.account.internal.service.TooManyLoginAttemptsException;
+import com.packsport.player.InvalidGuestClaimException;
 import com.packsport.player.PlayerDirectory;
 import jakarta.validation.Valid;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -122,6 +123,12 @@ class AuthController {
     }
 
     /** An email link that no longer works: the app offers to send a new one. */
+    /** Sign-up through a guest's link that no longer works (US-52). */
+    @ExceptionHandler(InvalidGuestClaimException.class)
+    ProblemDetail handleInvalidGuestClaim(InvalidGuestClaimException ex) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, ex.getMessage());
+    }
+
     @ExceptionHandler(InvalidEmailTokenException.class)
     ProblemDetail handleInvalidEmailToken(InvalidEmailTokenException ex) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, ex.getMessage());

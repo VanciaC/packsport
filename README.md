@@ -64,7 +64,7 @@ Early development. The web version comes first, mobile after V1.
 
 **"Matchs"**
 - "Mes matchs": the matches the player played in or created, as scoreboards of the same size (date, place, both sides with their faces, score in coloured boxes, the result for the player, "Score définitif" or "Score à saisir"). The player's side is always on the left.
-- A match's result page: the scoreboard, the status ("Score à saisir", a red "Validation auto dans 48 h" badge, "Score définitif"), a note on what validation locks, then each team's stats side by side.
+- A match's result page: the scoreboard, the status ("Score à saisir", a red "Validation auto dans 48 h" badge, "Score définitif"), a note on what validation locks, then each team's stats side by side. For its creator, "Invités sans l'app" lists the match's guests, each with "Lien de récupération" (US-52, #82): a link to share, valid 7 days and once, so the guest takes back their profile.
   - The manager of a side (its referent, or the creator) enters the final score, then each player's goals and assists with − / + counters that stop at what the side's score allows.
   - The creator validates the match (otherwise it validates itself 72 h after its creation) or deletes it with its stats and ratings. Both ask for a confirmation whose buttons say what they do.
 - "Inviter un ami" on a match not played yet (US-54, #86): pick a side (its free spots shown), then one of your friends. An invitation holds a spot until they answer; the ones waiting are listed, and the player who sent one, or the creator, can cancel it. Once the match is played, they expire.
@@ -78,6 +78,7 @@ Early development. The web version comes first, mobile after V1.
 **"Mes équipes" (US-07, #86)**
 - The invitations received, then your teams with their members (captains and guests marked). A captain manages the roster: invites a friend, or another player by full handle (US-60); adds a guest, someone without the app, by name, who joins at once (US-52); takes a member out ("Retirer", never a captain); sees and cancels the invitations waiting; shares the team's invitation link (US-08, #25), makes a new one (the old one stops working) or turns it off. "Créer une équipe" makes you its captain.
 - The invitation link opens `/join/<token>`, with or without an account: the team, its captain and its size, then "Rejoindre l'équipe", or "Créer mon compte" / "J'ai déjà un compte", which come back to the link (`?next=`) to join. A link turned off or replaced says so.
+- A captain also sends each guest of the team a "Lien de récupération" (US-52, #82). It opens `/claim/<token>`: whose profile it is and who sent it. "Créer mon compte" signs up on the guest's profile (their name offered, editable): the matches, stats and ratings follow without a copy. Someone who already has an account merges the guest into it, after a confirmation; refused, with nothing changed, if both played the same match. A link used, expired or replaced says so.
 
 **Look and feel**
 - Texts agree with the player's sex (#183): "Notée", "Valider cette joueuse", "Femme du match" for a woman; a group is feminine only when every one is a woman ("5 joueuses"), masculine otherwise and when the sex is not defined. The sex is never shown on the card; anonymous raters ("Noté par 4 joueurs") stay masculine.
@@ -114,7 +115,7 @@ The backend is a modular monolith. Each direct sub-package of `com.packsport` is
 | Module | Responsibility |
 |---|---|
 | `account` | Sign-up, login and tokens (JWT access token, refresh token); `@CurrentPlayer` gives controllers the logged-in player |
-| `player` | Players and their identity (nickname, real name, tag, sex set once), photo, strong foot and favourite position per sport, including guests (players without an account) |
+| `player` | Players and their identity (nickname, real name, tag, sex set once), photo, strong foot and favourite position per sport, including guests (players without an account); the links that let a guest take back their profile, by signing up or by merging into an existing account (US-52) |
 | `sport` | Sports and their configuration (rating categories, collective criteria of a side, stats, positions) stored as data and served to the apps; scoring rules per sport behind `SportRules` |
 | `match` | Matches: format, sides and the players present on each side, and the friends invited to a side (US-54); `MatchDirectory` gives other modules a read-only `MatchSummary` |
 | `team` | Teams of one sport, their members and captains; a captain invites friends, who join on accepting, or shares an invitation link, which anyone with an account can join by |
@@ -199,7 +200,9 @@ Browsers only let the web player app call the API from an allowed origin (CORS):
 
 | Method | Path | Description |
 |---|---|---|
-| `POST` | `/api/auth/register` | Sign up with `email`, `password` (8 to 64 characters, with a letter, a digit and a special character), `nickname` and/or `fullName` (one is required). Returns the tokens: the player is logged in |
+| `POST` | `/api/auth/register` | Sign up with `email`, `password` (8 to 64 characters, with a letter, a digit and a special character), `nickname` and/or `fullName` (one is required), optional `claimToken` (a guest's link, US-52: the account takes back that guest's profile, same player id; a dead link: `400`). Returns the tokens: the player is logged in |
+| `GET` | `/api/public/guest-claims/{token}` | The guest a link takes back (US-52), open without an account: `guestName`, `invitedByName`, `expiresAt`. Used, expired (7 days) or replaced: `404` |
+| `POST` | `/api/me/guest-claims/{token}` | A registered player merges the guest into their account (US-52): their places in matches and teams, stats, ratings and votes received move to it (`ON UPDATE CASCADE`, V35), and the guest disappears. `204`; dead link: `404`; both played the same match: `409` with `sharedMatches`, nothing changed |
 | `POST` | `/api/auth/login` | Log in with `email` and `password`. After 5 failures in 15 minutes, the email is blocked for the rest of the window (`429` with `Retry-After`) |
 | `POST` | `/api/auth/refresh` | Exchange a `refreshToken` for a new pair. Each refresh token works once; replaying an old one closes the whole session |
 | `POST` | `/api/auth/logout` | Close the session of a `refreshToken` |
@@ -229,6 +232,8 @@ Browsers only let the web player app call the API from an allowed origin (CORS):
 | `POST` | `/api/teams/{id}/invitations` | A captain invites a player who is not a friend by their full handle, `{"handle": "Hugo#K7Q"}` (US-60); same answer. Unknown handle or already in: `400`; not a captain: `403` |
 | `DELETE` | `/api/teams/{id}/invitations/{playerId}` | A captain takes an invitation back |
 | `POST` | `/api/teams/{id}/guests` | A captain adds a guest by name, `{"name": "Tonton"}` (US-52): no invitation, the guest joins as a member at once; answers the team. Blank name: `400`; not a captain: `403` |
+| `POST` | `/api/teams/{id}/guests/{guestId}/claim-link` | A captain makes the link a guest of the team uses to take back their profile (US-52): `token` (shown once; the app opens `/claim/{token}`) and `expiresAt` (7 days, single use). A new one kills the old. Not a guest of the team: `400`; not a captain: `403` |
+| `POST` | `/api/matches/{matchId}/guests/{guestId}/claim-link` | Same, by the match's creator for a guest of the match. Not the creator: `403` |
 | `DELETE` | `/api/teams/{id}/members/{playerId}` | A captain takes a member out (US-10); the player keeps their past matches. A captain: `400`; not in the team: `404` |
 | `GET` | `/api/teams/by-handle?handle=Les Bleus%23X4K` | The teams a full handle leads to (US-53): the team with that handle, then the teams of the player with that handle (`Hugo#K7Q`), each with `id`, `name`, `handle`, `color`, `memberCount`. Never a part of a name; nothing matches: `[]`. Encode the `#` (`%23`) in a URL |
 | `POST` | `/api/teams/{id}/challenges` | A member of the team challenges another one to a match to come (US-53): `opponentTeamId`, `playedAt`, optional `location` and `playersPerSide` (the sport's default). `201` with the challenge (`status` `PENDING`). Not a member: `403`; same team, a date already past, another sport or a format the sport has not: `400`; unknown team: `404` |

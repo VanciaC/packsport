@@ -4,6 +4,7 @@ import com.packsport.media.CropArea;
 import com.packsport.media.ImageLibrary;
 import com.packsport.player.internal.model.Player;
 import com.packsport.player.internal.repository.PlayerRepository;
+import com.packsport.player.internal.service.GuestClaimService;
 import com.packsport.player.internal.service.PlayerService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -30,10 +31,53 @@ public class PlayerDirectory {
 
     private final PlayerRepository players;
     private final PlayerService playerService;
+    private final GuestClaimService guestClaims;
 
-    public PlayerDirectory(PlayerRepository players, PlayerService playerService) {
+    public PlayerDirectory(PlayerRepository players, PlayerService playerService, GuestClaimService guestClaims) {
         this.players = players;
         this.playerService = playerService;
+        this.guestClaims = guestClaims;
+    }
+
+    /**
+     * US-52: a new link to take back a guest's profile; the one made before stops working. The
+     * caller checks that {@code createdBy} may make it (the match's creator, the team's captain).
+     *
+     * @throws IllegalArgumentException if the player is unknown or not a guest
+     */
+    @Transactional
+    public GuestClaimLink createGuestClaim(UUID guestId, UUID createdBy) {
+        return guestClaims.createLink(guestId, createdBy);
+    }
+
+    /** US-52: what a guest's link shows. Empty if it no longer works. */
+    public Optional<GuestClaimPreview> previewGuestClaim(String token) {
+        return guestClaims.preview(token);
+    }
+
+    /**
+     * US-52: signing up through a guest's link. The guest's row becomes the new player, with
+     * these names and a free tag, so their matches and ratings follow. Joins the caller's
+     * transaction, like {@link #registerWithAccount(String, String, Sex)}.
+     *
+     * @throws InvalidGuestClaimException if the link no longer works
+     * @throws IllegalArgumentException   if both names are missing or one is too long
+     */
+    @Transactional
+    public PlayerProfile claimGuestWithAccount(String token, String nickname, String fullName, Sex sex) {
+        return toProfile(guestClaims.claimWithNewAccount(token, nickname, fullName, sex));
+    }
+
+    /**
+     * US-52: a registered player takes back a guest's profile through its link; the guest is
+     * merged into their account and disappears.
+     *
+     * @throws InvalidGuestClaimException  if the link no longer works
+     * @throws GuestMergeConflictException if the guest and the player played the same match
+     */
+    @Transactional
+    public void mergeGuest(String token, UUID playerId) {
+        guestClaims.mergeInto(token, playerId);
     }
 
     /** Returns the given ids that match no player, in the order they were given. */
