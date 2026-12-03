@@ -46,7 +46,7 @@ export function PlayerProfileScreen() {
 
   const back = (
     <View className="flex-row items-center justify-between">
-      {router.canGoBack() ? <BackButton onPress={() => router.back()} /> : <Logo />}
+      {router.canGoBack() ? <BackButton /> : <Logo />}
       {signedIn ? null : (
         <Button
           label="Se connecter"

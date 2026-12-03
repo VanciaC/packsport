@@ -33,10 +33,7 @@ export function MatchCardScreen() {
   const header = (
     <View className="flex-row items-center justify-between gap-3">
       <View className="min-w-0 flex-1 flex-row items-center gap-3">
-        <BackButton
-          label="Retour à l’historique"
-          onPress={() => router.navigate('/card-history')}
-        />
+        <BackButton fallback="/card-history" />
         <View className="min-w-0 flex-1">
           <Title subtitle={card.data ? cardBasis(1, 'MATCH', card.data.periodStart) : undefined}>
             Carte de match

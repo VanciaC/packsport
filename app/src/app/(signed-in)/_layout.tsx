@@ -20,6 +20,8 @@ import { SideNav, SideNavItem, Tab, TabAction, TabBar, useWideLayout } from '@/s
  * sidebar of the desktop mock-up (#123). Both list the same routes. Sections whose screens
  * don't exist yet show but stay inactive (#37, #56, #28). "Noter" shows how many teammates
  * are left to rate (#128), "Ma carte" a "NEW" sticker when ratings or a new card arrived since the last look (#188).
+ * The tabs keep the pages visited (`options={{ backBehavior: 'history' }}`, #224): going back returns to the page
+ * the player came from, not to the first tab.
  */
 export default function SignedInLayout() {
   const { status } = useAuth();
@@ -45,7 +47,10 @@ export default function SignedInLayout() {
 
   if (wide) {
     return (
-      <Tabs style={{ flex: 1, flexDirection: 'row', backgroundColor: colors.canvas }}>
+      <Tabs
+        options={{ backBehavior: 'history' }}
+        style={{ flex: 1, flexDirection: 'row', backgroundColor: colors.canvas }}
+      >
         <TabList asChild>
           <SideNav
             subtitle={sport.data?.name}
@@ -85,7 +90,7 @@ export default function SignedInLayout() {
   }
 
   return (
-    <Tabs style={{ flex: 1, backgroundColor: colors.canvas }}>
+    <Tabs options={{ backBehavior: 'history' }} style={{ flex: 1, backgroundColor: colors.canvas }}>
       <TabSlot style={SLOT} />
       <TabList asChild>
         <TabBar>

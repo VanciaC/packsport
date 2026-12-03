@@ -63,7 +63,7 @@ export function ChallengeScreen() {
 
   const header = (
     <View className="flex-row items-center gap-3">
-      <BackButton label="Retour à mes matchs" onPress={() => router.navigate('/matches')} />
+      <BackButton fallback="/matches" />
       <Title subtitle="Un match à venir contre une autre équipe">Défier une équipe</Title>
     </View>
   );

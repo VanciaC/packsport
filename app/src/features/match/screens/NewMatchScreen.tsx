@@ -9,6 +9,7 @@ import { DEFAULT_SPORT } from '@/shared/config';
 import { useTheme } from '@/shared/theme';
 import {
   BackButton,
+  goBack,
   Button,
   Columns,
   Notice,
@@ -148,7 +149,7 @@ function Form({
   return (
     <Screen insideTabs>
       <View className="flex-row items-center gap-3">
-        <BackButton label="Retour à mes matchs" onPress={backToMatches} />
+        <BackButton fallback="/matches" />
         <Title subtitle="Un match déjà joué : quand, où, qui a joué">Enregistrer un match</Title>
       </View>
       {resumed ? (
@@ -234,7 +235,7 @@ function Form({
               loading={create.isPending}
               disabled={problem !== null}
             />
-            <Button label="Annuler" variant="secondary" onPress={() => router.back()} />
+            <Button label="Annuler" variant="secondary" onPress={() => goBack('/matches')} />
             {write.data && !resumed ? (
               <Text className="font-body text-xs text-ink-muted">
                 Brouillon enregistré sur cet appareil : tu peux quitter la page et revenir.
@@ -263,12 +264,4 @@ function Form({
       </Columns>
     </Screen>
   );
-}
-
-/**
- * Back to "Mes matchs" (#45). Not router.back(): the pages are sibling tabs, and going back
- * from a tab lands on the first one, the home page.
- */
-function backToMatches() {
-  router.navigate('/matches');
 }
