@@ -1534,6 +1534,39 @@
               }
             }
           ]
+        },
+        {
+          "name": "Download my data",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "const data = pm.response.json();",
+                  "pm.test(\"one key per part\", () => pm.expect(data).to.include.keys(\"account\", \"profile\", \"matches\", \"ratings\", \"teams\", \"friends\"));",
+                  "pm.test(\"never the password\", () => pm.expect(JSON.stringify(data)).to.not.include(\"passwordHash\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/data-export",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "data-export"
+              ]
+            },
+            "description": "US-06 (#23). Everything the app keeps about the logged-in player, as a JSON file to download: account, profile, matches, ratings (cards as shown, ratings and votes given, self-assessments), teams, friends."
+          }
         }
       ]
     },
@@ -4598,6 +4631,45 @@
               }
             }
           ]
+        },
+        {
+          "name": "Delete my account with a wrong password",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 403, nothing deleted\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"password\": \"not-my-password\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/me/deletion",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "deletion"
+              ]
+            },
+            "description": "US-06 (#23). With the right password, POST /api/me/deletion deletes the account at once and for good (204): not run here, it would delete the demo player the collection uses. A wrong password: 403, and it counts as a failed login."
+          }
         }
       ]
     },

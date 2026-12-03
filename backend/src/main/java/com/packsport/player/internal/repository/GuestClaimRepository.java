@@ -10,4 +10,7 @@ import java.util.UUID;
 public interface GuestClaimRepository extends JpaRepository<GuestClaim, UUID> {
 
     Optional<GuestClaim> findByTokenHash(String tokenHash);
+
+    /** US-06: the links a deleted player had made for guests stop working. */
+    void deleteByCreatedBy(UUID createdBy);
 }

@@ -96,4 +96,9 @@ public class Account {
     public Instant getCreatedAt() {
         return createdAt;
     }
+
+    /** Null while the email is not confirmed. */
+    public Instant getEmailVerifiedAt() {
+        return emailVerifiedAt;
+    }
 }

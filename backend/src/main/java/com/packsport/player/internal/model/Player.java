@@ -41,6 +41,9 @@ public class Player {
     public static final int FULL_NAME_MAX_LENGTH = 60;
     public static final int TAG_LENGTH = 3;
 
+    /** US-06: the name a deleted player keeps in the matches of the others. */
+    public static final String DELETED_NAME = "Joueur supprimé";
+
     private static final Pattern TAG_FORMAT = Pattern.compile("[A-Z0-9]{" + TAG_LENGTH + "}");
 
     @Id
@@ -63,6 +66,10 @@ public class Player {
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
+
+    /** US-06: when the player deleted their account; null for everyone else. */
+    @Column(name = "deleted_at")
+    private Instant deletedAt;
 
     /** US-03: the profile photo, an image of the media module. Null when the player has none. */
     @Column(name = "photo_image_id")
@@ -231,7 +238,7 @@ public class Player {
      * @throws IllegalStateException if the player is not a guest
      */
     public void claimAsAccountHolder(Identity identity) {
-        if (!guest) {
+        if (!guest || deletedAt != null) {
             throw new IllegalStateException("Only a guest can be claimed");
         }
         this.guest = false;
@@ -243,6 +250,40 @@ public class Player {
     /** Null for guests. */
     public String getTag() {
         return tag;
+    }
+
+    /**
+     * US-06: the player deleted their account. Everything personal goes: the row stays, nameless,
+     * so the matches of the others keep their players, stats and the ratings given. It becomes a
+     * guest called {@link #DELETED_NAME}, which no one can claim.
+     *
+     * @return the photo to delete, for the caller; null if there was none
+     * @throws IllegalStateException if the player is a guest or already deleted
+     */
+    public UUID anonymize(Instant now) {
+        if (guest) {
+            throw new IllegalStateException("Only a player with an account can be deleted");
+        }
+        UUID photo = photoImageId;
+        nickname = null;
+        fullName = DELETED_NAME;
+        tag = null;
+        guest = true;
+        photoImageId = null;
+        strongFoot = null;
+        sex = null;
+        positions.clear();
+        atouts.clear();
+        showPosition = false;
+        showStrongFoot = false;
+        showAtout = false;
+        showManOfTheMatch = false;
+        deletedAt = now;
+        return photo;
+    }
+
+    public boolean isDeleted() {
+        return deletedAt != null;
     }
 
     public boolean isGuest() {

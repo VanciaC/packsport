@@ -174,7 +174,7 @@ export interface paths {
     get: operations['get_3'];
     put?: never;
     post?: never;
-    delete: operations['delete'];
+    delete: operations['delete_1'];
     options?: never;
     head?: never;
     patch?: never;
@@ -543,6 +543,38 @@ export interface paths {
     put: operations['accept_2'];
     post?: never;
     delete: operations['decline_2'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/me/data-export': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['export'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/me/deletion': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['delete'];
+    delete?: never;
     options?: never;
     head?: never;
     patch?: never;
@@ -1292,6 +1324,9 @@ export interface components {
       /** Format: double */
       value?: number;
     };
+    DeletionRequest: {
+      password?: string;
+    };
     EntryResponse: {
       categories?: components['schemas']['CategoryRatingResponse'][];
       location?: string;
@@ -1639,6 +1674,7 @@ export interface components {
       id?: string;
     };
     PlayerView: {
+      deleted?: boolean;
       displayName?: string;
       guest?: boolean;
       handle?: string;
@@ -2296,7 +2332,7 @@ export interface operations {
       };
     };
   };
-  delete: {
+  delete_1: {
     parameters: {
       query?: never;
       header?: never;
@@ -2930,6 +2966,50 @@ export interface operations {
       cookie?: never;
     };
     requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  export: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            [key: string]: unknown;
+          };
+        };
+      };
+    };
+  };
+  delete: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['DeletionRequest'];
+      };
+    };
     responses: {
       /** @description OK */
       200: {

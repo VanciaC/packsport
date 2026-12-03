@@ -159,6 +159,8 @@ public class RatingService {
         return playerIds.stream()
                 .filter(playerId -> !playerId.equals(raterId))
                 .flatMap(playerId -> players.findProfile(playerId).stream())
+                // US-06: a player who deleted their account has no card: no one rates them any more.
+                .filter(profile -> !profile.deleted())
                 .sorted(Comparator.comparing(PlayerProfile::displayName, String.CASE_INSENSITIVE_ORDER))
                 .map(profile -> {
                     PlayerRating rating = given.get(profile.id());
@@ -180,6 +182,9 @@ public class RatingService {
         }
         if (!match.attended(ratedId)) {
             throw new IllegalArgumentException("Player " + ratedId + " did not attend this match");
+        }
+        if (players.isDeleted(ratedId)) {
+            throw new IllegalArgumentException("This player deleted their account");
         }
     }
 

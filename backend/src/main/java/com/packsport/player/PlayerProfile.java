@@ -20,6 +20,7 @@ import java.util.UUID;
  * @param showAtout      whether the card shows the atout (US-56)
  * @param showManOfTheMatch whether the card shows the man-of-the-match titles (US-25)
  * @param sex            null when not defined (#183); for grammatical agreement, never on the card
+ * @param deleted        the player deleted their account (US-06): a nameless guest, never rated again
  */
 public record PlayerProfile(
         UUID id,
@@ -37,7 +38,8 @@ public record PlayerProfile(
         Map<String, String> atouts,
         boolean showAtout,
         boolean showManOfTheMatch,
-        Sex sex) {
+        Sex sex,
+        boolean deleted) {
 
     public PlayerProfile {
         positions = Map.copyOf(positions);

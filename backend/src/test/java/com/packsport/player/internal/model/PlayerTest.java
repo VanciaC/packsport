@@ -2,13 +2,18 @@ package com.packsport.player.internal.model;
 
 import com.packsport.player.Sex;
 import com.packsport.player.SexAlreadySetException;
+import com.packsport.player.StrongFoot;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import java.time.Instant;
+import java.util.UUID;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
+import static org.assertj.core.api.Assertions.assertThatIllegalStateException;
 
 /** Plain unit tests: no Spring, no database. */
 class PlayerTest {
@@ -105,5 +110,40 @@ class PlayerTest {
     @Test
     void guestNeedsAName() {
         assertThatIllegalArgumentException().isThrownBy(() -> Player.guest("  "));
+    }
+
+    @Test
+    void aDeletedPlayerKeepsNothingPersonal() {
+        Player player = Player.withAccount("Zizou", "Zinedine Zidane", "K7Q");
+        UUID photo = UUID.randomUUID();
+        player.changePhoto(photo);
+        player.declareSex(Sex.MAN);
+        player.changeStrongFoot(StrongFoot.RIGHT);
+        player.changePosition("FOOTBALL", "MIDFIELDER");
+
+        assertThat(player.anonymize(Instant.now())).isEqualTo(photo);
+
+        assertThat(player.getDisplayName()).isEqualTo(Player.DELETED_NAME);
+        assertThat(player.getNickname()).isNull();
+        assertThat(player.getTag()).isNull();
+        assertThat(player.getHandle()).isEqualTo(Player.DELETED_NAME);
+        assertThat(player.getPhotoImageId()).isNull();
+        assertThat(player.getSex()).isNull();
+        assertThat(player.getStrongFoot()).isNull();
+        assertThat(player.getPositions()).isEmpty();
+        assertThat(player.isGuest()).isTrue();
+        assertThat(player.isDeleted()).isTrue();
+    }
+
+    @Test
+    void onlyAPlayerWithAnAccountIsDeletedAndNoOneClaimsThem() {
+        Player guest = Player.guest("Tonton");
+        assertThatIllegalStateException().isThrownBy(() -> guest.anonymize(Instant.now()));
+
+        Player deleted = Player.withAccount("Zizou", null, "K7Q");
+        deleted.anonymize(Instant.now());
+        assertThatIllegalStateException().isThrownBy(() -> deleted.anonymize(Instant.now()));
+        assertThatIllegalStateException().isThrownBy(
+                () -> deleted.claimAsAccountHolder(Player.identity("Zizou", null, "K7Q")));
     }
 }

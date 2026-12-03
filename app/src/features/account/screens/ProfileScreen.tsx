@@ -18,6 +18,7 @@ import {
 
 import { useChangePhoto, useRemovePhoto, type PhotoAsset } from '../api/usePhoto';
 import { LogoutButton } from '../components/LogoutButton';
+import { MyDataPanel } from '../components/MyDataPanel';
 import { PhotoFramer } from '../components/PhotoFramer';
 import { ProfileForm } from '../components/ProfileForm';
 import type { CropArea, Size } from '../model/framing';
@@ -221,6 +222,8 @@ export function ProfileScreen() {
                   onPress={() => router.push('/self-assessment')}
                 />
               </Panel>
+              {/* US-06: download my data, delete my account. */}
+              <MyDataPanel dense={wide} />
               {/* The sidebar already has it on a computer; a phone has no sidebar. */}
               {wide ? null : <LogoutButton />}
             </>

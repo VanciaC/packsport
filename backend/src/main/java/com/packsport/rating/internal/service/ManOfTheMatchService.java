@@ -65,6 +65,10 @@ public class ManOfTheMatchService {
             if (voterId.equals(votedId)) {
                 throw new IllegalArgumentException("A player cannot vote for themselves");
             }
+            // US-06: a player who deleted their account is no longer a candidate.
+            if (players.isDeleted(votedId)) {
+                throw new IllegalArgumentException("This player deleted their account");
+            }
             if (!candidatesOf(match).contains(votedId)) {
                 throw new IllegalArgumentException(winner(match).isPresent()
                         ? "The man of the match is a player of the winning team"
@@ -116,6 +120,7 @@ public class ManOfTheMatchService {
         Map<UUID, PlayerProfile> profiles = players.findProfiles(eligible);
         List<ManOfTheMatchBallot.Candidate> candidates = eligible.stream()
                 .filter(profiles::containsKey)
+                .filter(id -> !profiles.get(id).deleted())
                 .map(id -> new ManOfTheMatchBallot.Candidate(profiles.get(id), match.sideOf(id).orElseThrow(),
                         stats.getOrDefault(id, Map.of()), counts.getOrDefault(id, 0L).intValue()))
                 // The most voted first, then by name: the race reads at a glance.
