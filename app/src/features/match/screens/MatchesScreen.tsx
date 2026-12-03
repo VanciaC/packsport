@@ -30,9 +30,12 @@ export function MatchesScreen() {
   return (
     <Screen insideTabs>
       <View className="flex-row items-center justify-between gap-3">
-        <Title subtitle="Tes matchs joués ou créés, du plus récent au plus ancien">
-          Mes matchs
-        </Title>
+        {/* min-w-0 flex-1: a long subtitle wraps instead of pushing the avatar off the screen. */}
+        <View className="min-w-0 flex-1">
+          <Title subtitle="Tes matchs joués ou créés, du plus récent au plus ancien">
+            Mes matchs
+          </Title>
+        </View>
         <MyAvatarLink />
       </View>
       {draft.data ? (
