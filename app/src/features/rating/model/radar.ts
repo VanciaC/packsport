@@ -125,3 +125,61 @@ export function tweenValues(
     return Math.max(0, start + (target - start) * t);
   });
 }
+
+/** Where the light comes from: the top left of the chart, like a floodlight over the pitch. */
+const LIGHT = { x: -Math.SQRT1_2, y: -Math.SQRT1_2 };
+
+/** From the light's opposite (0) to facing it (1). */
+function lit(x: number, y: number): number {
+  return round(((x * LIGHT.x + y * LIGHT.y) / (Math.hypot(x, y) || 1) + 1) / 2);
+}
+
+export type Face = { points: string; light: number };
+
+/**
+ * The shape in relief (#254): a low pyramid whose top is the center, one triangle per pair of
+ * neighbour branches. A facet turned toward the light (top left) is lit (`light` near 1), one
+ * turned away is in shade (near 0), so the shape reads like a cut stone.
+ */
+export function facets(frame: RadarFrame, values: readonly (number | null | undefined)[]): Face[] {
+  const count = values.length;
+  const center = frame.size / 2;
+  const tips = values.map((value, index) => pointOn(frame, count, index, value ?? 0));
+  return tips.map((tip, index) => {
+    const next = tips[(index + 1) % count]!;
+    // The facet leans toward the middle of its outer edge.
+    const middle = { x: (tip.x + next.x) / 2 - center, y: (tip.y + next.y) / 2 - center };
+    return {
+      points: `${center},${center} ${tip.x},${tip.y} ${next.x},${next.y}`,
+      light: lit(middle.x, middle.y),
+    };
+  });
+}
+
+/**
+ * The side of the slab under the shape (#254): for each edge whose outside faces down, the band
+ * from the edge to the same edge `depth` points lower. The others are hidden behind the top.
+ * Lit like the facets, but darker: a side catches less light than the top.
+ */
+export function walls(
+  frame: RadarFrame,
+  values: readonly (number | null | undefined)[],
+  depth: number,
+): Face[] {
+  const count = values.length;
+  const tips = values.map((value, index) => pointOn(frame, count, index, value ?? 0));
+  return tips.flatMap((tip, index) => {
+    const next = tips[(index + 1) % count]!;
+    // The branches turn clockwise on screen: the outside of an edge is on its left-hand normal.
+    const normal = { x: next.y - tip.y, y: tip.x - next.x };
+    if (normal.y <= 0) return [];
+    return [
+      {
+        points: [tip, next, { x: next.x, y: next.y + depth }, { x: tip.x, y: tip.y + depth }]
+          .map(({ x, y }) => `${x},${y}`)
+          .join(' '),
+        light: round(lit(normal.x, normal.y) * 0.5),
+      },
+    ];
+  });
+}

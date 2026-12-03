@@ -36,7 +36,7 @@ Early development. The web version comes first, mobile after V1.
 **"Noter" (rate the teammates, US-20)**
 - The tab shows how many teammates are left to rate.
 - The open matches, as match cards of the same size: score in boxes (winning number in green, losing one in red), teammates left, time left as a red badge (filled and beating under 12 h).
-- Rating a match, on one screen with two tabs, "Noter les joueurs" and "Homme du match":
+- Rating a match, on one screen with two tabs, "Noter les joueurs" and "MVP du match":
   - the match as a scoreboard ("Victoire / Défaite / Match nul");
   - the squad as tiles with each status in words ("Noté", "À noter", "Passé"), then, after a divider, the opponents (US-22): rated with the same grid if the player wishes, "Facultatif" otherwise, never counted as left to rate;
   - the teammate's card: one slider per category from 1 to 10 by half points and a live radar whose tips can be dragged on a wide window; arrows or a swipe change teammate;
@@ -47,7 +47,7 @@ Early development. The web version comes first, mobile after V1.
 
 **"Ma carte"**
 - Overall rating, photo, position and strong foot next to the handle, the chosen atout under the name.
-- The six categories as framed tiles in a 3 × 2 grid, each with a slanted gauge; tapping one selects its branch on the radar (the strongest is selected at first). The radar overlays the player's own view. The radar sits on bands like a mown pitch, grows out of its center when it opens and glides to the new values when the period changes; each tip shows its category and value, and the selected value pulses (no motion with reduced motion, #252). The avatar of the page headers stays at the same place on every page (`PageHeader`).
+- The six categories as framed tiles in a 3 × 2 grid, each with a slanted gauge; tapping one selects its branch on the radar (the strongest is selected at first). The radar overlays the player's own view. The radar sits on bands like a mown pitch, its shape in relief like a yellow stone cut in facets, lit from the top left, with its side and a soft shadow (#254); grows out of its center when it opens and glides to the new values when the period changes; each tip shows its category and value, and the selected value pulses (no motion with reduced motion, #252). The avatar of the page headers stays at the same place on every page (`PageHeader`).
 - Goals (ball), assists (boot), man-of-the-match titles (trophy, unless hidden) and matches played, counting up.
 - "Bilan": win rate, wins / draws / losses bar, goals and assists per match.
 - A period selector: all, this season (1 September to 31 August), the last 30 days, the last match; its dates show under it. A branch's details give its evolution over 30 days, or since the previous match.
@@ -82,7 +82,7 @@ Early development. The web version comes first, mobile after V1.
 - A captain also sends each guest of the team a "Lien de récupération" (US-52, #82). It opens `/claim/<token>`: whose profile it is and who sent it. "Créer mon compte" signs up on the guest's profile (their name offered, editable): the matches, stats and ratings follow without a copy. An existing account never takes a guest (no merge: it could overwrite data): someone logged in is offered to log out and create the account. A link used, expired or replaced says so.
 
 **Look and feel**
-- Texts agree with the player's sex (#183): "Notée", "Valider cette joueuse", "Femme du match" for a woman; a group is feminine only when every one is a woman ("5 joueuses"), masculine otherwise and when the sex is not defined. The sex is never shown on the card; anonymous raters ("Noté par 4 joueurs") stay masculine.
+- Texts agree with the player's sex (#183): "Notée", "Valider cette joueuse" for a woman (the match's best player is "MVP" for everyone, #254); a group is feminine only when every one is a woman ("5 joueuses"), masculine otherwise and when the sex is not defined. The sex is never shown on the card; anonymous raters ("Noté par 4 joueurs") stay masculine.
 - Buttons are slanted blocks in condensed capitals with an arrow that darts forward; screens rise into place when they open.
 - Light animations (pressed buttons, sliding selector, card values coming in) follow the system's "reduce motion" setting.
 

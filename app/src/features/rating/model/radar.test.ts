@@ -1,4 +1,5 @@
 import {
+  facets,
   labelPoint,
   nearestBranch,
   pointOn,
@@ -8,6 +9,7 @@ import {
   tweenValues,
   type RadarFrame,
   valueOnBranch,
+  walls,
 } from './radar';
 
 // A 240-point square with 20 of margin: center (120, 120), branches 100 long.
@@ -103,5 +105,38 @@ describe('tweenValues', () => {
   it('shrinks a value that became unknown to the center, then leaves it missing', () => {
     expect(tweenValues([6], [null], 0.5)).toEqual([3]);
     expect(tweenValues([6], [null], 1)).toEqual([null]);
+  });
+});
+
+describe('the shape in relief', () => {
+  // Four branches at 10: a diamond with its tips at the top, right, bottom and left.
+  const diamond = [10, 10, 10, 10];
+
+  it('cuts the shape into facets from the center, lit from the top left', () => {
+    const faces = facets(frame, diamond);
+
+    expect(faces.map((face) => face.points)).toEqual([
+      '120,120 120,20 220,120',
+      '120,120 220,120 120,220',
+      '120,120 120,220 20,120',
+      '120,120 20,120 120,20',
+    ]);
+    // Top left faces the light, bottom right turns away, the two others are in between.
+    expect(faces.map((face) => face.light)).toEqual([0.5, 0, 0.5, 1]);
+  });
+
+  it('shows the side of the slab under the edges that face down only', () => {
+    const sides = walls(frame, diamond, 6);
+
+    expect(sides.map((side) => side.points)).toEqual([
+      '220,120 120,220 120,226 220,126',
+      '120,220 20,120 20,126 120,226',
+    ]);
+    // Darker than the top: half the light a facet facing the same way would get.
+    expect(sides.map((side) => side.light)).toEqual([0, 0.25]);
+  });
+
+  it('puts a missing value at the center, like the flat shape', () => {
+    expect(facets(frame, [10, null, 10, 10])[0]!.points).toBe('120,120 120,20 120,120');
   });
 });
