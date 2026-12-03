@@ -1,11 +1,11 @@
 import { type ReactNode } from 'react';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { ActivityIndicator, Text } from 'react-native';
 
 import { MyAvatarLink } from '@/features/account';
 import { HandleLookup } from '@/features/player';
 import { agree } from '@/shared/grammar';
 import { useTheme } from '@/shared/theme';
-import { Button, Panel, Screen, Title, useErrorToast, ScrollAnchor } from '@/shared/ui';
+import { Button, PageHeader, Panel, Screen, ScrollAnchor, Title, useErrorToast } from '@/shared/ui';
 
 import { useAddFriend, useFriends, useRemoveFriend, type Friend } from '../api/useFriends';
 import { PersonRow } from '../components/PersonRow';
@@ -18,12 +18,9 @@ import { friendStatusOf } from '../model/friends';
 export function FriendsScreen() {
   return (
     <Screen insideTabs>
-      <View className="flex-row items-center justify-between gap-3">
-        <View className="min-w-0 flex-1">
-          <Title subtitle="Tu peux inviter tes amis dans tes équipes et tes matchs">Mes amis</Title>
-        </View>
-        <MyAvatarLink />
-      </View>
+      <PageHeader action={<MyAvatarLink />}>
+        <Title subtitle="Tu peux inviter tes amis dans tes équipes et tes matchs">Mes amis</Title>
+      </PageHeader>
       <FriendsContent />
     </Screen>
   );

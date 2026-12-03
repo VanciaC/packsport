@@ -5,6 +5,7 @@ import {
   polygonPoints,
   radius,
   ringPoints,
+  tweenValues,
   type RadarFrame,
   valueOnBranch,
 } from './radar';
@@ -80,5 +81,27 @@ describe('dragging a tip', () => {
   test('never below 1 nor above 10', () => {
     expect(valueOnBranch(frame, 6, 0, { x: 110, y: 110 })).toBe(1);
     expect(valueOnBranch(frame, 6, 0, { x: 110, y: -40 })).toBe(10);
+  });
+});
+
+describe('tweenValues', () => {
+  it('grows from the center to the values', () => {
+    expect(tweenValues([], [4, 8], 0)).toEqual([0, 0]);
+    expect(tweenValues([], [4, 8], 0.5)).toEqual([2, 4]);
+    expect(tweenValues([], [4, 8], 1)).toEqual([4, 8]);
+  });
+
+  it('glides from the old values to the new ones', () => {
+    expect(tweenValues([6, 2], [4, 8], 0.5)).toEqual([5, 5]);
+  });
+
+  it('overshoots with a spring, but never past the center', () => {
+    expect(tweenValues([0], [5], 1.1)[0]).toBeCloseTo(5.5);
+    expect(tweenValues([9], [1], 1.2)[0]).toBe(0);
+  });
+
+  it('shrinks a value that became unknown to the center, then leaves it missing', () => {
+    expect(tweenValues([6], [null], 0.5)).toEqual([3]);
+    expect(tweenValues([6], [null], 1)).toEqual([null]);
   });
 });

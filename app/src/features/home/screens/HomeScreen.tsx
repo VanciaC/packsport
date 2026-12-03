@@ -18,15 +18,16 @@ import {
   Button,
   Columns,
   CountBadge,
+  focusParams,
   Icon,
   Logo,
   Notice,
+  PageHeader,
   Panel,
   Screen,
   Title,
-  useWideLayout,
   type IconName,
-  focusParams,
+  useWideLayout,
 } from '@/shared/ui';
 
 import { homeNews, type NewsInput } from '../model/news';
@@ -71,10 +72,9 @@ export function HomeScreen() {
         greeting
       ) : (
         <>
-          <View className="flex-row items-center justify-between">
+          <PageHeader action={<MyAvatarLink />}>
             <Logo />
-            <MyAvatarLink />
-          </View>
+          </PageHeader>
           {greeting}
         </>
       )}

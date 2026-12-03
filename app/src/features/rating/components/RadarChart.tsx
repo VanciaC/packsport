@@ -1,5 +1,5 @@
-import { useId, useRef } from 'react';
-import { Platform, View, type GestureResponderEvent } from 'react-native';
+import { useEffect, useId, useRef, useState } from 'react';
+import { Animated, Platform, View, type GestureResponderEvent } from 'react-native';
 import Svg, {
   Circle,
   Defs,
@@ -13,6 +13,7 @@ import Svg, {
 } from 'react-native-svg';
 
 import { useTheme } from '@/shared/theme';
+import { useReducedMotion } from '@/shared/ui';
 
 import type { RadarLine } from '../model/myCard';
 import { formatRating } from '../model/cardDisplay';
@@ -24,8 +25,74 @@ import {
   RADAR_MAX,
   RADAR_RINGS,
   ringPoints,
+  tweenValues,
   valueOnBranch,
 } from '../model/radar';
+
+const AnimatedCircle = Animated.createAnimatedComponent(Circle);
+
+/**
+ * The values to draw, moving (#252): out of the center when the chart opens, then gliding to new
+ * values (another period), with a spring's small overshoot. Straight to the values when motion
+ * is reduced, or when `animate` is false (the editable chart follows the finger).
+ */
+function useMovingValues(
+  values: readonly (number | null | undefined)[],
+  animate: boolean,
+): readonly (number | null | undefined)[] {
+  const reduced = useReducedMotion();
+  const moving = animate && !reduced;
+  // The values as a key: a new array with the same numbers must not restart the motion.
+  const key = values.map((value) => (value == null ? '' : String(value))).join('|');
+  const [shown, setShown] = useState<readonly (number | null | undefined)[]>(() =>
+    moving ? values.map(() => 0) : values,
+  );
+  // Where the shape is now, to start the next motion from there.
+  const current = useRef<readonly (number | null | undefined)[]>(shown);
+  useEffect(() => {
+    const target = key.split('|').map((part) => (part === '' ? null : Number(part)));
+    if (!moving) {
+      // Drawn straight from `values` below; only remember where the shape is.
+      current.current = target;
+      return;
+    }
+    const from = current.current;
+    const progress = new Animated.Value(0);
+    const id = progress.addListener(({ value }) => {
+      const next = tweenValues(from, target, value);
+      current.current = next;
+      setShown(next);
+    });
+    const spring = Animated.spring(progress, {
+      toValue: 1,
+      friction: 6,
+      tension: 50,
+      // Drives SVG points through React state: not on the native driver.
+      useNativeDriver: false,
+    });
+    spring.start();
+    return () => {
+      spring.stop();
+      progress.removeListener(id);
+    };
+  }, [key, moving]);
+  return moving ? shown : values;
+}
+
+/** A ring that grows and fades around the selected value, again and again (#252). */
+function usePulse(active: boolean) {
+  const reduced = useReducedMotion();
+  const [pulse] = useState(() => new Animated.Value(0));
+  useEffect(() => {
+    if (!active || reduced) return;
+    const loop = Animated.loop(
+      Animated.timing(pulse, { toValue: 1, duration: 1600, useNativeDriver: false }),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [active, reduced, pulse]);
+  return active && !reduced ? pulse : null;
+}
 
 /**
  * Tap handler for an SVG group. On the web, react-native-svg turns a truthy `onPress` into
@@ -64,6 +131,9 @@ type Props = {
  * own (RG-15). A branch under three raters has its label dimmed (RG-16). The numbers are
  * repeated as text in the tiles under the chart (RG-21), so the chart itself is one image
  * for screen readers.
+ * <p>
+ * #252: on bands like a mown pitch, the shape grows out of the center and glides to new values,
+ * each label carries its value, and the selected value pulses. No motion when it is reduced.
  */
 export function RadarChart({
   lines,
@@ -78,8 +148,20 @@ export function RadarChart({
   // One gradient per chart: SVG ids are global to the page on the web.
   const gradient = `radar-${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   const dragging = useRef(-1);
-  const FRAME = { size, margin: labels ? Math.round(size * (onChange ? 0.14 : 0.11)) : 4 };
+  // Room for two lines by each tip: the category, then its value.
+  const FRAME = { size, margin: labels ? Math.round(size * 0.14) : 4 };
   const count = lines.length;
+  // The editable chart follows the finger: no motion there.
+  const values = useMovingValues(
+    lines.map((line) => line.value),
+    !onChange,
+  );
+  const selfValues = useMovingValues(
+    lines.map((line) => line.selfValue),
+    !onChange,
+  );
+  const chosen = lines[selected];
+  const pulse = usePulse(chosen?.value != null && !onChange);
   if (count < 3) return null; // fewer than three branches would not make a shape
 
   // The finger, in the drawing's coordinates: the editable chart is drawn at exactly `size`.
@@ -99,8 +181,11 @@ export function RadarChart({
   };
   const center = FRAME.size / 2;
 
-  const chosen = lines[selected];
-  const marker = chosen?.value != null ? pointOn(FRAME, count, selected, chosen.value) : null;
+  const chosenValue = values[selected];
+  const marker =
+    chosen?.value != null && chosenValue != null
+      ? pointOn(FRAME, count, selected, chosenValue)
+      : null;
 
   const chart = (
     <Svg
@@ -113,15 +198,16 @@ export function RadarChart({
       <Defs>
         {/* Brighter at the center, fading to the edge: the shape glows like a stadium light. */}
         <RadialGradient id={gradient} cx="50%" cy="50%" r="50%">
-          <Stop offset="0" stopColor={colors.brand} stopOpacity={0.5} />
-          <Stop offset="1" stopColor={colors.brand} stopOpacity={0.12} />
+          <Stop offset="0" stopColor={colors.brand} stopOpacity={0.6} />
+          <Stop offset="1" stopColor={colors.brand} stopOpacity={0.15} />
         </RadialGradient>
       </Defs>
-      {[...RADAR_RINGS].reverse().map((level) => (
+      {/* From the outside in, one band in two lighter: like the stripes of a mown pitch. */}
+      {[...RADAR_RINGS].reverse().map((level, band) => (
         <Polygon
           key={level}
           points={ringPoints(FRAME, count, level)}
-          fill={level === 10 ? colors.surface : 'none'}
+          fill={band % 2 === 0 ? colors.surface : colors.canvas}
           stroke={colors.line}
           strokeWidth={level === 10 ? 1.5 : 1}
         />
@@ -145,10 +231,7 @@ export function RadarChart({
 
       {/* A soft halo under the outline, then the shape filled with the gradient. */}
       <Polygon
-        points={polygonPoints(
-          FRAME,
-          lines.map((line) => line.value),
-        )}
+        points={polygonPoints(FRAME, values)}
         fill="none"
         stroke={colors.brand}
         strokeOpacity={0.18}
@@ -156,10 +239,7 @@ export function RadarChart({
         strokeLinejoin="round"
       />
       <Polygon
-        points={polygonPoints(
-          FRAME,
-          lines.map((line) => line.value),
-        )}
+        points={polygonPoints(FRAME, values)}
         fill={`url(#${gradient})`}
         stroke={colors.brand}
         strokeWidth={2.5}
@@ -167,16 +247,17 @@ export function RadarChart({
       />
       {/* A dot on every value; handles to grab when the chart is editable. */}
       {lines.map((line, index) => {
-        if (line.value == null) return null;
-        const dot = pointOn(FRAME, count, index, line.value);
+        const value = values[index];
+        if (line.value == null || value == null) return null;
+        const dot = pointOn(FRAME, count, index, value);
         return (
           <Circle
             key={`dot-${line.code}`}
             cx={dot.x}
             cy={dot.y}
-            r={onChange ? 6 : 3.5}
-            fill={onChange ? colors.brand : colors.canvas}
-            stroke={onChange ? colors.canvas : colors.brand}
+            r={onChange ? 6 : 4.5}
+            fill={colors.brand}
+            stroke={colors.canvas}
             strokeWidth={onChange ? 2.5 : 2}
           />
         );
@@ -184,10 +265,7 @@ export function RadarChart({
 
       {showSelf ? (
         <Polygon
-          points={polygonPoints(
-            FRAME,
-            lines.map((line) => line.selfValue),
-          )}
+          points={polygonPoints(FRAME, selfValues)}
           fill="none"
           stroke={colors.self}
           strokeWidth={2.5}
@@ -196,6 +274,15 @@ export function RadarChart({
         />
       ) : null}
 
+      {marker && pulse ? (
+        <AnimatedCircle
+          cx={marker.x}
+          cy={marker.y}
+          r={pulse.interpolate({ inputRange: [0, 1], outputRange: [6, 20] })}
+          fill={colors.brand}
+          opacity={pulse.interpolate({ inputRange: [0, 1], outputRange: [0.45, 0] })}
+        />
+      ) : null}
       {marker ? (
         <Circle
           cx={marker.x}
@@ -214,27 +301,28 @@ export function RadarChart({
           <G key={line.code} {...pressable(() => onSelect(index))}>
             <SvgText
               x={spot.x}
-              y={spot.y + (onChange ? 0 : 6)}
+              y={spot.y}
               textAnchor="middle"
               fontFamily="BarlowCondensed_700Bold"
-              fontSize={17}
+              fontSize={15}
+              letterSpacing={1}
               fill={active ? colors.brand : colors['ink-muted']}
               opacity={line.shown || active ? 1 : 0.55}
             >
               {line.short}
             </SvgText>
-            {onChange ? (
-              <SvgText
-                x={spot.x}
-                y={spot.y + 17}
-                textAnchor="middle"
-                fontFamily="BarlowCondensed_800ExtraBold"
-                fontSize={16}
-                fill={colors.ink}
-              >
-                {formatRating(line.value)}
-              </SvgText>
-            ) : null}
+            {/* The value under the category (#252): the chart reads without the tiles. */}
+            <SvgText
+              x={spot.x}
+              y={spot.y + 18}
+              textAnchor="middle"
+              fontFamily="BarlowCondensed_800ExtraBold"
+              fontSize={18}
+              fill={active ? colors.brand : colors.ink}
+              opacity={line.shown || active ? 1 : 0.55}
+            >
+              {formatRating(line.value)}
+            </SvgText>
           </G>
         );
       })}

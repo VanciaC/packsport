@@ -5,7 +5,7 @@ import { PanResponder, View } from 'react-native';
 import { MyAvatarLink } from '@/features/account';
 import { FriendsContent, useFriends } from '@/features/friend';
 import { TeamsContent, useTeamInvitations } from '@/features/team';
-import { Screen, Segmented, Title } from '@/shared/ui';
+import { PageHeader, Screen, Segmented, Title } from '@/shared/ui';
 
 import {
   isHorizontalSwipe,
@@ -44,12 +44,9 @@ export function SocialScreen() {
 
   return (
     <Screen insideTabs>
-      <View className="flex-row items-center justify-between gap-3">
-        <View className="min-w-0 flex-1">
-          <Title subtitle="Tes équipes et tes amis">Social</Title>
-        </View>
-        <MyAvatarLink />
-      </View>
+      <PageHeader action={<MyAvatarLink />}>
+        <Title subtitle="Tes équipes et tes amis">Social</Title>
+      </PageHeader>
       <Segmented
         label="Afficher"
         options={[
