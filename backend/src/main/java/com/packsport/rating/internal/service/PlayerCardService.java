@@ -55,10 +55,12 @@ public class PlayerCardService {
     private final SportCatalog sports;
     private final MatchDirectory matches;
     private final ManOfTheMatchService manOfTheMatch;
+    private final RatingWindows windows;
 
     public PlayerCardService(PlayerRatingRepository ratings, PlayerDirectory players, SportCatalog sports,
-            MatchDirectory matches, ManOfTheMatchService manOfTheMatch) {
+            MatchDirectory matches, ManOfTheMatchService manOfTheMatch, RatingWindows windows) {
         this.ratings = ratings;
+        this.windows = windows;
         this.players = players;
         this.sports = sports;
         this.matches = matches;
@@ -151,7 +153,7 @@ public class PlayerCardService {
     private List<PlayerCard.Lock> locks(UUID playerId, String sportCode, Instant now) {
         return matches.findAttendedWithScoreEnteredAfter(playerId, now.minus(RatingWindow.DURATION)).stream()
                 .filter(match -> match.sportCode().equals(sportCode))
-                .filter(match -> RatingWindow.isOpen(match.scoreEnteredAt(), now))
+                .filter(match -> windows.isOpen(match, now))
                 .flatMap(match -> lockOf(match, playerId).stream())
                 .toList();
     }
@@ -163,7 +165,7 @@ public class PlayerCardService {
             return Optional.empty();
         }
         return Optional.of(new PlayerCard.Lock(match.id(), match.playedAt(),
-                RatingWindow.closesAt(match.scoreEnteredAt()).orElseThrow(), rated, RatingUnlock.required(rateable)));
+                windows.closesAt(match).orElseThrow(), rated, RatingUnlock.required(rateable)));
     }
 
     /**

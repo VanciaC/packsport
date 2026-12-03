@@ -29,7 +29,7 @@ import java.util.UUID;
  */
 @Component
 @Profile("dev")
-@Order(5)
+@Order(6)
 class DevCardViewSeeder implements ApplicationRunner {
 
     private static final Logger log = LoggerFactory.getLogger(DevCardViewSeeder.class);

@@ -37,10 +37,12 @@ public class TeamRatingService {
     private final MatchDirectory matches;
     private final SportCatalog sports;
     private final PlayerDirectory players;
+    private final RatingWindows windows;
 
     public TeamRatingService(TeamRatingRepository ratings, MatchDirectory matches, SportCatalog sports,
-            PlayerDirectory players) {
+            PlayerDirectory players, RatingWindows windows) {
         this.ratings = ratings;
+        this.windows = windows;
         this.matches = matches;
         this.sports = sports;
         this.players = players;
@@ -65,20 +67,16 @@ public class TeamRatingService {
                 throw new IllegalArgumentException("A guest cannot rate");
             }
             Instant now = Instant.now();
-            if (!match.hasScore()) {
-                throw new RatingClosedException("Rating opens once the score is entered");
-            }
-            if (!RatingWindow.isOpen(match.scoreEnteredAt(), now)) {
-                throw new RatingClosedException("Rating closed " + RatingWindow.DURATION.toHours()
-                        + " hours after the score was entered");
-            }
+            windows.checkOpen(match, now);
             checkComplete(categoriesOf(match.sportCode()), scores.keySet());
-            return ratings.findByMatchIdAndRaterIdAndSide(matchId, raterId, side)
+            TeamRating rating = ratings.findByMatchIdAndRaterIdAndSide(matchId, raterId, side)
                     .map(existing -> {
                         existing.replaceScores(scores, now);
                         return existing;
                     })
                     .orElseGet(() -> ratings.save(new TeamRating(matchId, match.sportCode(), raterId, side, scores, now)));
+            windows.closeIfEveryoneFinished(match, now);
+            return rating;
         });
     }
 
@@ -92,14 +90,14 @@ public class TeamRatingService {
             Instant now = Instant.now();
             List<SportConfig.TeamCategory> categories = categoriesOf(match.sportCode());
             List<TeamRating> all = ratings.findByMatchId(matchId);
-            boolean open = RatingWindow.isOpen(match.scoreEnteredAt(), now);
+            boolean open = windows.isOpen(match, now);
             Side mySide = match.sideOf(viewerId).orElse(null);
             boolean canRate = open && mySide != null && !players.isGuest(viewerId);
             List<MatchTeamRatings.SideRatings> sides = List.of(Side.A, Side.B).stream()
                     .map(side -> sideRatings(match, side, categories, all, viewerId))
                     .toList();
-            return new MatchTeamRatings(RatingWindow.closesAt(match.scoreEnteredAt()).orElse(null), open, mySide,
-                    canRate, categories, sides);
+            return new MatchTeamRatings(windows.closesAt(match).orElse(null), open, windows.closedEarly(match),
+                    mySide, canRate, categories, sides);
         });
     }
 

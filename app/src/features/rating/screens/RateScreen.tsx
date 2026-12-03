@@ -10,7 +10,7 @@ import {
 } from 'react-native';
 
 import { MatchCard, useMyMatches } from '@/features/match';
-import { TeamRatingPanel } from '@/features/team';
+import { TeamRatingPanel, useMatchTeamRatings } from '@/features/team';
 import { useSport } from '@/features/sport';
 import type { components } from '@/shared/api/schema';
 import { apiUrl, DEFAULT_SPORT } from '@/shared/config';
@@ -44,6 +44,7 @@ import { ProgressAvatars } from '../components/ProgressAvatars';
 import { RadarChart } from '../components/RadarChart';
 import { RatingSlider } from '../components/RatingSlider';
 import { categoryLabel } from '../model/categoryLabel';
+import { closedEarly } from '../model/earlyClosure';
 import { formatRating } from '../model/cardDisplay';
 import type { RadarLine } from '../model/myCard';
 import {
@@ -79,6 +80,15 @@ export function RateScreen() {
   const mine = useMyMatches();
   const wide = useWideLayout();
   const [chosenId, setChosenId] = useState<string | null>(null);
+  // #244: the matches that left the list before their deadline: everyone had voted.
+  const [validated, setValidated] = useState<MatchToRate[]>([]);
+  const previous = useRef<MatchToRate[]>([]);
+  useEffect(() => {
+    if (!matches.data) return;
+    const gone = closedEarly(previous.current, matches.data, new Date());
+    if (gone.length > 0) setValidated(gone);
+    previous.current = matches.data;
+  }, [matches.data]);
 
   if (matches.isPending || sport.isPending || mine.isPending) {
     return (
@@ -120,6 +130,13 @@ export function RateScreen() {
   return (
     <Screen insideTabs>
       <Header />
+      {validated.map((match) => (
+        <Notice
+          key={match.matchId}
+          tone="success"
+          message={`Tout le monde a voté : les notes du match du ${playedOn(match.playedAt)} sont validées.`}
+        />
+      ))}
       {list.length === 0 ? (
         <Notice
           tone="info"
@@ -258,6 +275,13 @@ function RateMatch({
   onBack?: () => void;
 }) {
   const router = useRouter();
+  // #244: the team rating may be the last one everybody waited for. Rating then closes, and the
+  // list of matches to rate, fetched again, no longer has this one: the list says it is validated.
+  const closedNow = useMatchTeamRatings(match.matchId).data?.closedEarly === true;
+  const { refetch: refetchToRate } = useMatchesToRate();
+  useEffect(() => {
+    if (closedNow) void refetchToRate();
+  }, [closedNow, refetchToRate]);
   const teammates = match.teammates ?? [];
   // The opponents follow the teammates, optional (US-22): one squad to go through.
   const squad = [...teammates, ...(match.opponents ?? [])];

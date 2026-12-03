@@ -30,11 +30,13 @@ public class RatingService {
     private final RatingCategories categories;
     private final PlayerDirectory players;
     private final RatingSkipRepository skips;
+    private final RatingWindows windows;
 
     public RatingService(
             PlayerRatingRepository ratings, MatchDirectory matches, RatingCategories categories,
-            PlayerDirectory players, RatingSkipRepository skips) {
+            PlayerDirectory players, RatingSkipRepository skips, RatingWindows windows) {
         this.ratings = ratings;
+        this.windows = windows;
         this.skips = skips;
         this.matches = matches;
         this.categories = categories;
@@ -86,6 +88,7 @@ public class RatingService {
             if (signed != null) {
                 rating.sign(signed, now);
             }
+            windows.closeIfEveryoneFinished(match, now);
             return rating;
         });
     }
@@ -107,8 +110,10 @@ public class RatingService {
             Instant now = Instant.now();
             checkOpen(match, now);
             ratings.findByMatchIdAndRaterIdAndRatedId(matchId, raterId, skippedId).ifPresent(ratings::delete);
-            return skips.findById(new RatingSkip.Key(matchId, raterId, skippedId))
+            RatingSkip skip = skips.findById(new RatingSkip.Key(matchId, raterId, skippedId))
                     .orElseGet(() -> skips.save(new RatingSkip(matchId, raterId, skippedId, now)));
+            windows.closeIfEveryoneFinished(match, now);
+            return skip;
         });
     }
 
@@ -119,8 +124,8 @@ public class RatingService {
      */
     public Optional<GivenRatings> findGiven(UUID matchId, UUID raterId) {
         return matches.findSummary(matchId).map(match -> new GivenRatings(
-                RatingWindow.closesAt(match.scoreEnteredAt()).orElse(null),
-                RatingWindow.isOpen(match.scoreEnteredAt(), Instant.now()),
+                windows.closesAt(match).orElse(null),
+                windows.isOpen(match, Instant.now()),
                 ratings.findByMatchIdAndRaterIdOrderByUpdatedAt(matchId, raterId)));
     }
 
@@ -133,7 +138,7 @@ public class RatingService {
         Instant now = Instant.now();
         return matches.findAttendedWithScoreEnteredAfter(raterId, now.minus(RatingWindow.DURATION)).stream()
                 // The query already keeps open windows; this keeps the rule in one place.
-                .filter(match -> RatingWindow.isOpen(match.scoreEnteredAt(), now))
+                .filter(match -> windows.isOpen(match, now))
                 .map(match -> toRate(match, raterId))
                 .toList();
     }
@@ -148,7 +153,7 @@ public class RatingService {
                 .collect(Collectors.toSet());
         Side otherSide = side == Side.A ? Side.B : Side.A;
         return new MatchToRate(
-                match, side, RatingWindow.closesAt(match.scoreEnteredAt()).orElseThrow(),
+                match, side, windows.closesAt(match).orElseThrow(),
                 rateable(match.playersOf(side), raterId, given, skipped),
                 rateable(match.playersOf(otherSide), raterId, given, skipped));
     }
@@ -188,13 +193,7 @@ public class RatingService {
         }
     }
 
-    private static void checkOpen(MatchSummary match, Instant now) {
-        if (!match.hasScore()) {
-            throw new RatingClosedException("Rating opens once the score is entered");
-        }
-        if (!RatingWindow.isOpen(match.scoreEnteredAt(), now)) {
-            throw new RatingClosedException("Rating closed " + RatingWindow.DURATION.toHours()
-                    + " hours after the score was entered");
-        }
+    private void checkOpen(MatchSummary match, Instant now) {
+        windows.checkOpen(match, now);
     }
 }

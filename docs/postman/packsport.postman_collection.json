@@ -3508,7 +3508,7 @@
                 "team-ratings"
               ]
             },
-            "description": "US-55. Both sides' collective ratings: per criterion the median, `null` below three voters (RG-09), and what you gave each side."
+            "description": "US-55. Both sides' collective ratings: per criterion the median, `null` below three voters (RG-09), and what you gave each side. `closedEarly` (#244): rating closed before the 72 h because every player had finished."
           },
           "event": [
             {
@@ -3517,7 +3517,8 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
-                  "pm.test(\"both sides\", () => pm.expect(pm.response.json().sides).to.have.length(2));"
+                  "pm.test(\"both sides\", () => pm.expect(pm.response.json().sides).to.have.length(2));",
+                  "pm.test(\"says whether rating closed early\", () => pm.expect(pm.response.json().closedEarly).to.be.a(\"boolean\"));"
                 ]
               }
             }

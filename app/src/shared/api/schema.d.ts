@@ -1514,6 +1514,7 @@ export interface components {
     MatchTeamRatingsResponse: {
       canRate?: boolean;
       categories?: components['schemas']['TeamCategory'][];
+      closedEarly?: boolean;
       /** Format: date-time */
       closesAt?: string;
       /** @enum {string} */

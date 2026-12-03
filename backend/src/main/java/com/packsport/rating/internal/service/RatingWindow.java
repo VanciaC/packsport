@@ -10,6 +10,10 @@ import java.util.Optional;
  * <p>
  * The window starts again if the score is entered again: a correction of the score
  * usually means the match is still fresh in everybody's mind.
+ * <p>
+ * #244: it closes earlier once every player with an account has finished ({@link EarlyClosure}).
+ * The overloads that take {@code closedEarlyAt} apply it; the services get it through
+ * {@link RatingWindows}.
  */
 public final class RatingWindow {
 
@@ -28,5 +32,19 @@ public final class RatingWindow {
         return scoreEnteredAt != null
                 && !now.isBefore(scoreEnteredAt)
                 && now.isBefore(scoreEnteredAt.plus(DURATION));
+    }
+
+    /**
+     * When rating closes: at {@code closedEarlyAt} if everyone finished before the end of the
+     * window (#244), else at the end of the window. Empty while there is no score.
+     */
+    public static Optional<Instant> closesAt(Instant scoreEnteredAt, Instant closedEarlyAt) {
+        return closesAt(scoreEnteredAt)
+                .map(end -> closedEarlyAt != null && closedEarlyAt.isBefore(end) ? closedEarlyAt : end);
+    }
+
+    /** Like {@link #isOpen(Instant, Instant)}, and closed from {@code closedEarlyAt} when given (#244). */
+    public static boolean isOpen(Instant scoreEnteredAt, Instant closedEarlyAt, Instant now) {
+        return isOpen(scoreEnteredAt, now) && (closedEarlyAt == null || now.isBefore(closedEarlyAt));
     }
 }
