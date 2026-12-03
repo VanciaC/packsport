@@ -229,11 +229,29 @@ public class PlayerDirectory {
         return playerService.changeAtout(playerId, sportCode, atoutCode);
     }
 
+    /** US-06: whether the player deleted their account. False for an unknown id. */
+    public boolean isDeleted(UUID id) {
+        return players.findById(id).map(Player::isDeleted).orElse(false);
+    }
+
+    /**
+     * US-06: the player deleted their account. {@link PlayerDeleting} goes first, synchronously in
+     * this transaction, so each module wipes or keeps what it holds of them; then the player row is
+     * anonymized and the photo deleted. The account module deletes the account itself.
+     *
+     * @return false if there is no such player
+     * @throws IllegalStateException if the player is a guest or already deleted
+     */
+    @Transactional
+    public boolean delete(UUID playerId) {
+        return playerService.delete(playerId);
+    }
+
     private static PlayerProfile toProfile(Player player) {
         return new PlayerProfile(player.getId(), player.getNickname(), player.getFullName(),
                 player.getDisplayName(), player.getTag(), player.getHandle(), player.isGuest(),
                 ImageLibrary.urlOf(player.getPhotoImageId()), player.getStrongFoot(), player.getPositions(),
                 player.isShowPosition(), player.isShowStrongFoot(), player.getAtouts(), player.isShowAtout(),
-                player.isShowManOfTheMatch(), player.getSex());
+                player.isShowManOfTheMatch(), player.getSex(), player.isDeleted());
     }
 }

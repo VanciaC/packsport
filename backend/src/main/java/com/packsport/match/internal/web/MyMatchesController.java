@@ -119,7 +119,7 @@ class MyMatchesController {
                     .map(profiles::get)
                     .filter(java.util.Objects::nonNull)
                     .map(profile -> new PlayerView(profile.id(), profile.displayName(), profile.handle(),
-                            profile.photoUrl(), profile.guest(), profile.sex()))
+                            profile.photoUrl(), profile.guest(), profile.sex(), profile.deleted()))
                     .toList();
         }
     }
@@ -136,7 +136,9 @@ class MyMatchesController {
     /**
      * @param photoUrl relative to the API, null without a photo
      * @param sex      null when not defined (#183), for grammatical agreement
+     * @param deleted  the player deleted their account (US-06): shown as "Joueur supprimé", not as a guest
      */
-    record PlayerView(UUID id, String displayName, String handle, String photoUrl, boolean guest, Sex sex) {
+    record PlayerView(UUID id, String displayName, String handle, String photoUrl, boolean guest, Sex sex,
+            boolean deleted) {
     }
 }

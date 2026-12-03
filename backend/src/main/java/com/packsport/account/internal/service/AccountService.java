@@ -125,6 +125,37 @@ public class AccountService {
         findToken(refreshToken).ifPresent(token -> closeSession(token.getSessionId(), Instant.now()));
     }
 
+    /**
+     * US-06: the player deletes their account, after typing their password again. Everything goes
+     * at once: the account with its sessions and email links (cascades), then the player, whom
+     * every module wipes ({@link com.packsport.player.PlayerDeleting}). One transaction: if any
+     * part fails, nothing is deleted. Failed passwords count like failed logins, so this route is
+     * no way around the login limit.
+     *
+     * @return false if the player has no account
+     * @throws TooManyLoginAttemptsException if the password failed too often recently
+     * @throws WrongPasswordException        if the password is not the account's
+     */
+    @Transactional(noRollbackFor = WrongPasswordException.class)
+    public boolean delete(UUID playerId, String password) {
+        Optional<Account> found = accounts.findByPlayerId(playerId);
+        if (found.isEmpty()) {
+            return false;
+        }
+        Account account = found.get();
+        limiter.checkAllowed(account.getEmail());
+        if (!passwordEncoder.matches(password == null ? "" : password, account.getPasswordHash())) {
+            limiter.recordFailure(account.getEmail());
+            throw new WrongPasswordException();
+        }
+        limiter.recordSuccess(account.getEmail());
+        accounts.delete(account);
+        // Written now: the sessions and email links go with it (ON DELETE CASCADE).
+        accounts.flush();
+        players.delete(playerId);
+        return true;
+    }
+
     public Optional<Account> findByPlayerId(UUID playerId) {
         return accounts.findByPlayerId(playerId);
     }

@@ -18,7 +18,9 @@ export type IconName =
   | 'assist'
   | 'boot'
   | 'user-plus'
-  | 'share';
+  | 'share'
+  | 'download'
+  | 'trash';
 
 export function Icon({
   name,
@@ -72,6 +74,10 @@ export function Icon({
           <Circle {...stroke} cx={10} cy={8} r={4} />
           <Path {...stroke} d="M3 21c0-4 3-6 7-6s7 2 7 6M19 8v6M16 11h6" />
         </>
+      ) : null}
+      {name === 'download' ? <Path {...stroke} d="M12 3v12M7 10l5 5 5-5M4 21h16" /> : null}
+      {name === 'trash' ? (
+        <Path {...stroke} d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6" />
       ) : null}
       {name === 'share' ? (
         <>

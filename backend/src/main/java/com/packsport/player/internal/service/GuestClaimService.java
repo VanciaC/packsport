@@ -53,7 +53,7 @@ public class GuestClaimService {
      */
     @Transactional
     public GuestClaimLink createLink(UUID guestId, UUID createdBy) {
-        players.findById(guestId).filter(Player::isGuest)
+        players.findById(guestId).filter(player -> player.isGuest() && !player.isDeleted())
                 .orElseThrow(() -> new IllegalArgumentException("Only a guest's profile can be taken back"));
         String token = newToken();
         Instant now = Instant.now();

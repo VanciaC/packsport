@@ -14,7 +14,10 @@ import { safeNext } from '../model/next';
  */
 export function LoginScreen() {
   const { status, signIn } = useAuth();
-  const next = safeNext(useLocalSearchParams().next);
+  const params = useLocalSearchParams();
+  const next = safeNext(params.next);
+  // US-06: back here right after deleting the account.
+  const deleted = params.deleted === '1';
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -39,6 +42,9 @@ export function LoginScreen() {
         </Text>
       </View>
       <Title>Connexion</Title>
+      {deleted ? (
+        <Notice tone="success" message="Ton compte a été supprimé. À bientôt sur le terrain !" />
+      ) : null}
       {error ? <Notice tone="error" message={error} /> : null}
       <TextField
         label="Email"

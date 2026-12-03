@@ -14,7 +14,8 @@ import type { MyMatch } from '../api/useMyMatches';
 export function GuestClaimsPanel({ match }: { match: MyMatch }) {
   const makeLink = useMatchGuestClaimLink(match.id ?? '');
   const guests = [...(match.sideA?.players ?? []), ...(match.sideB?.players ?? [])].filter(
-    (player) => player.guest,
+    // US-06: a player who deleted their account is no guest to claim.
+    (player) => player.guest && !player.deleted,
   );
   if (!match.createdByMe || guests.length === 0) return null;
 

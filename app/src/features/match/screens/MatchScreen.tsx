@@ -350,7 +350,10 @@ function Sheet({
                       className="min-w-0 flex-1 font-body-semibold text-sm text-ink"
                     >
                       {player.displayName}
-                      {player.guest ? <Text className="text-ink-muted"> · invité</Text> : null}
+                      {/* US-06: "Joueur supprimé" says it all, no "invité" after it. */}
+                      {player.guest && !player.deleted ? (
+                        <Text className="text-ink-muted"> · invité</Text>
+                      ) : null}
                     </Text>
                   </View>
                 </PlayerLink>

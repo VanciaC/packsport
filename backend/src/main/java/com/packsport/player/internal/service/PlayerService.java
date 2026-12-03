@@ -7,18 +7,22 @@ import com.packsport.media.StoredImage;
 import com.packsport.player.HandleTakenException;
 import com.packsport.player.InvalidAtoutException;
 import com.packsport.player.InvalidPositionException;
+import com.packsport.player.PlayerDeleting;
 import com.packsport.player.Sex;
 import com.packsport.player.StrongFoot;
 import com.packsport.player.internal.model.Player;
+import com.packsport.player.internal.repository.GuestClaimRepository;
 import com.packsport.player.internal.repository.PlayerRepository;
 import com.packsport.sport.SportCatalog;
 import com.packsport.sport.SportConfig;
 import com.packsport.sport.UnknownSportException;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
@@ -39,12 +43,43 @@ public class PlayerService {
     private final TagGenerator tags;
     private final ImageLibrary images;
     private final SportCatalog sports;
+    private final GuestClaimRepository guestClaims;
+    private final ApplicationEventPublisher events;
 
-    public PlayerService(PlayerRepository players, TagGenerator tags, ImageLibrary images, SportCatalog sports) {
+    public PlayerService(PlayerRepository players, TagGenerator tags, ImageLibrary images, SportCatalog sports,
+            GuestClaimRepository guestClaims, ApplicationEventPublisher events) {
         this.players = players;
         this.tags = tags;
         this.images = images;
         this.sports = sports;
+        this.guestClaims = guestClaims;
+        this.events = events;
+    }
+
+    /**
+     * US-06: the other modules wipe what they hold first ({@link PlayerDeleting}, synchronous),
+     * then the row is anonymized, the photo deleted and the guest links the player made dropped.
+     *
+     * @return false if there is no such player
+     * @throws IllegalStateException if the player is a guest or already deleted
+     */
+    @Transactional
+    public boolean delete(UUID playerId) {
+        return players.findById(playerId).map(player -> {
+            if (player.isGuest()) {
+                throw new IllegalStateException("Only a player with an account can be deleted");
+            }
+            events.publishEvent(new PlayerDeleting(playerId));
+            // The listeners clear the persistence context: the player loaded above is detached, and
+            // a change to it would never be written. Load it again.
+            Player current = players.findById(playerId).orElseThrow();
+            UUID photo = current.anonymize(Instant.now());
+            if (photo != null) {
+                images.delete(photo);
+            }
+            guestClaims.deleteByCreatedBy(playerId);
+            return true;
+        }).orElse(false);
     }
 
     /**

@@ -1,5 +1,6 @@
 package com.packsport.player.internal.web;
 
+import com.packsport.player.PlayerDirectory;
 import com.packsport.player.internal.model.Player;
 import com.packsport.player.internal.service.PlayerService;
 import org.junit.jupiter.api.Test;
@@ -19,7 +20,8 @@ import static org.mockito.BDDMockito.given;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 
 /**
- * Web slice test: only the MVC layer is started, PlayerService is mocked.
+ * Web slice test: only the MVC layer is started, PlayerService is mocked. PlayerDirectory too: the
+ * {@code @CurrentPlayer} resolver asks it whether the player deleted their account (US-06).
  * No database (and no Docker) needed. {@code jwt()} stands for a logged-in player.
  */
 @WebMvcTest(PlayerController.class)
@@ -30,6 +32,9 @@ class PlayerControllerTest {
 
     @MockitoBean
     private PlayerService playerService;
+
+    @MockitoBean
+    private PlayerDirectory playerDirectory;
 
     @Test
     void listsPlayers() {

@@ -16,4 +16,7 @@ public interface ManOfTheMatchVoteRepository extends JpaRepository<ManOfTheMatch
 
     /** The votes of several matches at once: the card counts a player's titles over a period. */
     List<ManOfTheMatchVote> findByMatchIdIn(Collection<UUID> matchIds);
+
+    /** US-06: every vote the player gave, for their export. */
+    List<ManOfTheMatchVote> findByVoterId(UUID voterId);
 }
