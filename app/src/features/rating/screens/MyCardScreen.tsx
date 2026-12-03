@@ -3,10 +3,9 @@ import { router } from 'expo-router';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 
 import { MyAvatarLink, useMe } from '@/features/account';
-import { useSport } from '@/features/sport';
 import { DEFAULT_SPORT } from '@/shared/config';
 import { useTheme } from '@/shared/theme';
-import { Icon, Logo, Notice, Screen, Segmented, Title, useWideLayout } from '@/shared/ui';
+import { Icon, Notice, Screen, Segmented, Title } from '@/shared/ui';
 
 import { useCardComparison } from '../api/useCardComparison';
 import { useCardHistory } from '../api/useCardHistory';
@@ -53,11 +52,8 @@ export function MyCardScreen() {
   // US-18: the history over the same period; one match leads to every match.
   const historyPeriod: HistoryPeriod = isOneMatch(period) ? 'ALL_TIME' : period;
   const history = useCardHistory(DEFAULT_SPORT, historyPeriod);
-  const sport = useSport(DEFAULT_SPORT);
   // Null until the player picks a branch: the strongest one is selected meanwhile (#142).
   const [picked, setSelected] = useState<number | null>(null);
-  const wide = useWideLayout();
-  const avatar = <MyAvatarLink />;
   // US-59 (#188): looking at the card clears what reached it since the last look.
   const markSeen = useMarkCardSeen(DEFAULT_SPORT);
   // The ceremony stays open after the reveal (the news is gone by then) until "Voir ma carte".
@@ -70,29 +66,22 @@ export function MyCardScreen() {
     if (period === 'LAST_MATCH' && newRatings > 0 && !newMatchCard) clearNews();
   }, [period, newRatings, newMatchCard, clearNews]);
 
-  // On a wide window the sidebar shows the logo and the sport.
-  const header = wide ? (
-    <View className="flex-row items-center justify-between">
-      <Title
-        subtitle={
-          card.data
-            ? cardBasis(card.data.matchesRated ?? 0, period, card.data.periodStart)
-            : undefined
-        }
-      >
-        Ma carte
-      </Title>
-      {avatar}
-    </View>
-  ) : (
-    <View className="flex-row items-center justify-between">
-      <Logo />
-      <View className="flex-row items-center gap-2">
-        {sport.data?.name ? (
-          <Text className="font-body text-xs text-ink-muted">{sport.data.name}</Text>
-        ) : null}
-        {avatar}
+  // The page's name, as on every tab (the logo and the sport stay on the home page and the
+  // sidebar).
+  const header = (
+    <View className="flex-row items-center justify-between gap-3">
+      <View className="min-w-0 flex-1">
+        <Title
+          subtitle={
+            card.data
+              ? cardBasis(card.data.matchesRated ?? 0, period, card.data.periodStart)
+              : undefined
+          }
+        >
+          Ma carte
+        </Title>
       </View>
+      <MyAvatarLink />
     </View>
   );
 
