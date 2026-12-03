@@ -12,6 +12,8 @@ type Props = SliderScale & {
   valueText?: string;
   /** Colour of the filled part and the thumb. */
   tone?: 'brand' | 'fair-play';
+  /** Shown, faded, but not moved by a touch or a screen reader, e.g. a rating already validated. */
+  disabled?: boolean;
 };
 
 const FILL = { brand: 'bg-brand', 'fair-play': 'bg-fair-play' } as const;
@@ -34,6 +36,7 @@ export function Slider({
   label,
   valueText,
   tone = 'brand',
+  disabled = false,
 }: Props) {
   const scale = { min, max, step };
   const [width, setWidth] = useState(0);
@@ -64,18 +67,19 @@ export function Slider({
         now: value,
         text: valueText ? `${value}, ${valueText}` : undefined,
       }}
-      accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
+      accessibilityState={{ disabled }}
+      accessibilityActions={disabled ? [] : [{ name: 'increment' }, { name: 'decrement' }]}
       onAccessibilityAction={(event) =>
         onChange(stepped(value, event.nativeEvent.actionName === 'increment' ? 1 : -1, scale))
       }
       onLayout={(event: LayoutChangeEvent) => setWidth(event.nativeEvent.layout.width)}
-      onStartShouldSetResponder={() => true}
-      onMoveShouldSetResponder={() => true}
+      onStartShouldSetResponder={() => !disabled}
+      onMoveShouldSetResponder={() => !disabled}
       // Keep the drag when the page would like to scroll.
       onResponderTerminationRequest={() => false}
       onResponderGrant={onGrant}
       onResponderMove={onMove}
-      className="h-8 cursor-pointer justify-center"
+      className={`h-8 justify-center ${disabled ? 'opacity-40' : 'cursor-pointer'}`}
     >
       <View pointerEvents="none" className="h-2 overflow-hidden rounded-full bg-raised">
         <View style={{ width: percent }} className={`h-2 rounded-full ${FILL[tone]}`} />

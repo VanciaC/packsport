@@ -18,6 +18,7 @@ export function RatingSlider({
   value,
   onChange,
   inline = false,
+  disabled = false,
 }: {
   code: string;
   apiName?: string;
@@ -26,6 +27,8 @@ export function RatingSlider({
   onChange: (value: number) => void;
   /** Name, slider and value on one line (#45): the rating page holds in one screen. */
   inline?: boolean;
+  /** Locked, e.g. once the player is validated, until "Modifier" (#245). */
+  disabled?: boolean;
 }) {
   const { name } = categoryLabel(code, apiName);
   const said = verdict(value);
@@ -40,6 +43,7 @@ export function RatingSlider({
       label={name}
       valueText={said}
       tone={inRadar ? 'brand' : 'fair-play'}
+      disabled={disabled}
     />
   );
   if (inline) {
