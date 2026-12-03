@@ -20,8 +20,6 @@ export function ClaimGuestScreen() {
   const { token } = useLocalSearchParams<{ token: string }>();
   const auth = useAuth();
   const claim = useGuestClaim(token);
-  const merge = useMergeGuest(token ?? '');
-  const me = useMe();
 
   const header = (
     <View className="pb-2 pt-8">
@@ -64,7 +62,6 @@ export function ClaimGuestScreen() {
 
   const { guestName, invitedByName, expiresAt } = claim.data;
   const until = claimDeadline(expiresAt);
-  const refused = merge.data ?? null;
 
   return (
     <Screen>
@@ -80,35 +77,7 @@ export function ClaimGuestScreen() {
         </Text>
       </Panel>
       {auth.status === 'signedIn' ? (
-        <View className="gap-3">
-          <Text className="font-body text-sm text-ink-muted">
-            Tu es déjà {agree(me.data?.sex, 'connecté', 'connectée')} : le profil « {guestName} »
-            sera fusionné dans ton compte, puis disparaîtra. Si tu n’es pas {guestName}, ne fais
-            rien.
-          </Text>
-          {refused ? (
-            <Notice
-              tone="error"
-              message={
-                refused.sharedMatches && refused.sharedMatches.length > 0
-                  ? `${refused.error} (${refused.sharedMatches.map((date) => claimDeadline(date)).join(', ')})`
-                  : refused.error
-              }
-            />
-          ) : null}
-          <View className="self-start">
-            <ConfirmButton
-              label="Récupérer ce profil"
-              title={`Fusionner « ${guestName} » dans ton compte ?`}
-              message="Ses matchs, ses stats et ses notes passent sur ton compte. C’est définitif."
-              confirmLabel="Fusionner"
-              loading={merge.isPending}
-              onConfirm={async () => {
-                if ((await merge.mutateAsync()) === null) router.replace('/card');
-              }}
-            />
-          </View>
-        </View>
+        <MergeGuest token={token ?? ''} guestName={guestName ?? ''} />
       ) : (
         <View className="gap-3">
           <Button
@@ -130,5 +99,46 @@ export function ClaimGuestScreen() {
         </View>
       )}
     </Screen>
+  );
+}
+
+/**
+ * Logged in: the guest is merged into the account, after a confirmation; refused when both
+ * played the same match. Its own component, so the account is asked for only when there is one.
+ */
+function MergeGuest({ token, guestName }: { token: string; guestName: string }) {
+  const merge = useMergeGuest(token);
+  const me = useMe();
+  const refused = merge.data ?? null;
+
+  return (
+    <View className="gap-3">
+      <Text className="font-body text-sm text-ink-muted">
+        Tu es déjà {agree(me.data?.sex, 'connecté', 'connectée')} : le profil « {guestName} » sera
+        fusionné dans ton compte, puis disparaîtra. Si tu n’es pas {guestName}, ne fais rien.
+      </Text>
+      {refused ? (
+        <Notice
+          tone="error"
+          message={
+            refused.sharedMatches && refused.sharedMatches.length > 0
+              ? `${refused.error} (${refused.sharedMatches.map((date) => claimDeadline(date)).join(', ')})`
+              : refused.error
+          }
+        />
+      ) : null}
+      <View className="self-start">
+        <ConfirmButton
+          label="Récupérer ce profil"
+          title={`Fusionner « ${guestName} » dans ton compte ?`}
+          message="Ses matchs, ses stats et ses notes passent sur ton compte. C’est définitif."
+          confirmLabel="Fusionner"
+          loading={merge.isPending}
+          onConfirm={async () => {
+            if ((await merge.mutateAsync()) === null) router.replace('/card');
+          }}
+        />
+      </View>
+    </View>
   );
 }

@@ -40,13 +40,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [playerId, setPlayerId] = useState<string | null>(null);
 
   useEffect(() => {
+    let wasSignedIn = false;
     const unsubscribe = onSessionChange((tokens) => {
       setPlayerId(tokens?.playerId ?? null);
       setStatus(tokens ? 'signedIn' : 'signedOut');
-      if (!tokens) {
-        // Another player may log in next: drop everything cached for this one.
+      if (!tokens && wasSignedIn) {
+        // Another player may log in next: drop everything cached for this one. Only on a real
+        // logout: a call made while logged out also ends here, and clearing then would cancel
+        // the public queries in flight, which would start again, and again.
         queryClient.clear();
       }
+      wasSignedIn = tokens !== null;
     });
     refresh().then((tokens) => {
       if (!tokens) {
