@@ -23,8 +23,8 @@ export function MyAvatarLink() {
     <Link href="/profile" asChild>
       <Pressable accessibilityRole="link" accessibilityLabel="Mon profil et réglages" hitSlop={8}>
         <Avatar name={name} photoUri={apiUrl(me.data?.photoUrl)} />
-        <View className="absolute -bottom-1 -right-1 h-[18px] w-[18px] items-center justify-center rounded-full border-2 border-canvas bg-raised">
-          <Icon name="settings" color={colors.ink} size={11} strokeWidth={2.4} />
+        <View className="absolute -bottom-1.5 -right-1.5 h-[22px] w-[22px] items-center justify-center rounded-full border-2 border-canvas bg-brand">
+          <Icon name="settings" color={colors['on-brand']} size={14} strokeWidth={2.4} />
         </View>
       </Pressable>
     </Link>
