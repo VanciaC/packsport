@@ -1,1 +1,1 @@
-export { FriendsRoute as default } from '@/features/pack';
+export { FriendsRoute as default } from '@/features/social';

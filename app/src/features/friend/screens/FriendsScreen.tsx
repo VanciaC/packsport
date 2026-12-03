@@ -29,7 +29,7 @@ export function FriendsScreen() {
   );
 }
 
-/** The page without its frame and title: also the "Amis" side of "Pack" on a phone (#233). */
+/** The page without its frame and title: also the "Amis" side of "Social" on a phone (#233). */
 export function FriendsContent() {
   const { colors } = useTheme();
   const friends = useFriends();

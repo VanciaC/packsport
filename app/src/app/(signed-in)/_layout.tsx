@@ -20,8 +20,8 @@ import { SideNav, SideNavItem, Tab, TabAction, TabBar, useWideLayout } from '@/s
  * sidebar of the desktop mock-up (#123). Both list the same routes. Sections whose screens
  * don't exist yet show but stay inactive (#37, #56, #28). "Noter" shows how many teammates
  * are left to rate (#128), "Ma carte" a "NEW" sticker when ratings or a new card arrived since the last look (#188).
- * On a phone (#233), "Pack" gathers "Mes équipes" and "Mes amis" in one tab; "/teams" and
- * "/friends" open it there, and "/pack" opens them on a wide window.
+ * On a phone (#233), "Social" gathers "Mes équipes" and "Mes amis" in one tab; "/teams" and
+ * "/friends" open it there, and "/social" opens them on a wide window.
  * The tabs keep the pages visited (`options={{ backBehavior: 'history' }}`, #224): going back returns to the page
  * the player came from, not to the first tab.
  */
@@ -84,7 +84,7 @@ export default function SignedInLayout() {
             <TabTrigger name="match" href="/match" style={HIDDEN} />
             <TabTrigger name="card-history" href="/card-history" style={HIDDEN} />
             <TabTrigger name="match-card" href="/match-card" style={HIDDEN} />
-            <TabTrigger name="pack" href="/pack" style={HIDDEN} />
+            <TabTrigger name="social" href="/social" style={HIDDEN} />
           </SideNav>
         </TabList>
         <TabSlot style={SLOT} />
@@ -110,8 +110,8 @@ export default function SignedInLayout() {
             <Tab label="Ma carte" icon="card" news={cardNews} />
           </TabTrigger>
           {/* #233: the teams and the friends share one tab on a phone; badges will go in the card. */}
-          <TabTrigger name="pack" href="/pack" asChild>
-            <Tab label="Pack" icon="team" badge={teamInvitations + friendRequests} />
+          <TabTrigger name="social" href="/social" asChild>
+            <Tab label="Social" icon="team" badge={teamInvitations + friendRequests} />
           </TabTrigger>
           <TabTrigger name="profile" href="/profile" style={HIDDEN} />
           <TabTrigger name="self-assessment" href="/self-assessment" style={HIDDEN} />

@@ -1,14 +1,14 @@
 /**
- * "Pack" on a phone (#233), without React: the teams and the friends in one tab, two segments.
- * The segment is in the URL (`/pack?tab=amis`), so a link opens the right one.
+ * "Social" on a phone (#233), without React: the teams and the friends in one tab, two segments.
+ * The segment is in the URL (`/social?tab=amis`), so a link opens the right one.
  */
 
-export type PackTab = 'equipes' | 'amis';
+export type SocialTab = 'equipes' | 'amis';
 
-export const PACK_TABS: readonly PackTab[] = ['equipes', 'amis'];
+export const SOCIAL_TABS: readonly SocialTab[] = ['equipes', 'amis'];
 
 /** The segment a URL asks for; the teams when it names none or a wrong one. */
-export function packTab(param: string | string[] | undefined): PackTab {
+export function socialTab(param: string | string[] | undefined): SocialTab {
   const value = Array.isArray(param) ? param[0] : param;
   return value === 'amis' ? 'amis' : 'equipes';
 }
@@ -25,10 +25,10 @@ export function isHorizontalSwipe(dx: number, dy: number): boolean {
 }
 
 /** The segment after a swipe: left shows the next one, right the previous one. */
-export function swipedTab(current: PackTab, dx: number): PackTab {
+export function swipedTab(current: SocialTab, dx: number): SocialTab {
   if (Math.abs(dx) < SWIPE_DISTANCE) return current;
-  const index = PACK_TABS.indexOf(current) + (dx < 0 ? 1 : -1);
-  return PACK_TABS[Math.min(PACK_TABS.length - 1, Math.max(0, index))];
+  const index = SOCIAL_TABS.indexOf(current) + (dx < 0 ? 1 : -1);
+  return SOCIAL_TABS[Math.min(SOCIAL_TABS.length - 1, Math.max(0, index))];
 }
 
 /** "Amis · 2": the label of a segment, with what waits there. */
