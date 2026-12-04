@@ -79,8 +79,10 @@ function Shine({
 /**
  * The arrival of a new match card (US-59, #188), on its own stage over the app: the card
  * floats face down in a halo, rays turning behind it. Tap it: it shakes as it charges, a flash
- * bursts with sparks, the card turns over with a bounce, then the overall ring fills up, the rating lands like a stamp that a glint crosses now and then, and
- * a "Nouvelle carte" banner slides in. With reduced motion, the card is simply shown.
+ * bursts with sparks, the card turns over with a bounce, then the overall ring fills up, the
+ * rating lands like a stamp that a glint crosses now and then, and a "Nouvelle carte" banner
+ * slides in; "Voir ma carte" or a tap beside the card closes. With reduced motion, the card is
+ * simply shown.
  *
  * Two things of the web to keep in mind here: a Modal is drawn outside the theme's view, so
  * ThemeScope brings the colours back (#45); and className is not applied to Animated views, so
@@ -307,7 +309,13 @@ export function NewCardCeremony({
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <ThemeScope>
         <View className="flex-1 items-center justify-center overflow-hidden">
-          <View style={[FILL, { backgroundColor: stage }]} />
+          {/* The stage itself: a tap beside the card closes, once it is turned over (before, a
+              tap beside it would skip the reveal). "Voir ma carte" stays the labelled way out. */}
+          <Pressable
+            accessible={false}
+            onPress={phase === 'revealed' ? onClose : undefined}
+            style={[FILL, { backgroundColor: stage }]}
+          />
 
           {/* Rays turning behind the card, brighter once it is out. */}
           <View pointerEvents="none" style={CENTRE}>
@@ -574,7 +582,7 @@ export function NewCardCeremony({
             ) : null}
           </Animated.View>
 
-          <View className="mt-10 min-h-[132px] items-center gap-3">
+          <View pointerEvents="box-none" className="mt-10 min-h-[132px] items-center gap-3">
             {phase === 'waiting' ? (
               <Text className="font-body-semibold text-base" style={{ color: highlight }}>
                 Touche la carte pour la révéler
