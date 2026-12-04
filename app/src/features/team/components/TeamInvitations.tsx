@@ -1,7 +1,7 @@
-import { View } from 'react-native';
+import { Text, View } from 'react-native';
 
-import { PersonRow } from '@/features/friend';
-import { Button, Panel, useErrorToast } from '@/shared/ui';
+import { apiUrl } from '@/shared/config';
+import { Button, Crest, Panel, useErrorToast } from '@/shared/ui';
 
 import { useAnswerTeamInvitation, useTeamInvitations } from '../api/useTeams';
 import { memberCount } from '../model/teams';
@@ -18,14 +18,27 @@ export function TeamInvitations() {
   if (list.length === 0) return null;
 
   return (
-    <Panel title="Invitations d’équipe" hint="Un capitaine veut te compter parmi les siens">
+    <Panel title="Invitations d’équipe" hint="Une équipe veut te compter parmi les siens">
       {list.map((invitation) => (
-        <PersonRow
+        // #175: the team's crest, the face of who invited being in the line under it.
+        <View
           key={invitation.teamId}
-          name={invitation.teamName ?? ''}
-          detail={`${invitation.invitedByName ?? 'Un capitaine'} t’invite · ${memberCount(invitation.memberCount ?? 0)}`}
-          photoUrl={invitation.invitedByPhotoUrl}
+          className="flex-row flex-wrap items-center gap-3 rounded-xl border border-line bg-canvas px-3 py-2"
         >
+          <Crest
+            name={invitation.teamName ?? ''}
+            uri={apiUrl(invitation.crestUrl)}
+            color={invitation.color}
+            size={40}
+          />
+          <View className="min-w-[160px] flex-1">
+            <Text numberOfLines={1} className="font-body-semibold text-sm text-ink">
+              {invitation.teamName}
+            </Text>
+            <Text numberOfLines={1} className="font-body text-xs text-ink-muted">
+              {`${invitation.invitedByName ?? 'Une équipe'} t’invite · ${memberCount(invitation.memberCount ?? 0)}`}
+            </Text>
+          </View>
           <View className="flex-row gap-2">
             <Button
               label="Refuser"
@@ -45,7 +58,7 @@ export function TeamInvitations() {
               }
             />
           </View>
-        </PersonRow>
+        </View>
       ))}
     </Panel>
   );

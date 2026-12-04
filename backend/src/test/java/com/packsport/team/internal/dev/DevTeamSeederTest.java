@@ -45,7 +45,7 @@ class DevTeamSeederTest {
                 .hasSize(2)
                 .allSatisfy(team -> {
                     assertThat(team.getSportCode()).isEqualTo("FOOTBALL");
-                    assertThat(team.captainIds()).containsExactly(team.getCreatedBy());
+                    assertThat(team.captainId()).isEqualTo(team.getCreatedBy());
                 })
                 .extracting(Team::getName, Team::getColor)
                 .containsExactlyInAnyOrder(

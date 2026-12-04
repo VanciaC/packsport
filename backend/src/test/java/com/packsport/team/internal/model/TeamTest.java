@@ -31,7 +31,7 @@ class TeamTest {
             assertThat(member.getRole()).isEqualTo(TeamRole.CAPTAIN);
             assertThat(member.getJoinedAt()).isEqualTo(team.getCreatedAt());
         });
-        assertThat(team.captainIds()).containsExactly(CREATOR);
+        assertThat(team.captainId()).isEqualTo(CREATOR);
     }
 
     @Test
@@ -90,6 +90,102 @@ class TeamTest {
         assertThatThrownBy(() -> team.removeMember(captain)).isInstanceOf(IllegalArgumentException.class);
         assertThat(team.removeMember(member)).isTrue();
         assertThat(team.removeMember(member)).isFalse();
-        assertThat(team.captainIds()).containsExactly(captain);
+        assertThat(team.captainId()).isEqualTo(captain);
+    }
+
+    @Test
+    void aMemberLeavesButTheCaptainHandsTheArmbandOverFirst() {
+        UUID captain = UUID.randomUUID();
+        UUID member = UUID.randomUUID();
+        Team team = new Team("FOOTBALL", "FC Boulot", null, captain, "K7Q");
+        team.addMember(member, java.time.Instant.now());
+
+        assertThatThrownBy(() -> team.leave(captain)).isInstanceOf(CaptainMustHandOverException.class);
+        assertThat(team.leave(member)).isTrue();
+        assertThat(team.leave(member)).isFalse();
+    }
+
+    @Test
+    void theCaptainHandsTheArmbandOverAndStaysAsAManager() {
+        UUID captain = UUID.randomUUID();
+        UUID member = UUID.randomUUID();
+        Team team = new Team("FOOTBALL", "FC Boulot", null, captain, "K7Q");
+        team.addMember(member, java.time.Instant.now());
+
+        assertThat(team.handOver(member)).isTrue();
+
+        assertThat(team.captainId()).isEqualTo(member);
+        assertThat(team.roleOf(captain)).contains(TeamRole.MANAGER);
+        assertThat(team.leave(captain)).isTrue();
+        assertThat(team.handOver(UUID.randomUUID())).isFalse();
+        assertThatThrownBy(() -> team.handOver(member)).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void theCaptainNamesAndDemotesManagersWhoManageTheTeam() {
+        UUID captain = UUID.randomUUID();
+        UUID member = UUID.randomUUID();
+        Team team = new Team("FOOTBALL", "FC Boulot", null, captain, "K7Q");
+        team.addMember(member, java.time.Instant.now());
+        assertThat(team.isManagedBy(member)).isFalse();
+
+        assertThat(team.changeRole(member, TeamRole.MANAGER)).isTrue();
+        assertThat(team.isManagedBy(member)).isTrue();
+        assertThat(team.isCaptain(member)).isFalse();
+
+        assertThat(team.changeRole(member, TeamRole.MEMBER)).isTrue();
+        assertThat(team.isManagedBy(member)).isFalse();
+        assertThat(team.changeRole(UUID.randomUUID(), TeamRole.MANAGER)).isFalse();
+    }
+
+    @Test
+    void thereIsOneCaptainOnlyHandedOverNeverNamed() {
+        UUID captain = UUID.randomUUID();
+        UUID member = UUID.randomUUID();
+        Team team = new Team("FOOTBALL", "FC Boulot", null, captain, "K7Q");
+        team.addMember(member, java.time.Instant.now());
+
+        assertThatThrownBy(() -> team.changeRole(member, TeamRole.CAPTAIN))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> team.changeRole(captain, TeamRole.MEMBER))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> team.removeMember(captain)).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void aNewRoleKeepsTheJoinDate() {
+        UUID captain = UUID.randomUUID();
+        UUID member = UUID.randomUUID();
+        java.time.Instant joined = java.time.Instant.parse("2026-11-01T10:00:00Z");
+        Team team = new Team("FOOTBALL", "FC Boulot", null, captain, "K7Q");
+        team.addMember(member, joined);
+
+        team.changeRole(member, TeamRole.MANAGER);
+
+        assertThat(team.getMembers()).filteredOn(m -> m.getPlayerId().equals(member))
+                .singleElement()
+                .satisfies(m -> assertThat(m.getJoinedAt()).isEqualTo(joined));
+    }
+
+    @Test
+    void aRenamedTeamKeepsItsTag() {
+        Team team = new Team("FOOTBALL", "FC Boulot", null, CREATOR, "K7Q");
+
+        team.rename("  Les Collègues ");
+
+        assertThat(team.handle()).isEqualTo("Les Collègues#K7Q");
+        assertThatThrownBy(() -> team.rename(" ")).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void aNewCrestGivesBackThePreviousOne() {
+        Team team = new Team("FOOTBALL", "FC Boulot", null, CREATOR, "K7Q");
+        UUID first = UUID.randomUUID();
+        UUID second = UUID.randomUUID();
+
+        assertThat(team.changeCrest(first)).isNull();
+        assertThat(team.changeCrest(second)).isEqualTo(first);
+        assertThat(team.changeCrest(null)).isEqualTo(second);
+        assertThat(team.getCrestImageId()).isNull();
     }
 }

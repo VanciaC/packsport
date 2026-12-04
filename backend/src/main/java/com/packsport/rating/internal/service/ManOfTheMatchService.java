@@ -15,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -99,6 +100,26 @@ public class ManOfTheMatchService {
         Map<UUID, List<ManOfTheMatchVote>> byMatch = votes.findByMatchIdIn(matchIds).stream()
                 .collect(Collectors.groupingBy(ManOfTheMatchVote::getMatchId));
         return (int) byMatch.values().stream().filter(matchVotes -> leaders(matchVotes).contains(playerId)).count();
+    }
+
+    /**
+     * The men of the match of these matches (US-11), ties included, by match id; a match without
+     * votes is left out.
+     */
+    public Map<UUID, List<UUID>> winnersOf(Collection<UUID> matchIds) {
+        if (matchIds.isEmpty()) {
+            return Map.of();
+        }
+        Map<UUID, List<UUID>> winners = new HashMap<>();
+        votes.findByMatchIdIn(matchIds).stream()
+                .collect(Collectors.groupingBy(ManOfTheMatchVote::getMatchId))
+                .forEach((matchId, matchVotes) -> {
+                    List<UUID> leaders = leaders(matchVotes);
+                    if (!leaders.isEmpty()) {
+                        winners.put(matchId, leaders);
+                    }
+                });
+        return winners;
     }
 
     /** The most voted players, all of them on a tie; empty without votes. */

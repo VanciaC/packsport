@@ -1,5 +1,6 @@
 package com.packsport.match.internal.web;
 
+import com.packsport.match.TeamLooks;
 import com.packsport.account.CurrentPlayer;
 import com.packsport.match.internal.service.LineupClosedException;
 import com.packsport.match.internal.service.MatchLineupService;
@@ -23,9 +24,11 @@ import java.util.UUID;
 class MatchLineupController {
 
     private final MatchLineupService lineups;
+    private final TeamLooks looks;
 
-    MatchLineupController(MatchLineupService lineups) {
+    MatchLineupController(MatchLineupService lineups, TeamLooks looks) {
         this.lineups = lineups;
+        this.looks = looks;
     }
 
     /** Adds a guest (a player without the app) to side A or B. Answers the match. */
@@ -35,14 +38,14 @@ class MatchLineupController {
             @PathVariable UUID matchId,
             @PathVariable Side side,
             @Valid @RequestBody AddMatchGuestRequest request) {
-        return ResponseEntity.of(lineups.addGuest(matchId, side, request.name(), playerId).map(MatchResponse::from));
+        return ResponseEntity.of(lineups.addGuest(matchId, side, request.name(), playerId).map(match -> MatchResponse.from(match, looks)));
     }
 
     /** Takes a player out of the match, someone who won't come. Answers the match. */
     @DeleteMapping("/api/matches/{matchId}/players/{playerId}")
     ResponseEntity<MatchResponse> removePlayerFromMatch(
             @CurrentPlayer UUID byId, @PathVariable UUID matchId, @PathVariable UUID playerId) {
-        return ResponseEntity.of(lineups.removePlayer(matchId, playerId, byId).map(MatchResponse::from));
+        return ResponseEntity.of(lineups.removePlayer(matchId, playerId, byId).map(match -> MatchResponse.from(match, looks)));
     }
 
     /** Blank or too long name, side full, player not in the match, the side's referent. */

@@ -17,6 +17,7 @@ import java.time.Instant;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.regex.Pattern;
@@ -50,6 +51,10 @@ public class Team {
 
     @Enumerated(EnumType.STRING)
     private TeamColor color;
+
+    /** The crest's image in the media module (#175); null without a crest. */
+    @Column(name = "crest_image_id")
+    private UUID crestImageId;
 
     @Column(name = "created_by", nullable = false, updatable = false)
     private UUID createdBy;
@@ -99,11 +104,13 @@ public class Team {
                 .toList();
     }
 
-    public List<UUID> captainIds() {
-        return getMembers().stream()
+    /** The team's captain (US-10); null only while an account deletion hands the team over. */
+    public UUID captainId() {
+        return members.stream()
                 .filter(member -> member.getRole() == TeamRole.CAPTAIN)
                 .map(TeamMember::getPlayerId)
-                .toList();
+                .findFirst()
+                .orElse(null);
     }
 
     public boolean isMember(UUID playerId) {
@@ -111,11 +118,25 @@ public class Team {
     }
 
     public boolean isCaptain(UUID playerId) {
-        return captainIds().contains(playerId);
+        return roleOf(playerId).filter(role -> role == TeamRole.CAPTAIN).isPresent();
+    }
+
+    /** Captain or manager (US-10): may change the roster, the invitations and the team's look. */
+    public boolean isManagedBy(UUID playerId) {
+        return roleOf(playerId).filter(TeamRole::manages).isPresent();
+    }
+
+    /** The player's role; empty if they are not in the team. */
+    public Optional<TeamRole> roleOf(UUID playerId) {
+        return member(playerId).map(TeamMember::getRole);
+    }
+
+    private Optional<TeamMember> member(UUID playerId) {
+        return members.stream().filter(member -> member.getPlayerId().equals(playerId)).findFirst();
     }
 
     /**
-     * A player joins as a member (#86), after accepting a captain's invitation.
+     * A player joins as a member (#86), after accepting an invitation.
      *
      * @throws IllegalArgumentException if they are already in the team
      */
@@ -126,17 +147,111 @@ public class Team {
     }
 
     /**
-     * A captain takes a member out of the team (US-10). The player keeps their past matches: a
-     * match has its own copy of the line-ups.
+     * Takes a member out of the team (US-10). The player keeps their past matches: a match has
+     * its own copy of the line-ups.
      *
      * @return false if the player is not in the team
-     * @throws IllegalArgumentException if the player is a captain: a team always keeps one
+     * @throws IllegalArgumentException if the player is the captain
      */
     public boolean removeMember(UUID playerId) {
         if (isCaptain(playerId)) {
-            throw new IllegalArgumentException("A captain cannot be removed from the team");
+            throw new IllegalArgumentException("The captain cannot be removed from the team");
         }
         return members.removeIf(member -> member.getPlayerId().equals(playerId));
+    }
+
+    /**
+     * A member leaves the team (US-10). They keep their past matches: a match has its own copy of
+     * the line-ups.
+     *
+     * @return false if the player is not in the team
+     * @throws CaptainMustHandOverException if they are the captain
+     */
+    public boolean leave(UUID playerId) {
+        if (isCaptain(playerId)) {
+            throw new CaptainMustHandOverException();
+        }
+        return members.removeIf(member -> member.getPlayerId().equals(playerId));
+    }
+
+    /**
+     * The captain names a member manager, or makes a manager a member again (US-10).
+     *
+     * @param role MANAGER or MEMBER
+     * @return false if the player is not in the team
+     * @throws IllegalArgumentException if the role is CAPTAIN (the armband is handed over) or the
+     *                                  player is the captain
+     */
+    public boolean changeRole(UUID playerId, TeamRole role) {
+        if (role == TeamRole.CAPTAIN) {
+            throw new IllegalArgumentException("The captain hands the armband over instead");
+        }
+        Optional<TeamMember> member = member(playerId);
+        if (member.isEmpty()) {
+            return false;
+        }
+        if (member.get().getRole() == TeamRole.CAPTAIN) {
+            throw new IllegalArgumentException("The captain hands the armband over to change role");
+        }
+        replace(member.get(), role);
+        return true;
+    }
+
+    /**
+     * The captain hands the armband over to another member (US-10), who becomes captain; the
+     * former captain stays as a manager.
+     *
+     * @return false if the player is not in the team
+     * @throws IllegalArgumentException if they are the captain already
+     */
+    public boolean handOver(UUID playerId) {
+        Optional<TeamMember> next = member(playerId);
+        if (next.isEmpty()) {
+            return false;
+        }
+        if (next.get().getRole() == TeamRole.CAPTAIN) {
+            throw new IllegalArgumentException("The player is the captain already");
+        }
+        member(captainId()).ifPresent(captain -> replace(captain, TeamRole.MANAGER));
+        replace(next.get(), TeamRole.CAPTAIN);
+        return true;
+    }
+
+    // An element of the collection is replaced, never changed in place: Hibernate rewrites the row.
+    private void replace(TeamMember member, TeamRole role) {
+        members.remove(member);
+        members.add(new TeamMember(member.getPlayerId(), role, member.getJoinedAt()));
+    }
+
+    /**
+     * A captain renames the team (US-07); its tag stays, so the handle follows the name.
+     *
+     * @throws IllegalArgumentException if the name is blank or too long
+     */
+    public void rename(String newName) {
+        this.name = normalizeName(newName);
+    }
+
+    /** A captain picks the team's colour (US-07); null for none. */
+    public void changeColor(TeamColor newColor) {
+        this.color = newColor;
+    }
+
+    /**
+     * A captain sets the team's crest (#175).
+     *
+     * @param imageId the new crest's image, or null to take it off
+     * @return the previous crest's image, for the caller to delete; null if there was none
+     */
+    public UUID changeCrest(UUID imageId) {
+        UUID previous = crestImageId;
+        this.crestImageId = imageId;
+        return previous;
+    }
+
+    /** Null when the team has no crest. */
+    public UUID getCrestImageId() {
+        return crestImageId;
     }
 
     public UUID getId() {

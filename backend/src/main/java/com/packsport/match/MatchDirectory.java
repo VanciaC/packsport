@@ -3,6 +3,7 @@ package com.packsport.match;
 import com.packsport.match.internal.model.Match;
 import com.packsport.match.internal.model.PlayerStat;
 import com.packsport.match.internal.repository.MatchRepository;
+import com.packsport.sport.PeriodScore;
 import com.packsport.sport.Score;
 import com.packsport.sport.Side;
 import com.packsport.sport.SportCatalog;
@@ -11,6 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -116,6 +118,38 @@ public class MatchDirectory {
         return sides;
     }
 
+    /** The stat code of a goal, in every sport that counts goals. */
+    private static final String GOALS = "GOALS";
+
+    /**
+     * The matches with a score a team played as a side (US-11), latest first: the team's page adds
+     * up its record, goals and scorers from them. A side composed by hand has no team.
+     */
+    public List<TeamMatchResult> playedByTeam(UUID teamId) {
+        return matches.findBySideATeamIdOrSideBTeamId(teamId, teamId).stream()
+                .filter(match -> match.score().isPresent())
+                .map(match -> {
+                    Side side = teamId.equals(match.teamId(Side.A)) ? Side.A : Side.B;
+                    Side other = side == Side.A ? Side.B : Side.A;
+                    Score score = match.score().get();
+                    int sideA = score.periods().stream().mapToInt(PeriodScore::sideA).sum();
+                    int sideB = score.periods().stream().mapToInt(PeriodScore::sideB).sum();
+                    MatchResult result = sports.rulesFor(match.getSportCode()).winner(score)
+                            .map(winner -> winner == side ? MatchResult.WIN : MatchResult.LOSS)
+                            .orElse(MatchResult.DRAW);
+                    List<UUID> players = match.playerIds(side);
+                    Map<UUID, Integer> goals = match.getStats().stream()
+                            .filter(stat -> GOALS.equals(stat.getStatCode()) && stat.getValue() > 0)
+                            .filter(stat -> players.contains(stat.getPlayerId()))
+                            .collect(Collectors.toMap(PlayerStat::getPlayerId, PlayerStat::getValue, Integer::sum));
+                    return new TeamMatchResult(match.getId(), match.getPlayedAt(), side, match.sideName(other),
+                            match.teamId(other), side == Side.A ? sideA : sideB, side == Side.A ? sideB : sideA,
+                            result, players, goals);
+                })
+                .sorted(Comparator.comparing(TeamMatchResult::playedAt).reversed())
+                .toList();
+    }
+
     private static MatchSummary toSummary(Match match) {
         Map<UUID, Side> sides = new HashMap<>();
         for (Side side : Side.values()) {
@@ -123,6 +157,7 @@ public class MatchDirectory {
         }
         return new MatchSummary(match.getId(), match.getSportCode(), match.getPlayedAt(), match.getLocation(),
                 match.sideName(Side.A), match.sideName(Side.B), match.getScoreEnteredAt(),
-                match.score().map(Score::periods).orElse(List.of()), sides);
+                match.score().map(Score::periods).orElse(List.of()), sides, match.teamId(Side.A),
+                match.teamId(Side.B));
     }
 }

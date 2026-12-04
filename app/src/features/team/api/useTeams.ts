@@ -1,3 +1,4 @@
+import type { TeamColorCode } from '@/shared/theme';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { api } from '@/shared/api/client';
@@ -30,13 +31,29 @@ export function useTeamInvitations(enabled = true) {
   });
 }
 
-/** Creates a team, whose creator becomes captain (US-07). Resolves with an error message, or null. */
+/**
+ * Creates a team, whose creator becomes captain (US-07). Resolves with the new team's id, or an
+ * error message.
+ */
 export function useCreateTeam() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async ({ sportCode, name }: { sportCode: string; name: string }) => {
-      const { response, error } = await api.POST('/api/teams', { body: { sportCode, name } });
-      return response.ok ? null : (problemDetail(error) ?? 'L’équipe n’a pas pu être créée.');
+    mutationFn: async ({
+      sportCode,
+      name,
+      color,
+    }: {
+      sportCode: string;
+      name: string;
+      /** One of the ten team colours (US-07), or none. */
+      color?: TeamColorCode | null;
+    }): Promise<{ id: string | null; error: string | null }> => {
+      const { data, response, error } = await api.POST('/api/teams', {
+        body: { sportCode, name, color: color ?? undefined },
+      });
+      return response.ok
+        ? { id: data?.id ?? null, error: null }
+        : { id: null, error: problemDetail(error) ?? 'L’équipe n’a pas pu être créée.' };
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: teamKeys.all }),
   });

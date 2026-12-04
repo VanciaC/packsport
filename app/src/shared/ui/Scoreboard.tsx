@@ -13,8 +13,10 @@ export type ScoreboardSide = {
   detail?: string;
   /** The player's side: its name in the brand colour. */
   mine?: boolean;
-  /** The team's logo (#45), once teams can upload one; an empty shield until then. */
+  /** The team's logo (#45, #175), a full URL; a shield until it has one. */
   crestUri?: string | null;
+  /** The team's colour code ("BLUE"...), for the shield; none for a side composed by hand. */
+  color?: string | null;
 };
 
 const RESULT = {
@@ -99,7 +101,9 @@ function Side({
   align: 'start' | 'end';
   wide: boolean;
 }) {
-  const crest = <Crest name={side.name} uri={side.crestUri} size={wide ? 64 : 48} />;
+  const crest = (
+    <Crest name={side.name} uri={side.crestUri} color={side.color} size={wide ? 64 : 48} />
+  );
   // Three lines on both sides, the tag's kept empty when there is none: the names, the details
   // and the tags of the two sides stay on the same lines (#45).
   const text = (

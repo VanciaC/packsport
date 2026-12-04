@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
 
 import { useAuth } from '@/features/account';
+import { apiUrl } from '@/shared/config';
 import { useTheme } from '@/shared/theme';
 import { Button, Crest, Logo, Notice, Panel, Screen, Title } from '@/shared/ui';
 
@@ -87,7 +88,7 @@ export function JoinTeamScreen() {
           .join(' · ')}
       >
         <View className="flex-row items-center gap-3">
-          <Crest name={name} />
+          <Crest name={name} uri={apiUrl(team.crestUrl)} color={team.color} size={56} />
           {team.handle ? (
             <Text selectable className="min-w-0 flex-1 font-body text-sm text-ink-muted">
               Identifiant : <Text className="font-body-semibold text-ink">{team.handle}</Text>

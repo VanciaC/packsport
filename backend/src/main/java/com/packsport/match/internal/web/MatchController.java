@@ -1,5 +1,6 @@
 package com.packsport.match.internal.web;
 
+import com.packsport.match.TeamLooks;
 import com.packsport.account.CurrentPlayer;
 import com.packsport.match.internal.model.Match;
 import com.packsport.match.MatchValidatedException;
@@ -32,9 +33,11 @@ import java.util.UUID;
 class MatchController {
 
     private final MatchService matchService;
+    private final TeamLooks looks;
 
-    MatchController(MatchService matchService) {
+    MatchController(MatchService matchService, TeamLooks looks) {
         this.matchService = matchService;
+        this.looks = looks;
     }
 
     /** Creates a pickup match: players chosen directly, no team (US-19). */
@@ -45,19 +48,19 @@ class MatchController {
                 .path("/{id}")
                 .buildAndExpand(match.getId())
                 .toUri();
-        return ResponseEntity.created(location).body(MatchResponse.from(match));
+        return ResponseEntity.created(location).body(MatchResponse.from(match, looks));
     }
 
     @GetMapping("/{id}")
     ResponseEntity<MatchResponse> get(@PathVariable UUID id) {
-        return ResponseEntity.of(matchService.findById(id).map(MatchResponse::from));
+        return ResponseEntity.of(matchService.findById(id).map(match -> MatchResponse.from(match, looks)));
     }
 
     /** Enters or replaces the final score (US-15). PUT: sending the same score twice changes nothing. */
     @PutMapping("/{id}/score")
     ResponseEntity<MatchResponse> recordScore(
             @CurrentPlayer UUID playerId, @PathVariable UUID id, @Valid @RequestBody RecordScoreRequest request) {
-        return ResponseEntity.of(matchService.recordScore(id, request.toCommand(playerId)).map(MatchResponse::from));
+        return ResponseEntity.of(matchService.recordScore(id, request.toCommand(playerId)).map(match -> MatchResponse.from(match, looks)));
     }
 
     /**
@@ -71,13 +74,13 @@ class MatchController {
             @PathVariable UUID playerId,
             @Valid @RequestBody RecordPlayerStatsRequest request) {
         return ResponseEntity.of(matchService.recordPlayerStats(id, playerId, request.toCommand(currentPlayerId))
-                .map(MatchResponse::from));
+                .map(match -> MatchResponse.from(match, looks)));
     }
 
     /** US-16: the creator validates the score and the stats; they can't change afterwards. */
     @PostMapping("/{id}/validation")
     ResponseEntity<MatchResponse> validate(@CurrentPlayer UUID playerId, @PathVariable UUID id) {
-        return ResponseEntity.of(matchService.validate(id, playerId).map(MatchResponse::from));
+        return ResponseEntity.of(matchService.validate(id, playerId).map(match -> MatchResponse.from(match, looks)));
     }
 
     /**

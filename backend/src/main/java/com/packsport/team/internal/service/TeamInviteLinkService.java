@@ -77,7 +77,7 @@ public class TeamInviteLinkService {
         }).orElse(false);
     }
 
-    /** The token of the team's link, if it has one. Only for its captains to see. */
+    /** The token of the team's link, if it has one. Only for its captain and managers to see. */
     public Optional<String> tokenOf(UUID teamId) {
         return links.findById(teamId).map(TeamInviteLink::getToken);
     }
@@ -85,7 +85,7 @@ public class TeamInviteLinkService {
     /** The team a link leads to, as its page shows it. Empty if the link is unknown or turned off. */
     public Optional<TeamLinkPreview> preview(String token) {
         return team(token).map(team -> new TeamLinkPreview(team,
-                team.captainIds().stream().findFirst()
+                Optional.ofNullable(team.captainId())
                         .flatMap(players::findProfile)
                         .orElse(null)));
     }
@@ -120,8 +120,8 @@ public class TeamInviteLinkService {
     }
 
     private static void checkCaptain(Team team, UUID playerId) {
-        if (!team.isCaptain(playerId)) {
-            throw new NotCaptainException();
+        if (!team.isManagedBy(playerId)) {
+            throw new NotTeamManagerException();
         }
     }
 

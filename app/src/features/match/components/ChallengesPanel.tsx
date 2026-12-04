@@ -8,7 +8,8 @@ import {
   useDeclineChallenge,
   type Challenge,
 } from '@/features/team';
-import { Button, Panel, useErrorToast } from '@/shared/ui';
+import { apiUrl } from '@/shared/config';
+import { Button, Crest, Panel, useErrorToast } from '@/shared/ui';
 
 import { sentStatusText } from '../model/challenge';
 import { matchWhen } from '../model/matchDisplay';
@@ -105,6 +106,22 @@ function Row({
 }) {
   return (
     <View className="flex-row flex-wrap items-center gap-3 rounded-xl border border-line bg-canvas px-3 py-2">
+      {/* #175: both teams' crests, face to face. */}
+      <View className="flex-row items-center">
+        <Crest
+          name={challenge.challenger?.name ?? ''}
+          uri={apiUrl(challenge.challenger?.crestUrl)}
+          color={challenge.challenger?.color}
+          size={36}
+        />
+        <Text className="mx-1 font-display-bold text-xs text-ink-muted">VS</Text>
+        <Crest
+          name={challenge.challenged?.name ?? ''}
+          uri={apiUrl(challenge.challenged?.crestUrl)}
+          color={challenge.challenged?.color}
+          size={36}
+        />
+      </View>
       <View className="min-w-[180px] flex-1 gap-0.5">
         <Text className="font-body-semibold text-sm text-ink">{title}</Text>
         <Text className="font-body text-xs text-ink-muted">

@@ -5,12 +5,13 @@ import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import { CenterField } from '@/features/center';
 import { useSport } from '@/features/sport';
 import { useMyTeams, useSendChallenge, useTeamsByHandle } from '@/features/team';
-import { DEFAULT_SPORT } from '@/shared/config';
+import { apiUrl, DEFAULT_SPORT } from '@/shared/config';
 import { useTheme } from '@/shared/theme';
 import {
   BackButton,
   Button,
   Columns,
+  Crest,
   Notice,
   Panel,
   Screen,
@@ -116,6 +117,12 @@ export function ChallengeScreen() {
           <Panel title="L’équipe adverse" hint="Par son identifiant, ou celui d’un de ses joueurs">
             {form.opponent ? (
               <View className="flex-row items-center gap-3 rounded-xl border-2 border-brand bg-raised px-3 py-2">
+                <Crest
+                  name={form.opponent.name}
+                  uri={apiUrl(form.opponent.crestUrl)}
+                  color={form.opponent.color}
+                  size={40}
+                />
                 <View className="min-w-0 flex-1">
                   <Text numberOfLines={1} className="font-body-semibold text-sm text-ink">
                     {form.opponent.name}
@@ -160,12 +167,20 @@ export function ChallengeScreen() {
                           id: candidate.id ?? '',
                           name: candidate.name ?? '',
                           handle: candidate.handle ?? '',
+                          crestUrl: candidate.crestUrl ?? null,
+                          color: candidate.color ?? null,
                         },
                       });
                       setQuery('');
                     }}
                     className="flex-row items-center gap-3 rounded-xl border border-line bg-canvas px-3 py-2 active:border-brand active:bg-raised"
                   >
+                    <Crest
+                      name={candidate.name ?? ''}
+                      uri={apiUrl(candidate.crestUrl)}
+                      color={candidate.color}
+                      size={40}
+                    />
                     <View className="min-w-0 flex-1">
                       <Text numberOfLines={1} className="font-body-semibold text-sm text-ink">
                         {candidate.name}

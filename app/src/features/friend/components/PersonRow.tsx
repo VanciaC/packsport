@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 import { apiUrl } from '@/shared/config';
 import { Avatar, PlayerLink } from '@/shared/ui';
@@ -7,13 +7,16 @@ import { Avatar, PlayerLink } from '@/shared/ui';
 /**
  * One player in a list of friends, members or invited players (#86): the photo, the name, a line
  * under it (the handle, or a status), and the actions on the right. With `profileId`, the photo
- * and the name open that player's profile (US-61).
+ * and the name open that player's profile (US-61). Without a profile (a guest), `onPress` gives
+ * them an action instead, also on a long press, as a phone user expects (the guest's link, US-52).
  */
 export function PersonRow({
   name,
   detail,
   photoUrl,
   profileId,
+  onPress,
+  pressLabel,
   children,
 }: {
   name: string;
@@ -22,30 +25,50 @@ export function PersonRow({
   photoUrl?: string | null;
   /** The player whose profile the row opens; none for a guest, who has no profile. */
   profileId?: string | null;
+  /** What tapping or long-pressing the photo and the name does, when there is no profile to open. */
+  onPress?: () => void;
+  /** For screen readers, with `onPress`: "Lien de récupération de Tonton". */
+  pressLabel?: string;
   /** The buttons, on the right. */
   children?: ReactNode;
 }) {
+  const identity = (
+    <View className="min-w-0 flex-1 flex-row items-center gap-3">
+      <Avatar name={name || '?'} photoUri={apiUrl(photoUrl)} size={38} />
+      <View className="min-w-0 flex-1">
+        <Text numberOfLines={1} className="font-body-semibold text-sm text-ink">
+          {name}
+        </Text>
+        {detail ? (
+          <Text numberOfLines={1} className="font-body text-xs text-ink-muted">
+            {detail}
+          </Text>
+        ) : null}
+      </View>
+    </View>
+  );
   return (
     <View className="flex-row items-center gap-3 rounded-xl border border-line bg-canvas px-3 py-2">
-      <PlayerLink
-        playerId={profileId}
-        name={name}
-        className="min-w-0 flex-1 flex-row items-center gap-3"
-      >
-        <View className="min-w-0 flex-1 flex-row items-center gap-3">
-          <Avatar name={name || '?'} photoUri={apiUrl(photoUrl)} size={38} />
-          <View className="min-w-0 flex-1">
-            <Text numberOfLines={1} className="font-body-semibold text-sm text-ink">
-              {name}
-            </Text>
-            {detail ? (
-              <Text numberOfLines={1} className="font-body text-xs text-ink-muted">
-                {detail}
-              </Text>
-            ) : null}
-          </View>
-        </View>
-      </PlayerLink>
+      {!profileId && onPress ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={pressLabel ?? name}
+          onPress={onPress}
+          onLongPress={onPress}
+          delayLongPress={350}
+          className="min-w-0 flex-1 active:opacity-70"
+        >
+          {identity}
+        </Pressable>
+      ) : (
+        <PlayerLink
+          playerId={profileId}
+          name={name}
+          className="min-w-0 flex-1 flex-row items-center gap-3"
+        >
+          {identity}
+        </PlayerLink>
+      )}
       {children ? <View className="flex-row items-center gap-2">{children}</View> : null}
     </View>
   );

@@ -1909,6 +1909,48 @@
           ]
         },
         {
+          "name": "A guest cannot be a manager",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/teams/{{teamId}}/members/{{guestMemberId}}/role",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "teams",
+                "{{teamId}}",
+                "members",
+                "{{guestMemberId}}",
+                "role"
+              ]
+            },
+            "description": "US-10. The captain names a member manager (\"responsable\"), who runs the team with them (members, invitations, crest, name, colour), or makes a manager a member again. A guest: 400; CAPTAIN, or the captain's own role: 400 (the armband is handed over, PUT /captain); not the captain: 403.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"role\": \"MANAGER\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "Take the guest out of the team",
           "request": {
             "method": "DELETE",
@@ -2205,6 +2247,294 @@
                 "exec": [
                   "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
                   "pm.test(\"the new team is there\", () => pm.expect(pm.response.json().map((team) => team.id)).to.include(pm.collectionVariables.get(\"teamId\")));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rename the team and pick its colour",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/teams/{{teamId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "teams",
+                "{{teamId}}"
+              ]
+            },
+            "description": "US-07. The captain or a manager renames the team and picks its colour among ten, or none (`null`). The tag stays, so the handle follows the name. Answers the team as the captain sees it. Blank name: 400; name and tag taken by another team: 400; neither captain nor manager: 403.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"FC Boulot du jeudi\",\n  \"color\": \"PURPLE\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"the new name and colour\", () => { const team = pm.response.json(); pm.expect(team.name).to.eql(\"FC Boulot du jeudi\"); pm.expect(team.color).to.eql(\"PURPLE\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Set the team's crest",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/teams/{{teamId}}/crest",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "teams",
+                "{{teamId}}",
+                "crest"
+              ]
+            },
+            "description": "#175. The captain or a manager sends the crest: a JPEG, PNG or WebP image of at most 5 MB as the `file` part of a multipart form, cropped square around `cropX`, `cropY`, `cropWidth`, `cropHeight` (query, in pixels of the image) or the center. Replaces the previous crest. Pick a file in the `file` row before sending. Not an image: 400; too big: 413; neither captain nor manager: 403.",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": "photo.png"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"a crest URL\", () => pm.expect(pm.response.json().crestUrl).to.match(/^\\/api\\/images\\//));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Take the crest off",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/teams/{{teamId}}/crest",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "teams",
+                "{{teamId}}",
+                "crest"
+              ]
+            },
+            "description": "#175. A captain takes the crest off; its image is deleted. Answers the team, `crestUrl` null."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"no crest\", () => pm.expect(pm.response.json().crestUrl).to.eql(null));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "The team's season",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/teams/{{teamId}}/stats",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "teams",
+                "{{teamId}}",
+                "stats"
+              ]
+            },
+            "description": "US-11. A team's page: `wins`, `draws`, `losses`, `goalsFor`, `goalsAgainst`, `form` (latest results first, at most 5), `recent` matches (at most 5), `topScorers` and `menOfTheMatch` (at most 3 each), over the matches where a side is the team (a challenge, or a side filled with the team). Members only: 403 otherwise."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"a record\", () => pm.expect(pm.response.json()).to.have.property(\"wins\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "The captain's role changes only by handing the armband over",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/teams/{{teamId}}/members/{{playerId}}/role",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "teams",
+                "{{teamId}}",
+                "members",
+                "{{playerId}}",
+                "role"
+              ]
+            },
+            "description": "US-10. A team has one captain: their own role does not change here (400). They hand the armband over with PUT /api/teams/{id}/captain {\"playerId\"}: the member becomes captain, the former captain a manager. A guest: 400; not the captain: 403.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"role\": \"MEMBER\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "The captain cannot leave before handing the armband over",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/teams/{{teamId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "teams",
+                "{{teamId}}"
+              ]
+            },
+            "description": "US-10. The logged-in player leaves the team and keeps their past matches: 204. The captain hands the armband over first (409); not in the team: 404."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 409\", () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create a team to delete",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/teams",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "teams"
+              ]
+            },
+            "description": "US-07. A second team, deleted by the next request.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sportCode\": \"FOOTBALL\",\n  \"name\": \"Équipe d\\u2019un soir\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"throwawayTeamId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete the team",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/teams/{{throwawayTeamId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "teams",
+                "{{throwawayTeamId}}"
+              ]
+            },
+            "description": "US-07. The captain deletes the team: its members, invitations, invitation link and challenges go; played matches stay, their side keeping its name without the team. Not the captain (a manager included): 403."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 204\", () => pm.response.to.have.status(204));"
                 ]
               }
             }
@@ -5065,6 +5395,10 @@
     },
     {
       "key": "centerId",
+      "value": ""
+    },
+    {
+      "key": "throwawayTeamId",
       "value": ""
     }
   ]

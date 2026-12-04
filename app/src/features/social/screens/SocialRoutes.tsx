@@ -2,16 +2,17 @@ import { Redirect, useLocalSearchParams, type Href } from 'expo-router';
 import type { ReactNode } from 'react';
 
 import { FriendsScreen } from '@/features/friend';
-import { TeamsScreen } from '@/features/team';
+import { InviteFriendToTeam, TeamsScreen } from '@/features/team';
 import { useWideLayout } from '@/shared/ui';
 
 import { SocialScreen } from './SocialScreen';
 import type { SocialTab } from '../model/social';
 
 /**
- * The same pages at every width (#233): "/teams" and "/friends" are the sidebar's pages on a wide
- * window, "/social" the phone's tab. A link to one opens the other where it does not exist, the
- * section asked for kept (`focus`, `at`, #232).
+ * The same pages at every width (#233): on a wide window "/teams" and "/friends" are two pages
+ * of their own, each with its entry in the sidebar; on a phone "/social" gathers them in one tab.
+ * A link to one opens the other where it does not exist, the section asked for kept (`focus`,
+ * `at`, #232).
  */
 function useFocusParams() {
   const { focus, at } = useLocalSearchParams<{ focus?: string; at?: string }>();
@@ -30,7 +31,15 @@ export function TeamsRoute() {
 }
 
 export function FriendsRoute() {
-  return <OnPhone tab="amis" wideScreen={<FriendsScreen />} />;
+  return (
+    <OnPhone
+      tab="amis"
+      wideScreen={
+        // The friend feature does not know the teams: the button comes from here.
+        <FriendsScreen friendAction={(friend) => <InviteFriendToTeam friend={friend} />} />
+      }
+    />
+  );
 }
 
 export function SocialRoute() {

@@ -11,6 +11,7 @@ export { CountdownBadge } from './CountdownBadge';
 export { countdown, URGENT_HOURS } from './countdown';
 export { CountUp } from './CountUp';
 export { EqualGrid } from './EqualGrid';
+export { FacePile, type Face } from './FacePile';
 export { FinalBadge } from './FinalBadge';
 export { FlipCard } from './FlipCard';
 export { Icon } from './Icon';

@@ -5,6 +5,7 @@ import com.packsport.player.GuestClaimLink;
 import com.packsport.sport.UnknownSportException;
 import com.packsport.team.internal.model.Team;
 import com.packsport.team.internal.service.NotCaptainException;
+import com.packsport.team.internal.service.NotTeamManagerException;
 import com.packsport.team.internal.service.TeamGuestClaimService;
 import com.packsport.team.internal.service.TeamInviteLinkService;
 import com.packsport.team.internal.service.TeamService;
@@ -138,8 +139,8 @@ class TeamController {
                 : ResponseEntity.notFound().build();
     }
 
-    @ExceptionHandler(NotCaptainException.class)
-    ProblemDetail handleNotCaptain(NotCaptainException ex) {
+    @ExceptionHandler({NotCaptainException.class, NotTeamManagerException.class})
+    ProblemDetail handleNotCaptain(RuntimeException ex) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, ex.getMessage());
     }
 

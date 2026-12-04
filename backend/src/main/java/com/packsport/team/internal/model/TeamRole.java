@@ -1,8 +1,20 @@
 package com.packsport.team.internal.model;
 
-/** Role of a player in a team. A team always has at least one captain (US-10). */
+/**
+ * Role of a player in a team (US-10). A team has one captain, who may hand the armband over.
+ */
 public enum TeamRole {
-    /** Manages the team: members, matches, tournaments. */
+    /**
+     * The only one who names or demotes the managers, hands the armband over and deletes the
+     * team; manages it like a manager otherwise.
+     */
     CAPTAIN,
-    MEMBER
+    /** A "responsable": manages the team with the captain (members, invitations, crest, name, colour). */
+    MANAGER,
+    MEMBER;
+
+    /** Captain or manager: runs the team. */
+    public boolean manages() {
+        return this != MEMBER;
+    }
 }

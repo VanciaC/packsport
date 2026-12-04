@@ -190,7 +190,7 @@ export interface paths {
     get: operations['get_3'];
     put?: never;
     post?: never;
-    delete: operations['delete_1'];
+    delete: operations['delete_2'];
     options?: never;
     head?: never;
     patch?: never;
@@ -589,7 +589,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    post: operations['delete'];
+    post: operations['delete_1'];
     delete?: never;
     options?: never;
     head?: never;
@@ -836,6 +836,22 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/me/teams/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete: operations['leave'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/players': {
     parameters: {
       query?: never;
@@ -1036,9 +1052,41 @@ export interface paths {
       cookie?: never;
     };
     get: operations['get'];
-    put?: never;
+    put: operations['update'];
+    post?: never;
+    delete: operations['delete'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/teams/{id}/captain': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put: operations['handOver'];
     post?: never;
     delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/teams/{id}/crest': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put: operations['changeCrest'];
+    post?: never;
+    delete: operations['removeCrest'];
     options?: never;
     head?: never;
     patch?: never;
@@ -1135,6 +1183,38 @@ export interface paths {
     put?: never;
     post?: never;
     delete: operations['removeMember'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/teams/{id}/members/{playerId}/role': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put: operations['changeRole'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/teams/{id}/stats': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['stats'];
+    put?: never;
+    post?: never;
+    delete?: never;
     options?: never;
     head?: never;
     patch?: never;
@@ -1302,6 +1382,10 @@ export interface components {
       received?: components['schemas']['ChallengeResponse'][];
       sent?: components['schemas']['ChallengeResponse'][];
     };
+    ChangeRoleRequest: {
+      /** @enum {string} */
+      role: 'CAPTAIN' | 'MANAGER' | 'MEMBER';
+    };
     ComparisonCategoryResponse: {
       code?: string;
       /** Format: double */
@@ -1427,6 +1511,10 @@ export interface components {
       guestName?: string;
       invitedByName?: string;
     };
+    HandOverRequest: {
+      /** Format: uuid */
+      playerId: string;
+    };
     IdentityRequest: {
       fullName?: string;
       nickname?: string;
@@ -1468,6 +1556,15 @@ export interface components {
       playerId?: string;
       /** @enum {string} */
       sex?: 'MAN' | 'WOMAN';
+    };
+    LeaderResponse: {
+      /** Format: int32 */
+      count?: number;
+      displayName?: string;
+      guest?: boolean;
+      photoUrl?: string;
+      /** Format: uuid */
+      playerId?: string;
     };
     LockedMatchResponse: {
       /** Format: date-time */
@@ -1530,8 +1627,12 @@ export interface components {
       location?: string;
       /** Format: uuid */
       matchId?: string;
+      myColor?: string;
+      myCrestUrl?: string;
       myTeamName?: string;
       opponents?: components['schemas']['RateablePlayerResponse'][];
+      otherColor?: string;
+      otherCrestUrl?: string;
       otherTeamName?: string;
       /** Format: date-time */
       playedAt?: string;
@@ -1574,8 +1675,9 @@ export interface components {
       photoUrl?: string;
       /** Format: uuid */
       playerId?: string;
+      position?: string;
       /** @enum {string} */
-      role?: 'CAPTAIN' | 'MEMBER';
+      role?: 'CAPTAIN' | 'MANAGER' | 'MEMBER';
       /** @enum {string} */
       sex?: 'MAN' | 'WOMAN';
     };
@@ -1838,6 +1940,7 @@ export interface components {
         | 'WHITE';
       /** Format: date-time */
       createdAt?: string;
+      crestUrl?: string;
       /** Format: uuid */
       invitedById?: string;
       invitedByName?: string;
@@ -1848,6 +1951,19 @@ export interface components {
       /** Format: uuid */
       teamId?: string;
       teamName?: string;
+    };
+    RecentMatchResponse: {
+      /** Format: int32 */
+      goalsAgainst?: number;
+      /** Format: int32 */
+      goalsFor?: number;
+      /** Format: uuid */
+      matchId?: string;
+      opponentName?: string;
+      /** Format: date-time */
+      playedAt?: string;
+      /** @enum {string} */
+      result?: 'WIN' | 'DRAW' | 'LOSS';
     };
     RecordPlayerStatsRequest: {
       stats: {
@@ -1926,6 +2042,8 @@ export interface components {
       referentId?: string;
     };
     SideResponse: {
+      color?: string;
+      crestUrl?: string;
       name?: string;
       playerIds?: string[];
       /** Format: uuid */
@@ -1934,11 +2052,15 @@ export interface components {
       teamId?: string;
     };
     SideView: {
+      color?: string;
+      crestUrl?: string;
       invited?: components['schemas']['PlayerView'][];
       name?: string;
       players?: components['schemas']['PlayerView'][];
       /** Format: uuid */
       referentId?: string;
+      /** Format: uuid */
+      teamId?: string;
     };
     SignedRatingResponse: {
       /** Format: double */
@@ -2000,6 +2122,7 @@ export interface components {
         | 'PINK'
         | 'BLACK'
         | 'WHITE';
+      crestUrl?: string;
       handle?: string;
       /** Format: uuid */
       id?: string;
@@ -2007,7 +2130,7 @@ export interface components {
       invited?: components['schemas']['InvitedResponse'][];
       members?: components['schemas']['MemberResponse'][];
       /** @enum {string} */
-      myRole?: 'CAPTAIN' | 'MEMBER';
+      myRole?: 'CAPTAIN' | 'MANAGER' | 'MEMBER';
       name?: string;
       sportCode?: string;
     };
@@ -2025,6 +2148,7 @@ export interface components {
         | 'PINK'
         | 'BLACK'
         | 'WHITE';
+      crestUrl?: string;
       handle?: string;
       /** Format: int32 */
       memberCount?: number;
@@ -2066,12 +2190,29 @@ export interface components {
       createdAt?: string;
       /** Format: uuid */
       createdBy?: string;
+      crestUrl?: string;
       handle?: string;
       /** Format: uuid */
       id?: string;
       members?: components['schemas']['MemberResponse'][];
       name?: string;
       sportCode?: string;
+    };
+    TeamStatsResponse: {
+      /** Format: int32 */
+      draws?: number;
+      form?: ('WIN' | 'DRAW' | 'LOSS')[];
+      /** Format: int32 */
+      goalsAgainst?: number;
+      /** Format: int32 */
+      goalsFor?: number;
+      /** Format: int32 */
+      losses?: number;
+      menOfTheMatch?: components['schemas']['LeaderResponse'][];
+      recent?: components['schemas']['RecentMatchResponse'][];
+      topScorers?: components['schemas']['LeaderResponse'][];
+      /** Format: int32 */
+      wins?: number;
     };
     TeamSummaryResponse: {
       /** @enum {string} */
@@ -2086,6 +2227,7 @@ export interface components {
         | 'PINK'
         | 'BLACK'
         | 'WHITE';
+      crestUrl?: string;
       handle?: string;
       /** Format: uuid */
       id?: string;
@@ -2101,6 +2243,21 @@ export interface components {
       player?: components['schemas']['PlayerSummary'];
       refreshToken?: string;
       tokenType?: string;
+    };
+    UpdateTeamRequest: {
+      /** @enum {string} */
+      color?:
+        | 'RED'
+        | 'ORANGE'
+        | 'YELLOW'
+        | 'GREEN'
+        | 'SKY_BLUE'
+        | 'BLUE'
+        | 'PURPLE'
+        | 'PINK'
+        | 'BLACK'
+        | 'WHITE';
+      name: string;
     };
     ViewComparisonResponse: {
       categories?: components['schemas']['ComparisonCategoryResponse'][];
@@ -2393,7 +2550,7 @@ export interface operations {
       };
     };
   };
-  delete_1: {
+  delete_2: {
     parameters: {
       query?: never;
       header?: never;
@@ -3059,7 +3216,7 @@ export interface operations {
       };
     };
   };
-  delete: {
+  delete_1: {
     parameters: {
       query?: never;
       header?: never;
@@ -3535,6 +3692,26 @@ export interface operations {
       };
     };
   };
+  leave: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
   list_1: {
     parameters: {
       query?: never;
@@ -3826,6 +4003,134 @@ export interface operations {
       };
     };
   };
+  update: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['UpdateTeamRequest'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['TeamDetailsResponse'];
+        };
+      };
+    };
+  };
+  delete: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  handOver: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['HandOverRequest'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['TeamDetailsResponse'];
+        };
+      };
+    };
+  };
+  changeCrest: {
+    parameters: {
+      query?: {
+        cropX?: number;
+        cropY?: number;
+        cropWidth?: number;
+        cropHeight?: number;
+      };
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        'multipart/form-data': {
+          /** Format: binary */
+          file: string;
+        };
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['TeamDetailsResponse'];
+        };
+      };
+    };
+  };
+  removeCrest: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['TeamDetailsResponse'];
+        };
+      };
+    };
+  };
   addGuest: {
     parameters: {
       query?: never;
@@ -4005,6 +4310,55 @@ export interface operations {
           [name: string]: unknown;
         };
         content?: never;
+      };
+    };
+  };
+  changeRole: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+        playerId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ChangeRoleRequest'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['TeamDetailsResponse'];
+        };
+      };
+    };
+  };
+  stats: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['TeamStatsResponse'];
+        };
       };
     };
   };

@@ -84,7 +84,8 @@ export function FriendPicker({
             label="Ajouter des amis"
             variant="secondary"
             size="sm"
-            onPress={() => router.push('/friends')}
+            // Social on its "Amis" side, with a way back to where the friends were missing.
+            onPress={() => router.push({ pathname: '/social', params: { tab: 'amis', back: '1' } })}
           />
         </View>
         {byHandle}
