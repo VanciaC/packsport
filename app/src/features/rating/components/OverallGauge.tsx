@@ -15,7 +15,11 @@ const FILL_MS = 900;
  * out of 10, a bright knob running at the tip of the arc. When the card opens, the arc draws
  * itself while the figure counts up with it, then the figure pops. All at once under reduced
  * motion. On a plain disc: the page's colour on the phone card, night blue on the yellow card of
- * the desktop (`tone="highlight"`).
+ * the desktop and of the new-card ceremony (`tone="highlight"`).
+ *
+ * The disc holds the whole ring, knob included: a yellow arc whose stroke crossed the disc's edge
+ * fell half on the yellow card and vanished (seen on the ceremony). A wider, faint copy of the
+ * arc under it makes it glow.
  */
 export function OverallGauge({
   value,
@@ -33,14 +37,16 @@ export function OverallGauge({
   const shown = value !== null && value !== undefined;
   const stroke = Math.round(size * 0.1);
   const knob = Math.round(stroke * 1.5);
-  // The knob sticks out of the arc: the ring sits inside a margin of the drawing.
-  const radius = size / 2 - knob / 2 - 1;
+  // The knob sticks out of the arc: the ring sits inside a margin of the disc.
+  const inset = Math.round(knob / 2) + 3;
+  const radius = size / 2 - inset;
   const circumference = 2 * Math.PI * radius;
   const onYellow = tone === 'highlight';
   // On the yellow card the gauge is a night-blue disc with a yellow arc; elsewhere the page's.
   const disc = onYellow ? colors['on-highlight'] : colors.canvas;
   const arc = colors.highlight;
   const track = onYellow ? colors.highlight : colors.line;
+  const dash = `${circumference} ${circumference}`;
 
   const [fill] = useState(() => new Animated.Value(reduced ? ratio : 0));
   const [pop] = useState(() => new Animated.Value(1));
@@ -98,15 +104,30 @@ export function OverallGauge({
         height={size}
         style={{ position: 'absolute', transform: [{ rotate: '-90deg' }] }}
       >
+        <Circle cx={center} cy={center} r={size / 2} fill={disc} />
         <Circle
           cx={center}
           cy={center}
           r={radius}
           stroke={track}
-          strokeOpacity={onYellow ? 0.22 : 1}
+          strokeOpacity={onYellow ? 0.2 : 1}
           strokeWidth={stroke}
-          fill={disc}
+          fill="none"
         />
+        {shown ? (
+          <Circle
+            cx={center}
+            cy={center}
+            r={radius}
+            stroke={arc}
+            strokeOpacity={0.25}
+            strokeWidth={stroke * 1.9}
+            strokeLinecap="round"
+            strokeDasharray={dash}
+            strokeDashoffset={offset}
+            fill="none"
+          />
+        ) : null}
         <Circle
           cx={center}
           cy={center}
@@ -114,7 +135,7 @@ export function OverallGauge({
           stroke={arc}
           strokeWidth={stroke}
           strokeLinecap="round"
-          strokeDasharray={`${circumference} ${circumference}`}
+          strokeDasharray={dash}
           strokeDashoffset={offset}
           fill="none"
         />
@@ -128,7 +149,7 @@ export function OverallGauge({
             width: size,
             height: size,
             alignItems: 'center',
-            paddingTop: 1,
+            paddingTop: inset - knob / 2,
             transform: [{ rotate: turn }],
           }}
         >

@@ -15,7 +15,6 @@ import { NewCardCeremony } from '../components/NewCardCeremony';
 import { usePlayerCard } from '../api/usePlayerCard';
 import { BigCard } from '../components/BigCard';
 import { CardBody } from '../components/CardBody';
-import { formatRating } from '../model/cardDisplay';
 import { lockOf } from '../model/cardLock';
 import { hasNews } from '../model/cardNews';
 import {
@@ -129,7 +128,6 @@ export function MyCardScreen() {
       <NewCardCeremony
         visible={!ceremonyClosed && (newMatchCard || ceremonyRevealed)}
         subtitle={matchDate ? `Ton match du ${shortDate(matchDate)}` : undefined}
-        rating={card.data.overall == null ? null : formatRating(card.data.overall)}
         onReveal={() => {
           setCeremonyRevealed(true);
           // Stay on "Dernier match" once the news is gone.

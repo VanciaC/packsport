@@ -65,8 +65,8 @@ function Shine({ sweep, opacity }: { sweep: Animated.Value; opacity: number }) {
 /**
  * The arrival of a new match card (US-59, #188), on its own stage over the app: the card
  * floats face down in a halo, rays turning behind it. Tap it: it shakes as it charges, a flash
- * bursts with sparks, the card turns over with a bounce, then the rating lands like a stamp and
- * a "Nouvelle carte" banner slides in. With reduced motion, the card is simply shown.
+ * bursts with sparks, the card turns over with a bounce, then the overall ring fills up on its
+ * face and a "Nouvelle carte" banner slides in. With reduced motion, the card is simply shown.
  *
  * Two things of the web to keep in mind here: a Modal is drawn outside the theme's view, so
  * ThemeScope brings the colours back (#45); and className is not applied to Animated views, so
@@ -75,7 +75,6 @@ function Shine({ sweep, opacity }: { sweep: Animated.Value; opacity: number }) {
 export function NewCardCeremony({
   visible,
   subtitle,
-  rating,
   onReveal,
   onClose,
   children,
@@ -83,8 +82,6 @@ export function NewCardCeremony({
   visible: boolean;
   /** Under the banner, e.g. "Ton match du 25 nov.". */
   subtitle?: string;
-  /** The overall rating of the match, as the card writes it ("7.4"); null while hidden (RG-09). */
-  rating: string | null;
   /** The card is turned over: it is no longer news. */
   onReveal: () => void;
   /** "Voir ma carte": back to the page. */
@@ -105,7 +102,6 @@ export function NewCardCeremony({
     turn: new Animated.Value(0),
     flash: new Animated.Value(0),
     burst: new Animated.Value(0),
-    stamp: new Animated.Value(0),
     banner: new Animated.Value(0),
     shimmer: new Animated.Value(0),
     foil: new Animated.Value(0),
@@ -165,7 +161,6 @@ export function NewCardCeremony({
     if (reduced) {
       setFaceUp(true);
       setPhase('revealed');
-      values.stamp.setValue(1);
       values.banner.setValue(1);
       onReveal();
       return;
@@ -244,15 +239,6 @@ export function NewCardCeremony({
           bounciness: 16,
           useNativeDriver: NATIVE_DRIVER,
         }),
-        Animated.sequence([
-          Animated.delay(350),
-          Animated.spring(values.stamp, {
-            toValue: 1,
-            speed: 14,
-            bounciness: 12,
-            useNativeDriver: NATIVE_DRIVER,
-          }),
-        ]),
         Animated.sequence([
           Animated.delay(550),
           Animated.timing(values.banner, {
@@ -426,7 +412,13 @@ export function NewCardCeremony({
                 shadowRadius: 48,
               }}
             />
-            <View style={{ opacity: faceUp ? 1 : 0 }} pointerEvents={faceUp ? 'auto' : 'none'}>
+            {/* Mounted again when it turns over: the overall ring fills up then, in view, rather
+                than behind the back of the card (it holds the rating the stamp used to repeat). */}
+            <View
+              key={faceUp ? 'face' : 'back'}
+              style={{ opacity: faceUp ? 1 : 0 }}
+              pointerEvents={faceUp ? 'auto' : 'none'}
+            >
               {children}
               {faceUp ? <Shine sweep={values.foil} opacity={0.55} /> : null}
             </View>
@@ -477,46 +469,6 @@ export function NewCardCeremony({
                 <Shine sweep={values.shimmer} opacity={0.4} />
               </Pressable>
             )}
-
-            {/* The rating, landing like a stamp in the corner. */}
-            {faceUp && rating ? (
-              <Animated.View
-                pointerEvents="none"
-                style={{
-                  position: 'absolute',
-                  right: -20,
-                  top: -24,
-                  opacity: values.stamp.interpolate({
-                    inputRange: [0, 0.3, 1],
-                    outputRange: [0, 1, 1],
-                  }),
-                  transform: [
-                    { rotate: '-12deg' },
-                    {
-                      scale: values.stamp.interpolate({
-                        inputRange: [0, 1],
-                        outputRange: [2.8, 1],
-                      }),
-                    },
-                  ],
-                }}
-              >
-                <View
-                  className="h-24 w-24 items-center justify-center rounded-full border-4"
-                  style={{ backgroundColor: stage, borderColor: highlight }}
-                >
-                  <Text className="font-display text-4xl" style={{ color: highlight }}>
-                    {rating}
-                  </Text>
-                  <Text
-                    className="font-body-semibold text-[10px] uppercase tracking-widest"
-                    style={{ color: highlight }}
-                  >
-                    Note
-                  </Text>
-                </View>
-              </Animated.View>
-            ) : null}
           </Animated.View>
 
           <View className="mt-10 min-h-[132px] items-center gap-3">
