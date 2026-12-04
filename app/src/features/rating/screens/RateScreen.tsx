@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Animated,
+  Platform,
   type GestureResponderEvent,
   Pressable,
   Text,
@@ -46,6 +47,7 @@ import { ProgressAvatars } from '../components/ProgressAvatars';
 import { RadarChart } from '../components/RadarChart';
 import { RatingSlider } from '../components/RatingSlider';
 import { categoryLabel } from '../model/categoryLabel';
+import { keyboardStep } from '../model/keyboardStep';
 import { closedEarly } from '../model/earlyClosure';
 import { formatRating } from '../model/cardDisplay';
 import type { RadarLine } from '../model/myCard';
@@ -649,21 +651,60 @@ function TeammateForm({
     ],
   };
 
-  const arrow = (direction: 'previous' | 'next', go?: () => void) => (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={direction === 'previous' ? 'Précédent' : 'Suivant'}
-      disabled={!go}
-      onPress={go}
-      hitSlop={8}
-      className={`h-10 w-10 items-center justify-center rounded-full border-2 border-line active:border-brand ${
-        go ? '' : 'opacity-20'
-      }`}
-      style={direction === 'previous' ? { transform: [{ scaleX: -1 }] } : undefined}
-    >
-      <Icon name="chevron-right" size={20} color={colors.ink} />
-    </Pressable>
-  );
+  // #228: on each side of the sheet, centred on its height and over its edge, outside the
+  // sliding sheet so they stay put while the next player comes in. Hidden at the ends.
+  const size = wide ? 44 : 32;
+  // Room around the sheet so the arrows sit across its edge, inside the screen's margin.
+  const gutter = wide ? 12 : 8;
+  const arrow = (direction: 'previous' | 'next', go?: () => void) =>
+    go ? (
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={direction === 'previous' ? 'Joueur précédent' : 'Joueur suivant'}
+        onPress={go}
+        hitSlop={8}
+        style={{
+          position: 'absolute',
+          top: '50%',
+          marginTop: -size / 2,
+          width: size,
+          height: size,
+          ...(direction === 'previous'
+            ? { left: gutter - size / 2 }
+            : { right: gutter - size / 2 }),
+        }}
+        className="z-10 items-center justify-center rounded-full border-2 border-line bg-surface shadow-sm active:border-brand"
+      >
+        <View style={direction === 'previous' ? { transform: [{ scaleX: -1 }] } : undefined}>
+          <Icon name="chevron-right" size={wide ? 22 : 16} color={colors.ink} />
+        </View>
+      </Pressable>
+    ) : null;
+
+  // #228: the arrow keys on the web, unless typing or adjusting something.
+  useEffect(() => {
+    if (Platform.OS !== 'web') return;
+    const onKey = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      const step = keyboardStep(
+        event.key,
+        target
+          ? {
+              tagName: target.tagName,
+              isContentEditable: target.isContentEditable,
+              role: target.getAttribute?.('role'),
+            }
+          : null,
+        event.altKey || event.ctrlKey || event.metaKey || event.shiftKey,
+      );
+      const go = step === -1 ? onPrevious : step === 1 ? onNext : undefined;
+      if (!go) return;
+      event.preventDefault();
+      go();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onPrevious, onNext]);
 
   const average = (
     <View className="items-center rounded-xl bg-highlight px-4 py-1.5">
@@ -680,10 +721,9 @@ function TeammateForm({
   // Compact on a wide window (#45): the avatar beside the name, the average on the same line,
   // so the sheet and the whole page hold in one screen.
   const card = (
-    // Swipe here, or use the arrows, to go to the teammate before or after (#45).
+    // Swipe here, or use the side arrows or the keyboard's, to change teammate (#45, #228).
     <View className={wide ? 'items-center gap-3' : 'gap-4'} {...swipe}>
       <View className="flex-row items-center gap-3 self-stretch">
-        {arrow('previous', onPrevious)}
         <View className="min-w-0 flex-1 flex-row items-center gap-3">
           <Avatar name={name} photoUri={apiUrl(teammate.photoUrl)} size={wide ? 56 : 64} />
           <View className="min-w-0 flex-1">
@@ -701,7 +741,6 @@ function TeammateForm({
           </View>
           {wide ? average : null}
         </View>
-        {arrow('next', onNext)}
       </View>
       <View className={wide ? 'items-center' : 'flex-row items-center justify-between gap-4'}>
         <View style={{ width: radarSize }}>
@@ -795,24 +834,28 @@ function TeammateForm({
   );
 
   return (
-    <Animated.View style={slide}>
-      <View
-        className={`rounded-[28px] border border-line bg-surface ${
-          wide ? 'flex-row gap-6 px-5 py-4' : 'gap-5 p-5'
-        }`}
-      >
-        {wide ? (
-          <>
-            <View className="min-w-0 flex-1 justify-center">{card}</View>
-            <View className="min-w-0 flex-[1.4] justify-center">{form}</View>
-          </>
-        ) : (
-          <>
-            {card}
-            {form}
-          </>
-        )}
-      </View>
-    </Animated.View>
+    <View style={{ paddingHorizontal: gutter }}>
+      <Animated.View style={slide}>
+        <View
+          className={`rounded-[28px] border border-line bg-surface ${
+            wide ? 'flex-row gap-6 px-5 py-4' : 'gap-5 p-5'
+          }`}
+        >
+          {wide ? (
+            <>
+              <View className="min-w-0 flex-1 justify-center">{card}</View>
+              <View className="min-w-0 flex-[1.4] justify-center">{form}</View>
+            </>
+          ) : (
+            <>
+              {card}
+              {form}
+            </>
+          )}
+        </View>
+      </Animated.View>
+      {arrow('previous', onPrevious)}
+      {arrow('next', onNext)}
+    </View>
   );
 }
