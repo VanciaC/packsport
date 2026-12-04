@@ -16,7 +16,7 @@ type PlayerCard = components['schemas']['PlayerCardResponse'];
 /**
  * The player card as a big yellow trading card (#123), shown by the new-card ceremony (#188): the
  * overall rating (a ring, #254) and the photo on top, the name, "atout" (US-56, hidden while
- * empty) and counters at the bottom, the ball faintly in the corner. "Ma carte" shows
+ * empty) and counters at the bottom, the ball faintly in the corner. "Mon Pack" shows
  * `IdentityCard` on every screen size since #254.
  */
 export function BigCard({

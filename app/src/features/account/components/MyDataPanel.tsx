@@ -8,7 +8,7 @@ import { useDeleteAccount, useExportMyData } from '../api/useMyData';
 import { deletionProblem } from '../model/myData';
 
 /**
- * US-06, at the bottom of "Mon profil": download my data, and delete my account. The deletion
+ * US-06, at the bottom of "Réglages": download my data, and delete my account. The deletion
  * asks for the password in place (React Native's Alert does nothing on the web) and says what
  * stays: the matches of the others keep "Joueur supprimé" and the ratings given, without a name.
  */

@@ -17,7 +17,7 @@ import { radarLines, strongestIndex } from '../model/myCard';
 
 /**
  * The card of one match (US-18), opened from the history: that match's ratings only, laid out
- * like "Ma carte", each value compared with the match before. Above the card, the match itself,
+ * like "Mon Pack", each value compared with the match before. Above the card, the match itself,
  * the same card as in "Mes matchs".
  */
 export function MatchCardScreen() {

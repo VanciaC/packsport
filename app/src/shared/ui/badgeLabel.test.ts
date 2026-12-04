@@ -9,7 +9,7 @@ describe('withCount', () => {
 
 describe('withNews', () => {
   test('reads the news with the label', () => {
-    expect(withNews('Ma carte', 'nouvelle carte')).toBe('Ma carte, nouvelle carte');
-    expect(withNews('Ma carte', null)).toBe('Ma carte');
+    expect(withNews('Mon Pack', 'nouvelle carte')).toBe('Mon Pack, nouvelle carte');
+    expect(withNews('Mon Pack', null)).toBe('Mon Pack');
   });
 });

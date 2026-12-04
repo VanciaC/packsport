@@ -18,7 +18,7 @@ export type SignUpForm = {
   confirmation: string;
   nickname: string;
   fullName: string;
-  /** #183: null for "Non défini", which the player can set later in "Mon profil". */
+  /** #183: null for "Non défini", which the player can set later in "Réglages". */
   sex: DeclaredSex | null;
 };
 

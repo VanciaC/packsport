@@ -50,7 +50,7 @@ async function outcome(request: Promise<string | null>, done: string): Promise<M
 }
 
 /**
- * "Mon profil" (US-03, #20), opened from the avatar of the screen headers: the profile photo,
+ * "Réglages" (US-03, #20, renamed in #223), opened from the avatar of the screen headers: the profile photo,
  * picked from the phone's gallery or, on the web, a file, then framed by the player (the API
  * crops it there, #92); then one form for the identity (nickname, real name, tag), the
  * position, the strong foot and the atout.
@@ -68,7 +68,7 @@ export function ProfileScreen() {
   if (me.isPending) {
     return (
       <Screen insideTabs>
-        <Title>Mon profil</Title>
+        <Title>Réglages</Title>
         <ActivityIndicator color={colors.brand} accessibilityLabel="Chargement du profil" />
       </Screen>
     );
@@ -76,7 +76,7 @@ export function ProfileScreen() {
   if (!me.data) {
     return (
       <Screen insideTabs>
-        <Title>Mon profil</Title>
+        <Title>Réglages</Title>
         <Notice tone="error" message="Ton profil n’a pas pu être chargé. Réessaie plus tard." />
       </Screen>
     );
@@ -129,7 +129,7 @@ export function ProfileScreen() {
 
   return (
     <Screen insideTabs>
-      <Title subtitle="Ta photo, ton identité et ce que montre ta carte">Mon profil</Title>
+      <Title subtitle="Ta photo, ton identité et ce que montre ta carte">Réglages</Title>
       {chosen ? (
         <View className="w-full max-w-md items-center gap-5 self-center">
           {message ? <Notice tone={message.tone} message={message.text} /> : null}

@@ -30,7 +30,7 @@ import { HISTORY_PERIODS, type HistoryPeriod } from '../model/cardPeriod';
  * home page);
  * then each match as the same card as in "Mes matchs" and "Noter", its card rating in the footer
  * with the change against the match before. Tapping one opens its card; a locked one (RG-04)
- * leads to "Noter". Opened from "Ma carte", on the period it showed (`?period=`).
+ * leads to "Noter". Opened from "Mon Pack", on the period it showed (`?period=`).
  */
 export function CardHistoryScreen() {
   const { colors } = useTheme();

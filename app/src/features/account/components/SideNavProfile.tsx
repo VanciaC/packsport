@@ -9,7 +9,7 @@ import { useMe } from '../api/useMe';
 import { LogoutButton } from './LogoutButton';
 
 /**
- * The player at the bottom of the sidebar (#146): photo, name and handle open "Mon profil",
+ * The player at the bottom of the sidebar (#146): photo, name and handle open "Réglages",
  * highlighted while it is open, like a tab. The logout sits apart, under it, and asks before
  * acting (#148): the two never share a row, so a slip can't log the player out.
  */
@@ -27,7 +27,7 @@ export function SideNavProfile({ active = false }: { active?: boolean }) {
       >
         <Pressable
           accessibilityRole="link"
-          accessibilityLabel={`Mon profil, ${name}`}
+          accessibilityLabel={`Réglages, ${name}`}
           onPress={() => router.push('/profile')}
           className="min-w-0 flex-1 flex-row items-center gap-3 rounded-xl p-1 active:bg-raised"
         >

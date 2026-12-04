@@ -32,7 +32,7 @@ import { historyCount } from '../model/cardHistory';
 import { radarLines, strongestIndex } from '../model/myCard';
 
 /**
- * "Ma carte", after the mock-ups: the identity block, the radar chart (US-48) with the player's
+ * "Mon Pack", after the mock-ups: the identity block, the radar chart (US-48) with the player's
  * own view on top (US-30), one tile per category, and the details of the chosen one. On a wide
  * window, the desktop mock-up (#123): the big yellow card next to the radar and its bars.
  * The period (RG-18) filters the matches the card counts; a branch's details give its
@@ -77,7 +77,7 @@ export function MyCardScreen() {
             : undefined
         }
       >
-        Ma carte
+        Mon Pack
       </Title>
     </PageHeader>
   );

@@ -18,7 +18,7 @@ export function PageHeader({
   children: ReactNode;
   /** Before the title, e.g. a back button. */
   leading?: ReactNode;
-  /** At the end of the first line, e.g. the avatar that opens "Mon profil". */
+  /** At the end of the first line, e.g. the avatar that opens "Réglages". */
   action?: ReactNode;
 }) {
   return (
