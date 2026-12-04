@@ -21,6 +21,12 @@ type Props = {
   icon?: IconName;
   loading?: boolean;
   disabled?: boolean;
+  /**
+   * Keep the label on one line, so the button keeps its height whatever the label: it shrinks
+   * to fit on native, and ends with an ellipsis on the web as a last resort. For buttons side by
+   * side whose label changes.
+   */
+  fit?: boolean;
 };
 
 /** The slant of the block, like the numbers on a jersey or a scoreboard (#146). */
@@ -43,6 +49,7 @@ export function Button({
   icon,
   loading = false,
   disabled = false,
+  fit = false,
 }: Props) {
   const { colors } = useTheme();
   const reduced = useReducedMotion();
@@ -115,7 +122,10 @@ export function Button({
                 />
               ) : null}
               <Text
-                className={`font-display-bold uppercase tracking-wider ${
+                numberOfLines={fit ? 1 : undefined}
+                adjustsFontSizeToFit={fit}
+                minimumFontScale={0.75}
+                className={`shrink font-display-bold uppercase tracking-wider ${
                   size === 'sm' ? 'text-base' : 'text-lg'
                 } ${primary ? 'text-on-brand' : variant === 'danger' ? 'text-danger' : 'text-brand'}`}
               >
