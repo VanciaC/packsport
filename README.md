@@ -39,7 +39,7 @@ Early development. The web version comes first, mobile after V1.
 - Rating a match, on one screen with two tabs, "Noter les joueurs" and "MVP du match":
   - the match as a scoreboard ("Victoire / Défaite / Match nul");
   - the squad as tiles with each status in words ("Noté", "À noter", "Passé"), then, after a divider, the opponents (US-22): rated with the same grid if the player wishes, "Facultatif" otherwise, never counted as left to rate;
-  - the teammate's card: one slider per category from 1 to 10 by half points and a live radar whose tips can be dragged on a wide window; arrows or a swipe change teammate;
+  - the teammate's card: one slider per category from 1 to 10 by half points and a live radar whose tips can be dragged on a wide window; arrows on both sides of the card, a swipe or, on the web, the left and right arrow keys (not while typing or on a slider) change teammate (#228);
   - "Signer ma note" (US-58), off by default: the rated player then sees your name and your rating on that match's card; it can be switched until rating closes;
   - "Pas assez vu" skips a teammate (US-21): they get no rating from the player and stop counting as left to rate, remembered by the API until the player rates them after all; "Valider ce joueur" sends that rating and moves on, "Valider toutes mes notes" ends the rating. A validated player's sliders are locked behind "Modifier ce joueur"; once unlocked, "Valider" waits for a slider or the signature to move (#245).
 - Man of the match (US-25): the candidates as cards with their goals, assists and votes; the leaders wear the trophy.
