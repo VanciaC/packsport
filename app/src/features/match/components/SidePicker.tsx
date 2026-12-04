@@ -8,7 +8,7 @@ import { useMyTeams } from '@/features/team';
 import { apiUrl } from '@/shared/config';
 import { agreeAll } from '@/shared/grammar';
 import { useTheme } from '@/shared/theme';
-import { Avatar, Button, Icon, Panel, TextField, type TextFieldInput } from '@/shared/ui';
+import { Avatar, Button, Icon, Panel, PickList, TextField, type TextFieldInput } from '@/shared/ui';
 
 import {
   SIDE_NAME_MAX,
@@ -28,10 +28,9 @@ import { sideCandidates } from '../model/candidates';
  * player's friends and the members of their teams, a team's guests included (US-60, US-52),
  * filtered by a part of the name; another player of the app is added by their full handle, and
  * someone new without the app as a guest by name (US-12). The count shows against the format,
- * so the captain sees when the side is complete.
+ * so the captain sees when the side is complete. The friends and teammates wait behind a button
+ * that counts them (#227); open, a field filters them and the list scrolls.
  */
-/** People offered at once; typing narrows them down. */
-const SHOWN = 6;
 
 export function SidePicker({
   title,
@@ -64,7 +63,7 @@ export function SidePicker({
     teams.data ?? [],
     new Set([...picked, ...taken]),
   );
-  const results = pickableFriends(candidates, query).slice(0, SHOWN);
+  const results = pickableFriends(candidates, query);
   const loading = friends.isPending || teams.isPending;
 
   // #183: "joueuses" when every one on the side is a woman; a guest has no sex, so masculine.
@@ -150,14 +149,6 @@ export function SidePicker({
         </Text>
       ) : (
         <>
-          <TextField
-            label="Ajouter un ami ou un coéquipier"
-            hint="Tes amis et les joueurs de tes équipes, invités compris."
-            value={query}
-            onChangeText={setQuery}
-            autoCapitalize="none"
-            autoCorrect={false}
-          />
           <View className="gap-1.5">
             {loading ? (
               <ActivityIndicator color={colors.brand} accessibilityLabel="Chargement de tes amis" />
@@ -178,11 +169,6 @@ export function SidePicker({
                 />
               </View>
             ) : null}
-            {!loading && candidates.length > 0 && results.length === 0 ? (
-              <Text className="font-body text-sm text-ink-muted">
-                Personne de ce nom. Pas sur l’app ? Ajoute-le comme invité.
-              </Text>
-            ) : null}
             {!loading &&
             candidates.length === 0 &&
             (friends.data?.friends?.length ?? 0) + (teams.data ?? []).length > 0 ? (
@@ -190,42 +176,64 @@ export function SidePicker({
                 Tes amis et tes coéquipiers sont déjà dans le match.
               </Text>
             ) : null}
-            {results.map((player) => (
-              <Pressable
-                key={player.playerId}
-                accessibilityRole="button"
-                accessibilityLabel={`Ajouter ${player.handle ?? player.displayName}`}
-                onPress={() =>
-                  add({
-                    id: player.playerId!,
-                    displayName: player.displayName ?? '',
-                    photoUrl: player.photoUrl,
-                    sex: player.sex,
-                    guest: player.guest,
-                  })
+            {!loading && candidates.length > 0 ? (
+              <PickList
+                label="Choisir parmi mes amis et coéquipiers"
+                count={candidates.length}
+                header={
+                  <TextField
+                    label="Chercher un ami ou un coéquipier"
+                    hint="Tes amis et les joueurs de tes équipes, invités compris."
+                    value={query}
+                    onChangeText={setQuery}
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                  />
                 }
-                className="flex-row items-center gap-3 rounded-xl border border-line bg-canvas px-3 py-2 active:border-brand active:bg-raised"
               >
-                <Avatar
-                  name={player.displayName ?? '?'}
-                  photoUri={apiUrl(player.photoUrl)}
-                  size={34}
-                />
-                <View className="min-w-0 flex-1">
-                  <Text numberOfLines={1} className="font-body-semibold text-sm text-ink">
-                    {player.displayName}
+                {results.length === 0 ? (
+                  <Text className="font-body text-sm text-ink-muted">
+                    Personne de ce nom. Pas sur l’app ? Ajoute-le comme invité.
                   </Text>
-                  <Text numberOfLines={1} className="font-body text-xs text-ink-muted">
-                    {player.guest
-                      ? `Sans l’app · ${player.from}`
-                      : `@${player.handle} · ${player.from}`}
-                  </Text>
-                </View>
-                <View className="h-8 w-8 items-center justify-center rounded-lg bg-brand">
-                  <Text className="font-display-bold text-xl leading-6 text-on-brand">+</Text>
-                </View>
-              </Pressable>
-            ))}
+                ) : null}
+                {results.map((player) => (
+                  <Pressable
+                    key={player.playerId}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Ajouter ${player.handle ?? player.displayName}`}
+                    onPress={() =>
+                      add({
+                        id: player.playerId!,
+                        displayName: player.displayName ?? '',
+                        photoUrl: player.photoUrl,
+                        sex: player.sex,
+                        guest: player.guest,
+                      })
+                    }
+                    className="flex-row items-center gap-3 rounded-xl border border-line bg-canvas px-3 py-2 active:border-brand active:bg-raised"
+                  >
+                    <Avatar
+                      name={player.displayName ?? '?'}
+                      photoUri={apiUrl(player.photoUrl)}
+                      size={34}
+                    />
+                    <View className="min-w-0 flex-1">
+                      <Text numberOfLines={1} className="font-body-semibold text-sm text-ink">
+                        {player.displayName}
+                      </Text>
+                      <Text numberOfLines={1} className="font-body text-xs text-ink-muted">
+                        {player.guest
+                          ? `Sans l’app · ${player.from}`
+                          : `@${player.handle} · ${player.from}`}
+                      </Text>
+                    </View>
+                    <View className="h-8 w-8 items-center justify-center rounded-lg bg-brand">
+                      <Text className="font-display-bold text-xl leading-6 text-on-brand">+</Text>
+                    </View>
+                  </Pressable>
+                ))}
+              </PickList>
+            ) : null}
           </View>
           <HandleLookup label="Ou un joueur de l’app, par son identifiant complet">
             {(player, clear) =>
