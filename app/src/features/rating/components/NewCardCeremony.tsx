@@ -40,20 +40,34 @@ const SHINE = palette.light.surface;
 type Phase = 'waiting' | 'charging' | 'revealed';
 
 /** A band of light crossing a rounded card from left to right as `sweep` goes 0 → 1. */
-function Shine({ sweep, opacity }: { sweep: Animated.Value; opacity: number }) {
+function Shine({
+  sweep,
+  opacity,
+  radius = 28,
+  width = 70,
+  travel = [-160, 480],
+}: {
+  sweep: Animated.Value;
+  opacity: number;
+  /** The corners of what it crosses: the card's by default, half the size for a disc. */
+  radius?: number;
+  /** The band's width, and where it starts and ends across: the card's by default. */
+  width?: number;
+  travel?: [number, number];
+}) {
   return (
-    <View pointerEvents="none" style={{ ...FILL, borderRadius: 28, overflow: 'hidden' }}>
+    <View pointerEvents="none" style={{ ...FILL, borderRadius: radius, overflow: 'hidden' }}>
       <Animated.View
         style={{
           position: 'absolute',
           top: -80,
           bottom: -80,
-          width: 70,
+          width,
           left: 0,
           backgroundColor: SHINE,
           opacity,
           transform: [
-            { translateX: sweep.interpolate({ inputRange: [0, 1], outputRange: [-160, 480] }) },
+            { translateX: sweep.interpolate({ inputRange: [0, 1], outputRange: travel }) },
             { rotate: '20deg' },
           ],
         }}
@@ -65,8 +79,10 @@ function Shine({ sweep, opacity }: { sweep: Animated.Value; opacity: number }) {
 /**
  * The arrival of a new match card (US-59, #188), on its own stage over the app: the card
  * floats face down in a halo, rays turning behind it. Tap it: it shakes as it charges, a flash
- * bursts with sparks, the card turns over with a bounce, then the rating lands like a stamp and
- * a "Nouvelle carte" banner slides in. With reduced motion, the card is simply shown.
+ * bursts with sparks, the card turns over with a bounce, then the overall ring fills up, the
+ * rating lands like a stamp that a glint crosses now and then, and a "Nouvelle carte" banner
+ * slides in; "Voir ma carte" or a tap beside the card closes. With reduced motion, the card is
+ * simply shown.
  *
  * Two things of the web to keep in mind here: a Modal is drawn outside the theme's view, so
  * ThemeScope brings the colours back (#45); and className is not applied to Animated views, so
@@ -106,6 +122,7 @@ export function NewCardCeremony({
     flash: new Animated.Value(0),
     burst: new Animated.Value(0),
     stamp: new Animated.Value(0),
+    gleam: new Animated.Value(0),
     banner: new Animated.Value(0),
     shimmer: new Animated.Value(0),
     foil: new Animated.Value(0),
@@ -159,6 +176,25 @@ export function NewCardCeremony({
     idle.start();
     return () => idle.stop();
   }, [visible, reduced, values]);
+
+  // Once the card is turned over, a glint crosses the stamp now and then: the rating shines.
+  useEffect(() => {
+    if (phase !== 'revealed' || reduced) return;
+    const gleam = Animated.loop(
+      Animated.sequence([
+        Animated.delay(1400),
+        Animated.timing(values.gleam, {
+          toValue: 1,
+          duration: 650,
+          easing: Easing.inOut(Easing.quad),
+          useNativeDriver: NATIVE_DRIVER,
+        }),
+        Animated.timing(values.gleam, { toValue: 0, duration: 0, useNativeDriver: NATIVE_DRIVER }),
+      ]),
+    );
+    gleam.start();
+    return () => gleam.stop();
+  }, [phase, reduced, values]);
 
   const reveal = () => {
     if (phase !== 'waiting') return;
@@ -273,7 +309,13 @@ export function NewCardCeremony({
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <ThemeScope>
         <View className="flex-1 items-center justify-center overflow-hidden">
-          <View style={[FILL, { backgroundColor: stage }]} />
+          {/* The stage itself: a tap beside the card closes, once it is turned over (before, a
+              tap beside it would skip the reveal). "Voir ma carte" stays the labelled way out. */}
+          <Pressable
+            accessible={false}
+            onPress={phase === 'revealed' ? onClose : undefined}
+            style={[FILL, { backgroundColor: stage }]}
+          />
 
           {/* Rays turning behind the card, brighter once it is out. */}
           <View pointerEvents="none" style={CENTRE}>
@@ -426,7 +468,13 @@ export function NewCardCeremony({
                 shadowRadius: 48,
               }}
             />
-            <View style={{ opacity: faceUp ? 1 : 0 }} pointerEvents={faceUp ? 'auto' : 'none'}>
+            {/* Mounted again when it turns over: the overall ring fills up then, in view, rather
+                than behind the back of the card. */}
+            <View
+              key={faceUp ? 'face' : 'back'}
+              style={{ opacity: faceUp ? 1 : 0 }}
+              pointerEvents={faceUp ? 'auto' : 'none'}
+            >
               {children}
               {faceUp ? <Shine sweep={values.foil} opacity={0.55} /> : null}
             </View>
@@ -503,7 +551,15 @@ export function NewCardCeremony({
               >
                 <View
                   className="h-24 w-24 items-center justify-center rounded-full border-4"
-                  style={{ backgroundColor: stage, borderColor: highlight }}
+                  style={{
+                    backgroundColor: stage,
+                    borderColor: highlight,
+                    // A yellow glow around it, like the halo of the card.
+                    shadowColor: highlight,
+                    shadowOpacity: 0.7,
+                    shadowRadius: 18,
+                    shadowOffset: { width: 0, height: 0 },
+                  }}
                 >
                   <Text className="font-display text-4xl" style={{ color: highlight }}>
                     {rating}
@@ -514,12 +570,19 @@ export function NewCardCeremony({
                   >
                     Note
                   </Text>
+                  <Shine
+                    sweep={values.gleam}
+                    opacity={0.5}
+                    radius={48}
+                    width={26}
+                    travel={[-50, 120]}
+                  />
                 </View>
               </Animated.View>
             ) : null}
           </Animated.View>
 
-          <View className="mt-10 min-h-[132px] items-center gap-3">
+          <View pointerEvents="box-none" className="mt-10 min-h-[132px] items-center gap-3">
             {phase === 'waiting' ? (
               <Text className="font-body-semibold text-base" style={{ color: highlight }}>
                 Touche la carte pour la révéler
