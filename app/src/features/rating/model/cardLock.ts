@@ -28,7 +28,7 @@ export function lockOf(
 }
 
 /**
- * What "Ma carte" says about a locked match (RG-04, #43): the match counts in no period until
+ * What "Mon Pack" says about a locked match (RG-04, #43): the match counts in no period until
  * the player rates enough players in it, or until rating closes. "Note encore 2 joueurs pour
  * voir tes notes. Sinon, elles comptent à la clôture des notes, dans 70 h."
  */

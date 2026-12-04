@@ -18,7 +18,7 @@ function refusal(status: number, conflict?: string): string {
 }
 
 /**
- * Saves the "Mon profil" form (#138): identity (US-03), sex once (#183), position and atout of a sport, strong
+ * Saves the "Réglages" form (#138): identity (US-03), sex once (#183), position and atout of a sport, strong
  * foot (US-03, US-56) and what the card shows, one route each, only for what changed. The
  * identity goes first: a taken handle stops everything before the rest is sent. Resolves with
  * an error message, or null once everything is saved and the data refetched, so the form shows

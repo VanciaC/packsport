@@ -9,6 +9,7 @@ import {
   Columns,
   Notice,
   Panel,
+  SectionTitle,
   Segmented,
   TextField,
   Toast,
@@ -30,8 +31,9 @@ import { SEXES, sexLabel } from '../model/sex';
 import { STRONG_FEET } from '../model/strongFoot';
 
 /**
- * The form of "Mon profil": the identity (nickname, real name, tag: US-03, #20), then "Sur le
- * terrain": the favourite position and the strong foot (US-03), the atout (US-56, #102), each
+ * The form of "Réglages": the identity (nickname, real name, tag: US-03, #20), then, under the
+ * sport's name (#223: one such block per sport later), the favourite position and the strong
+ * foot (US-03), the atout (US-56, #102), each
  * with a "show on my card" switch. The player changes what they want, then "Enregistrer" sends
  * it and a toast confirms; "Annuler les modifications" goes back to the saved values (#138).
  *
@@ -163,6 +165,7 @@ export function ProfileForm({
 
   const play = (
     <>
+      <SectionTitle>{sport.data?.name ?? 'Mon sport'}</SectionTitle>
       <Panel dense={dense} title="Poste préféré">
         <ChoiceList
           dense={dense}

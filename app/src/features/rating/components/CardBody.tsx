@@ -15,7 +15,7 @@ import { formatGap, hasSelfView, type RadarLine } from '../model/myCard';
 type PlayerCard = components['schemas']['PlayerCardResponse'];
 
 /**
- * The body of a card page, shared by "Ma carte" and a match card from the history (US-18): the
+ * The body of a card page, shared by "Mon Pack" and a match card from the history (US-18): the
  * identity block, the radar chart (US-48) with the player's own view on top (US-30), one tile per
  * category, the details of the chosen one, the record, and on a one-match card the signed ratings
  * (US-58), and a player's profile opened from a link (US-61). On a wide window, the desktop mock-up

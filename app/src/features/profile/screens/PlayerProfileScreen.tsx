@@ -91,7 +91,7 @@ export function PlayerProfileScreen() {
   return (
     <Screen wideColumn>
       {back}
-      {/* On a computer, the name and the actions share a line, like "Ma carte". */}
+      {/* On a computer, the name and the actions share a line, like "Mon Pack". */}
       <View className={wide ? 'flex-row flex-wrap items-center justify-between gap-4' : 'gap-5'}>
         <Title subtitle={profile.handle ? `@${profile.handle}` : undefined}>{name}</Title>
 

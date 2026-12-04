@@ -7,7 +7,7 @@ import { ratingKeys } from './usePlayerCard';
 
 /**
  * What reached the logged-in player's card since they last looked at it (US-59, #188): feeds
- * the badge on "Ma carte" and the new match card shown face down. Rating someone refreshes it
+ * the badge on "Mon Pack" and the new match card shown face down. Rating someone refreshes it
  * (every rating query is invalidated then), since rating can unlock a match (RG-04).
  */
 export function useCardNews(sportCode: string, enabled = true) {
@@ -21,7 +21,7 @@ export function useCardNews(sportCode: string, enabled = true) {
   });
 }
 
-/** What the "NEW" sticker on "Ma carte" stands for (tab bar and sidebar); null hides it. */
+/** What the "NEW" sticker on "Mon Pack" stands for (tab bar and sidebar); null hides it. */
 export function useCardNewsLabel(sportCode: string, enabled = true): string | null {
   return cardNewsLabel(useCardNews(sportCode, enabled).data);
 }

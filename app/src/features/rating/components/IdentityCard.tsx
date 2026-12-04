@@ -14,7 +14,7 @@ import { StatTotals } from './StatTotals';
 type PlayerCard = components['schemas']['PlayerCardResponse'];
 
 /**
- * The top of "Ma carte" on a phone: the player's photo, name and "atout" (US-56, hidden while
+ * The top of "Mon Pack" on a phone: the player's photo, name and "atout" (US-56, hidden while
  * empty) beside the overall rating, a yellow ring that fills up to it; under them, across the
  * card's width, the category tiles, the stat totals and the counters. All on a panel with the
  * sport's ball drawn in the corner. The ball is the default background; a player's own background comes with US-57

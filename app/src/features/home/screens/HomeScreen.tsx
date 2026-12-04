@@ -38,7 +38,7 @@ import { homeNews, type NewsInput } from '../model/news';
  * new card, challenges, invitations, friend requests), each row opening the page where it is
  * answered, or "Rien à signaler". On a wide window (#146) the card and
  * the shortcuts sit in the two columns every page shares; the logout is in the sidebar and in
- * "Mon profil". Under them, the progress match after match (US-31). The mock-up's next match
+ * "Réglages". Under them, the progress match after match (US-31). The mock-up's next match
  * and badge blocks come with their stories (#39, #56).
  */
 export function HomeScreen() {

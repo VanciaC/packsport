@@ -19,7 +19,7 @@ import { SideNav, SideNavItem, Tab, TabAction, TabBar, useWideLayout } from '@/s
  * leave the look to us: the bottom tab bar of the phone mock-ups, or on a wide window the
  * sidebar of the desktop mock-up (#123). Both list the same routes. Sections whose screens
  * don't exist yet show but stay inactive (#37, #56, #28). "Noter" shows how many teammates
- * are left to rate (#128), "Ma carte" a "NEW" sticker when ratings or a new card arrived since the last look (#188).
+ * are left to rate (#128), "Mon Pack" a "NEW" sticker when ratings or a new card arrived since the last look (#188).
  * On a phone (#233), "Social" gathers "Mes équipes" and "Mes amis" in one tab; "/teams" and
  * "/friends" open it there, and "/social" opens them on a wide window.
  * The tabs keep the pages visited (`options={{ backBehavior: 'history' }}`, #224): going back returns to the page
@@ -62,7 +62,7 @@ export default function SignedInLayout() {
               <SideNavItem label="Accueil" icon="home" />
             </TabTrigger>
             <TabTrigger name="card" href="/card" asChild>
-              <SideNavItem label="Ma carte" icon="card" news={cardNews} />
+              <SideNavItem label="Mon Pack" icon="card" news={cardNews} />
             </TabTrigger>
             <TabTrigger name="rate" href="/rate" asChild>
               <SideNavItem label="Noter" icon="star" badge={leftToRate} />
@@ -107,7 +107,7 @@ export default function SignedInLayout() {
             <TabAction label="Noter un match" icon="star" badge={leftToRate} />
           </TabTrigger>
           <TabTrigger name="card" href="/card" asChild>
-            <Tab label="Ma carte" icon="card" news={cardNews} />
+            <Tab label="Mon Pack" icon="card" news={cardNews} />
           </TabTrigger>
           {/* #233: the teams and the friends share one tab on a phone; badges will go in the card. */}
           <TabTrigger name="social" href="/social" asChild>
@@ -129,7 +129,7 @@ export default function SignedInLayout() {
 }
 
 /**
- * "Mon profil" (#20) is a tab route without its own entry: the header avatar opens it. Its
+ * "Réglages" (#20, #223) is a tab route without its own entry: the header avatar opens it. Its
  * trigger only declares the route to the tabs.
  */
 const HIDDEN = { display: 'none' } as const;

@@ -2,7 +2,7 @@ import type { DeclaredSex } from './sex';
 import type { StrongFoot } from './strongFoot';
 
 /**
- * The "Mon profil" form (#138): what the player edits before tapping "Enregistrer": their
+ * The "Réglages" form (#138): what the player edits before tapping "Enregistrer": their
  * identity (US-03: nickname, real name, tag), then position, strong foot and atout for the
  * card's sport, and what the card shows. Without React, so the rules below are unit tested.
  */
