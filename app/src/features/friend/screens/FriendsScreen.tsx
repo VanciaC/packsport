@@ -1,19 +1,34 @@
-import { type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { ActivityIndicator, Text } from 'react-native';
 
 import { MyAvatarLink } from '@/features/account';
 import { HandleLookup } from '@/features/player';
 import { agree } from '@/shared/grammar';
 import { useTheme } from '@/shared/theme';
-import { Button, PageHeader, Panel, Screen, ScrollAnchor, Title, useErrorToast } from '@/shared/ui';
+import {
+  Button,
+  PageHeader,
+  Panel,
+  PeopleScroll,
+  Screen,
+  ScrollAnchor,
+  TextField,
+  Title,
+  useErrorToast,
+} from '@/shared/ui';
 
 import { useAddFriend, useFriends, useRemoveFriend, type Friend } from '../api/useFriends';
 import { PersonRow } from '../components/PersonRow';
-import { friendStatusOf } from '../model/friends';
+import { friendStatusOf, pickableFriends } from '../model/friends';
+
+/** Past this many friends, a field searches among them; the list scrolls from the same point. */
+const SEARCH_FROM = 5;
 
 /**
  * "Mes amis" (US-60): ask a player of the app by their full handle, answer the requests
- * received, see one's friends. There is no search by name: "Hugo" alone finds nobody.
+ * received, see one's friends. A new player is found by their full handle only: "Hugo" alone
+ * finds nobody. Among one's own friends, a name is enough, and the list scrolls inside its panel
+ * past five (#226).
  */
 export function FriendsScreen() {
   return (
@@ -35,6 +50,10 @@ export function FriendsContent() {
   const setError = useErrorToast();
   const lists = friends.data;
   const busy = add.isPending || remove.isPending;
+  const [query, setQuery] = useState('');
+  const all = lists?.friends ?? [];
+  // By name or nickname, accents aside: the "#" tag is not needed among friends.
+  const shown = pickableFriends(all, query);
 
   const ask = async (playerId: string | undefined) => {
     if (!playerId) return;
@@ -112,23 +131,41 @@ export function FriendsContent() {
             </ScrollAnchor>
           ) : null}
 
-          <Panel title={`Mes amis (${lists?.friends?.length ?? 0})`}>
-            {(lists?.friends?.length ?? 0) === 0 ? (
+          <Panel title={`Mes amis (${all.length})`}>
+            {all.length === 0 ? (
               <Text className="font-body text-sm text-ink-muted">
                 Pas encore d’amis. Ajoute tes coéquipiers ci-dessus avec leur identifiant complet.
               </Text>
             ) : (
-              lists!.friends!.map((friend) => (
-                <FriendRow key={friend.playerId} friend={friend}>
-                  <Button
-                    label="Retirer"
-                    variant="secondary"
-                    size="sm"
-                    onPress={() => drop(friend.playerId)}
-                    disabled={busy}
+              <>
+                {all.length > SEARCH_FROM ? (
+                  <TextField
+                    label="Chercher parmi mes amis"
+                    hint="Par son nom ou son pseudo."
+                    value={query}
+                    onChangeText={setQuery}
+                    autoCapitalize="none"
+                    autoCorrect={false}
                   />
-                </FriendRow>
-              ))
+                ) : null}
+                <PeopleScroll>
+                  {shown.length === 0 ? (
+                    <Text className="font-body text-sm text-ink-muted">Aucun ami de ce nom.</Text>
+                  ) : (
+                    shown.map((friend) => (
+                      <FriendRow key={friend.playerId} friend={friend}>
+                        <Button
+                          label="Retirer"
+                          variant="secondary"
+                          size="sm"
+                          onPress={() => drop(friend.playerId)}
+                          disabled={busy}
+                        />
+                      </FriendRow>
+                    ))
+                  )}
+                </PeopleScroll>
+              </>
             )}
           </Panel>
 

@@ -4,7 +4,7 @@ import { Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import type { components } from '@/shared/api/schema';
 import { apiUrl } from '@/shared/config';
 import { useTheme } from '@/shared/theme';
-import { Avatar, FlipCard, Icon, Notice, SectionTitle } from '@/shared/ui';
+import { Avatar, FlipCard, Icon, Notice, SectionTitle, THIN_SCROLLBAR } from '@/shared/ui';
 
 import { formatRating } from '../model/cardDisplay';
 import { signedRatingTitle, signedScoreRows, signersLabel } from '../model/signedRatings';
@@ -168,11 +168,9 @@ function SignedBack({ signed, onBack }: { signed: SignedRating[]; onBack: () => 
         Ces joueurs ont choisi de signer leur note.
       </Text>
       {/* As tall as the front: more signers scroll inside. */}
-      {/* On the web, a thin scrollbar in the border colour, like the page's lines, rather than the
-          browser's own. Phones show their own discreet indicator. */}
       <ScrollView
         nestedScrollEnabled
-        className="flex-1 [scrollbar-color:rgb(var(--color-line))_transparent] [scrollbar-width:thin]"
+        className={`flex-1 ${THIN_SCROLLBAR}`}
         contentContainerClassName="gap-2.5"
       >
         {signed.map((rating, index) => (

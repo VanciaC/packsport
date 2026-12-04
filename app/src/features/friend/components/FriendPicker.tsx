@@ -4,20 +4,17 @@ import { ActivityIndicator, Text, View } from 'react-native';
 
 import { HandleLookup } from '@/features/player';
 import { useTheme } from '@/shared/theme';
-import { Button, TextField } from '@/shared/ui';
+import { Button, PickList, TextField } from '@/shared/ui';
 
 import { useFriends, type Friend } from '../api/useFriends';
 import { pickableFriends } from '../model/friends';
 import { PersonRow } from './PersonRow';
 
-/** Past this many friends, a field filters them; a few are shown at once. */
-const FILTER_FROM = 6;
-const SHOWN = 8;
-
 /**
  * Pick a friend to invite into a team or a match (#86); the ones already in or invited are left
  * out. With `onHandle`, another player is reached too, but only by their full handle (US-60).
- * Without friends, a way to the friends screen.
+ * Without friends, a way to the friends screen. The friends wait behind a button that counts the
+ * ones left to invite (#227); open, a field filters them and the list scrolls.
  */
 export function FriendPicker({
   excluded,
@@ -39,6 +36,7 @@ export function FriendPicker({
   const [query, setQuery] = useState('');
   const all = friends.data?.friends ?? [];
   const offered = pickableFriends(all, query, excluded);
+  const left = pickableFriends(all, '', excluded).length;
 
   if (friends.isPending) {
     return <ActivityIndicator color={colors.brand} accessibilityLabel="Chargement de tes amis" />;
@@ -96,30 +94,39 @@ export function FriendPicker({
 
   return (
     <View className="gap-2">
-      {all.length > FILTER_FROM ? (
-        <TextField
-          label="Chercher parmi tes amis"
-          value={query}
-          onChangeText={setQuery}
-          autoCapitalize="none"
-          autoCorrect={false}
-        />
-      ) : null}
-      {offered.length === 0 ? (
+      {left === 0 ? (
         <Text className="font-body text-sm text-ink-muted">
-          {query.trim() ? 'Aucun ami trouvé.' : 'Tous tes amis sont déjà là ou invités.'}
+          Tous tes amis sont déjà là ou invités.
         </Text>
       ) : (
-        offered.slice(0, SHOWN).map((friend) => (
-          <PersonRow
-            key={friend.playerId}
-            name={friend.displayName ?? ''}
-            detail={friend.handle ? `@${friend.handle}` : null}
-            photoUrl={friend.photoUrl}
-          >
-            <Button label={action} size="sm" onPress={() => onPick(friend)} disabled={busy} />
-          </PersonRow>
-        ))
+        <PickList
+          label="Choisir parmi mes amis"
+          count={left}
+          header={
+            <TextField
+              label="Chercher parmi tes amis"
+              value={query}
+              onChangeText={setQuery}
+              autoCapitalize="none"
+              autoCorrect={false}
+            />
+          }
+        >
+          {offered.length === 0 ? (
+            <Text className="font-body text-sm text-ink-muted">Aucun ami trouvé.</Text>
+          ) : (
+            offered.map((friend) => (
+              <PersonRow
+                key={friend.playerId}
+                name={friend.displayName ?? ''}
+                detail={friend.handle ? `@${friend.handle}` : null}
+                photoUrl={friend.photoUrl}
+              >
+                <Button label={action} size="sm" onPress={() => onPick(friend)} disabled={busy} />
+              </PersonRow>
+            ))
+          )}
+        </PickList>
       )}
       {byHandle}
     </View>
