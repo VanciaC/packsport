@@ -4,9 +4,10 @@ import { ActivityIndicator, View } from 'react-native';
 
 import { SideNavProfile, useAuth } from '@/features/account';
 import { useFriends } from '@/features/friend';
+import { useMatchInvitations } from '@/features/match';
 import { useCardNewsLabel, useLeftToRate } from '@/features/rating';
 import { useSport } from '@/features/sport';
-import { useTeamInvitations } from '@/features/team';
+import { useChallenges, useTeamInvitations } from '@/features/team';
 import { DEFAULT_SPORT } from '@/shared/config';
 import { useTheme } from '@/shared/theme';
 import { SideNav, SideNavItem, Tab, TabAction, TabBar, useWideLayout } from '@/shared/ui';
@@ -18,7 +19,8 @@ import { SideNav, SideNavItem, Tab, TabAction, TabBar, useWideLayout } from '@/s
  * Expo Router's headless tabs give the routing (each TabTrigger is a route of this folder) and
  * leave the look to us: the bottom tab bar of the phone mock-ups, or on a wide window the
  * sidebar of the desktop mock-up (#123). Both list the same routes. Sections whose screens
- * don't exist yet show but stay inactive (#37, #56, #28). "Noter" shows how many teammates
+ * don't exist yet show but stay inactive (#37, #56, #28). "Mes matchs" counts the challenges and
+ * match invitations to answer. "Noter" shows how many teammates
  * are left to rate (#128), "Mon Pack" a "NEW" sticker when ratings or a new card arrived since the last look (#188).
  * On a phone (#233), "Social" gathers "Mes équipes" and "Mes amis" in one tab; "/teams" and
  * "/friends" open it there, and "/social" opens them on a wide window.
@@ -34,6 +36,11 @@ export default function SignedInLayout() {
   // #86: friend requests and team invitations waiting for an answer.
   const friendRequests = useFriends(status === 'signedIn').data?.incoming?.length ?? 0;
   const teamInvitations = useTeamInvitations(status === 'signedIn').data?.length ?? 0;
+  // What waits on the matches page, as "Du nouveau !" says: challenges to answer and match
+  // invitations.
+  const matchNews =
+    (useChallenges(status === 'signedIn').data?.received?.length ?? 0) +
+    (useMatchInvitations(status === 'signedIn').data?.length ?? 0);
   const sport = useSport(DEFAULT_SPORT);
   const pathname = usePathname();
   if (status === 'loading') {
@@ -68,7 +75,7 @@ export default function SignedInLayout() {
               <SideNavItem label="Noter" icon="star" badge={leftToRate} />
             </TabTrigger>
             <TabTrigger name="matches" href="/matches" asChild>
-              <SideNavItem label="Mes matchs" icon="calendar" />
+              <SideNavItem label="Mes matchs" icon="calendar" badge={matchNews} />
             </TabTrigger>
             <TabTrigger name="teams" href="/teams" asChild>
               <SideNavItem label="Mes équipes" icon="team" badge={teamInvitations} />
@@ -101,7 +108,7 @@ export default function SignedInLayout() {
             <Tab label="Accueil" icon="home" />
           </TabTrigger>
           <TabTrigger name="matches" href="/matches" asChild>
-            <Tab label="Matchs" icon="calendar" />
+            <Tab label="Matchs" icon="calendar" badge={matchNews} />
           </TabTrigger>
           <TabTrigger name="rate" href="/rate" asChild>
             <TabAction label="Noter un match" icon="star" badge={leftToRate} />

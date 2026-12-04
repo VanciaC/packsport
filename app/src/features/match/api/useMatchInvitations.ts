@@ -11,9 +11,10 @@ export type MatchInvitation = components['schemas']['ReceivedMatchInvitationResp
 const invitationsKey = () => [...matchKeys.all, 'invitations'] as const;
 
 /** The invitations to a match the player can still answer (US-54), latest first. */
-export function useMatchInvitations() {
+export function useMatchInvitations(enabled = true) {
   return useQuery({
     queryKey: invitationsKey(),
+    enabled,
     queryFn: async () => (await api.GET('/api/me/match-invitations')).data ?? [],
   });
 }

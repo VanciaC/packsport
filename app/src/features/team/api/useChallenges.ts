@@ -38,9 +38,10 @@ export function useTeamsByHandle(text: string) {
  * The challenges of my teams (US-53): received and not answered yet, soonest first; and sent,
  * whatever became of them, until a week after the match.
  */
-export function useChallenges() {
+export function useChallenges(enabled = true) {
   return useQuery({
     queryKey: challengeKeys.mine(),
+    enabled,
     queryFn: async () => (await api.GET('/api/me/challenges')).data ?? { received: [], sent: [] },
   });
 }
