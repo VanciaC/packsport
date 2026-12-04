@@ -21,7 +21,8 @@ export type IconName =
   | 'share'
   | 'download'
   | 'trash'
-  | 'settings';
+  | 'settings'
+  | 'flip';
 
 export function Icon({
   name,
@@ -43,6 +44,10 @@ export function Icon({
   };
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" aria-hidden>
+      {name === 'flip' ? (
+        // Two arrows chasing each other: turn the card over (#222).
+        <Path {...stroke} d="M4 12a8 8 0 0 1 14-5.3M20 3v4h-4M20 12a8 8 0 0 1-14 5.3M4 21v-4h4" />
+      ) : null}
       {name === 'home' ? (
         <Path {...stroke} d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" />
       ) : null}

@@ -4,10 +4,9 @@ import { Pressable, Text, View } from 'react-native';
 import type { components } from '@/shared/api/schema';
 import { SectionTitle, useWideLayout } from '@/shared/ui';
 
-import { IdentityCard } from './IdentityCard';
 import { RadarChart } from './RadarChart';
 import { RecordPanel } from './RecordPanel';
-import { SignedRatingsPanel } from './SignedRatingsPanel';
+import { AnonymousWaitingNotice, SignedCard } from './SignedCard';
 import { formatRating } from '../model/cardDisplay';
 import { evolutionText, type CardPeriod } from '../model/cardPeriod';
 import { formatGap, hasSelfView, type RadarLine } from '../model/myCard';
@@ -17,9 +16,9 @@ type PlayerCard = components['schemas']['PlayerCardResponse'];
 /**
  * The body of a card page, shared by "Mon Pack" and a match card from the history (US-18): the
  * identity block, the radar chart (US-48) with the player's own view on top (US-30), one tile per
- * category, the details of the chosen one, the record, and on a one-match card the signed ratings
- * (US-58), and a player's profile opened from a link (US-61). On a wide window, the desktop mock-up
- * (#123): the big yellow card next to the radar. `top` goes above the card (the period selector,
+ * category, the details of the chosen one and the record; on a one-match card, the card turns over
+ * to show the signed ratings (US-58, #222). Also a player's profile opened from a link (US-61).
+ * On a wide window, the desktop mock-up (#123): the card next to the radar. `top` goes above the card (the period selector,
  * or the match's score), and the page keeps the selected branch so other views can follow it.
  */
 export function CardBody({
@@ -53,14 +52,14 @@ export function CardBody({
     return (
       // Two columns (#140), each as tall as its content: the card keeps its own size instead of
       // stretching to the radar's height, and is capped in width so it does not look huge. What
-      // goes on top, the card and the signed ratings on the left; the radar panel on the right.
+      // goes on top and the card (its back: the signed ratings) on the left; the radar panel on the right.
       // The card's tiles give the values, so the panel has no bars (#142).
       <View className="flex-row flex-wrap items-start gap-6">
         <View className="min-w-[340px] max-w-[440px] flex-1 gap-4">
           {top}
           {/* The same card as on a phone (#254): the yellow card is kept for the new-card ceremony. */}
-          <IdentityCard card={card} selected={selected} onSelect={onSelect} />
-          <SignedRatingsPanel card={card} />
+          <SignedCard card={card} selected={selected} onSelect={onSelect} />
+          <AnonymousWaitingNotice card={card} />
         </View>
         <View className="min-w-[340px] flex-[1.4] items-center gap-4 rounded-[28px] border border-line bg-surface p-6">
           <RadarChart
@@ -86,7 +85,8 @@ export function CardBody({
 
   return (
     <>
-      <IdentityCard card={card} selected={selected} onSelect={onSelect} />
+      <SignedCard card={card} selected={selected} onSelect={onSelect} />
+      <AnonymousWaitingNotice card={card} />
       {top}
 
       <SectionTitle action={toggle}>{title}</SectionTitle>
@@ -106,7 +106,6 @@ export function CardBody({
 
       {chosen ? <CategoryDetails line={chosen} showSelf={selfShown} period={period} /> : null}
       <RecordPanel card={card} />
-      <SignedRatingsPanel card={card} />
     </>
   );
 }

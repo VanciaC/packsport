@@ -1,4 +1,4 @@
-import { hasSignedBlock, signedRatingTitle, signedScoreRows } from './signedRatings';
+import { signedRatingTitle, signedScoreRows, signersLabel } from './signedRatings';
 
 describe('signedRatingTitle', () => {
   it('names the signer and their overall', () => {
@@ -30,17 +30,33 @@ describe('signedScoreRows', () => {
   });
 });
 
-describe('hasSignedBlock', () => {
-  it('shows with a signed rating', () => {
-    expect(hasSignedBlock({ signedRatings: [{ raterName: 'Hugo' }] })).toBe(true);
+describe('signersLabel', () => {
+  it('is null without a signer: no stack, no flip', () => {
+    expect(signersLabel([])).toBeNull();
   });
 
-  it('shows when an anonymous rating waits (RG-05), even without signed ones', () => {
-    expect(hasSignedBlock({ signedRatings: [], anonymousWaiting: true })).toBe(true);
+  it('names one signer', () => {
+    expect(signersLabel([{ raterName: 'Bob' }])).toBe('Signé par Bob');
   });
 
-  it('hides otherwise', () => {
-    expect(hasSignedBlock({ signedRatings: [], anonymousWaiting: false })).toBe(false);
-    expect(hasSignedBlock({})).toBe(false);
+  it('joins two signers with "et"', () => {
+    expect(signersLabel([{ raterName: 'Bob' }, { raterName: 'Chloé' }])).toBe(
+      'Signé par Bob et Chloé',
+    );
+  });
+
+  it('names the first two, then counts the others', () => {
+    const four = [
+      { raterName: 'Bob' },
+      { raterName: 'Chloé' },
+      { raterName: 'Dan' },
+      { raterName: 'Eva' },
+    ];
+    expect(signersLabel(four)).toBe('Signé par Bob, Chloé +2');
+    expect(signersLabel(four.slice(0, 3))).toBe('Signé par Bob, Chloé +1');
+  });
+
+  it('falls back on "Un joueur" without a name', () => {
+    expect(signersLabel([{}])).toBe('Signé par Un joueur');
   });
 });
