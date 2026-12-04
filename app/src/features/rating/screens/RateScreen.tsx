@@ -343,7 +343,7 @@ function RateMatch({
     if (index !== null) setCurrent(index);
   };
 
-  /** "Valider ce joueur": saves this teammate only, then the next one. True once saved. */
+  /** "Valider": saves this teammate only, then the next one. True once saved. */
   const validate = async (rating: Rating): Promise<boolean> => {
     const next = await save(rating);
     if (next === null) return false;
@@ -803,29 +803,34 @@ function TeammateForm({
           <Text className="font-body-semibold text-sm text-success">{saved}</Text>
         </View>
       ) : null}
+      {/* One line each and widths set by the labels, so the buttons keep their size when
+          "Valider" turns into "Modifier"; the player's name is already at the top of the sheet. */}
       <View className="flex-row gap-3">
-        <View className="flex-1">
+        <View className="grow">
           <Button
             label={agree(teammate.sex, 'Pas assez vu', 'Pas assez vue')}
             variant="secondary"
             onPress={onSkip}
             disabled={sending || locked}
+            fit
           />
         </View>
-        <View className="flex-1">
+        <View className="grow">
           {locked ? (
             <Button
-              label={agree(teammate.sex, 'Modifier ce joueur', 'Modifier cette joueuse')}
+              label="Modifier"
               variant="secondary"
               onPress={() => setEditing(true)}
               disabled={sending}
+              fit
             />
           ) : (
             <Button
-              label={agree(teammate.sex, 'Valider ce joueur', 'Valider cette joueuse')}
+              label="Valider"
               onPress={submit}
               loading={sending}
               disabled={!canValidate}
+              fit
             />
           )}
         </View>
