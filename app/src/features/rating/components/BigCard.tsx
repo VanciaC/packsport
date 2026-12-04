@@ -56,7 +56,7 @@ export function BigCard({
 
       <View className="flex-row items-start justify-between gap-4">
         <View className="flex-1 items-start">
-          <OverallGauge value={overallValue} size={156} tone="highlight" />
+          <OverallGauge value={overallValue} size={120} tone="highlight" />
           {unlocked ? null : (
             <Text className="mt-2 font-body-medium text-sm text-on-highlight">
               Ta note s’affiche dès que 3 joueurs t’ont noté.

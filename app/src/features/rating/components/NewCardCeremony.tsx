@@ -40,20 +40,34 @@ const SHINE = palette.light.surface;
 type Phase = 'waiting' | 'charging' | 'revealed';
 
 /** A band of light crossing a rounded card from left to right as `sweep` goes 0 → 1. */
-function Shine({ sweep, opacity }: { sweep: Animated.Value; opacity: number }) {
+function Shine({
+  sweep,
+  opacity,
+  radius = 28,
+  width = 70,
+  travel = [-160, 480],
+}: {
+  sweep: Animated.Value;
+  opacity: number;
+  /** The corners of what it crosses: the card's by default, half the size for a disc. */
+  radius?: number;
+  /** The band's width, and where it starts and ends across: the card's by default. */
+  width?: number;
+  travel?: [number, number];
+}) {
   return (
-    <View pointerEvents="none" style={{ ...FILL, borderRadius: 28, overflow: 'hidden' }}>
+    <View pointerEvents="none" style={{ ...FILL, borderRadius: radius, overflow: 'hidden' }}>
       <Animated.View
         style={{
           position: 'absolute',
           top: -80,
           bottom: -80,
-          width: 70,
+          width,
           left: 0,
           backgroundColor: SHINE,
           opacity,
           transform: [
-            { translateX: sweep.interpolate({ inputRange: [0, 1], outputRange: [-160, 480] }) },
+            { translateX: sweep.interpolate({ inputRange: [0, 1], outputRange: travel }) },
             { rotate: '20deg' },
           ],
         }}
@@ -65,8 +79,8 @@ function Shine({ sweep, opacity }: { sweep: Animated.Value; opacity: number }) {
 /**
  * The arrival of a new match card (US-59, #188), on its own stage over the app: the card
  * floats face down in a halo, rays turning behind it. Tap it: it shakes as it charges, a flash
- * bursts with sparks, the card turns over with a bounce, then the overall ring fills up on its
- * face and a "Nouvelle carte" banner slides in. With reduced motion, the card is simply shown.
+ * bursts with sparks, the card turns over with a bounce, then the overall ring fills up, the rating lands like a stamp that a glint crosses now and then, and
+ * a "Nouvelle carte" banner slides in. With reduced motion, the card is simply shown.
  *
  * Two things of the web to keep in mind here: a Modal is drawn outside the theme's view, so
  * ThemeScope brings the colours back (#45); and className is not applied to Animated views, so
@@ -75,6 +89,7 @@ function Shine({ sweep, opacity }: { sweep: Animated.Value; opacity: number }) {
 export function NewCardCeremony({
   visible,
   subtitle,
+  rating,
   onReveal,
   onClose,
   children,
@@ -82,6 +97,8 @@ export function NewCardCeremony({
   visible: boolean;
   /** Under the banner, e.g. "Ton match du 25 nov.". */
   subtitle?: string;
+  /** The overall rating of the match, as the card writes it ("7.4"); null while hidden (RG-09). */
+  rating: string | null;
   /** The card is turned over: it is no longer news. */
   onReveal: () => void;
   /** "Voir ma carte": back to the page. */
@@ -102,6 +119,8 @@ export function NewCardCeremony({
     turn: new Animated.Value(0),
     flash: new Animated.Value(0),
     burst: new Animated.Value(0),
+    stamp: new Animated.Value(0),
+    gleam: new Animated.Value(0),
     banner: new Animated.Value(0),
     shimmer: new Animated.Value(0),
     foil: new Animated.Value(0),
@@ -156,11 +175,31 @@ export function NewCardCeremony({
     return () => idle.stop();
   }, [visible, reduced, values]);
 
+  // Once the card is turned over, a glint crosses the stamp now and then: the rating shines.
+  useEffect(() => {
+    if (phase !== 'revealed' || reduced) return;
+    const gleam = Animated.loop(
+      Animated.sequence([
+        Animated.delay(1400),
+        Animated.timing(values.gleam, {
+          toValue: 1,
+          duration: 650,
+          easing: Easing.inOut(Easing.quad),
+          useNativeDriver: NATIVE_DRIVER,
+        }),
+        Animated.timing(values.gleam, { toValue: 0, duration: 0, useNativeDriver: NATIVE_DRIVER }),
+      ]),
+    );
+    gleam.start();
+    return () => gleam.stop();
+  }, [phase, reduced, values]);
+
   const reveal = () => {
     if (phase !== 'waiting') return;
     if (reduced) {
       setFaceUp(true);
       setPhase('revealed');
+      values.stamp.setValue(1);
       values.banner.setValue(1);
       onReveal();
       return;
@@ -239,6 +278,15 @@ export function NewCardCeremony({
           bounciness: 16,
           useNativeDriver: NATIVE_DRIVER,
         }),
+        Animated.sequence([
+          Animated.delay(350),
+          Animated.spring(values.stamp, {
+            toValue: 1,
+            speed: 14,
+            bounciness: 12,
+            useNativeDriver: NATIVE_DRIVER,
+          }),
+        ]),
         Animated.sequence([
           Animated.delay(550),
           Animated.timing(values.banner, {
@@ -413,7 +461,7 @@ export function NewCardCeremony({
               }}
             />
             {/* Mounted again when it turns over: the overall ring fills up then, in view, rather
-                than behind the back of the card (it holds the rating the stamp used to repeat). */}
+                than behind the back of the card. */}
             <View
               key={faceUp ? 'face' : 'back'}
               style={{ opacity: faceUp ? 1 : 0 }}
@@ -469,6 +517,61 @@ export function NewCardCeremony({
                 <Shine sweep={values.shimmer} opacity={0.4} />
               </Pressable>
             )}
+
+            {/* The rating, landing like a stamp in the corner. */}
+            {faceUp && rating ? (
+              <Animated.View
+                pointerEvents="none"
+                style={{
+                  position: 'absolute',
+                  right: -20,
+                  top: -24,
+                  opacity: values.stamp.interpolate({
+                    inputRange: [0, 0.3, 1],
+                    outputRange: [0, 1, 1],
+                  }),
+                  transform: [
+                    { rotate: '-12deg' },
+                    {
+                      scale: values.stamp.interpolate({
+                        inputRange: [0, 1],
+                        outputRange: [2.8, 1],
+                      }),
+                    },
+                  ],
+                }}
+              >
+                <View
+                  className="h-24 w-24 items-center justify-center rounded-full border-4"
+                  style={{
+                    backgroundColor: stage,
+                    borderColor: highlight,
+                    // A yellow glow around it, like the halo of the card.
+                    shadowColor: highlight,
+                    shadowOpacity: 0.7,
+                    shadowRadius: 18,
+                    shadowOffset: { width: 0, height: 0 },
+                  }}
+                >
+                  <Text className="font-display text-4xl" style={{ color: highlight }}>
+                    {rating}
+                  </Text>
+                  <Text
+                    className="font-body-semibold text-[10px] uppercase tracking-widest"
+                    style={{ color: highlight }}
+                  >
+                    Note
+                  </Text>
+                  <Shine
+                    sweep={values.gleam}
+                    opacity={0.5}
+                    radius={48}
+                    width={26}
+                    travel={[-50, 120]}
+                  />
+                </View>
+              </Animated.View>
+            ) : null}
           </Animated.View>
 
           <View className="mt-10 min-h-[132px] items-center gap-3">
