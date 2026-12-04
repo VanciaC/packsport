@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Text, View } from 'react-native';
 import Svg, { Circle, Path, Polygon } from 'react-native-svg';
 
@@ -17,15 +18,18 @@ type PlayerCard = components['schemas']['PlayerCardResponse'];
  * The top of "Mon Pack" on a phone: the player's photo, name and "atout" (US-56, hidden while
  * empty) beside the overall rating, a yellow ring that fills up to it; under them, across the
  * card's width, the category tiles, the stat totals and the counters. All on a panel with the
- * sport's ball drawn in the corner. The ball is the default background; a player's own background comes with US-57
- * (#114).
+ * sport's ball drawn in the corner. The ball is the default background; a player's own background
+ * comes with US-57 (#114). `signers`, at the bottom, is who signed their rating (#222).
  */
 export function IdentityCard({
   card,
   selected,
   onSelect,
+  signers,
 }: {
   card: PlayerCard;
+  /** At the bottom, under the counters: the signers, which turn the card over (#222). */
+  signers?: ReactNode;
   /** The branch chosen on the radar chart: the matching tile is filled. */
   selected?: number;
   /** Tapping a category tile selects that branch on the radar chart (#140). */
@@ -80,6 +84,7 @@ export function IdentityCard({
         <Counter value={String(ratedBy)} label={ratedBy > 1 ? 'Votants' : 'Votant'} />
         <Counter value={formatRating(fairPlay?.value)} label="Fair-play" />
       </View>
+      {signers}
     </View>
   );
 }

@@ -12,6 +12,7 @@ export { countdown, URGENT_HOURS } from './countdown';
 export { CountUp } from './CountUp';
 export { EqualGrid } from './EqualGrid';
 export { FinalBadge } from './FinalBadge';
+export { FlipCard } from './FlipCard';
 export { Icon } from './Icon';
 export type { IconName } from './Icon';
 export { initials } from './initials';
