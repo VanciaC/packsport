@@ -1,5 +1,11 @@
 package com.packsport.rating.internal.web;
 
+import com.packsport.match.TeamLook;
+import com.packsport.match.TeamLooks;
+import com.packsport.rating.internal.service.MatchToRate;
+import java.util.Map;
+import java.util.Objects;
+import java.util.stream.Stream;
 import com.packsport.account.CurrentPlayer;
 import com.packsport.rating.internal.service.RatingService;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -16,14 +22,22 @@ import java.util.UUID;
 class MatchesToRateController {
 
     private final RatingService ratingService;
+    private final TeamLooks teamLooks;
 
-    MatchesToRateController(RatingService ratingService) {
+    MatchesToRateController(RatingService ratingService, TeamLooks teamLooks) {
         this.ratingService = ratingService;
+        this.teamLooks = teamLooks;
     }
 
     /** Matches whose rating window is open, latest played first; empty if there is none. */
     @GetMapping("/api/me/matches-to-rate")
     List<MatchToRateResponse> list(@CurrentPlayer UUID playerId) {
-        return ratingService.findToRate(playerId).stream().map(MatchToRateResponse::from).toList();
+        List<MatchToRate> toRate = ratingService.findToRate(playerId);
+        // One query for the crests of every team of these matches.
+        Map<UUID, TeamLook> looks = teamLooks.of(toRate.stream()
+                .flatMap(match -> Stream.of(match.match().sideATeamId(), match.match().sideBTeamId()))
+                .filter(Objects::nonNull)
+                .toList());
+        return toRate.stream().map(match -> MatchToRateResponse.from(match, looks)).toList();
     }
 }

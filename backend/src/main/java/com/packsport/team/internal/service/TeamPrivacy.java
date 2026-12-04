@@ -14,6 +14,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -49,14 +50,16 @@ class TeamPrivacy implements PersonalDataSection {
         update("delete from team_invitation where player_id = :player or invited_by = :player", playerId);
         update("delete from team_member where player_id = :player", playerId);
         for (Team team : theirs) {
-            if (!team.captainIds().equals(List.of(playerId))) {
+            if (!team.isCaptain(playerId)) {
                 continue;
             }
-            // Members by join date: the one who joined first takes over, if they have an account.
+            // A manager takes the armband first, the one who joined first; else the member who
+            // joined first, if they have an account.
             Optional<UUID> next = team.getMembers().stream()
-                    .map(TeamMember::getPlayerId)
-                    .filter(id -> !id.equals(playerId) && !players.isGuest(id))
-                    .findFirst();
+                    .filter(member -> !member.getPlayerId().equals(playerId)
+                            && !players.isGuest(member.getPlayerId()))
+                    .min(Comparator.comparing((TeamMember member) -> member.getRole() != TeamRole.MANAGER))
+                    .map(TeamMember::getPlayerId);
             if (next.isPresent()) {
                 entityManager.createNativeQuery(
                                 "update team_member set role = :role where team_id = :team and player_id = :player")

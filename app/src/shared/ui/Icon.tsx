@@ -22,7 +22,8 @@ export type IconName =
   | 'download'
   | 'trash'
   | 'settings'
-  | 'flip';
+  | 'flip'
+  | 'pencil';
 
 export function Icon({
   name,
@@ -44,6 +45,10 @@ export function Icon({
   };
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" aria-hidden>
+      {name === 'pencil' ? (
+        // Edit what it sits on (a team's crest, #175).
+        <Path {...stroke} d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4z M14.5 5.5l3 3" />
+      ) : null}
       {name === 'flip' ? (
         // Two arrows chasing each other: turn the card over (#222).
         <Path {...stroke} d="M4 12a8 8 0 0 1 14-5.3M20 3v4h-4M20 12a8 8 0 0 1-14 5.3M4 21v-4h4" />

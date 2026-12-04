@@ -8,7 +8,14 @@ import { formatDay, LOCATION_MAX, playedAt } from './newMatch';
  */
 
 /** The team challenged, as found by a full handle. */
-export type Opponent = { id: string; name: string; handle: string };
+export type Opponent = {
+  id: string;
+  name: string;
+  handle: string;
+  /** The team's crest and colour (#175), for its line; none in a draft kept from before. */
+  crestUrl?: string | null;
+  color?: string | null;
+};
 
 export type ChallengeForm = {
   /** The team of mine that challenges. */

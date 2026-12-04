@@ -7,7 +7,10 @@ package com.packsport.media;
 public enum ImageFormat {
 
     /** US-03: square, for the round avatar and the card. */
-    PROFILE_PHOTO(512, 512);
+    PROFILE_PHOTO(512, 512),
+
+    /** US-07 (#175): a team's crest, square, shown in a rounded square. */
+    TEAM_CREST(512, 512);
 
     private final int width;
     private final int height;

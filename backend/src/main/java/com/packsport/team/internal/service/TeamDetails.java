@@ -9,7 +9,7 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * A team with what a page shows of it (#86): its members' profiles and, for its captains, the
+ * A team with what a page shows of it (#86): its members' profiles and, for its captain and managers, the
  * friends invited who have not answered yet and the token of the team's invitation link (US-08).
  *
  * @param profiles    the members and invited players, by id

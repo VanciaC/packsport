@@ -23,7 +23,7 @@ final class ChallengeLineup {
 
     /**
      * The team's members who play, guests included: the one who manages the side first, then the
-     * captains, then the others in the order they joined. Members already on the other side are
+     * captain, then the others in the order they joined. Members already on the other side are
      * left out (nobody plays on both sides), and the side stops at {@code max}, substitutes
      * included: the others are added until kickoff, like anyone who turns up.
      *

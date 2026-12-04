@@ -244,6 +244,9 @@ function Scoreline({ match }: { match: MatchToRate }) {
     name: teamName(name, mine),
     tag: mine && name?.trim() ? 'Ton équipe' : undefined,
     mine,
+    // #175: the crest and colour of the team the side came from.
+    crestUri: apiUrl(mine ? match.myCrestUrl : match.otherCrestUrl),
+    color: mine ? match.myColor : match.otherColor,
   });
   return (
     <Scoreboard

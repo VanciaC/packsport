@@ -1,4 +1,4 @@
-import { Redirect, usePathname } from 'expo-router';
+import { Redirect, router, usePathname } from 'expo-router';
 import { TabList, Tabs, TabSlot, TabTrigger } from 'expo-router/ui';
 import { ActivityIndicator, View } from 'react-native';
 
@@ -22,8 +22,8 @@ import { SideNav, SideNavItem, Tab, TabAction, TabBar, useWideLayout } from '@/s
  * don't exist yet show but stay inactive (#37, #56, #28). "Mes matchs" counts the challenges and
  * match invitations to answer. "Noter" shows how many teammates
  * are left to rate (#128), "Mon Pack" a "NEW" sticker when ratings or a new card arrived since the last look (#188).
- * On a phone (#233), "Social" gathers "Mes équipes" and "Mes amis" in one tab; "/teams" and
- * "/friends" open it there, and "/social" opens them on a wide window.
+ * "Mes équipes" and "Mes amis" (#233): one "Social" tab on a phone, two entries right above the
+ * profile in the sidebar.
  * The tabs keep the pages visited (`options={{ backBehavior: 'history' }}`, #224): going back returns to the page
  * the player came from, not to the first tab.
  */
@@ -63,7 +63,29 @@ export default function SignedInLayout() {
         <TabList asChild>
           <SideNav
             subtitle={sport.data?.name}
-            footer={<SideNavProfile active={pathname === '/profile'} />}
+            footer={
+              // #233: the teams and the friends, two pages right above the player's own profile.
+              // Not TabTriggers: the tabs only read the triggers among the list's children, so
+              // the hidden ones below declare the routes and these entries navigate to them.
+              <View className="gap-1.5">
+                <SideNavItem
+                  label="Mes équipes"
+                  icon="team"
+                  badge={teamInvitations}
+                  isFocused={TEAM_PATHS.includes(pathname)}
+                  onPress={() => router.navigate('/teams')}
+                />
+                <SideNavItem
+                  label="Mes amis"
+                  icon="user-plus"
+                  badge={friendRequests}
+                  isFocused={pathname === '/friends'}
+                  onPress={() => router.navigate('/friends')}
+                />
+                <View className="h-3" />
+                <SideNavProfile active={pathname === '/profile'} />
+              </View>
+            }
           >
             <TabTrigger name="index" href="/" asChild>
               <SideNavItem label="Accueil" icon="home" />
@@ -77,12 +99,6 @@ export default function SignedInLayout() {
             <TabTrigger name="matches" href="/matches" asChild>
               <SideNavItem label="Mes matchs" icon="calendar" badge={matchNews} />
             </TabTrigger>
-            <TabTrigger name="teams" href="/teams" asChild>
-              <SideNavItem label="Mes équipes" icon="team" badge={teamInvitations} />
-            </TabTrigger>
-            <TabTrigger name="friends" href="/friends" asChild>
-              <SideNavItem label="Mes amis" icon="user-plus" badge={friendRequests} />
-            </TabTrigger>
             <SideNavItem label="Badges" icon="trophy" soon />
             <TabTrigger name="profile" href="/profile" style={HIDDEN} />
             <TabTrigger name="self-assessment" href="/self-assessment" style={HIDDEN} />
@@ -92,6 +108,10 @@ export default function SignedInLayout() {
             <TabTrigger name="card-history" href="/card-history" style={HIDDEN} />
             <TabTrigger name="match-card" href="/match-card" style={HIDDEN} />
             <TabTrigger name="social" href="/social" style={HIDDEN} />
+            <TabTrigger name="teams" href="/teams" style={HIDDEN} />
+            <TabTrigger name="friends" href="/friends" style={HIDDEN} />
+            <TabTrigger name="team" href="/team" style={HIDDEN} />
+            <TabTrigger name="new-team" href="/new-team" style={HIDDEN} />
           </SideNav>
         </TabList>
         <TabSlot style={SLOT} />
@@ -129,6 +149,8 @@ export default function SignedInLayout() {
           <TabTrigger name="match-card" href="/match-card" style={HIDDEN} />
           <TabTrigger name="teams" href="/teams" style={HIDDEN} />
           <TabTrigger name="friends" href="/friends" style={HIDDEN} />
+          <TabTrigger name="team" href="/team" style={HIDDEN} />
+          <TabTrigger name="new-team" href="/new-team" style={HIDDEN} />
         </TabBar>
       </TabList>
     </Tabs>
@@ -140,6 +162,9 @@ export default function SignedInLayout() {
  * trigger only declares the route to the tabs.
  */
 const HIDDEN = { display: 'none' } as const;
+
+/** The pages under "Mes équipes" in the sidebar: the entry shows as the current one there. */
+const TEAM_PATHS = ['/teams', '/team', '/new-team'];
 
 /**
  * The screens' container must not grow past the window: expo-router gives it flexShrink 0 and

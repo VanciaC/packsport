@@ -18,6 +18,8 @@ import java.util.UUID;
  * @param scoreEnteredAt when the score was last entered; null while there is no score
  * @param score          the periods of the score; empty while there is no score
  * @param sides          side of every player who attended
+ * @param sideATeamId    the team side A came from (US-53); null for a side composed by hand
+ * @param sideBTeamId    same, for side B
  */
 public record MatchSummary(
         UUID id,
@@ -28,7 +30,9 @@ public record MatchSummary(
         String sideBName,
         Instant scoreEnteredAt,
         List<PeriodScore> score,
-        Map<UUID, Side> sides) {
+        Map<UUID, Side> sides,
+        UUID sideATeamId,
+        UUID sideBTeamId) {
 
     public MatchSummary {
         score = List.copyOf(score);
@@ -49,6 +53,11 @@ public record MatchSummary(
                 .filter(entry -> entry.getValue() == side)
                 .map(Map.Entry::getKey)
                 .toList();
+    }
+
+    /** The team a side came from; null for a side composed by hand. */
+    public UUID teamId(Side side) {
+        return side == Side.A ? sideATeamId : sideBTeamId;
     }
 
     public boolean hasScore() {

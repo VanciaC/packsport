@@ -1,12 +1,18 @@
 package com.packsport.team.internal.service;
 
 import com.packsport.friend.FriendDirectory;
+import com.packsport.media.CropArea;
+import com.packsport.media.ImageFormat;
+import com.packsport.media.ImageLibrary;
+import com.packsport.media.StoredImage;
 import com.packsport.player.PlayerDirectory;
 import com.packsport.player.PlayerProfile;
 import com.packsport.sport.SportCatalog;
 import com.packsport.sport.UnknownSportException;
 import com.packsport.team.internal.model.Team;
+import com.packsport.team.internal.model.TeamColor;
 import com.packsport.team.internal.model.TeamInvitation;
+import com.packsport.team.internal.model.TeamRole;
 import com.packsport.team.internal.repository.TeamInvitationRepository;
 import com.packsport.team.internal.repository.TeamInviteLinkRepository;
 import com.packsport.team.internal.repository.TeamRepository;
@@ -34,12 +40,14 @@ public class TeamService {
     private final PlayerDirectory players;
     private final FriendDirectory friends;
     private final TeamTagGenerator tags;
+    private final ImageLibrary images;
 
     /** With 32,768 tags per name, hitting this many taken tags in a row means something is wrong. */
     private static final int TAG_ATTEMPTS = 20;
 
     public TeamService(TeamRepository teams, TeamInvitationRepository invitations, TeamInviteLinkRepository links,
-            SportCatalog sports, PlayerDirectory players, FriendDirectory friends, TeamTagGenerator tags) {
+            SportCatalog sports, PlayerDirectory players, FriendDirectory friends, TeamTagGenerator tags,
+            ImageLibrary images) {
         this.teams = teams;
         this.invitations = invitations;
         this.links = links;
@@ -47,6 +55,7 @@ public class TeamService {
         this.players = players;
         this.friends = friends;
         this.tags = tags;
+        this.images = images;
     }
 
     /**
@@ -112,7 +121,7 @@ public class TeamService {
     @Transactional
     public Optional<TeamInvitation> invite(UUID teamId, UUID captainId, UUID playerId) {
         return teams.findById(teamId).map(team -> {
-            checkCaptain(team, captainId);
+            checkManager(team, captainId);
             if (!friends.areFriends(captainId, playerId)) {
                 throw new IllegalArgumentException("Only your friends can be invited");
             }
@@ -132,7 +141,7 @@ public class TeamService {
     @Transactional
     public Optional<TeamInvitation> inviteByHandle(UUID teamId, UUID captainId, String handle) {
         return teams.findById(teamId).map(team -> {
-            checkCaptain(team, captainId);
+            checkManager(team, captainId);
             PlayerProfile invited = players.findByHandle(handle)
                     .orElseThrow(() -> new IllegalArgumentException("No player has the handle " + handle));
             return invitation(team, captainId, invited.id());
@@ -151,7 +160,7 @@ public class TeamService {
     @Transactional
     public Optional<Team> addGuest(UUID teamId, UUID captainId, String name) {
         return teams.findById(teamId).map(team -> {
-            checkCaptain(team, captainId);
+            checkManager(team, captainId);
             // Managed entity: the new member is written at commit, with the guest.
             team.addMember(players.registerGuest(name), Instant.now());
             return team;
@@ -168,9 +177,160 @@ public class TeamService {
     @Transactional
     public boolean removeMember(UUID teamId, UUID captainId, UUID playerId) {
         return teams.findById(teamId).map(team -> {
-            checkCaptain(team, captainId);
+            checkManager(team, captainId);
+            if (team.roleOf(playerId).filter(role -> role == TeamRole.MANAGER).isPresent()) {
+                checkCaptain(team, captainId);
+            }
             return team.removeMember(playerId);
         }).orElse(false);
+    }
+
+    /**
+     * A captain renames the team and picks its colour (US-07). The tag stays: another team with the
+     * same name and tag makes the new name unavailable.
+     *
+     * @param name  the new name, or null to keep it
+     * @param color the new colour; null takes it off
+     * @return empty if the team does not exist
+     * @throws NotCaptainException      if the player is not a captain of the team
+     * @throws IllegalArgumentException if the name is invalid or taken with this tag
+     */
+    @Transactional
+    public Optional<Team> update(UUID teamId, UUID captainId, String name, TeamColor color) {
+        return teams.findById(teamId).map(team -> {
+            checkManager(team, captainId);
+            if (name != null) {
+                teams.findByHandle(name.strip(), team.getTag())
+                        .filter(other -> !other.getId().equals(teamId))
+                        .ifPresent(other -> {
+                            throw new IllegalArgumentException("Another team already has this name and tag");
+                        });
+                team.rename(name);
+            }
+            team.changeColor(color);
+            return team;
+        });
+    }
+
+    /**
+     * A captain sets the team's crest (#175) from an upload; the previous crest is deleted. A
+     * rejected upload changes nothing.
+     *
+     * @param crop the area the captain framed; null to crop around the center
+     * @return empty if the team does not exist
+     * @throws NotCaptainException                    if the player is not a captain of the team
+     * @throws com.packsport.media.InvalidImageException if the upload is not an image the API reads
+     */
+    @Transactional
+    public Optional<Team> changeCrest(UUID teamId, UUID captainId, byte[] upload, CropArea crop) {
+        return teams.findById(teamId).map(team -> {
+            checkManager(team, captainId);
+            StoredImage crest = images.store(upload, ImageFormat.TEAM_CREST, crop);
+            UUID previous = team.changeCrest(crest.id());
+            if (previous != null) {
+                images.delete(previous);
+            }
+            return team;
+        });
+    }
+
+    /**
+     * A captain takes the crest off (#175).
+     *
+     * @return empty if the team does not exist
+     * @throws NotCaptainException if the player is not a captain of the team
+     */
+    @Transactional
+    public Optional<Team> removeCrest(UUID teamId, UUID captainId) {
+        return teams.findById(teamId).map(team -> {
+            checkManager(team, captainId);
+            UUID previous = team.changeCrest(null);
+            if (previous != null) {
+                images.delete(previous);
+            }
+            return team;
+        });
+    }
+
+    /**
+     * A captain names a member captain, with the same rights, or makes a captain a member again
+     * (US-10).
+     *
+     * @return false if the team does not exist or the player is not in it
+     * @throws NotCaptainException                                      if the player is not a captain
+     * @throws IllegalArgumentException                                 if a guest would become captain
+     * @throws com.packsport.team.internal.model.CaptainMustHandOverException if no captain would be left
+     */
+    @Transactional
+    public boolean changeRole(UUID teamId, UUID captainId, UUID playerId, TeamRole role) {
+        return teams.findById(teamId).map(team -> {
+            checkCaptain(team, captainId);
+            if (role == TeamRole.MANAGER) {
+                checkNotGuest(playerId, "A guest cannot be a manager");
+            }
+            return team.changeRole(playerId, role);
+        }).orElse(false);
+    }
+
+    /**
+     * The captain hands the armband over to another member (US-10), who becomes captain; the former
+     * captain stays as a manager, and may then leave the team.
+     *
+     * @return false if the team does not exist or the player is not in it
+     * @throws NotCaptainException      if the player is not the captain
+     * @throws IllegalArgumentException if the new captain is a guest, or the captain already
+     */
+    @Transactional
+    public boolean handOver(UUID teamId, UUID captainId, UUID playerId) {
+        return teams.findById(teamId).map(team -> {
+            checkCaptain(team, captainId);
+            checkNotGuest(playerId, "A guest cannot be the captain");
+            return team.handOver(playerId);
+        }).orElse(false);
+    }
+
+    private void checkNotGuest(UUID playerId, String message) {
+        if (players.findProfile(playerId).map(PlayerProfile::guest).orElse(false)) {
+            throw new IllegalArgumentException(message);
+        }
+    }
+
+    /**
+     * A member leaves the team (US-10) and keeps their past matches.
+     *
+     * @return false if the team does not exist or the player is not in it
+     * @throws com.packsport.team.internal.model.CaptainMustHandOverException if they are its only captain
+     */
+    @Transactional
+    public boolean leave(UUID teamId, UUID playerId) {
+        return teams.findById(teamId).map(team -> team.leave(playerId)).orElse(false);
+    }
+
+    /**
+     * A captain deletes the team (US-07). Played matches stay, their side keeping its name without
+     * the team (the foreign key sets it to null); the members, invitations, invitation link and
+     * challenges go with the team (foreign keys on cascade); the crest is deleted.
+     *
+     * @return false if the team does not exist
+     * @throws NotCaptainException if the player is not a captain of the team
+     */
+    @Transactional
+    public boolean delete(UUID teamId, UUID captainId) {
+        return teams.findById(teamId).map(team -> {
+            checkCaptain(team, captainId);
+            UUID crest = team.getCrestImageId();
+            teams.delete(team);
+            if (crest != null) {
+                images.delete(crest);
+            }
+            return true;
+        }).orElse(false);
+    }
+
+    private static void checkManager(Team team, UUID playerId) {
+        if (!team.isManagedBy(playerId)) {
+            throw new NotTeamManagerException();
+        }
     }
 
     private static void checkCaptain(Team team, UUID playerId) {
@@ -200,7 +360,7 @@ public class TeamService {
         if (team.isEmpty()) {
             return false;
         }
-        checkCaptain(team.get(), captainId);
+        checkManager(team.get(), captainId);
         return deleteInvitation(teamId, playerId);
     }
 
@@ -244,9 +404,9 @@ public class TeamService {
         return teams.findByMember(playerId).stream().map(team -> details(team, playerId)).toList();
     }
 
-    /** A team as the viewer sees it: the pending invitations and the invitation link only for its captains. */
+    /** A team as the viewer sees it: the pending invitations and the invitation link only for its captain and managers. */
     public TeamDetails details(Team team, UUID viewerId) {
-        boolean captain = team.isCaptain(viewerId);
+        boolean captain = team.isManagedBy(viewerId);
         List<TeamInvitation> pending = captain
                 ? invitations.findByTeamIdOrderByCreatedAt(team.getId())
                 : List.of();

@@ -1,5 +1,6 @@
 package com.packsport.rating.internal.web;
 
+import com.packsport.match.TeamLook;
 import com.packsport.match.MatchSummary;
 import com.packsport.rating.internal.service.MatchToRate;
 import com.packsport.sport.Side;
@@ -17,6 +18,11 @@ import java.util.UUID;
  * @param location     null if none was given
  * @param myTeamName   null when the side uses its default name; the app translates it
  * @param otherTeamName same, for the other side
+ * @param myCrestUrl   the crest of the team the player's side came from (#175), relative to the
+ *                     API; null without a team or a crest
+ * @param myColor      that team's colour code; null without a team or a colour
+ * @param otherCrestUrl same, for the other side
+ * @param otherColor   same, for the other side
  * @param score        one entry per period (a single one in football)
  * @param closesAt     when rating closes (72 h after the score)
  * @param leftToRate   teammates neither rated nor skipped yet
@@ -30,6 +36,10 @@ record MatchToRateResponse(
         String location,
         String myTeamName,
         String otherTeamName,
+        String myCrestUrl,
+        String myColor,
+        String otherCrestUrl,
+        String otherColor,
         List<PeriodResponse> score,
         Instant closesAt,
         long leftToRate,
@@ -64,9 +74,11 @@ record MatchToRateResponse(
         }
     }
 
-    static MatchToRateResponse from(MatchToRate toRate) {
+    static MatchToRateResponse from(MatchToRate toRate, Map<UUID, TeamLook> looks) {
         MatchSummary match = toRate.match();
         boolean sideA = toRate.side() == Side.A;
+        TeamLook mine = look(match.teamId(toRate.side()), looks);
+        TeamLook other = look(match.teamId(sideA ? Side.B : Side.A), looks);
         return new MatchToRateResponse(
                 match.id(),
                 match.sportCode(),
@@ -74,6 +86,10 @@ record MatchToRateResponse(
                 match.location(),
                 sideA ? match.sideAName() : match.sideBName(),
                 sideA ? match.sideBName() : match.sideAName(),
+                mine == null ? null : mine.crestUrl(),
+                mine == null ? null : mine.color(),
+                other == null ? null : other.crestUrl(),
+                other == null ? null : other.color(),
                 match.score().stream()
                         .map(period -> sideA
                                 ? new PeriodResponse(period.sideA(), period.sideB())
@@ -83,5 +99,9 @@ record MatchToRateResponse(
                 toRate.leftToRate(),
                 toRate.teammates().stream().map(RateablePlayerResponse::from).toList(),
                 toRate.opponents().stream().map(RateablePlayerResponse::from).toList());
+    }
+
+    private static TeamLook look(UUID teamId, Map<UUID, TeamLook> looks) {
+        return teamId == null ? null : looks.get(teamId);
     }
 }

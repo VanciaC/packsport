@@ -1,5 +1,7 @@
 package com.packsport.match.internal.web;
 
+import com.packsport.match.TeamLook;
+import com.packsport.match.TeamLooks;
 import com.packsport.match.internal.model.Match;
 import com.packsport.match.internal.model.PlayerStat;
 import com.packsport.sport.PeriodScore;
@@ -34,8 +36,13 @@ record MatchResponse(
      * {@code name} is null when the side uses its default name; the apps translate it.
      * {@code referentId} is null when the creator manages the side.
      */
-    /** @param teamId the team the side came from (US-53); null for a side composed by hand */
-    record SideResponse(String name, List<UUID> playerIds, UUID referentId, UUID teamId) {
+    /**
+     * @param teamId   the team the side came from (US-53); null for a side composed by hand
+     * @param crestUrl the team's crest, relative to the API (#175); null without a team or a crest
+     * @param color    the team's colour code; null without a team or a colour
+     */
+    record SideResponse(String name, List<UUID> playerIds, UUID referentId, UUID teamId, String crestUrl,
+            String color) {
     }
 
     /** Null in the response until somebody enters the score. */
@@ -46,7 +53,8 @@ record MatchResponse(
     record PlayerStatsResponse(UUID playerId, Map<String, Integer> stats, UUID enteredBy, Instant enteredAt) {
     }
 
-    static MatchResponse from(Match match) {
+    static MatchResponse from(Match match, TeamLooks teamLooks) {
+        Map<UUID, TeamLook> looks = teamLooks.of(java.util.Arrays.asList(match.teamId(Side.A), match.teamId(Side.B)));
         return new MatchResponse(
                 match.getId(),
                 match.getSportCode(),
@@ -56,8 +64,8 @@ record MatchResponse(
                 match.getPlayersPerSide(),
                 match.getMaxSubstitutes(),
                 match.getCreatedBy(),
-                side(match, Side.A),
-                side(match, Side.B),
+                side(match, Side.A, looks),
+                side(match, Side.B, looks),
                 match.score()
                         .map(score -> new ScoreResponse(score.periods(), match.getScoreEnteredBy(), match.getScoreEnteredAt()))
                         .orElse(null),
@@ -67,9 +75,10 @@ record MatchResponse(
                 match.getCreatedAt());
     }
 
-    private static SideResponse side(Match match, Side side) {
+    private static SideResponse side(Match match, Side side, Map<UUID, TeamLook> looks) {
+        TeamLook look = match.teamId(side) == null ? null : looks.get(match.teamId(side));
         return new SideResponse(match.sideName(side), match.playerIds(side), match.referentId(side),
-                match.teamId(side));
+                match.teamId(side), look == null ? null : look.crestUrl(), look == null ? null : look.color());
     }
 
     // A player's stats are always entered together, so they share the same author and time.

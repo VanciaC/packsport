@@ -17,4 +17,7 @@ export { TeamInvitations } from './components/TeamInvitations';
 export { JoinTeamScreen } from './screens/JoinTeamScreen';
 export { TeamRatingPanel } from './components/TeamRatingPanel';
 export { useMatchTeamRatings } from './api/useTeamRatings';
-export { TeamsContent, TeamsScreen } from './screens/TeamsScreen';
+export { NewTeamScreen } from './screens/NewTeamScreen';
+export { TeamScreen } from './screens/TeamScreen';
+export { TeamInvitationsAnchor, TeamsContent, TeamsScreen } from './screens/TeamsScreen';
+export { InviteFriendToTeam } from './components/InviteFriendToTeam';

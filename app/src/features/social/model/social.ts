@@ -30,8 +30,3 @@ export function swipedTab(current: SocialTab, dx: number): SocialTab {
   const index = SOCIAL_TABS.indexOf(current) + (dx < 0 ? 1 : -1);
   return SOCIAL_TABS[Math.min(SOCIAL_TABS.length - 1, Math.max(0, index))];
 }
-
-/** "Amis · 2": the label of a segment, with what waits there. */
-export function segmentLabel(label: string, waiting: number): string {
-  return waiting > 0 ? `${label} · ${waiting}` : label;
-}

@@ -1,5 +1,7 @@
 package com.packsport.match.internal.web;
 
+import com.packsport.match.TeamLook;
+import com.packsport.match.TeamLooks;
 import com.packsport.account.CurrentPlayer;
 import com.packsport.match.internal.model.Match;
 import com.packsport.match.internal.model.MatchInvitation;
@@ -31,8 +33,11 @@ class MyMatchesController {
     private final MatchService matches;
     private final MatchInvitationService invitations;
     private final PlayerDirectory players;
+    private final TeamLooks teamLooks;
 
-    MyMatchesController(MatchService matches, MatchInvitationService invitations, PlayerDirectory players) {
+    MyMatchesController(MatchService matches, MatchInvitationService invitations, PlayerDirectory players,
+            TeamLooks teamLooks) {
+        this.teamLooks = teamLooks;
         this.matches = matches;
         this.invitations = invitations;
         this.players = players;
@@ -50,10 +55,15 @@ class MyMatchesController {
                         pending.values().stream().flatMap(List::stream).map(MatchInvitation::getPlayerId))
                 .distinct()
                 .toList());
+        // One query for the crests of every team, too.
+        Map<UUID, TeamLook> looks = teamLooks.of(found.stream()
+                .flatMap(match -> Stream.of(match.teamId(Side.A), match.teamId(Side.B)))
+                .filter(java.util.Objects::nonNull)
+                .toList());
         Instant now = Instant.now();
         return found.stream()
                 .map(match -> MyMatchResponse.from(match, playerId, profiles,
-                        pending.getOrDefault(match.getId(), List.of()), now))
+                        pending.getOrDefault(match.getId(), List.of()), looks, now))
                 .toList();
     }
 
@@ -92,11 +102,11 @@ class MyMatchesController {
             List<Side> canEditLineup) {
 
         static MyMatchResponse from(Match match, UUID playerId, Map<UUID, PlayerProfile> profiles,
-                List<MatchInvitation> pending, Instant now) {
+                List<MatchInvitation> pending, Map<UUID, TeamLook> looks, Instant now) {
             List<Side> canManage = Stream.of(Side.A, Side.B).filter(side -> match.manages(playerId, side)).toList();
             return new MyMatchResponse(match.getId(), match.getSportCode(), match.getPlayedAt(), match.getLocation(),
-                    match.getPlayersPerSide(), side(match, Side.A, profiles, pending),
-                    side(match, Side.B, profiles, pending),
+                    match.getPlayersPerSide(), side(match, Side.A, profiles, pending, looks),
+                    side(match, Side.B, profiles, pending, looks),
                     match.sideOf(playerId).orElse(null), canManage,
                     match.score().map(score -> score.periods()).orElse(null),
                     match.getCreatedBy().equals(playerId), match.validatedAt(Instant.now()).orElse(null),
@@ -106,8 +116,12 @@ class MyMatchesController {
         }
 
         private static SideView side(Match match, Side side, Map<UUID, PlayerProfile> profiles,
-                List<MatchInvitation> pending) {
-            return new SideView(match.sideName(side), match.referentId(side), players(match.playerIds(side), profiles),
+                List<MatchInvitation> pending, Map<UUID, TeamLook> looks) {
+            UUID teamId = match.teamId(side);
+            TeamLook look = teamId == null ? null : looks.get(teamId);
+            return new SideView(match.sideName(side), match.referentId(side), teamId,
+                    look == null ? null : look.crestUrl(), look == null ? null : look.color(),
+                    players(match.playerIds(side), profiles),
                     players(pending.stream()
                             .filter(invitation -> invitation.getSide() == side)
                             .map(MatchInvitation::getPlayerId)
@@ -128,9 +142,13 @@ class MyMatchesController {
      * @param name    null when the side uses its default name; the apps translate it
      * @param referentId the player who manages the side; null when the creator does. Stays in the
      *                match: their line-up cannot take them out (#210)
+     * @param teamId   the team the side came from (US-53); null for a side composed by hand
+     * @param crestUrl the team's crest, relative to the API (#175); null without a team or a crest
+     * @param color    the team's colour code; null without a team or a colour
      * @param invited friends invited to this side who have not answered (US-54): each holds a spot
      */
-    record SideView(String name, UUID referentId, List<PlayerView> players, List<PlayerView> invited) {
+    record SideView(String name, UUID referentId, UUID teamId, String crestUrl, String color, List<PlayerView> players,
+            List<PlayerView> invited) {
     }
 
     /**

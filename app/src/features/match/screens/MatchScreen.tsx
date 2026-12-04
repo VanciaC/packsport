@@ -233,6 +233,9 @@ function Sheet({
         count > 1 ? 'joueuses' : 'joueuse',
       )}`,
       mine: match.mySide === side,
+      // #175: the crest and colour of the team the side came from.
+      crestUri: apiUrl(view?.crestUrl),
+      color: view?.color,
     };
   };
   const result = outcome(

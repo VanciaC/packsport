@@ -35,8 +35,8 @@ public class TeamGuestClaimService {
     @Transactional
     public Optional<GuestClaimLink> claimLink(UUID teamId, UUID guestId, UUID captainId) {
         return teams.findById(teamId).map(team -> {
-            if (!team.isCaptain(captainId)) {
-                throw new NotCaptainException();
+            if (!team.isManagedBy(captainId)) {
+                throw new NotTeamManagerException();
             }
             if (!team.isMember(guestId)) {
                 throw new IllegalArgumentException("This player is not in the team");

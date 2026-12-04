@@ -1,5 +1,6 @@
 package com.packsport.match.internal.web;
 
+import com.packsport.match.TeamLooks;
 import com.packsport.account.CurrentPlayer;
 import com.packsport.match.internal.service.MatchInvitationClosedException;
 import com.packsport.match.internal.service.MatchInvitationService;
@@ -25,9 +26,11 @@ import java.util.UUID;
 class MatchInvitationController {
 
     private final MatchInvitationService invitations;
+    private final TeamLooks looks;
 
-    MatchInvitationController(MatchInvitationService invitations) {
+    MatchInvitationController(MatchInvitationService invitations, TeamLooks looks) {
         this.invitations = invitations;
+        this.looks = looks;
     }
 
     /** @param side where the friend is invited */
@@ -81,7 +84,7 @@ class MatchInvitationController {
     /** Accepts: the player joins the side. Answers the match; 404 without an invitation. */
     @PutMapping("/api/me/match-invitations/{matchId}")
     ResponseEntity<MatchResponse> accept(@CurrentPlayer UUID playerId, @PathVariable UUID matchId) {
-        return ResponseEntity.of(invitations.accept(matchId, playerId).map(MatchResponse::from));
+        return ResponseEntity.of(invitations.accept(matchId, playerId).map(match -> MatchResponse.from(match, looks)));
     }
 
     /** Declines: the spot is free again. 404 without an invitation. */

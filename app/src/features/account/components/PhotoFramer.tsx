@@ -38,6 +38,10 @@ export function PhotoFramer({
   saving,
   onCancel,
   onConfirm,
+  shape = 'circle',
+  hint = 'Fais glisser ta photo pour centrer ton visage dans le cercle.',
+  frameLabel = 'Cadrage de ta photo',
+  confirmLabel = 'Enregistrer ma photo',
 }: {
   uri: string;
   /** The photo's size, upright, in pixels. */
@@ -45,6 +49,11 @@ export function PhotoFramer({
   saving: boolean;
   onCancel: () => void;
   onConfirm: (crop: CropArea) => void;
+  /** What the image will be cut to: a round avatar, or a team's crest, a rounded square (#175). */
+  shape?: 'circle' | 'square';
+  hint?: string;
+  frameLabel?: string;
+  confirmLabel?: string;
 }) {
   const { colors } = useTheme();
   const [frame, setFrame] = useState(0);
@@ -67,12 +76,10 @@ export function PhotoFramer({
 
   return (
     <View className="w-full items-center gap-5">
-      <Text className="text-center font-body text-sm text-ink-muted">
-        Fais glisser ta photo pour centrer ton visage dans le cercle.
-      </Text>
+      <Text className="text-center font-body text-sm text-ink-muted">{hint}</Text>
       <View
         onLayout={onLayout}
-        accessibilityLabel="Cadrage de ta photo"
+        accessibilityLabel={frameLabel}
         className="aspect-square w-full max-w-[280px] overflow-hidden rounded-2xl bg-raised"
         onStartShouldSetResponder={() => true}
         onMoveShouldSetResponder={() => true}
@@ -94,24 +101,26 @@ export function PhotoFramer({
                 height: rect.height,
               }}
             />
-            {/* A ring as thick as the corners: it dims everything outside the circle. */}
+            {shape === 'circle' ? (
+              // A ring as thick as the corners: it dims everything outside the circle.
+              <View
+                pointerEvents="none"
+                style={{
+                  position: 'absolute',
+                  left: -frame / 2,
+                  top: -frame / 2,
+                  width: frame * 2,
+                  height: frame * 2,
+                  borderRadius: frame,
+                  borderWidth: frame / 2,
+                  borderColor: colors.canvas,
+                  opacity: 0.65,
+                }}
+              />
+            ) : null}
             <View
               pointerEvents="none"
-              style={{
-                position: 'absolute',
-                left: -frame / 2,
-                top: -frame / 2,
-                width: frame * 2,
-                height: frame * 2,
-                borderRadius: frame,
-                borderWidth: frame / 2,
-                borderColor: colors.canvas,
-                opacity: 0.65,
-              }}
-            />
-            <View
-              pointerEvents="none"
-              className="absolute inset-0 rounded-full border-2 border-highlight"
+              className={`absolute inset-0 border-2 border-highlight ${shape === 'circle' ? 'rounded-full' : 'rounded-2xl'}`}
             />
           </>
         ) : null}
@@ -129,7 +138,7 @@ export function PhotoFramer({
       </View>
       <View className="w-full gap-3">
         <Button
-          label="Enregistrer ma photo"
+          label={confirmLabel}
           onPress={() => onConfirm(cropArea(framing, photo, frame))}
           loading={saving}
           disabled={saving || frame === 0}

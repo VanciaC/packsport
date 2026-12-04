@@ -3,33 +3,21 @@ import type { ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { apiUrl } from '@/shared/config';
-import { Avatar, FinalBadge, ScoreBoxes } from '@/shared/ui';
+import { Crest, FacePile, FinalBadge, ScoreBoxes } from '@/shared/ui';
 
 import type { MyMatch } from '../api/useMyMatches';
 import { matchWhen, outcome, sideLabel, totals } from '../model/matchDisplay';
 
 /** The faces of a side, overlapping like a team photo: at most five, then "+3". */
 function Faces({ players }: { players: NonNullable<MyMatch['sideA']>['players'] }) {
-  const list = players ?? [];
-  const shown = list.slice(0, 5);
   return (
-    <View className="flex-row items-center">
-      {shown.map((player, index) => (
-        <View key={player.id} style={{ marginLeft: index === 0 ? 0 : -10 }}>
-          <Avatar
-            name={player.displayName ?? '?'}
-            photoUri={apiUrl(player.photoUrl)}
-            size={30}
-            ring="surface"
-          />
-        </View>
-      ))}
-      {list.length > shown.length ? (
-        <Text className="ml-1.5 font-body-bold text-xs text-ink-muted">
-          +{list.length - shown.length}
-        </Text>
-      ) : null}
-    </View>
+    <FacePile
+      faces={(players ?? []).map((player) => ({
+        id: player.id,
+        name: player.displayName ?? '?',
+        photoUri: apiUrl(player.photoUrl),
+      }))}
+    />
   );
 }
 
@@ -69,13 +57,26 @@ export function MatchCard({
     const mine = match.mySide === key;
     return (
       <View className={`min-w-0 flex-1 gap-2 ${align === 'end' ? 'items-end' : ''}`}>
-        <Text
-          numberOfLines={1}
-          className={`font-display-bold text-lg uppercase ${mine ? 'text-brand' : 'text-ink'}`}
+        {/* #175: a side from a team shows its crest, on the outer edge of the card. */}
+        <View
+          className={`max-w-full flex-row items-center gap-2 ${align === 'end' ? 'flex-row-reverse' : ''}`}
         >
-          {sideLabel(view?.name, key)}
-          {mine ? ' · toi' : ''}
-        </Text>
+          {view?.teamId ? (
+            <Crest
+              name={sideLabel(view?.name, key)}
+              uri={apiUrl(view.crestUrl)}
+              color={view.color}
+              size={26}
+            />
+          ) : null}
+          <Text
+            numberOfLines={1}
+            className={`flex-shrink font-display-bold text-lg uppercase ${mine ? 'text-brand' : 'text-ink'}`}
+          >
+            {sideLabel(view?.name, key)}
+            {mine ? ' · toi' : ''}
+          </Text>
+        </View>
         <Faces players={view?.players ?? []} />
       </View>
     );

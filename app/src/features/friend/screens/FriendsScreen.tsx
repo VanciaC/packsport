@@ -30,19 +30,34 @@ const SEARCH_FROM = 5;
  * finds nobody. Among one's own friends, a name is enough, and the list scrolls inside its panel
  * past five (#226).
  */
-export function FriendsScreen() {
+export function FriendsScreen({
+  friendAction,
+}: {
+  /** A button on each friend's row: inviting them into a team, given by the route. */
+  friendAction?: (friend: Friend) => ReactNode;
+} = {}) {
   return (
     <Screen insideTabs>
       <PageHeader action={<MyAvatarLink />}>
         <Title subtitle="Tu peux inviter tes amis dans tes équipes et tes matchs">Mes amis</Title>
       </PageHeader>
-      <FriendsContent />
+      <FriendsContent friendAction={friendAction} />
     </Screen>
   );
 }
 
-/** The page without its frame and title: also the "Amis" side of "Social" on a phone (#233). */
-export function FriendsContent() {
+/**
+ * The page without its frame and title: the "Amis" side of "Social" (#233). `requests: false`
+ * when the page shows the requests received elsewhere ("À traiter"); `friendAction` adds a
+ * button on each friend's row (inviting them into a team, from the team feature).
+ */
+export function FriendsContent({
+  requests = true,
+  friendAction,
+}: {
+  requests?: boolean;
+  friendAction?: (friend: Friend) => ReactNode;
+} = {}) {
   const { colors } = useTheme();
   const friends = useFriends();
   const add = useAddFriend();
@@ -66,70 +81,69 @@ export function FriendsContent() {
 
   return (
     <>
-      <Panel
-        title="Ajouter un ami"
-        hint="Demande-lui son identifiant complet : il est sur son profil, sous son nom."
-      >
-        <HandleLookup label="Son identifiant complet">
-          {(player, clear) => {
-            const status = friendStatusOf(lists, player.id ?? '');
-            return (
-              <PersonRow
-                name={player.displayName ?? ''}
-                detail={player.handle ? `@${player.handle}` : null}
-                photoUrl={player.photoUrl}
-                profileId={player.id}
-              >
-                {status === 'FRIEND' ? (
-                  <Text className="font-body-semibold text-xs text-success">
-                    {agree(player.sex, 'Ton ami', 'Ton amie')}
-                  </Text>
-                ) : status === 'REQUESTED' ? (
-                  <Text className="font-body-semibold text-xs text-ink-muted">Demande envoyée</Text>
-                ) : (
-                  <Button
-                    label={status === 'INCOMING' ? 'Accepter' : 'Ajouter'}
-                    size="sm"
-                    onPress={async () => {
-                      await ask(player.id);
-                      clear();
-                    }}
-                    disabled={busy}
-                  />
-                )}
-              </PersonRow>
-            );
-          }}
-        </HandleLookup>
-      </Panel>
-
       {friends.isPending ? (
         <ActivityIndicator color={colors.brand} accessibilityLabel="Chargement de tes amis" />
       ) : (
         <>
-          {(lists?.incoming?.length ?? 0) > 0 ? (
-            <ScrollAnchor id="friend-requests">
-              <Panel title="Demandes reçues" hint="Ces joueurs veulent être tes amis">
-                {lists!.incoming!.map((friend) => (
-                  <FriendRow key={friend.playerId} friend={friend}>
-                    <Button
-                      label="Refuser"
-                      variant="secondary"
-                      size="sm"
-                      onPress={() => drop(friend.playerId)}
-                      disabled={busy}
-                    />
-                    <Button
-                      label="Accepter"
-                      size="sm"
-                      onPress={() => ask(friend.playerId)}
-                      disabled={busy}
-                    />
-                  </FriendRow>
-                ))}
-              </Panel>
-            </ScrollAnchor>
+          {/* What waits for an answer first, received then sent; then adding a friend; then the friends. */}
+          {requests ? <FriendRequests /> : null}
+
+          {(lists?.outgoing?.length ?? 0) > 0 ? (
+            <Panel
+              title="Demandes envoyées"
+              hint="En attente de leur réponse : tu peux les annuler"
+            >
+              {lists!.outgoing!.map((friend) => (
+                <FriendRow key={friend.playerId} friend={friend}>
+                  <Button
+                    label="Annuler"
+                    variant="secondary"
+                    size="sm"
+                    onPress={() => drop(friend.playerId)}
+                    disabled={busy}
+                  />
+                </FriendRow>
+              ))}
+            </Panel>
           ) : null}
+          <Panel
+            title="Ajouter un ami"
+            hint="Demande-lui son identifiant complet : il est sur son profil, sous son nom."
+          >
+            <HandleLookup label="Son identifiant complet">
+              {(player, clear) => {
+                const status = friendStatusOf(lists, player.id ?? '');
+                return (
+                  <PersonRow
+                    name={player.displayName ?? ''}
+                    detail={player.handle ? `@${player.handle}` : null}
+                    photoUrl={player.photoUrl}
+                    profileId={player.id}
+                  >
+                    {status === 'FRIEND' ? (
+                      <Text className="font-body-semibold text-xs text-success">
+                        {agree(player.sex, 'Ton ami', 'Ton amie')}
+                      </Text>
+                    ) : status === 'REQUESTED' ? (
+                      <Text className="font-body-semibold text-xs text-ink-muted">
+                        Demande envoyée
+                      </Text>
+                    ) : (
+                      <Button
+                        label={status === 'INCOMING' ? 'Accepter' : 'Ajouter'}
+                        size="sm"
+                        onPress={async () => {
+                          await ask(player.id);
+                          clear();
+                        }}
+                        disabled={busy}
+                      />
+                    )}
+                  </PersonRow>
+                );
+              }}
+            </HandleLookup>
+          </Panel>
 
           <Panel title={`Mes amis (${all.length})`}>
             {all.length === 0 ? (
@@ -154,6 +168,7 @@ export function FriendsContent() {
                   ) : (
                     shown.map((friend) => (
                       <FriendRow key={friend.playerId} friend={friend}>
+                        {friendAction?.(friend)}
                         <Button
                           label="Retirer"
                           variant="secondary"
@@ -168,25 +183,44 @@ export function FriendsContent() {
               </>
             )}
           </Panel>
-
-          {(lists?.outgoing?.length ?? 0) > 0 ? (
-            <Panel title="Demandes envoyées" hint="En attente de leur réponse">
-              {lists!.outgoing!.map((friend) => (
-                <FriendRow key={friend.playerId} friend={friend}>
-                  <Button
-                    label="Annuler"
-                    variant="secondary"
-                    size="sm"
-                    onPress={() => drop(friend.playerId)}
-                    disabled={busy}
-                  />
-                </FriendRow>
-              ))}
-            </Panel>
-          ) : null}
         </>
       )}
     </>
+  );
+}
+
+/** The friend requests received (#86), to accept or decline; nothing when there are none. */
+export function FriendRequests() {
+  const friends = useFriends();
+  const add = useAddFriend();
+  const remove = useRemoveFriend();
+  const setError = useErrorToast();
+  const busy = add.isPending || remove.isPending;
+  const incoming = friends.data?.incoming ?? [];
+  if (incoming.length === 0) return null;
+
+  return (
+    <ScrollAnchor id="friend-requests">
+      <Panel title="Demandes d’amis" hint="Ces joueurs veulent être tes amis">
+        {incoming.map((friend) => (
+          <FriendRow key={friend.playerId} friend={friend}>
+            <Button
+              label="Refuser"
+              variant="secondary"
+              size="sm"
+              onPress={async () => setError(await remove.mutateAsync(friend.playerId!))}
+              disabled={busy}
+            />
+            <Button
+              label="Accepter"
+              size="sm"
+              onPress={async () => setError(await add.mutateAsync(friend.playerId!))}
+              disabled={busy}
+            />
+          </FriendRow>
+        ))}
+      </Panel>
+    </ScrollAnchor>
   );
 }
 

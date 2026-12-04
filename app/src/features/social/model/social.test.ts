@@ -1,4 +1,4 @@
-import { isHorizontalSwipe, socialTab, segmentLabel, swipedTab } from './social';
+import { isHorizontalSwipe, socialTab, swipedTab } from './social';
 
 describe('socialTab (#233)', () => {
   it('reads the segment from the URL, the teams by default', () => {
@@ -21,12 +21,5 @@ describe('swipes', () => {
     expect(swipedTab('amis', 80)).toBe('equipes');
     expect(swipedTab('amis', -80)).toBe('amis');
     expect(swipedTab('equipes', -30)).toBe('equipes');
-  });
-});
-
-describe('segmentLabel', () => {
-  it('adds what waits there', () => {
-    expect(segmentLabel('Amis', 2)).toBe('Amis · 2');
-    expect(segmentLabel('Équipes', 0)).toBe('Équipes');
   });
 });

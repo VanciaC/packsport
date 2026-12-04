@@ -3,28 +3,30 @@ import { useMemo } from 'react';
 import { PanResponder, View } from 'react-native';
 
 import { MyAvatarLink } from '@/features/account';
-import { FriendsContent, useFriends } from '@/features/friend';
-import { TeamsContent, useTeamInvitations } from '@/features/team';
-import { PageHeader, Screen, Segmented, Title } from '@/shared/ui';
-
+import { FriendRequests, FriendsContent, useFriends } from '@/features/friend';
 import {
-  isHorizontalSwipe,
-  socialTab,
-  segmentLabel,
-  swipedTab,
-  type SocialTab,
-} from '../model/social';
+  InviteFriendToTeam,
+  TeamInvitationsAnchor,
+  TeamsContent,
+  useTeamInvitations,
+} from '@/features/team';
+import { BackButton, PageHeader, Screen, SectionTitle, Segmented, Title } from '@/shared/ui';
+
+import { isHorizontalSwipe, socialTab, swipedTab, type SocialTab } from '../model/social';
 
 /**
- * "Social" on a phone (#233): the player's teams and friends in one tab, as two segments that a
- * swipe also switches. The segment is in the URL, so "Du nouveau !" opens the right one. On a
- * wide window the sidebar keeps "Mes équipes" and "Mes amis" apart.
+ * "Social" (#233): the player's teams and friends. On top, "À traiter": the team invitations and
+ * the friend requests waiting for an answer, whatever the side shown, where the badge leads.
+ * Then two segments, that a swipe also switches, the segment in the URL so a link opens the
+ * right one. A phone only: a wide window has "Mes équipes" and "Mes amis" apart. A friend's row offers to invite
+ * them into a team the player runs.
  */
 export function SocialScreen() {
-  const params = useLocalSearchParams<{ tab?: string }>();
+  // `back`: opened from another page (inviting into a match, #262), which "Retour" goes back to.
+  const params = useLocalSearchParams<{ tab?: string; back?: string }>();
   const tab = socialTab(params.tab);
-  const friendRequests = useFriends().data?.incoming?.length ?? 0;
-  const teamInvitations = useTeamInvitations().data?.length ?? 0;
+  const waiting =
+    (useFriends().data?.incoming?.length ?? 0) + (useTeamInvitations().data?.length ?? 0);
 
   const show = (next: SocialTab) => {
     if (next !== tab) router.setParams({ tab: next });
@@ -42,26 +44,39 @@ export function SocialScreen() {
     [tab],
   );
 
+  const teams = <TeamsContent invitations={false} />;
+  const friends = (
+    <FriendsContent
+      requests={false}
+      friendAction={(friend) => <InviteFriendToTeam friend={friend} />}
+    />
+  );
+
   return (
     <Screen insideTabs>
-      <PageHeader action={<MyAvatarLink />}>
+      <PageHeader leading={params.back ? <BackButton /> : undefined} action={<MyAvatarLink />}>
         <Title subtitle="Tes équipes et tes amis">Social</Title>
       </PageHeader>
+
+      {waiting > 0 ? (
+        <View className="gap-3">
+          <SectionTitle>{`À traiter (${waiting})`}</SectionTitle>
+          <TeamInvitationsAnchor />
+          <FriendRequests />
+        </View>
+      ) : null}
+
       <Segmented
         label="Afficher"
         options={[
-          {
-            value: 'equipes',
-            label: segmentLabel('Équipes', teamInvitations),
-            dot: teamInvitations > 0,
-          },
-          { value: 'amis', label: segmentLabel('Amis', friendRequests), dot: friendRequests > 0 },
+          { value: 'equipes', label: 'Équipes' },
+          { value: 'amis', label: 'Amis' },
         ]}
         value={tab}
         onChange={show}
       />
       <View {...swipe.panHandlers} className="gap-5">
-        {tab === 'equipes' ? <TeamsContent /> : <FriendsContent />}
+        {tab === 'equipes' ? teams : friends}
       </View>
     </Screen>
   );

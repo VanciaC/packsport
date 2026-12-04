@@ -1,14 +1,13 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Platform } from 'react-native';
 
 import { api } from '@/shared/api/client';
 import { problemDetail } from '@/shared/api/problem';
+import { appendImage, type ImageAsset } from '@/shared/api/upload';
 
 import type { CropArea } from '../model/framing';
 import { photoFileName, uploadError } from '../model/photo';
 
-/** What the image picker gives: on the web a `File`, on a phone a local `uri`. */
-export type PhotoAsset = { uri: string; mimeType?: string | null; file?: File | null };
+export type PhotoAsset = ImageAsset;
 
 /**
  * Sends a new profile photo (PUT /api/me/photo, multipart `file`), which the API crops square
@@ -20,7 +19,7 @@ export function useChangePhoto() {
   return useMutation({
     mutationFn: async ({ asset, crop }: { asset: PhotoAsset; crop: CropArea }) => {
       const form = new FormData();
-      await appendPhoto(form, asset);
+      await appendImage(form, asset, photoFileName(asset.mimeType));
       const { response, error } = await api.PUT('/api/me/photo', {
         params: {
           query: { cropX: crop.x, cropY: crop.y, cropWidth: crop.width, cropHeight: crop.height },
@@ -60,19 +59,4 @@ export function useRemovePhoto() {
  */
 function refreshPhotos(queryClient: ReturnType<typeof useQueryClient>) {
   return queryClient.invalidateQueries();
-}
-
-/**
- * The `file` part. A browser needs a Blob (the picker's File, else the blob behind its uri);
- * React Native's FormData reads a local file from `{ uri, name, type }` itself.
- */
-async function appendPhoto(form: FormData, asset: PhotoAsset) {
-  const name = photoFileName(asset.mimeType);
-  if (Platform.OS === 'web') {
-    const blob = asset.file ?? (await (await fetch(asset.uri)).blob());
-    form.append('file', blob, name);
-    return;
-  }
-  const part = { uri: asset.uri, name, type: asset.mimeType ?? 'image/jpeg' };
-  form.append('file', part as unknown as Blob);
 }
