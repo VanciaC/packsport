@@ -21,6 +21,7 @@ import {
   type TeamColorCode,
 } from '../api/useTeamManagement';
 import type { TeamDetails } from '../api/useTeams';
+import { TEAM_NAME_MAX } from '../model/teams';
 
 import { EditableCrest } from './CrestEditor';
 
@@ -108,7 +109,7 @@ function IdentitySettings({ team }: { team: TeamDetails }) {
         }
         value={name}
         onChangeText={setName}
-        maxLength={50}
+        maxLength={TEAM_NAME_MAX}
       />
       <ColorPicker value={color} onChange={setColor} />
       {error ? <Notice tone="error" message={error} /> : null}

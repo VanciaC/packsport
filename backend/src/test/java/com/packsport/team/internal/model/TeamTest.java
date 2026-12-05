@@ -1,5 +1,6 @@
 package com.packsport.team.internal.model;
 
+import com.packsport.match.MatchScheduler;
 import org.junit.jupiter.api.Test;
 
 import java.util.UUID;
@@ -58,13 +59,14 @@ class TeamTest {
     }
 
     @Test
-    void nameIsAtMostFiftyCharacters() {
-        String fifty = "x".repeat(Team.NAME_MAX_LENGTH);
+    void nameIsAtMostThirtyCharactersLikeAMatchSide() {
+        String thirty = "x".repeat(30);
 
-        assertThat(new Team("FOOTBALL", fifty, null, CREATOR, "K7Q").getName()).hasSize(50);
-        assertThatThrownBy(() -> new Team("FOOTBALL", fifty + "x", null, CREATOR, "K7Q"))
+        assertThat(Team.NAME_MAX_LENGTH).isEqualTo(MatchScheduler.SIDE_NAME_MAX_LENGTH);
+        assertThat(new Team("FOOTBALL", thirty, null, CREATOR, "K7Q").getName()).hasSize(30);
+        assertThatThrownBy(() -> new Team("FOOTBALL", thirty + "x", null, CREATOR, "K7Q"))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("at most 50");
+                .hasMessageContaining("at most 30");
     }
 
     @Test

@@ -4,6 +4,7 @@ import com.packsport.TestPlayers;
 import com.packsport.TestcontainersConfiguration;
 import com.packsport.account.internal.service.TokenService;
 import com.packsport.player.PlayerDirectory;
+import com.packsport.team.internal.model.Team;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -94,7 +95,7 @@ class TeamApiIntegrationTest {
 
     @Test
     void rejectsTooLongName() {
-        assertThat(createTeam(captain, "{\"sportCode\": \"FOOTBALL\", \"name\": \"" + "x".repeat(51) + "\"}"))
+        assertThat(createTeam(captain, "{\"sportCode\": \"FOOTBALL\", \"name\": \"" + "x".repeat(Team.NAME_MAX_LENGTH + 1) + "\"}"))
                 .hasStatus(HttpStatus.BAD_REQUEST);
     }
 

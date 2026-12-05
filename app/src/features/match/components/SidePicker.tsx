@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { type ReactNode, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
 
 import { pickableFriends, useFriends } from '@/features/friend';
 import { HandleLookup } from '@/features/player';
@@ -85,6 +85,37 @@ export function SidePicker({
     guestInput.current?.focus();
   };
 
+  const myTeams = teams.data ?? [];
+  const chosenTeam = myTeams.find((team) => team.id === side.teamId);
+  // A short list stays open; a longer one folds into the current choice until "Changer".
+  const [picking, setPicking] = useState(false);
+  const [teamQuery, setTeamQuery] = useState('');
+  const listOpen = myTeams.length <= TEAM_LIST_FOLD_FROM || picking;
+  const shownTeams = myTeams.filter((team) => matchesName(team.name, teamQuery));
+  const teamCrest = (team: (typeof myTeams)[number]) => (
+    <Crest name={team.name ?? ''} uri={apiUrl(team.crestUrl)} color={team.color} size={36} />
+  );
+  const pencil = (
+    <View className="h-9 w-9 items-center justify-center rounded-[10px] border-2 border-dashed border-line">
+      <Icon name="pencil" size={16} color={colors['ink-muted']} />
+    </View>
+  );
+  const byHand = (first: boolean) => (
+    <TeamChoice
+      first={first}
+      name="À la main"
+      label="Composer à la main"
+      detail="Un nom et des joueurs au choix"
+      crest={pencil}
+      selected={!side.teamId}
+      // The players stay; the team's name goes, it is no longer that team.
+      onPress={() => {
+        if (side.teamId) onChange({ ...side, teamId: null, name: '' });
+        setPicking(false);
+      }}
+    />
+  );
+
   const add = (player: PickedPlayer) => {
     onChange(withPlayer(side, player));
     setQuery('');
@@ -95,9 +126,10 @@ export function SidePicker({
       title={side.name?.trim() || title}
       hint={`${size} / ${playersPerSide} ${agreeAll(sexes, 'joueurs', 'joueuses')}${size > playersPerSide ? ` (dont ${size - playersPerSide} remplaçant${size - playersPerSide > 1 ? 's' : ''})` : ''}`}
     >
-      {(teams.data ?? []).length > 0 ? (
-        // A list, one row per team of mine, then "À la main". A team gives the side its
-        // name: the field only shows for a side composed by hand.
+      {myTeams.length > 0 ? (
+        // A list, one row per team of mine, then "À la main". A team gives the side its name: the
+        // field only shows for a side composed by hand. Past a few teams the list folds into the
+        // current choice, "Changer" opens it with a search field, and it scrolls.
         <View
           accessibilityRole="radiogroup"
           accessibilityLabel="Choix de l’équipe"
@@ -106,44 +138,71 @@ export function SidePicker({
           <Text className="font-body-bold text-xs uppercase tracking-widest text-ink-muted">
             Choix de l’équipe
           </Text>
-          <View className="overflow-hidden rounded-2xl border border-line">
-            {(teams.data ?? []).map((team, index) => (
-              <TeamChoice
-                key={team.id}
-                first={index === 0}
-                name={team.name ?? ''}
-                label={`Avec ${team.name ?? ''}, ${membersText(team.members?.length ?? 0)}`}
-                detail={membersText(team.members?.length ?? 0)}
-                crest={
-                  <Crest
-                    name={team.name ?? ''}
-                    uri={apiUrl(team.crestUrl)}
-                    color={team.color}
-                    size={36}
-                  />
-                }
-                selected={side.teamId === team.id}
-                // The whole side is replaced: its members, guests included, and its name.
-                onPress={() => onChange(sideFromTeam(team, taken))}
-              />
-            ))}
-            <TeamChoice
-              first={false}
-              name="À la main"
-              label="Composer à la main"
-              detail="Un nom et des joueurs au choix"
-              crest={
-                <View className="h-9 w-9 items-center justify-center rounded-[10px] border-2 border-dashed border-line">
-                  <Icon name="pencil" size={16} color={colors['ink-muted']} />
-                </View>
-              }
-              selected={!side.teamId}
-              // The players stay; the team's name goes, it is no longer that team.
-              onPress={() => {
-                if (side.teamId) onChange({ ...side, teamId: null, name: '' });
-              }}
-            />
-          </View>
+          {listOpen ? (
+            <>
+              {myTeams.length > TEAM_SEARCH_FROM ? (
+                <TextField
+                  label="Chercher une de mes équipes"
+                  value={teamQuery}
+                  onChangeText={setTeamQuery}
+                  autoCorrect={false}
+                />
+              ) : null}
+              <View className="overflow-hidden rounded-2xl border border-line">
+                <ScrollView style={{ maxHeight: TEAM_ROWS_SHOWN * 57 }} nestedScrollEnabled>
+                  {shownTeams.map((team, index) => (
+                    <TeamChoice
+                      key={team.id}
+                      first={index === 0}
+                      name={team.name ?? ''}
+                      label={`Avec ${team.name ?? ''}, ${membersText(team.members?.length ?? 0)}`}
+                      detail={membersText(team.members?.length ?? 0)}
+                      crest={teamCrest(team)}
+                      selected={side.teamId === team.id}
+                      // The whole side is replaced: its members, guests included, and its name.
+                      onPress={() => {
+                        onChange(sideFromTeam(team, taken));
+                        setPicking(false);
+                      }}
+                    />
+                  ))}
+                  {shownTeams.length === 0 ? (
+                    <Text className="px-3 py-3 font-body text-sm text-ink-muted">
+                      Aucune de tes équipes à ce nom.
+                    </Text>
+                  ) : null}
+                  {byHand(shownTeams.length === 0)}
+                </ScrollView>
+              </View>
+            </>
+          ) : (
+            // Folded: the current choice, and "Changer" to open the list.
+            <View className="overflow-hidden rounded-2xl border border-line">
+              {chosenTeam ? (
+                <TeamChoice
+                  first
+                  name={chosenTeam.name ?? ''}
+                  label={`Avec ${chosenTeam.name ?? ''}. Changer d’équipe`}
+                  detail={membersText(chosenTeam.members?.length ?? 0)}
+                  crest={teamCrest(chosenTeam)}
+                  selected
+                  trailing="Changer"
+                  onPress={() => setPicking(true)}
+                />
+              ) : (
+                <TeamChoice
+                  first
+                  name="À la main"
+                  label="À la main. Changer d’équipe"
+                  detail="Un nom et des joueurs au choix"
+                  crest={pencil}
+                  selected
+                  trailing="Changer"
+                  onPress={() => setPicking(true)}
+                />
+              )}
+            </View>
+          )}
         </View>
       ) : null}
 
@@ -335,6 +394,23 @@ export function SidePicker({
   );
 }
 
+/** Up to this many teams, the list of "Choix de l’équipe" stays open. */
+const TEAM_LIST_FOLD_FROM = 3;
+/** Past this many teams, a field filters the list. */
+const TEAM_SEARCH_FROM = 5;
+/** Rows shown before the list scrolls. */
+const TEAM_ROWS_SHOWN = 5;
+
+/** A part of the name, case and accents aside; an empty query keeps every team. */
+function matchesName(name: string | undefined, query: string) {
+  const fold = (text: string) =>
+    text
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase();
+  return fold(name ?? '').includes(fold(query.trim()));
+}
+
 /** "3 joueurs": a team's size, under its name. */
 function membersText(count: number) {
   return `${count} joueur${count > 1 ? 's' : ''}`;
@@ -351,9 +427,12 @@ function TeamChoice({
   selected,
   first,
   label,
+  trailing,
   onPress,
 }: {
   name: string;
+  /** In place of the radio: "Changer", on the folded choice. */
+  trailing?: string;
   /** Read by screen readers: "Avec Les Bleus, 5 joueurs", "Composer à la main". */
   label: string;
   detail: string;
@@ -387,15 +466,24 @@ function TeamChoice({
           {detail}
         </Text>
       </View>
-      <View
-        className={`h-6 w-6 items-center justify-center rounded-full border-2 ${
-          selected ? 'border-brand bg-brand' : 'border-line'
-        }`}
-      >
-        {selected ? (
-          <Icon name="check" size={14} strokeWidth={3} color={colors['on-brand']} />
-        ) : null}
-      </View>
+      {trailing ? (
+        <View className="flex-row items-center gap-1">
+          <Text className="font-body-bold text-xs uppercase tracking-wider text-brand">
+            {trailing}
+          </Text>
+          <Icon name="chevron-right" size={16} color={colors.brand} />
+        </View>
+      ) : (
+        <View
+          className={`h-6 w-6 items-center justify-center rounded-full border-2 ${
+            selected ? 'border-brand bg-brand' : 'border-line'
+          }`}
+        >
+          {selected ? (
+            <Icon name="check" size={14} strokeWidth={3} color={colors['on-brand']} />
+          ) : null}
+        </View>
+      )}
     </Pressable>
   );
 }
