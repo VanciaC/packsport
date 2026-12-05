@@ -106,8 +106,8 @@ export function newMatchProblem(
   }
   const max = form.playersPerSide + maxSubstitutes;
   for (const [label, side] of [
-    ['Équipe A', form.sideA],
-    ['Équipe B', form.sideB],
+    ['Ton équipe', form.sideA],
+    ['Adversaire', form.sideB],
   ] as const) {
     const size = sideSize(side);
     if (size < form.playersPerSide) {

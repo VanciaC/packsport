@@ -9,8 +9,9 @@ import { matchWhen, sideLabel } from '../model/matchDisplay';
 
 /**
  * The invitations to a match the player can still answer (US-54): when and where, which side,
- * who invited them; "Je viens" puts them on the side, "Pas dispo" frees the spot. Nothing when
- * there are none.
+ * who invited them; "Je viens" puts them on the side, "Pas dispo" frees the spot. For a match
+ * already played (#269), the question is whether they played it: "Oui, j’ai joué" puts them in
+ * it, "Non" leaves them out; it expires after two days. Nothing when there are none.
  */
 export function MatchInvitations() {
   const invitations = useMatchInvitations();
@@ -28,31 +29,39 @@ export function MatchInvitations() {
   };
 
   return (
-    <Panel title="Invitations à un match" hint="Un ami te garde une place">
-      {list.map((invitation) => (
-        <PersonRow
-          key={invitation.matchId}
-          name={`${matchWhen(invitation.playedAt)}${invitation.location ? ` · ${invitation.location}` : ''}`}
-          detail={`${invitation.invitedByName ?? 'Un ami'} t’invite · ${sideLabel(invitation.sideName, invitation.side ?? 'A')}`}
-          photoUrl={invitation.invitedByPhotoUrl}
-        >
-          <View className="flex-row gap-2">
-            <Button
-              label="Pas dispo"
-              variant="secondary"
-              size="sm"
-              disabled={answer.isPending}
-              onPress={() => reply(invitation.matchId!, false)}
-            />
-            <Button
-              label="Je viens"
-              size="sm"
-              disabled={answer.isPending}
-              onPress={() => reply(invitation.matchId!, true)}
-            />
-          </View>
-        </PersonRow>
-      ))}
+    <Panel title="Invitations à un match" hint="Une place t’attend">
+      {list.map((invitation) => {
+        const side = sideLabel(invitation.sideName, invitation.side ?? 'A');
+        const by = invitation.invitedByName ?? 'Un joueur';
+        return (
+          <PersonRow
+            key={invitation.matchId}
+            name={`${invitation.played ? 'As-tu joué ce match ? ' : ''}${matchWhen(invitation.playedAt)}${invitation.location ? ` · ${invitation.location}` : ''}`}
+            detail={
+              invitation.played
+                ? `${by} t’a mis dans ${side}${invitation.expiresAt ? ` · réponds avant ${matchWhen(invitation.expiresAt)}` : ''}`
+                : `${by} t’invite · ${side}`
+            }
+            photoUrl={invitation.invitedByPhotoUrl}
+          >
+            <View className="flex-row gap-2">
+              <Button
+                label={invitation.played ? 'Non' : 'Pas dispo'}
+                variant="secondary"
+                size="sm"
+                disabled={answer.isPending}
+                onPress={() => reply(invitation.matchId!, false)}
+              />
+              <Button
+                label={invitation.played ? 'Oui, j’ai joué' : 'Je viens'}
+                size="sm"
+                disabled={answer.isPending}
+                onPress={() => reply(invitation.matchId!, true)}
+              />
+            </View>
+          </PersonRow>
+        );
+      })}
     </Panel>
   );
 }

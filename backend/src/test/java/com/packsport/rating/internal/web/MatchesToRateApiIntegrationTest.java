@@ -1,6 +1,7 @@
 package com.packsport.rating.internal.web;
 
 import com.jayway.jsonpath.JsonPath;
+import com.packsport.TestFriends;
 import com.packsport.TestPlayers;
 import com.packsport.TestcontainersConfiguration;
 import com.packsport.account.internal.service.TokenService;
@@ -57,12 +58,14 @@ class MatchesToRateApiIntegrationTest {
     private JdbcTemplate jdbc;
 
     private TestPlayers testPlayers;
+    private TestFriends testFriends;
     private List<String> sideA;
     private List<String> sideB;
 
     @BeforeEach
     void createPlayers() {
         testPlayers = new TestPlayers(directory, tokens);
+        testFriends = new TestFriends(jdbc);
         sideA = testPlayers.create(5);
         sideB = testPlayers.create(5);
     }
@@ -212,8 +215,8 @@ class MatchesToRateApiIntegrationTest {
     /** Pretends the score was entered this long ago, e.g. {@code "73 hours"}. */
     private void moveScoreEnteredAt(String matchId, String ago) {
         entityManager.flush();
-        jdbc.update("UPDATE match SET score_entered_at = now() - CAST(? AS INTERVAL) WHERE id = ?",
-                ago, UUID.fromString(matchId));
+        jdbc.update("UPDATE match SET score_entered_at = now() - CAST(? AS INTERVAL), validated_at = now() - CAST(? AS INTERVAL) WHERE id = ?",
+                ago, ago, UUID.fromString(matchId));
         entityManager.clear();
     }
 
@@ -225,11 +228,15 @@ class MatchesToRateApiIntegrationTest {
                 .content("{\"periods\": [{\"sideA\": 4, \"sideB\": 2}]}")
                 .exchange();
         assertThat(result).hasStatusOk();
+        // #269: rating opens once the creator validates the match.
+        assertThat(mvc.post().uri("/api/matches/" + matchId + "/validation")
+                .header(HttpHeaders.AUTHORIZATION, testPlayers.bearer(sideA.get(0))).exchange()).hasStatusOk();
         return matchId;
     }
 
     /** Created by the first player of side A. */
     private String createMatch() {
+        testFriends.befriend(sideA.get(0), sideA, sideB);
         MvcTestResult created = mvc.post().uri("/api/matches")
                 .header(HttpHeaders.AUTHORIZATION, testPlayers.bearer(sideA.get(0)))
                 .contentType(MediaType.APPLICATION_JSON)

@@ -20,6 +20,8 @@ import java.util.UUID;
  * @param sides          side of every player who attended
  * @param sideATeamId    the team side A came from (US-53); null for a side composed by hand
  * @param sideBTeamId    same, for side B
+ * @param ratingOpensAt  when rating opened (#269): once the match is validated with a score;
+ *                       null before
  */
 public record MatchSummary(
         UUID id,
@@ -32,7 +34,8 @@ public record MatchSummary(
         List<PeriodScore> score,
         Map<UUID, Side> sides,
         UUID sideATeamId,
-        UUID sideBTeamId) {
+        UUID sideBTeamId,
+        Instant ratingOpensAt) {
 
     public MatchSummary {
         score = List.copyOf(score);
@@ -62,5 +65,10 @@ public record MatchSummary(
 
     public boolean hasScore() {
         return scoreEnteredAt != null;
+    }
+
+    /** Validated with a score (#269): its players can rate each other. */
+    public boolean isConfirmed() {
+        return ratingOpensAt != null;
     }
 }

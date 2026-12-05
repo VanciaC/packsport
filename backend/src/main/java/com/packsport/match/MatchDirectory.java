@@ -95,9 +95,15 @@ public class MatchDirectory {
                 .orElse(Map.of());
     }
 
-    /** Matches the player attended whose score was entered after {@code since}, latest played first. */
-    public List<MatchSummary> findAttendedWithScoreEnteredAfter(UUID playerId, Instant since) {
-        return matches.findAttendedWithScoreEnteredAfter(playerId, since).stream()
+    /**
+     * Matches the player attended whose rating opened after {@code since}, latest played first
+     * (#269: rating opens once the match is validated, by its creator or by the delay).
+     */
+    public List<MatchSummary> findAttendedRatingOpenedAfter(UUID playerId, Instant since) {
+        Instant now = Instant.now();
+        return matches.findAttendedValidatedWithScoreAfter(playerId, since, since.minus(Match.VALIDATION_DELAY))
+                .stream()
+                .filter(match -> match.ratingOpensAt(now).filter(opened -> opened.isAfter(since)).isPresent())
                 .map(MatchDirectory::toSummary)
                 .toList();
     }
@@ -158,6 +164,6 @@ public class MatchDirectory {
         return new MatchSummary(match.getId(), match.getSportCode(), match.getPlayedAt(), match.getLocation(),
                 match.sideName(Side.A), match.sideName(Side.B), match.getScoreEnteredAt(),
                 match.score().map(Score::periods).orElse(List.of()), sides, match.teamId(Side.A),
-                match.teamId(Side.B));
+                match.teamId(Side.B), match.ratingOpensAt(Instant.now()).orElse(null));
     }
 }

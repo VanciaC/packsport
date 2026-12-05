@@ -31,11 +31,13 @@ public class MatchLineupService {
     }
 
     /**
-     * Adds a guest to a side: a new player without an account (US-12).
+     * Adds a guest to a side: a new player without an account (US-12). Also on a match already
+     * played, until it is validated (#269): an invited player declined or a friend withdrew, and
+     * the side must be complete to validate.
      *
      * @return the match, or empty if no match has this id
      * @throws NotSideManagerException  if the player does not manage this side
-     * @throws LineupClosedException    if the match is already played
+     * @throws LineupClosedException    if the match is validated
      * @throws IllegalArgumentException if the name is blank or too long, or the side is full,
      *                                  pending invitations included
      */
@@ -43,7 +45,12 @@ public class MatchLineupService {
     public Optional<Match> addGuest(UUID matchId, Side side, String name, UUID by) {
         return matches.findById(matchId).map(match -> {
             Instant now = Instant.now();
-            checkCanEdit(match, side, by, now);
+            if (match.isValidated(now)) {
+                throw new LineupClosedException();
+            }
+            if (!match.manages(by, side)) {
+                throw new NotSideManagerException(side);
+            }
             // Invitations hold their spot (US-54): a guest only takes a free one.
             if (invitations.freeSpots(match, side) <= 0) {
                 throw new IllegalArgumentException("Side " + side + " is full, pending invitations included");

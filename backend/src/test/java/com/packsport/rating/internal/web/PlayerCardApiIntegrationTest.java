@@ -1,6 +1,7 @@
 package com.packsport.rating.internal.web;
 
 import com.jayway.jsonpath.JsonPath;
+import com.packsport.TestFriends;
 import com.packsport.TestPlayers;
 import com.packsport.TestcontainersConfiguration;
 import com.packsport.account.internal.service.TokenService;
@@ -56,6 +57,7 @@ class PlayerCardApiIntegrationTest {
     private static final int SEPTEMBER = 9;
 
     private TestPlayers testPlayers;
+    private TestFriends testFriends;
     private String target;
     private List<String> teammates;
     private List<String> opponents;
@@ -63,6 +65,7 @@ class PlayerCardApiIntegrationTest {
     @BeforeEach
     void createPlayers() {
         testPlayers = new TestPlayers(directory, tokens);
+        testFriends = new TestFriends(jdbc);
         target = testPlayers.create("Karim");
         teammates = testPlayers.create(4);
         opponents = testPlayers.create(5);
@@ -310,10 +313,13 @@ class PlayerCardApiIntegrationTest {
 
     @Test
     void goalsAndAssistsAddUpOverThePeriod() {
-        String recent = createMatchWithScore(daysAgo(5));
-        String old = createMatchWithScore(daysAgo(45));
+        // The stats before the validation (#269), which the first rating brings here.
+        String recent = createLockedMatch(daysAgo(5));
+        String old = createLockedMatch(daysAgo(45));
         putStats(recent, "{\"GOALS\": 2, \"ASSISTS\": 1}");
         putStats(old, "{\"GOALS\": 1}");
+        unlock(recent);
+        unlock(old);
         rateByThree(recent, scores(8, 7, 9));
         rateByThree(old, scores(6, 7, 6));
 
@@ -344,13 +350,15 @@ class PlayerCardApiIntegrationTest {
     @Test
     void theRecordCountsWinsDrawsAndLosses() {
         createMatchWithScore(daysAgo(10));
-        String draw = createMatchWithScore(daysAgo(5));
+        // The score changes before the validation (#269), which the first rating brings here.
+        String draw = createLockedMatch(daysAgo(5));
         MvcTestResult drawn = mvc.put().uri("/api/matches/" + draw + "/score")
                 .header(HttpHeaders.AUTHORIZATION, testPlayers.bearer(teammates.get(0)))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"periods\": [{\"sideA\": 1, \"sideB\": 1}]}")
                 .exchange();
         assertThat(drawn).hasStatusOk();
+        unlock(draw);
         // Played but no score yet: in no column.
         create("""
                 {"sportCode": "FOOTBALL", "playedAt": "%s",
@@ -430,7 +438,7 @@ class PlayerCardApiIntegrationTest {
         String match = createLockedMatch(daysAgo(4));
         rateByThree(match, scores(8, 8, 8));
         // The target never rated; the 72 hours are over.
-        jdbc.update("UPDATE match SET score_entered_at = now() - INTERVAL '73 hours' WHERE id = ?",
+        jdbc.update("UPDATE match SET score_entered_at = now() - INTERVAL '73 hours', validated_at = now() - INTERVAL '73 hours' WHERE id = ?",
                 UUID.fromString(match));
 
         MvcTestResult card = ownCard("ALL_TIME");
@@ -518,6 +526,7 @@ class PlayerCardApiIntegrationTest {
     }
 
     private void rate(String matchId, String raterId, String ratedId, String scores) {
+        validate(matchId);
         MvcTestResult result = mvc.put().uri("/api/matches/" + matchId + "/ratings/" + ratedId)
                 .header(HttpHeaders.AUTHORIZATION, testPlayers.bearer(raterId))
                 .contentType(MediaType.APPLICATION_JSON)
@@ -557,6 +566,7 @@ class PlayerCardApiIntegrationTest {
 
     /** Created by the first teammate, who then manages both sides. */
     private String create(String body) {
+        testFriends.befriend(teammates.get(0), List.of(target), teammates, opponents);
         MvcTestResult created = mvc.post().uri("/api/matches")
                 .header(HttpHeaders.AUTHORIZATION, testPlayers.bearer(teammates.get(0)))
                 .contentType(MediaType.APPLICATION_JSON)
@@ -593,6 +603,16 @@ class PlayerCardApiIntegrationTest {
                 .content("{\"periods\": [{\"sideA\": 3, \"sideB\": 2}]}")
                 .exchange();
         assertThat(result).hasStatusOk();
+    }
+
+    /**
+     * #269: rating opens once the creator validates the match, after the score and the stats.
+     * Called before each rating: validating twice is refused (409), which is fine here.
+     */
+    private void validate(String matchId) {
+        MvcTestResult validated = mvc.post().uri("/api/matches/" + matchId + "/validation")
+                .header(HttpHeaders.AUTHORIZATION, testPlayers.bearer(teammates.get(0))).exchange();
+        assertThat(validated.getResponse().getStatus()).isIn(200, 409);
     }
 
     private String guestOnSideA(String matchId) throws Exception {

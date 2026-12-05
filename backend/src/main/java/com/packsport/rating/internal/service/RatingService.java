@@ -136,7 +136,7 @@ public class RatingService {
      */
     public List<MatchToRate> findToRate(UUID raterId) {
         Instant now = Instant.now();
-        return matches.findAttendedWithScoreEnteredAfter(raterId, now.minus(RatingWindow.DURATION)).stream()
+        return matches.findAttendedRatingOpenedAfter(raterId, now.minus(RatingWindow.DURATION)).stream()
                 // The query already keeps open windows; this keeps the rule in one place.
                 .filter(match -> windows.isOpen(match, now))
                 .map(match -> toRate(match, raterId))

@@ -2,11 +2,16 @@ package com.packsport.match.internal.service;
 
 import com.packsport.center.CenterDirectory;
 import com.packsport.center.CenterSummary;
+import com.packsport.friend.FriendDirectory;
+import com.packsport.match.TeamRosters;
 import com.packsport.match.internal.model.Lineup;
 import com.packsport.match.internal.model.Match;
+import com.packsport.match.internal.model.MatchInvitation;
+import com.packsport.match.internal.repository.MatchInvitationRepository;
 import com.packsport.match.internal.repository.MatchRepository;
 import com.packsport.player.PlayerDirectory;
 import com.packsport.sport.InvalidScoreException;
+import com.packsport.sport.Side;
 import com.packsport.sport.InvalidStatsException;
 import com.packsport.sport.SportCatalog;
 import com.packsport.sport.SportConfig;
@@ -19,6 +24,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -33,13 +39,92 @@ public class MatchService {
     private final SportCatalog sports;
     private final PlayerDirectory players;
     private final CenterDirectory centers;
+    private final MatchInvitationRepository invitations;
+    private final FriendDirectory friends;
+    private final TeamRosters rosters;
 
     public MatchService(MatchRepository matches, SportCatalog sports, PlayerDirectory players,
-            CenterDirectory centers) {
+            CenterDirectory centers, MatchInvitationRepository invitations, FriendDirectory friends,
+            TeamRosters rosters) {
         this.matches = matches;
         this.sports = sports;
         this.players = players;
         this.centers = centers;
+        this.invitations = invitations;
+        this.friends = friends;
+        this.rosters = rosters;
+    }
+
+    /**
+     * A player records a match from "Enregistrer un match" (#269). Nobody is put in a match
+     * without their say: the creator's friends (who can withdraw), the members of the team a side
+     * was filled with, and guests (who have no account) are registered directly; any other player
+     * is invited to their side instead ("As-tu joué ce match ?" once played) and joins only if
+     * they accept, within {@link MatchInvitation#ANSWER_DELAY}. Rules as for {@link #createPickup}.
+     *
+     * @return the match and the invitations sent
+     */
+    @Transactional
+    public RecordedMatch createByPlayer(CreatePickupMatch command) {
+        UUID creator = command.createdBy();
+        // Unknown players first: an invitation to no one would fail on the database.
+        Set<UUID> missing = players.findMissing(Stream.of(command.sideA(), command.sideB())
+                .flatMap(side -> side.playerIds().stream())
+                .collect(Collectors.toSet()));
+        if (!missing.isEmpty()) {
+            throw new UnknownPlayersException(missing);
+        }
+        List<UUID> invitedA = toInvite(command.sideA(), creator);
+        List<UUID> invitedB = toInvite(command.sideB(), creator);
+        Match match = create(new CreatePickupMatch(command.sportCode(), command.playedAt(),
+                command.location(), command.centerId(), command.playersPerSide(), command.maxSubstitutes(),
+                creator, without(command.sideA(), invitedA), without(command.sideB(), invitedB)),
+                invitedA.size(), invitedB.size());
+        Instant now = Instant.now();
+        List<MatchInvitation> sent = new ArrayList<>();
+        invitedA.forEach(id -> sent.add(new MatchInvitation(match.getId(), id, Side.A, creator, now)));
+        invitedB.forEach(id -> sent.add(new MatchInvitation(match.getId(), id, Side.B, creator, now)));
+        return new RecordedMatch(match, invitations.saveAll(sent));
+    }
+
+    /** The players of a side who need to accept: neither the creator, a friend, a team mate nor a guest. */
+    private List<UUID> toInvite(SideEntry side, UUID creator) {
+        return side.playerIds().stream()
+                .distinct()
+                .filter(id -> !id.equals(creator))
+                .filter(id -> !friends.areFriends(creator, id))
+                .filter(id -> !rosters.isMember(side.teamId(), id))
+                .filter(id -> !players.isGuest(id))
+                .toList();
+    }
+
+    private static SideEntry without(SideEntry side, List<UUID> invited) {
+        List<UUID> kept = side.playerIds().stream().filter(id -> !invited.contains(id)).toList();
+        // The referent enters the side's stats: someone who has not accepted cannot.
+        UUID referent = invited.contains(side.referentId()) ? null : side.referentId();
+        return new SideEntry(side.name(), kept, side.guestNames(), referent, side.teamId());
+    }
+
+    /**
+     * Withdraws a player from a match they were registered to (#269, "Me retirer de ce match").
+     *
+     * @return the match, or empty if no match has this id
+     * @throws IllegalArgumentException if the player is not in it or created it
+     * @throws com.packsport.match.MatchValidatedException once it is validated
+     */
+    @Transactional
+    public Optional<Match> withdraw(UUID matchId, UUID playerId) {
+        return matches.findById(matchId).map(match -> {
+            match.withdraw(playerId, Instant.now());
+            return match;
+        });
+    }
+
+    /** The invitations of a match that still hold their spot, by side. */
+    private Map<Side, Long> openInvitations(Match match, Instant now) {
+        return invitations.findByMatchIdOrderByCreatedAt(match.getId()).stream()
+                .filter(invitation -> invitation.isOpen(match, now))
+                .collect(Collectors.groupingBy(MatchInvitation::getSide, Collectors.counting()));
     }
 
     /**
@@ -55,6 +140,11 @@ public class MatchService {
      */
     @Transactional
     public Match createPickup(CreatePickupMatch command) {
+        return create(command, 0, 0);
+    }
+
+    /** @param invitedA players invited to side A who count towards its size until they answer */
+    private Match create(CreatePickupMatch command, int invitedA, int invitedB) {
         // An inactive center is accepted: the team challenge that picked it may be a week old.
         Optional<CenterSummary> center = Optional.ofNullable(command.centerId()).map(id -> centers.find(id)
                 .orElseThrow(() -> new IllegalArgumentException("No center has the id " + id)));
@@ -98,16 +188,16 @@ public class MatchService {
                 playersPerSide,
                 Optional.ofNullable(command.maxSubstitutes()).orElse(sport.maxSubstitutes()),
                 command.createdBy(),
-                toLineup(command.sideA()),
-                toLineup(command.sideB()));
+                toLineup(command.sideA(), invitedA),
+                toLineup(command.sideB(), invitedB));
         center.ifPresent(found -> match.playAt(found.id(), found.label()));
         return matches.save(match);
     }
 
-    private Lineup toLineup(SideEntry side) {
+    private Lineup toLineup(SideEntry side, int invited) {
         List<UUID> playerIds = new ArrayList<>(side.playerIds());
         side.guestNames().forEach(name -> playerIds.add(players.registerGuest(name)));
-        return new Lineup(side.name(), playerIds, side.referentId(), side.teamId());
+        return new Lineup(side.name(), playerIds, side.referentId(), side.teamId(), invited);
     }
 
     /**
@@ -129,7 +219,8 @@ public class MatchService {
             match.statsByPlayer().forEach((player, stats) ->
                     rules.validatePlayerStats(command.score(), match.sideOf(player).orElseThrow(), stats));
             // No save() needed: the match is managed, Hibernate writes the changes at commit.
-            match.recordScore(command.score(), command.enteredBy(), Instant.now());
+            Instant now = Instant.now();
+            match.recordScore(command.score(), command.enteredBy(), now, openInvitations(match, now));
             return match;
         });
     }
@@ -172,13 +263,19 @@ public class MatchService {
      * US-16: the creator validates the score and the stats of a match; nothing changes after.
      *
      * @return the validated match, or empty if no match has this id
-     * @throws IllegalArgumentException if the player is not the creator or there is no score yet
+     * @throws IllegalArgumentException if the player is not the creator, there is no score yet, a
+     *                                  side is not complete, or an invited player has not answered
+     *                                  (#269: the lineup is final once validated)
      * @throws com.packsport.match.MatchValidatedException if it is already validated
      */
     @Transactional
     public Optional<Match> validate(UUID matchId, UUID by) {
         return matches.findById(matchId).map(match -> {
-            match.validate(by, Instant.now());
+            Instant now = Instant.now();
+            if (!openInvitations(match, now).isEmpty()) {
+                throw new IllegalArgumentException("Wait for the invited players to answer, or cancel their invitation");
+            }
+            match.validate(by, now);
             return match;
         });
     }
