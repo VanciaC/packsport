@@ -29,6 +29,7 @@ import {
   type SideDraft,
 } from '../model/newMatch';
 import { sideCandidates } from '../model/candidates';
+import { invitationText, needsInvitation } from '../model/registration';
 
 /**
  * One side of "Enregistrer un match" (US-14, #33): who played on it. The side is filled with one of the
@@ -43,13 +44,26 @@ import { sideCandidates } from '../model/candidates';
 
 export function SidePicker({
   title,
+  defaultName,
+  meId,
+  withMyTeams = true,
   side,
   onChange,
   taken,
   playersPerSide,
   maxPlayers,
 }: {
+  /** "Ton équipe", "Adversaire" (#269): the side seen from the player recording the match. */
   title: string;
+  /** The name the side gets when left blank: "Équipe A". */
+  defaultName: string;
+  /** The logged-in player: registered, never invited. */
+  meId?: string;
+  /**
+   * My teams are offered to fill the side; not for the opponent (#269): a team of mine does not
+   * play against me.
+   */
+  withMyTeams?: boolean;
   side: SideDraft;
   onChange: (side: SideDraft) => void;
   /** Players already in the other side: not offered here. */
@@ -85,8 +99,23 @@ export function SidePicker({
     guestInput.current?.focus();
   };
 
-  const myTeams = teams.data ?? [];
+  const myTeams = withMyTeams ? (teams.data ?? []) : [];
   const chosenTeam = myTeams.find((team) => team.id === side.teamId);
+  // #269: who will be asked "As-tu joué ce match ?" rather than put in it. Unknown while the
+  // friends load, so nobody shows as invited for a moment.
+  const invited = friends.isPending
+    ? []
+    : side.players.filter((player) =>
+        needsInvitation(player, {
+          meId,
+          friendIds: new Set((friends.data?.friends ?? []).map((friend) => friend.playerId ?? '')),
+          teamMemberIds: new Set(
+            (chosenTeam?.members ?? []).map((member) => member.playerId ?? ''),
+          ),
+        }),
+      );
+  const invitedIds = new Set(invited.map((player) => player.id));
+  const invitationNote = invitationText(invited.map((player) => player.displayName));
   // A short list stays open; a longer one folds into the current choice until "Changer".
   const [picking, setPicking] = useState(false);
   const [teamQuery, setTeamQuery] = useState('');
@@ -209,7 +238,7 @@ export function SidePicker({
       {side.teamId ? null : (
         <TextField
           label="Nom de l’équipe"
-          hint={`Facultatif : sans nom, c’est « ${title} ».`}
+          hint={`Facultatif : sans nom, c’est « ${defaultName} ».`}
           value={side.name ?? ''}
           maxLength={SIDE_NAME_MAX}
           onChangeText={(name) => onChange({ ...side, name })}
@@ -225,6 +254,7 @@ export function SidePicker({
               name={player.displayName}
               photoUrl={player.photoUrl}
               guest={player.guest}
+              invited={invitedIds.has(player.id)}
               onRemove={() =>
                 onChange({ ...side, players: side.players.filter((p) => p.id !== player.id) })
               }
@@ -240,6 +270,15 @@ export function SidePicker({
               }
             />
           ))}
+        </View>
+      ) : null}
+
+      {invitationNote ? (
+        <View className="flex-row gap-2 rounded-xl bg-raised px-3 py-2">
+          <Icon name="clock" size={16} color={colors.brand} />
+          <Text className="min-w-0 flex-1 font-body text-xs leading-4 text-ink">
+            {invitationNote}
+          </Text>
         </View>
       ) : null}
 
@@ -492,11 +531,14 @@ function Chip({
   name,
   photoUrl,
   guest = false,
+  invited = false,
   onRemove,
 }: {
   name: string;
   photoUrl?: string | null;
   guest?: boolean;
+  /** Not a friend: asked whether they played before joining (#269). */
+  invited?: boolean;
   onRemove: () => void;
 }) {
   return (
@@ -506,6 +548,11 @@ function Chip({
       {guest ? (
         <Text className="font-body-bold text-[10px] uppercase tracking-widest text-ink-muted">
           Invité
+        </Text>
+      ) : null}
+      {invited ? (
+        <Text className="rounded-full bg-brand px-1.5 font-body-bold text-[10px] uppercase leading-4 tracking-widest text-on-brand">
+          À confirmer
         </Text>
       ) : null}
       <Pressable

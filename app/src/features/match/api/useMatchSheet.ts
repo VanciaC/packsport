@@ -23,6 +23,13 @@ function refusal(status: number, detail: string | undefined, fallback: string): 
   if (status === 400 && detail?.includes('Only a side referent')) {
     return 'Seul le référent de l’équipe, ou le créateur du match, peut saisir.';
   }
+  // #269: the lineup is final at the validation.
+  if (status === 400 && detail?.includes('Wait for the invited players')) {
+    return 'Des joueurs invités n’ont pas encore répondu : attends leur réponse (2 jours au plus) ou annule leur invitation.';
+  }
+  if (status === 400 && detail?.includes('needed to validate')) {
+    return 'Une équipe n’a plus assez de joueurs : ajoute un invité pour la compléter.';
+  }
   if (status === 400 && detail) return detail;
   return fallback;
 }
@@ -93,6 +100,22 @@ export function useValidateMatch(matchId: string) {
           problemDetail(error),
           'Le match n’a pas pu être validé. Réessaie.',
         );
+  });
+}
+
+/**
+ * A player registered by a friend takes themselves out (POST /api/matches/{id}/withdrawal, #269),
+ * until the match is validated.
+ */
+export function useWithdrawFromMatch(matchId: string) {
+  return useSheetMutation(async (_: void) => {
+    const { response } = await api.POST('/api/matches/{id}/withdrawal', {
+      params: { path: { id: matchId } },
+    });
+    if (response.ok) return null;
+    return response.status === 409
+      ? 'Ce match est validé : on ne peut plus s’en retirer.'
+      : 'Tu n’as pas pu te retirer du match. Réessaie.';
   });
 }
 
