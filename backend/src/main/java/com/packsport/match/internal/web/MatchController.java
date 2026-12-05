@@ -40,10 +40,14 @@ class MatchController {
         this.looks = looks;
     }
 
-    /** Creates a pickup match: players chosen directly, no team (US-19). */
+    /**
+     * Records a match from "Enregistrer un match" (US-19, #269). Friends, team mates and guests
+     * are in it at once; any other player chosen is invited to their side and joins if they
+     * accept: their invitations are listed with the match in "Mes matchs".
+     */
     @PostMapping
     ResponseEntity<MatchResponse> create(@CurrentPlayer UUID playerId, @Valid @RequestBody CreatePickupMatchRequest request) {
-        Match match = matchService.createPickup(request.toCommand(playerId));
+        Match match = matchService.createByPlayer(request.toCommand(playerId)).match();
         URI location = ServletUriComponentsBuilder.fromCurrentRequest()
                 .path("/{id}")
                 .buildAndExpand(match.getId())
@@ -81,6 +85,15 @@ class MatchController {
     @PostMapping("/{id}/validation")
     ResponseEntity<MatchResponse> validate(@CurrentPlayer UUID playerId, @PathVariable UUID id) {
         return ResponseEntity.of(matchService.validate(id, playerId).map(match -> MatchResponse.from(match, looks)));
+    }
+
+    /**
+     * #269, "Me retirer de ce match": a player registered by a friend takes themselves out, until
+     * the match is validated. 409 once validated, 400 for the creator or a player not in it.
+     */
+    @PostMapping("/{id}/withdrawal")
+    ResponseEntity<MatchResponse> withdraw(@CurrentPlayer UUID playerId, @PathVariable UUID id) {
+        return ResponseEntity.of(matchService.withdraw(id, playerId).map(match -> MatchResponse.from(match, looks)));
     }
 
     /**

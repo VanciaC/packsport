@@ -1,6 +1,7 @@
 package com.packsport.match.internal.web;
 
 import com.packsport.TestCenters;
+import com.packsport.TestFriends;
 import com.packsport.TestPlayers;
 import com.packsport.TestcontainersConfiguration;
 import com.packsport.account.internal.service.TokenService;
@@ -51,6 +52,7 @@ class MatchApiIntegrationTest {
     private JdbcTemplate jdbc;
 
     private TestPlayers testPlayers;
+    private TestFriends testFriends;
 
     /** The logged-in player creating the matches of each test: manages every side without a referent. */
     private String creator;
@@ -59,6 +61,7 @@ class MatchApiIntegrationTest {
     void createCreator() {
         // Runs inside the test's transaction: rolled back with it.
         testPlayers = new TestPlayers(directory, tokens);
+        testFriends = new TestFriends(jdbc);
         creator = testPlayers.create("Organiser");
     }
 
@@ -267,7 +270,7 @@ class MatchApiIntegrationTest {
 
         assertThat(result).hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(result).bodyJson().extractingPath("$.detail").asString()
-                .contains("at least 5 needed, guests included");
+                .contains("at least 5 needed, guests and invited players included");
     }
 
     @Test
@@ -734,6 +737,7 @@ class MatchApiIntegrationTest {
 
     /** Posts a match as {@link #creator}, the logged-in player. */
     private MvcTestResult createMatch(String body) {
+        testFriends.befriendAllIn(creator, body);
         return mvc.post().uri("/api/matches")
                 .header(HttpHeaders.AUTHORIZATION, testPlayers.bearer(creator))
                 .contentType(MediaType.APPLICATION_JSON)

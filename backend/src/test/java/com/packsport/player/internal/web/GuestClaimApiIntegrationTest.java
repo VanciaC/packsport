@@ -1,6 +1,7 @@
 package com.packsport.player.internal.web;
 
 import com.jayway.jsonpath.JsonPath;
+import com.packsport.TestFriends;
 import com.packsport.TestPlayers;
 import com.packsport.TestcontainersConfiguration;
 import com.packsport.account.internal.service.TokenService;
@@ -61,6 +62,7 @@ class GuestClaimApiIntegrationTest {
     private EntityManager entityManager;
 
     private TestPlayers testPlayers;
+    private TestFriends testFriends;
     private List<String> sideA;
     private List<String> sideB;
     private String matchId;
@@ -70,8 +72,10 @@ class GuestClaimApiIntegrationTest {
     @BeforeEach
     void playAMatchWithAGuest() throws Exception {
         testPlayers = new TestPlayers(directory, tokens);
+        testFriends = new TestFriends(jdbc);
         sideA = testPlayers.create(5);
         sideB = testPlayers.create(4);
+        testFriends.befriend(creator(), sideA, sideB);
         MvcTestResult created = mvc.post().uri("/api/matches")
                 .header(HttpHeaders.AUTHORIZATION, testPlayers.bearer(creator()))
                 .contentType(MediaType.APPLICATION_JSON)
@@ -93,6 +97,9 @@ class GuestClaimApiIntegrationTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"periods\": [{\"sideA\": 4, \"sideB\": 2}]}")
                 .exchange()).hasStatusOk();
+        // #269: rating opens once the creator validates the match.
+        assertThat(mvc.post().uri("/api/matches/" + matchId + "/validation")
+                .header(HttpHeaders.AUTHORIZATION, testPlayers.bearer(creator())).exchange()).hasStatusOk();
         assertThat(mvc.put().uri("/api/matches/" + matchId + "/ratings/" + guest)
                 .header(HttpHeaders.AUTHORIZATION, testPlayers.bearer(sideA.get(1)))
                 .contentType(MediaType.APPLICATION_JSON)

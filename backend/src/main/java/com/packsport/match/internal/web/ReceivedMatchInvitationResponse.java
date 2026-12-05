@@ -13,6 +13,8 @@ import java.util.UUID;
  * @param sideName       null when the side uses its default name
  * @param invitedByName  null if the inviter's profile is gone
  * @param invitedByPhotoUrl relative to the API; null if none
+ * @param played         sent once the match was played (#269): "As-tu joué ce match ?"
+ * @param expiresAt      when it can no longer be answered
  */
 record ReceivedMatchInvitationResponse(
         UUID matchId,
@@ -24,7 +26,9 @@ record ReceivedMatchInvitationResponse(
         UUID invitedById,
         String invitedByName,
         String invitedByPhotoUrl,
-        Instant createdAt) {
+        Instant createdAt,
+        boolean played,
+        Instant expiresAt) {
 
     static ReceivedMatchInvitationResponse from(ReceivedMatchInvitation received) {
         Match match = received.match();
@@ -33,6 +37,7 @@ record ReceivedMatchInvitationResponse(
         return new ReceivedMatchInvitationResponse(match.getId(), match.getSportCode(), match.getPlayedAt(),
                 match.getLocation(), side, match.sideName(side), by == null ? null : by.id(),
                 by == null ? null : by.displayName(), by == null ? null : by.photoUrl(),
-                received.invitation().getCreatedAt());
+                received.invitation().getCreatedAt(), received.invitation().isAfterPlay(match),
+                received.invitation().expiresAt(match));
     }
 }

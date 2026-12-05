@@ -79,7 +79,7 @@ class DevRatingSeeder implements ApplicationRunner {
         // An older demo database has scores entered more than 72 hours ago: rating is closed there.
         Instant now = Instant.now();
         List<MatchSummary> scored = matches.findWithScore().stream()
-                .filter(match -> RatingWindow.isOpen(match.scoreEnteredAt(), now))
+                .filter(match -> RatingWindow.isOpen(match.ratingOpensAt(), now))
                 .toList();
         if (scored.isEmpty()) {
             log.warn("No match open for rating: demo ratings not seeded. Run `make db-reset` for a clean demo");

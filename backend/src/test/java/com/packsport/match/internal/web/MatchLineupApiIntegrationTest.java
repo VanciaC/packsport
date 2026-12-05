@@ -1,6 +1,7 @@
 package com.packsport.match.internal.web;
 
 import com.jayway.jsonpath.JsonPath;
+import com.packsport.TestFriends;
 import com.packsport.TestPlayers;
 import com.packsport.TestcontainersConfiguration;
 import com.packsport.account.internal.service.TokenService;
@@ -12,6 +13,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
@@ -36,6 +38,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 class MatchLineupApiIntegrationTest {
 
     @Autowired
+    private JdbcTemplate jdbc;
+
+    @Autowired
     private MockMvcTester mvc;
 
     @Autowired
@@ -45,6 +50,7 @@ class MatchLineupApiIntegrationTest {
     private TokenService tokens;
 
     private TestPlayers testPlayers;
+    private TestFriends testFriends;
     private List<String> sideA;
     private List<String> sideB;
     private String creator;
@@ -53,6 +59,7 @@ class MatchLineupApiIntegrationTest {
     @BeforeEach
     void createPlayers() {
         testPlayers = new TestPlayers(directory, tokens);
+        testFriends = new TestFriends(jdbc);
         sideA = testPlayers.create(3);
         sideB = testPlayers.create(5);
         creator = sideA.getFirst();
@@ -106,16 +113,26 @@ class MatchLineupApiIntegrationTest {
     }
 
     @Test
-    void theLineupsAreFrozenAtKickoff() {
+    void afterKickoffOnlyAGuestCompletesASideUntilTheMatchIsValidated() {
         // Created as played: its sides must be full.
         sideA = testPlayers.create(5);
         creator = sideA.getFirst();
         String match = createMatch(Instant.now().minus(1, ChronoUnit.HOURS));
 
-        assertThat(addGuest(creator, match, "A", "Momo")).hasStatus(HttpStatus.CONFLICT);
+        // #269: an invited player declined or a friend withdrew: a guest takes the spot.
+        assertThat(addGuest(creator, match, "A", "Momo")).hasStatusOk();
         assertThat(remove(creator, match, sideA.get(1))).hasStatus(HttpStatus.CONFLICT);
         assertThat(get(creator, "/api/me/matches")).bodyJson()
                 .extractingPath("$[0].canEditLineup.length()").isEqualTo(0);
+
+        assertThat(mvc.put().uri("/api/matches/" + match + "/score")
+                .header(HttpHeaders.AUTHORIZATION, testPlayers.bearer(creator))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"periods\": [{\"sideA\": 1, \"sideB\": 0}]}")
+                .exchange()).hasStatusOk();
+        assertThat(mvc.post().uri("/api/matches/" + match + "/validation")
+                .header(HttpHeaders.AUTHORIZATION, testPlayers.bearer(creator)).exchange()).hasStatusOk();
+        assertThat(addGuest(creator, match, "A", "Trop tard")).hasStatus(HttpStatus.CONFLICT);
     }
 
     private MvcTestResult addGuest(String by, String match, String side, String name) {
@@ -137,6 +154,7 @@ class MatchLineupApiIntegrationTest {
     }
 
     private String createMatch(Instant playedAt) {
+        testFriends.befriend(creator, sideA, sideB);
         MvcTestResult created = mvc.post().uri("/api/matches")
                 .header(HttpHeaders.AUTHORIZATION, testPlayers.bearer(creator))
                 .contentType(MediaType.APPLICATION_JSON)

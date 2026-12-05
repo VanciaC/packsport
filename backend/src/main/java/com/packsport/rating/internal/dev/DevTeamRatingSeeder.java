@@ -67,7 +67,7 @@ class DevTeamRatingSeeder implements ApplicationRunner {
         Random random = new Random(55);
         int count = 0;
         for (MatchSummary match : matches.findWithScore()) {
-            if (!RatingWindow.isOpen(match.scoreEnteredAt(), now)) {
+            if (!RatingWindow.isOpen(match.ratingOpensAt(), now)) {
                 continue;
             }
             List<String> codes = sports.findActive(match.sportCode()).orElseThrow().teamRatingCategories().stream()

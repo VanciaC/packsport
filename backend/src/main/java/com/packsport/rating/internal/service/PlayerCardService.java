@@ -151,7 +151,7 @@ public class PlayerCardService {
      * rated enough players yet, latest played first.
      */
     private List<PlayerCard.Lock> locks(UUID playerId, String sportCode, Instant now) {
-        return matches.findAttendedWithScoreEnteredAfter(playerId, now.minus(RatingWindow.DURATION)).stream()
+        return matches.findAttendedRatingOpenedAfter(playerId, now.minus(RatingWindow.DURATION)).stream()
                 .filter(match -> match.sportCode().equals(sportCode))
                 .filter(match -> windows.isOpen(match, now))
                 .flatMap(match -> lockOf(match, playerId).stream())

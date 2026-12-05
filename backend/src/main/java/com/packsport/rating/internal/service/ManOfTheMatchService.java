@@ -59,8 +59,8 @@ public class ManOfTheMatchService {
         return matches.findSummary(matchId).map(match -> {
             Instant now = Instant.now();
             if (!windows.isOpen(match, now)) {
-                throw new RatingClosedException(match.hasScore()
-                        ? "The vote for this match is over" : "The vote opens once the score is entered");
+                throw new RatingClosedException(match.isConfirmed()
+                        ? "The vote for this match is over" : "The vote opens once the match is validated");
             }
             if (!match.attended(voterId)) {
                 throw new IllegalArgumentException("Only a player of the match can vote");

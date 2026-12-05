@@ -170,8 +170,8 @@ public class Match {
         if (sideAName != null && sideAName.equalsIgnoreCase(sideBName)) {
             throw new IllegalArgumentException("Both sides cannot have the same name");
         }
-        addSide(Side.A, sideA.playerIds());
-        addSide(Side.B, sideB.playerIds());
+        addSide(Side.A, sideA.playerIds(), sideA.invited());
+        addSide(Side.B, sideB.playerIds(), sideB.invited());
         this.createdBy = createdBy;
         this.sideAReferentId = checkReferent(Side.A, sideA.referentId());
         this.sideBReferentId = checkReferent(Side.B, sideB.referentId());
@@ -181,17 +181,17 @@ public class Match {
     }
 
     /**
-     * A friend who accepted an invitation joins a side (US-54, #86), before the match is played.
+     * A player who accepted an invitation joins a side (US-54, #86): before kickoff, or on a played
+     * match until it is validated (#269: "As-tu joué ce match ?"). The caller checks the
+     * invitation is still open.
      *
-     * @throws IllegalArgumentException if they are already in the match, the side is full, or
-     *                                  the match is already played
+     * @throws IllegalArgumentException if they are already in the match or the side is full
+     * @throws MatchValidatedException  once the match is validated
      */
     public void addPlayer(UUID playerId, Side side, Instant now) {
         Objects.requireNonNull(playerId, "playerId");
         Objects.requireNonNull(side, "side");
-        if (!isUpcoming(now)) {
-            throw new IllegalArgumentException("The match is already played");
-        }
+        requireNotValidated(now);
         if (playerIds(side).size() >= maxPlayersPerSide()) {
             throw new IllegalArgumentException("Side " + side + " is full");
         }
@@ -221,6 +221,32 @@ public class Match {
         // Equality is on the player id, like the table's primary key.
         players.remove(new MatchPlayer(playerId, side));
         return side;
+    }
+
+    /**
+     * A player registered by a friend takes themselves out of a match (#269, "Me retirer de ce
+     * match"), until it is validated: nobody is kept in a match they did not play. Their stats go
+     * with them; if they were their side's referent, the creator manages the side again.
+     *
+     * @throws IllegalArgumentException if the player is not in the match or created it
+     * @throws MatchValidatedException  once the match is validated
+     */
+    public void withdraw(UUID playerId, Instant now) {
+        Objects.requireNonNull(playerId, "playerId");
+        requireNotValidated(now);
+        if (createdBy.equals(playerId)) {
+            throw new IllegalArgumentException("The creator of the match cannot withdraw from it: delete it instead");
+        }
+        Side side = sideOf(playerId)
+                .orElseThrow(() -> new IllegalArgumentException("The player is not in the match"));
+        if (playerId.equals(sideAReferentId)) {
+            sideAReferentId = null;
+        }
+        if (playerId.equals(sideBReferentId)) {
+            sideBReferentId = null;
+        }
+        players.remove(new MatchPlayer(playerId, side));
+        stats.removeIf(stat -> stat.getPlayerId().equals(playerId));
     }
 
     /** Not played yet: players can still be invited and join. */
@@ -261,10 +287,12 @@ public class Match {
      *
      * @param enteredBy the manager of one of the sides
      * @param now       when the score is entered
+     * @param pending   the open invitations of each side (#269): a player invited to a played
+     *                  match counts towards the side's size until they answer
      * @throws IllegalArgumentException if the player manages no side or the match is not played yet
      * @throws MatchValidatedException  once the match is validated
      */
-    public void recordScore(Score score, UUID enteredBy, Instant now) {
+    public void recordScore(Score score, UUID enteredBy, Instant now, Map<Side, Long> pending) {
         Objects.requireNonNull(score, "score");
         requireNotValidated(now);
         if (!manages(enteredBy, Side.A) && !manages(enteredBy, Side.B)) {
@@ -276,16 +304,21 @@ public class Match {
         }
         // A match created before kickoff (US-53) may still miss players: complete it first.
         for (Side side : Side.values()) {
-            int size = playerIds(side).size();
+            long size = playerIds(side).size() + pending.getOrDefault(side, 0L);
             if (size < playersPerSide) {
                 throw new IllegalArgumentException("Side " + side + " has " + size + " players, at least "
-                        + playersPerSide + " needed before the score, guests included");
+                        + playersPerSide + " needed before the score, guests and pending invitations included");
             }
         }
         scorePeriods.clear();
         score.periods().forEach(period -> scorePeriods.add(new ScorePeriod(period)));
         this.scoreEnteredBy = enteredBy;
         this.scoreEnteredAt = now;
+    }
+
+    /** Records the score of a match without any invitation pending. */
+    public void recordScore(Score score, UUID enteredBy, Instant now) {
+        recordScore(score, enteredBy, now, Map.of());
     }
 
     /** The final score, or empty when nobody entered it yet. */
@@ -354,6 +387,14 @@ public class Match {
     }
 
     /**
+     * When rating opens (#269): once the match is confirmed, that is validated with a score; empty
+     * before. The score can't change after, so the window opened then never moves.
+     */
+    public Optional<Instant> ratingOpensAt(Instant now) {
+        return scorePeriods.isEmpty() ? Optional.empty() : validatedAt(now);
+    }
+
+    /**
      * US-16: the creator validates the score and the stats; they can't change afterwards.
      *
      * @throws IllegalArgumentException if the player is not the creator or there is no score yet
@@ -366,6 +407,14 @@ public class Match {
         requireNotValidated(now);
         if (scorePeriods.isEmpty()) {
             throw new IllegalArgumentException("Enter the score before validating the match");
+        }
+        // A player invited may have declined, or one registered may have withdrawn (#269).
+        for (Side side : Side.values()) {
+            int size = playerIds(side).size();
+            if (size < playersPerSide) {
+                throw new IllegalArgumentException("Side " + side + " has " + size + " players, at least "
+                        + playersPerSide + " needed to validate the match, guests included");
+            }
         }
         this.validatedAt = now;
         this.validatedBy = by;
@@ -486,13 +535,13 @@ public class Match {
         return createdAt;
     }
 
-    private void addSide(Side side, List<UUID> playerIds) {
-        int size = playerIds == null ? 0 : playerIds.size();
+    private void addSide(Side side, List<UUID> playerIds, int invited) {
+        int size = (playerIds == null ? 0 : playerIds.size()) + invited;
         // Players without the app join as guests (US-12), so a played side is always complete. A
         // match to come (a challenge, US-53) is completed until kickoff, and checked at the score.
         if (size < playersPerSide && !isUpcoming(Instant.now())) {
             throw new IllegalArgumentException("Side " + side + " has " + size
-                    + " players, at least " + playersPerSide + " needed, guests included");
+                    + " players, at least " + playersPerSide + " needed, guests and invited players included");
         }
         if (playerIds.size() > maxPlayersPerSide()) {
             throw new IllegalArgumentException("Side " + side + " has " + playerIds.size()

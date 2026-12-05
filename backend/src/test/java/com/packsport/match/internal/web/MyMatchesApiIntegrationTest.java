@@ -1,5 +1,6 @@
 package com.packsport.match.internal.web;
 
+import com.packsport.TestFriends;
 import com.packsport.TestPlayers;
 import com.packsport.TestcontainersConfiguration;
 import com.packsport.account.internal.service.TokenService;
@@ -11,6 +12,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
@@ -31,6 +33,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 class MyMatchesApiIntegrationTest {
 
     @Autowired
+    private JdbcTemplate jdbc;
+
+    @Autowired
     private MockMvcTester mvc;
 
     @Autowired
@@ -40,11 +45,13 @@ class MyMatchesApiIntegrationTest {
     private TokenService tokens;
 
     private TestPlayers testPlayers;
+    private TestFriends testFriends;
     private String creator;
 
     @BeforeEach
     void createCreator() {
         testPlayers = new TestPlayers(directory, tokens);
+        testFriends = new TestFriends(jdbc);
         creator = testPlayers.create("Organiser");
     }
 
@@ -98,6 +105,7 @@ class MyMatchesApiIntegrationTest {
     private void createMatch(String by, String playedAt, List<String> sideA, List<String> sideB, String sideBExtra) {
         String extra = sideBExtra == null ? "" : ", " + sideBExtra;
         // The format allows 5 players and 5 substitutes: a guest on top of 5 players fits.
+        testFriends.befriend(by, sideA, sideB);
         MvcTestResult created = mvc.post().uri("/api/matches")
                 .header(HttpHeaders.AUTHORIZATION, testPlayers.bearer(by))
                 .contentType(MediaType.APPLICATION_JSON)
