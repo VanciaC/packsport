@@ -228,6 +228,22 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/matches/{id}/withdrawal': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['withdraw'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/matches/{id}/validation': {
     parameters: {
       query?: never;
@@ -1923,6 +1939,9 @@ export interface components {
       matchId?: string;
       /** Format: date-time */
       playedAt?: string;
+      played?: boolean;
+      /** Format: date-time */
+      expiresAt?: string;
       /** @enum {string} */
       side?: 'A' | 'B';
       sideName?: string;
@@ -2627,6 +2646,28 @@ export interface operations {
     };
   };
   validate: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['MatchResponse'];
+        };
+      };
+    };
+  };
+  withdraw: {
     parameters: {
       query?: never;
       header?: never;

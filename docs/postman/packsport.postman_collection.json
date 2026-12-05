@@ -1606,7 +1606,14 @@
                   "// Somebody with no link to the logged-in player, to send a request to.",
                   "const linked = new Set([...lists.friends, ...lists.incoming, ...lists.outgoing].map((friend) => friend.playerId));",
                   "const others = JSON.parse(pm.collectionVariables.get(\"otherPlayerIds\") || \"[]\");",
-                  "pm.collectionVariables.set(\"strangerId\", others.find((id) => !linked.has(id)) || \"\");"
+                  "pm.collectionVariables.set(\"strangerId\", others.find((id) => !linked.has(id)) || \"\");",
+                  "// #269: friends are registered in a played match at once, anyone else only gets invited.",
+                  "// The pickup match takes its players among the friends; guests complete side B.",
+                  "const me = pm.collectionVariables.get(\"playerId\");",
+                  "const friendIds = lists.friends.map((friend) => friend.playerId);",
+                  "pm.test(\"enough friends for the pickup match\", () => pm.expect(friendIds.length).to.be.at.least(6));",
+                  "pm.collectionVariables.set(\"sideAPlayerIds\", JSON.stringify([me, ...friendIds.slice(0, 4)]));",
+                  "pm.collectionVariables.set(\"sideBPlayerIds\", JSON.stringify(friendIds.slice(4, 6)));"
                 ]
               }
             }
@@ -2935,7 +2942,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"sportCode\": \"FOOTBALL\",\n  \"playedAt\": \"{{playedAt}}\",\n  \"centerId\": \"{{centerId}}\",\n  \"sideA\": { \"name\": \"Bibs\", \"playerIds\": {{sideAPlayerIds}} },\n  \"sideB\": { \"name\": \"Shirts\", \"playerIds\": {{sideBPlayerIds}}, \"guestNames\": [\"Guest Postman\"] }\n}",
+              "raw": "{\n  \"sportCode\": \"FOOTBALL\",\n  \"playedAt\": \"{{playedAt}}\",\n  \"centerId\": \"{{centerId}}\",\n  \"sideA\": { \"name\": \"Bibs\", \"playerIds\": {{sideAPlayerIds}} },\n  \"sideB\": { \"name\": \"Shirts\", \"playerIds\": {{sideBPlayerIds}}, \"guestNames\": [\"Guest Postman\", \"Guest Two\", \"Guest Three\"] }\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2991,7 +2998,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"sportCode\": \"FOOTBALL\",\n  \"playedAt\": \"{{playedAt}}\",\n  \"location\": \"Urban Five\",\n  \"sideA\": { \"name\": \"Bibs\", \"playerIds\": {{sideAPlayerIds}} },\n  \"sideB\": { \"name\": \"Shirts\", \"playerIds\": {{sideBPlayerIds}}, \"guestNames\": [\"Guest Postman\"] }\n}",
+              "raw": "{\n  \"sportCode\": \"FOOTBALL\",\n  \"playedAt\": \"{{playedAt}}\",\n  \"location\": \"Urban Five\",\n  \"sideA\": { \"name\": \"Bibs\", \"playerIds\": {{sideAPlayerIds}} },\n  \"sideB\": { \"name\": \"Shirts\", \"playerIds\": {{sideBPlayerIds}}, \"guestNames\": [\"Guest Postman\", \"Guest Two\", \"Guest Three\"] }\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -3143,6 +3150,83 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"status 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Validate the match",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/matches/{{matchId}}/validation",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "matches",
+                "{{matchId}}",
+                "validation"
+              ]
+            },
+            "description": "US-16 (#35): the creator validates the score and the stats; they cannot change afterwards (409). Rating opens now (#269), so this comes before the ratings."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"validated\", () => pm.expect(pm.response.json().validatedAt).to.be.a(\"string\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Change the score of a validated match",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/matches/{{matchId}}/score",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "matches",
+                "{{matchId}}",
+                "score"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"periods\": [\n    {\n      \"sideA\": 3,\n      \"sideB\": 2\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Football has exactly one period. PUT replaces the previous score."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 409\", () => pm.response.to.have.status(409));"
                 ]
               }
             }
@@ -3349,7 +3433,7 @@
                   "pm.test(\"the rated teammate comes with the values given\", () => pm.expect(teammate.given).to.be.an(\"object\"));",
                   "pm.test(\"the skipped teammate is flagged\", () => pm.expect(match.teammates.find(t => t.playerId === pm.collectionVariables.get(\"skippedId\")).skipped).to.be.true);",
                   "pm.test(\"one rated and one skipped: two teammates less to rate\", () => pm.expect(match.leftToRate).to.eql(match.teammates.length - 2));",
-                  "pm.test(\"lists the other side as optional opponents\", () => pm.expect(match.opponents.map(o => o.playerId)).to.have.members(JSON.parse(pm.collectionVariables.get(\"sideBPlayerIds\"))));",
+                  "pm.test(\"lists the other side as optional opponents\", () => pm.expect(match.opponents.filter(o => !o.guest).map(o => o.playerId)).to.have.members(JSON.parse(pm.collectionVariables.get(\"sideBPlayerIds\"))));",
                   "pm.test(\"counts the other players who have not finished rating, never who (#244)\", () => { pm.expect(match.stillRating).to.be.a(\"number\"); pm.expect(match.finished).to.be.a(\"boolean\"); });"
                 ]
               }
@@ -3850,83 +3934,6 @@
                   "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
                   "pm.test(\"both sides\", () => pm.expect(pm.response.json().sides).to.have.length(2));",
                   "pm.test(\"says whether rating closed early\", () => pm.expect(pm.response.json().closedEarly).to.be.a(\"boolean\"));"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Validate the match",
-          "request": {
-            "method": "POST",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/api/matches/{{matchId}}/validation",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "matches",
-                "{{matchId}}",
-                "validation"
-              ]
-            },
-            "description": "US-16 (#35): the creator validates the score and the stats; they cannot change afterwards (409)."
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
-                  "pm.test(\"validated\", () => pm.expect(pm.response.json().validatedAt).to.be.a(\"string\"));"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Change the score of a validated match",
-          "request": {
-            "method": "PUT",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/matches/{{matchId}}/score",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "matches",
-                "{{matchId}}",
-                "score"
-              ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"periods\": [\n    {\n      \"sideA\": 3,\n      \"sideB\": 2\n    }\n  ]\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "description": "Football has exactly one period. PUT replaces the previous score."
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"status 409\", () => pm.response.to.have.status(409));"
                 ]
               }
             }
@@ -5098,6 +5105,37 @@
             },
             "description": "US-06 (#23). With the right password, POST /api/me/deletion deletes the account at once and for good (204): not run here, it would delete the demo player the collection uses. A wrong password: 403, and it counts as a failed login."
           }
+        },
+        {
+          "name": "Withdraw from a validated match",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/matches/{{matchId}}/withdrawal",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "matches",
+                "{{matchId}}",
+                "withdrawal"
+              ]
+            },
+            "description": "#269: \"Me retirer de ce match\" works until the match is validated; here it is (409). The creator cannot withdraw either: they delete the match instead (400)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 409\", () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
         }
       ]
     },

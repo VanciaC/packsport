@@ -4,7 +4,7 @@ import { matchWhen } from '../model/matchDisplay';
 
 /**
  * A quiet reminder (#45) that a validated match can no longer change: a wrong score or wrong
- * stats then mean creating the match again. Before creating it, while it can still change (with
+ * stats then mean creating the match again. Rating opens at the validation (#269). Before creating it, while it can still change (with
  * the deadline), or once it is validated.
  */
 export function ValidationNote({
@@ -15,10 +15,10 @@ export function ValidationNote({
   validatesAt?: string | null;
 }) {
   const text = {
-    new: 'Une fois le match enregistré, tu as 72 h pour saisir et corriger le score et les stats. Le match est ensuite validé et plus rien ne bouge : en cas d’erreur, il faudra enregistrer le match à nouveau.',
+    new: 'Une fois le match enregistré, saisis le score et les stats puis valide-le : les notes s’ouvrent à ce moment-là, sinon d’elles-mêmes 72 h après. Jusque-là, tes amis inscrits peuvent se retirer. Ensuite plus rien ne bouge : en cas d’erreur, il faudra enregistrer le match à nouveau.',
     open: `Le score et les stats restent modifiables jusqu’à la validation du match${
       validatesAt ? `, au plus tard ${matchWhen(validatesAt)}` : ''
-    }. Ensuite plus rien ne bouge : en cas d’erreur, il faudra enregistrer le match à nouveau.`,
+    }. Les notes s’ouvrent à la validation ; ensuite plus rien ne bouge : en cas d’erreur, il faudra enregistrer le match à nouveau.`,
     validated:
       'Ce match est validé : son score et ses stats ne peuvent plus changer. En cas d’erreur, il faut enregistrer le match à nouveau.',
   }[stage];
