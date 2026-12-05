@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 
-import { Button, Notice, Panel, sheetState, Slider } from '@/shared/ui';
+import { Button, Notice, Panel, sheetState, Slider, useWideLayout } from '@/shared/ui';
 
 import { useMatchTeamRatings, useRateTeam, type MatchTeamRatings } from '../api/useTeamRatings';
 import {
@@ -28,6 +28,7 @@ type Category = NonNullable<MatchTeamRatings['categories']>[number];
  */
 export function TeamRatingPanel({ matchId }: { matchId: string }) {
   const ratings = useMatchTeamRatings(matchId);
+  const wide = useWideLayout();
   const data = ratings.data;
   if (!data || !data.closesAt) return null;
   const categories = data.categories ?? [];
@@ -38,28 +39,33 @@ export function TeamRatingPanel({ matchId }: { matchId: string }) {
       title="Note d’équipe"
       hint={
         data.canRate
-          ? `Comment chaque équipe a joué ensemble : la tienne d’abord, l’adversaire si tu veux. La note de l’équipe est la médiane des votes, visible à partir de ${MIN_TEAM_RATERS} votants.`
-          : `Comment chaque équipe a joué ensemble : la médiane des votes, visible à partir de ${MIN_TEAM_RATERS} votants.`
+          ? `Le jeu collectif : ton équipe d’abord, l’adversaire si tu veux. La note de l’équipe (médiane) s’affiche dès ${MIN_TEAM_RATERS} votants.`
+          : `Le jeu collectif de chaque équipe : la médiane des votes, affichée dès ${MIN_TEAM_RATERS} votants.`
       }
     >
-      {sides.map((side) => (
-        <SideBlock
-          key={side.side}
-          matchId={matchId}
-          side={side}
-          mine={side.side === data.mySide}
-          canRate={data.canRate ?? false}
-          categories={categories}
-        />
-      ))}
+      {/* Side by side on a wide window: both teams in one screen, no scrolling. */}
+      <View className={wide ? 'flex-row items-start gap-4' : 'gap-4'}>
+        {sides.map((side) => (
+          <View key={side.side} className={wide ? 'min-w-0 flex-1' : ''}>
+            <SideBlock
+              matchId={matchId}
+              side={side}
+              mine={side.side === data.mySide}
+              canRate={data.canRate ?? false}
+              categories={categories}
+            />
+          </View>
+        ))}
+      </View>
     </Panel>
   );
 }
 
 /**
- * One side: its name, then one tile per criterion with the team's median ("Équipe", RG-09) and,
- * for a side the player rates, their own value ("Toi"), which follows the slider live (#246).
- * The form under it works like a player's sheet (#245): "Valider", then locked behind "Modifier".
+ * One side: its name and how many voted, then one line per criterion: the name, the slider (or,
+ * when not rating, a bar of the team's median), the player's own value ("Toi", live with the
+ * slider, #246) and the team's median ("Équipe", RG-09). The form works like a player's sheet
+ * (#245): "Valider", then locked behind "Modifier".
  */
 function SideBlock({
   matchId,
@@ -89,6 +95,7 @@ function SideBlock({
   );
   const { locked, canValidate } = sheetState(validated, editing, changed);
   const rating = canRate && open;
+  const wide = useWideLayout();
   // "Toi" while the form is open, or once a rating was given.
   const showMine = rating || validated;
 
@@ -102,20 +109,87 @@ function SideBlock({
     setEditing(false);
   };
 
-  return (
-    <View className="gap-3 rounded-xl border border-line bg-canvas p-3">
-      <View className="gap-0.5">
-        <Text className="font-body-bold text-base text-ink">
-          {name}
-          <Text className="font-body text-sm text-ink-muted">
-            {mine ? ' · ton équipe' : ' · adversaire'}
-          </Text>
+  const criterionLabel = (label: string, width: string) => (
+    <Text numberOfLines={1} className={`${width} font-body-semibold text-sm text-ink`}>
+      {label}
+    </Text>
+  );
+  const values = (own: number | undefined, median: number | null | undefined, known: boolean) => (
+    <>
+      {showMine ? (
+        <Text className="w-10 text-right font-display-bold text-lg text-brand">
+          {formatTeamScore(own)}
         </Text>
-        <Text className="font-body text-xs text-ink-muted">
-          {`Note de l’équipe · ${ratersText(side.raterCount ?? 0).toLowerCase()}`}
+      ) : null}
+      <Text
+        className={`w-12 text-right font-display-bold text-lg ${known ? 'text-ink' : 'text-ink-muted'}`}
+      >
+        {formatTeamScore(median)}
+      </Text>
+    </>
+  );
+  // The slider while rating; otherwise the team's median as a bar, empty until three voted.
+  const bar = (code: string, label: string, median: number | null | undefined, known: boolean) =>
+    rating ? (
+      <Slider
+        value={scores[code] ?? TEAM_RATING_MIN}
+        onChange={(value) => {
+          setMessage(null);
+          setScores((current) => ({ ...current, [code]: value }));
+        }}
+        min={TEAM_RATING_MIN}
+        max={TEAM_RATING_MAX}
+        step={TEAM_RATING_STEP}
+        label={label}
+        valueText={formatTeamScore(scores[code])}
+        disabled={locked}
+      />
+    ) : (
+      <View className="h-2 overflow-hidden rounded-full bg-raised">
+        <View
+          className="h-2 rounded-full bg-ink-muted"
+          style={{
+            width: `${known && median != null ? ((median - TEAM_RATING_MIN) / (TEAM_RATING_MAX - TEAM_RATING_MIN)) * 100 : 0}%`,
+          }}
+        />
+      </View>
+    );
+
+  return (
+    <View
+      className={`gap-3 rounded-2xl border-2 bg-canvas p-4 ${mine ? 'border-brand' : 'border-line'}`}
+    >
+      <View className="flex-row items-center gap-3">
+        <View className="min-w-0 flex-1">
+          <Text
+            numberOfLines={1}
+            className={`font-display text-2xl uppercase leading-7 ${mine ? 'text-brand' : 'text-ink'}`}
+          >
+            {name}
+          </Text>
+          <Text className="font-body text-xs text-ink-muted">
+            {`${mine ? 'Ton équipe' : 'Adversaire · facultatif'} · ${ratersText(side.raterCount ?? 0).toLowerCase()}`}
+          </Text>
+        </View>
+        {validated && !editing ? (
+          <Text className="rounded-md bg-success-soft px-2 py-0.5 font-display-bold text-sm uppercase text-success">
+            Notée
+          </Text>
+        ) : null}
+      </View>
+
+      {/* The column titles, over the values on the right of each line. */}
+      <View className="flex-row justify-end gap-2">
+        {showMine ? (
+          <Text className="w-10 text-right font-body-bold text-[10px] uppercase tracking-widest text-brand">
+            Toi
+          </Text>
+        ) : null}
+        <Text className="w-12 text-right font-body-bold text-[10px] uppercase tracking-widest text-ink-muted">
+          Équipe
         </Text>
       </View>
-      <View className="flex-row flex-wrap gap-2">
+      <View className="gap-1">
         {categories.map((category) => {
           const code = category.code ?? '';
           const label = criterionName(code, category.name);
@@ -125,105 +199,64 @@ function SideBlock({
           return (
             <View
               key={code}
-              accessible
               accessibilityLabel={`${label} : équipe ${
                 known ? `${formatTeamScore(median)} sur 10` : 'pas encore assez de votes'
               }${own === undefined ? '' : `, toi ${formatTeamScore(own)}`}`}
-              className="min-w-[120px] flex-1 gap-1 rounded-lg bg-surface px-3 py-2"
+              // On a phone the name and the values share a line, the slider takes the next one.
+              className={wide ? 'min-h-10 flex-row items-center gap-2' : 'gap-0.5'}
             >
-              <Text className="font-body text-xs text-ink-muted">{label}</Text>
-              <View className="flex-row items-end justify-between gap-2">
-                <View>
-                  <Text
-                    className={`font-display-bold text-xl leading-6 ${known ? 'text-ink' : 'text-ink-muted'}`}
-                  >
-                    {formatTeamScore(median)}
-                  </Text>
-                  <Text className="font-body-bold text-[10px] uppercase tracking-widest text-ink-muted">
-                    Équipe
-                  </Text>
-                </View>
-                {own === undefined ? null : (
-                  <View className="items-end">
-                    <Text className="font-display-bold text-lg leading-6 text-brand">
-                      {formatTeamScore(own)}
-                    </Text>
-                    <Text className="font-body-bold text-[10px] uppercase tracking-widest text-brand">
-                      Toi
-                    </Text>
+              {wide ? (
+                <>
+                  {criterionLabel(label, 'w-28')}
+                  <View className="min-w-0 flex-1">{bar(code, label, median, known)}</View>
+                  {values(own, median, known)}
+                </>
+              ) : (
+                <>
+                  <View className="flex-row items-center gap-2">
+                    {criterionLabel(label, 'min-w-0 flex-1')}
+                    {values(own, median, known)}
                   </View>
-                )}
-              </View>
+                  {bar(code, label, median, known)}
+                </>
+              )}
             </View>
           );
         })}
       </View>
+
+      {message ? <Notice tone={message.tone} message={message.text} /> : null}
       {rating ? (
-        <View className="gap-3 border-t border-line pt-3">
-          {categories.map((category) => {
-            const code = category.code ?? '';
-            const label = criterionName(code, category.name);
-            return (
-              <View key={code} className="gap-1">
-                <View className="flex-row items-baseline justify-between gap-3">
-                  <Text className="font-body-semibold text-sm text-ink">{label}</Text>
-                  <Text className="font-display-bold text-lg text-brand">
-                    {formatTeamScore(scores[code])}
-                  </Text>
-                </View>
-                <Slider
-                  value={scores[code] ?? TEAM_RATING_MIN}
-                  onChange={(value) => {
-                    setMessage(null);
-                    setScores((current) => ({ ...current, [code]: value }));
-                  }}
-                  min={TEAM_RATING_MIN}
-                  max={TEAM_RATING_MAX}
-                  step={TEAM_RATING_STEP}
-                  label={label}
-                  valueText={formatTeamScore(scores[code])}
-                  disabled={locked}
-                />
-              </View>
-            );
-          })}
-          {message ? <Notice tone={message.tone} message={message.text} /> : null}
-          <View className="flex-row flex-wrap gap-2">
-            {locked ? (
-              <Button
-                label="Modifier ma note"
-                variant="secondary"
-                size="sm"
-                onPress={() => {
-                  setMessage(null);
-                  setEditing(true);
-                }}
-              />
-            ) : (
-              <Button
-                label={mine ? 'Valider ma note d’équipe' : 'Valider ma note de l’adversaire'}
-                size="sm"
-                loading={rate.isPending}
-                disabled={!canValidate}
-                onPress={validate}
-              />
-            )}
-            {/* The other side is optional: its form closes again (asked on 2026-12-03). A note
-                already sent stays; closing only hides the form. */}
-            {mine ? null : (
-              <Button
-                label="Refermer"
-                variant="secondary"
-                size="sm"
-                onPress={() => setOpen(false)}
-              />
-            )}
-          </View>
+        <View className="flex-row flex-wrap gap-2">
+          {locked ? (
+            <Button
+              label="Modifier"
+              variant="secondary"
+              size="sm"
+              onPress={() => {
+                setMessage(null);
+                setEditing(true);
+              }}
+            />
+          ) : (
+            <Button
+              label={mine ? 'Valider ma note d’équipe' : 'Valider'}
+              size="sm"
+              loading={rate.isPending}
+              disabled={!canValidate}
+              onPress={validate}
+            />
+          )}
+          {/* The other side is optional: its form closes again (asked on 2026-12-03). A note
+              already sent stays; closing only hides the form. */}
+          {mine ? null : (
+            <Button label="Refermer" variant="secondary" size="sm" onPress={() => setOpen(false)} />
+          )}
         </View>
       ) : canRate ? (
         <View className="self-start">
           <Button
-            label={validated ? 'Revoir ma note de l’adversaire' : 'Noter aussi l’adversaire'}
+            label={validated ? 'Revoir ma note' : 'Noter aussi l’adversaire'}
             variant="secondary"
             size="sm"
             onPress={() => setOpen(true)}

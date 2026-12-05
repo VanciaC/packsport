@@ -155,7 +155,10 @@ public class RatingService {
         return new MatchToRate(
                 match, side, windows.closesAt(match).orElseThrow(),
                 rateable(match.playersOf(side), raterId, given, skipped),
-                rateable(match.playersOf(otherSide), raterId, given, skipped));
+                rateable(match.playersOf(otherSide), raterId, given, skipped),
+                players.findProfiles(windows.stillRating(match)).values().stream()
+                        .sorted(Comparator.comparing(PlayerProfile::displayName, String.CASE_INSENSITIVE_ORDER))
+                        .toList());
     }
 
     /** The players of one side but the rater, by display name, with what the rater did about them. */

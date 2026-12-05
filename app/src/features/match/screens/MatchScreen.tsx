@@ -298,6 +298,7 @@ function Sheet({
           : null
       }
       footer={recordScore.data ? <Notice tone="error" message={recordScore.data} /> : null}
+      wideCenter={editing}
     />
   );
 
