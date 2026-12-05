@@ -155,18 +155,15 @@ class MatchesToRateApiIntegrationTest {
     }
 
     @Test
-    void listsThePlayersWhoHaveNotFinishedRatingYet() {
+    void countsTheOtherPlayersWhoHaveNotFinishedRatingYet() {
         String matchId = createMatchWithScore();
         // Rating every teammate is not enough: one's own side is still to rate (#244).
         sideA.subList(1, 5).forEach(teammate -> rate(matchId, sideA.get(0), teammate));
 
-        MvcTestResult result = toRate(sideA.get(1));
-        assertThat(result).bodyJson().extractingPath("$[0].stillRating").asArray().hasSize(10);
-        assertThat(result).bodyJson().extractingPath("$[0].stillRating[*].playerId").asArray()
-                .contains(sideA.get(0), sideA.get(1), sideB.get(0));
-        // Who is waited for, never what they gave.
-        assertThat(result).bodyJson().extractingPath("$[0].stillRating[0]").asMap()
-                .containsOnlyKeys("playerId", "displayName", "photoUrl", "sex");
+        MvcTestResult result = toRate(sideA.get(0));
+        // The nine others, a number: never who.
+        assertThat(result).bodyJson().extractingPath("$[0].stillRating").isEqualTo(9);
+        assertThat(result).bodyJson().extractingPath("$[0].finished").isEqualTo(false);
     }
 
     @Test

@@ -10,7 +10,7 @@ import {
   View,
 } from 'react-native';
 
-import { MyAvatarLink, useMe } from '@/features/account';
+import { MyAvatarLink } from '@/features/account';
 import { MatchCard, useMyMatches } from '@/features/match';
 import { TeamRatingPanel, useMatchTeamRatings } from '@/features/team';
 import { useSport } from '@/features/sport';
@@ -24,7 +24,6 @@ import {
   Button,
   CountdownBadge,
   EqualGrid,
-  FacePile,
   Icon,
   Label,
   NATIVE_DRIVER,
@@ -49,7 +48,7 @@ import { RadarChart } from '../components/RadarChart';
 import { RatingSlider } from '../components/RatingSlider';
 import { categoryLabel } from '../model/categoryLabel';
 import { keyboardStep } from '../model/keyboardStep';
-import { namesText, waiting, waitingTitle } from '../model/waitingFor';
+import { waitingTitle } from '../model/waitingFor';
 import { closedEarly } from '../model/earlyClosure';
 import { formatRating } from '../model/cardDisplay';
 import type { RadarLine } from '../model/myCard';
@@ -198,9 +197,8 @@ function Header({ subtitle }: { subtitle?: string }) {
  */
 function RateStatus({ match }: { match: MatchToRate }) {
   const { colors } = useTheme();
-  const me = useMe();
   // The other players who have not finished: rating closes once there is none (#244).
-  const others = waiting(match.stillRating ?? [], me.data?.playerId).others.length;
+  const others = match.stillRating ?? 0;
   const left = match.leftToRate ?? 0;
   const total = match.teammates?.length ?? 0;
   // #183: "coéquipières" when every teammate left to rate is a woman.
@@ -236,37 +234,26 @@ function RateStatus({ match }: { match: MatchToRate }) {
 }
 
 /**
- * Who rating still waits for (#244), under the scoreboard: their faces and names, so the players
- * who are done can nudge the others. Rating closes, and the cards change, as soon as nobody is
+ * How many players rating still waits for (#244), under the scoreboard: a number, never who (the
+ * players asked for the count only). Rating closes, and the cards change, as soon as nobody is
  * left; otherwise at the end of the countdown. When the player is not done either, it says what
  * finishing means: every teammate rated or skipped, and their own team rated.
  */
 function WaitingBanner({ match }: { match: MatchToRate }) {
   const { colors } = useTheme();
-  const me = useMe();
-  const state = waiting(match.stillRating ?? [], me.data?.playerId);
-  const title = waitingTitle(state);
+  const finished = match.finished ?? false;
+  const title = waitingTitle(match.stillRating ?? 0, finished);
   if (!title) return null;
-  const faces = state.others.map((player) => ({
-    id: player.playerId,
-    name: player.displayName ?? '?',
-    photoUri: apiUrl(player.photoUrl),
-  }));
   return (
     <View
       accessibilityLiveRegion="polite"
       className="flex-row items-center gap-3 rounded-2xl border border-dashed border-brand bg-raised px-4 py-3"
     >
-      {faces.length > 0 ? (
-        <FacePile faces={faces} max={4} size={32} />
-      ) : (
-        <Icon name="clock" size={26} color={colors.brand} />
-      )}
+      <Icon name="clock" size={26} color={colors.brand} />
       <View className="min-w-0 flex-1 gap-0.5">
         <Text className="font-display-bold text-base uppercase leading-5 text-brand">{title}</Text>
         <Text className="font-body text-xs text-ink-muted">
-          {state.others.length > 1 ? `${namesText(state.others)}. ` : ''}
-          {state.meToo
+          {!finished
             ? 'Note ou passe chaque coéquipier, puis note ton équipe : dès que tout le monde a fini, les notes sont validées.'
             : 'Dès qu’ils ont fini, les notes sont validées ; sinon à la fin du chrono. Relance-les !'}
         </Text>
