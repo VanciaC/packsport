@@ -19,6 +19,7 @@ import org.springframework.stereotype.Component;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -109,8 +110,15 @@ class DevMatchSeeder implements ApplicationRunner {
                 new SideEntry(null, pick(players, 0, 1, 2), List.of("Max", "Sam")),
                 null);
 
+        // #269: rating opens once the creator validates; the matches with a score are, after
+        // their stats, so the rating demo has something to show.
+        scored.forEach(match -> matchService.validate(match.getId(), creator));
+
         log.info("Seeded 7 demo matches");
     }
+
+    /** The matches given a score, validated once all are seeded. */
+    private final List<Match> scored = new ArrayList<>();
 
     private static Instant daysAgo(int days) {
         return Instant.now().truncatedTo(ChronoUnit.HOURS).minus(Duration.ofDays(days));
@@ -123,6 +131,7 @@ class DevMatchSeeder implements ApplicationRunner {
                 new CreatePickupMatch("FOOTBALL", playedAt, location, null, null, null, creator, sideA, sideB));
         if (score != null) {
             matchService.recordScore(match.getId(), new RecordScore(creator, score));
+            scored.add(match);
         }
         return match;
     }

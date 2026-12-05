@@ -1,6 +1,7 @@
 package com.packsport.rating.internal.web;
 
 import com.jayway.jsonpath.JsonPath;
+import com.packsport.TestFriends;
 import com.packsport.TestPlayers;
 import com.packsport.TestcontainersConfiguration;
 import com.packsport.account.internal.service.TokenService;
@@ -58,12 +59,14 @@ class RatingApiIntegrationTest {
     private JdbcTemplate jdbc;
 
     private TestPlayers testPlayers;
+    private TestFriends testFriends;
     private List<String> sideA;
     private List<String> sideB;
 
     @BeforeEach
     void createPlayers() {
         testPlayers = new TestPlayers(directory, tokens);
+        testFriends = new TestFriends(jdbc);
         sideA = testPlayers.create(5);
         sideB = testPlayers.create(5);
     }
@@ -134,7 +137,7 @@ class RatingApiIntegrationTest {
     }
 
     @Test
-    void ratingClosesSeventyTwoHoursAfterTheScore() {
+    void ratingClosesSeventyTwoHoursAfterTheValidation() {
         String matchId = createMatchWithScore();
         rate(matchId, sideA.get(0), sideA.get(1), FULL_RATING);
         moveScoreEnteredAt(matchId, "73 hours");
@@ -143,6 +146,24 @@ class RatingApiIntegrationTest {
         assertThat(rate(matchId, sideA.get(0), sideA.get(2), FULL_RATING)).hasStatus(HttpStatus.CONFLICT);
         assertThat(rate(matchId, sideA.get(0), sideA.get(1), FULL_RATING)).hasStatus(HttpStatus.CONFLICT);
         assertThat(mine(matchId, sideA.get(0))).bodyJson().extractingPath("$.open").isEqualTo(false);
+    }
+
+    @Test
+    void ratingOpensOnceTheCreatorValidatesTheMatch() {
+        String matchId = createMatch();
+        assertThat(mvc.put().uri("/api/matches/" + matchId + "/score")
+                .header(HttpHeaders.AUTHORIZATION, testPlayers.bearer(sideA.get(0)))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"periods\": [{\"sideA\": 4, \"sideB\": 2}]}")
+                .exchange()).hasStatusOk();
+
+        // #269: a score alone is not enough, the match must be confirmed.
+        assertThat(rate(matchId, sideA.get(0), sideA.get(1), FULL_RATING)).hasStatus(HttpStatus.CONFLICT)
+                .bodyJson().extractingPath("$.detail").isEqualTo("Rating opens once the match is validated with its score");
+
+        assertThat(mvc.post().uri("/api/matches/" + matchId + "/validation")
+                .header(HttpHeaders.AUTHORIZATION, testPlayers.bearer(sideA.get(0))).exchange()).hasStatusOk();
+        assertThat(rate(matchId, sideA.get(0), sideA.get(1), FULL_RATING)).hasStatusOk();
     }
 
     @Test
@@ -310,8 +331,8 @@ class RatingApiIntegrationTest {
         // Write pending changes, update the row behind Hibernate's back, then forget the
         // cached entities so the next request reads the new value.
         entityManager.flush();
-        jdbc.update("UPDATE match SET score_entered_at = now() - CAST(? AS INTERVAL) WHERE id = ?",
-                ago, UUID.fromString(matchId));
+        jdbc.update("UPDATE match SET score_entered_at = now() - CAST(? AS INTERVAL), validated_at = now() - CAST(? AS INTERVAL) WHERE id = ?",
+                ago, ago, UUID.fromString(matchId));
         entityManager.clear();
     }
 
@@ -356,6 +377,7 @@ class RatingApiIntegrationTest {
 
     /** Created by the first player of side A, who then manages both sides. */
     private String create(String body) {
+        testFriends.befriend(sideA.get(0), sideA, sideB);
         MvcTestResult created = mvc.post().uri("/api/matches")
                 .header(HttpHeaders.AUTHORIZATION, testPlayers.bearer(sideA.get(0)))
                 .contentType(MediaType.APPLICATION_JSON)
@@ -376,6 +398,9 @@ class RatingApiIntegrationTest {
                 .content("{\"periods\": [{\"sideA\": 4, \"sideB\": 2}]}")
                 .exchange();
         assertThat(result).hasStatusOk();
+        // #269: rating opens once the creator validates the match.
+        assertThat(mvc.post().uri("/api/matches/" + matchId + "/validation")
+                .header(HttpHeaders.AUTHORIZATION, testPlayers.bearer(sideA.get(0))).exchange()).hasStatusOk();
     }
 
     private MvcTestResult rate(String matchId, String raterId, String ratedId, String body) {

@@ -1,6 +1,7 @@
 package com.packsport.account.internal.web;
 
 import com.jayway.jsonpath.JsonPath;
+import com.packsport.TestFriends;
 import com.packsport.TestPlayers;
 import com.packsport.TestcontainersConfiguration;
 import com.packsport.account.internal.service.TokenService;
@@ -63,6 +64,7 @@ class AccountDeletionApiIntegrationTest {
     private EntityManager entityManager;
 
     private TestPlayers testPlayers;
+    private TestFriends testFriends;
     private List<String> sideA;
     private List<String> sideB;
     private String karim;
@@ -76,6 +78,7 @@ class AccountDeletionApiIntegrationTest {
     @BeforeEach
     void karimPlayedAMatch() throws Exception {
         testPlayers = new TestPlayers(directory, tokens);
+        testFriends = new TestFriends(jdbc);
         MvcTestResult registered = mvc.post().uri("/api/auth/register")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
@@ -99,6 +102,9 @@ class AccountDeletionApiIntegrationTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"stats\": {\"GOALS\": 2}}")
                 .exchange()).hasStatusOk();
+        // #269: rating opens once the creator validates the match.
+        assertThat(mvc.post().uri("/api/matches/" + playedMatch + "/validation")
+                .header(HttpHeaders.AUTHORIZATION, testPlayers.bearer(sideA.get(0))).exchange()).hasStatusOk();
         assertThat(rate(testPlayers.bearer(sideA.get(1)), karim, "")).hasStatusOk();
         assertThat(rate(karimToken, sideA.get(0), ", \"signed\": true")).hasStatusOk();
         assertThat(mvc.put().uri("/api/me/friends/" + sideB.get(0))
@@ -119,7 +125,8 @@ class AccountDeletionApiIntegrationTest {
         assertThat(export).bodyJson().extractingPath("$.matches.matches[0].myStats.GOALS").isEqualTo(2);
         assertThat(export).bodyJson().extractingPath("$.ratings.ratingsGiven.length()").isEqualTo(1);
         assertThat(export).bodyJson().extractingPath("$.ratings.ratingsGiven[0].signed").isEqualTo(true);
-        assertThat(export).bodyJson().extractingPath("$.friends[0].status").isEqualTo("REQUEST_SENT");
+        // The match creator befriended him to register him (#269); his own request is there too.
+        assertThat(export).bodyJson().extractingPath("$.friends[*].status").asArray().contains("REQUEST_SENT");
         // Never the password, never a rating received one by one.
         assertThat(export).bodyJson().doesNotHavePath("$.account.passwordHash");
         assertThat(export).bodyJson().doesNotHavePath("$.ratings.ratingsReceived");
@@ -199,6 +206,7 @@ class AccountDeletionApiIntegrationTest {
 
     private String createMatch(String creator, String playedAt, List<String> a, List<String> b, String bearer)
             throws Exception {
+        testFriends.befriend(creator, a, b);
         MvcTestResult created = mvc.post().uri("/api/matches")
                 .header(HttpHeaders.AUTHORIZATION, bearer)
                 .contentType(MediaType.APPLICATION_JSON)

@@ -48,30 +48,30 @@ public class RatingWindows {
         this.players = players;
     }
 
-    /** When rating closes, early or at the end of the window; empty while there is no score. */
+    /** When rating closes, early or at the end of the window; empty until the match is validated. */
     public Optional<Instant> closesAt(MatchSummary match) {
-        return RatingWindow.closesAt(match.scoreEnteredAt(), closedEarlyAt(match));
+        return RatingWindow.closesAt(match.ratingOpensAt(), closedEarlyAt(match));
     }
 
-    /** True from the moment the score is entered until the window ends or everyone has finished. */
+    /** True from the match's validation (#269) until the window ends or everyone has finished. */
     public boolean isOpen(MatchSummary match, Instant now) {
-        return RatingWindow.isOpen(match.scoreEnteredAt(), closedEarlyAt(match), now);
+        return RatingWindow.isOpen(match.ratingOpensAt(), closedEarlyAt(match), now);
     }
 
     /**
-     * @throws RatingClosedException if the score is not entered yet, the window is over, or
+     * @throws RatingClosedException if the match is not validated yet, the window is over, or
      *                               everyone has finished
      */
     public void checkOpen(MatchSummary match, Instant now) {
-        if (!match.hasScore()) {
-            throw new RatingClosedException("Rating opens once the score is entered");
+        if (!match.isConfirmed()) {
+            throw new RatingClosedException("Rating opens once the match is validated with its score");
         }
         if (closedEarly(match)) {
             throw new RatingClosedException("Rating closed: every player of the match has finished");
         }
         if (!isOpen(match, now)) {
             throw new RatingClosedException("Rating closed " + RatingWindow.DURATION.toHours()
-                    + " hours after the score was entered");
+                    + " hours after the match was validated");
         }
     }
 
@@ -89,7 +89,7 @@ public class RatingWindows {
      */
     @Transactional(propagation = Propagation.MANDATORY)
     public boolean closeIfEveryoneFinished(MatchSummary match, Instant now) {
-        if (!match.hasScore()) {
+        if (!match.isConfirmed()) {
             return false;
         }
         Finishing finishing = finishing(match);
@@ -98,17 +98,17 @@ public class RatingWindows {
         }
         closures.findById(match.id()).ifPresentOrElse(
                 // Managed entity: Hibernate writes the change at commit.
-                closure -> closure.closeAgain(match.scoreEnteredAt(), now),
-                () -> closures.save(new RatingClosure(match.id(), match.scoreEnteredAt(), now)));
+                closure -> closure.closeAgain(match.ratingOpensAt(), now),
+                () -> closures.save(new RatingClosure(match.id(), match.ratingOpensAt(), now)));
         return true;
     }
 
     /**
      * The players of the match who can rate and have not finished yet ({@link EarlyClosure}):
-     * whom an early closure still waits for. Empty while there is no score.
+     * whom an early closure still waits for. Empty until the match is validated (#269).
      */
     public Set<UUID> stillRating(MatchSummary match) {
-        return match.hasScore() ? finishing(match).stillRating() : Set.of();
+        return match.isConfirmed() ? finishing(match).stillRating() : Set.of();
     }
 
     /** Who can rate the match, and who of them has not finished yet. */
@@ -145,11 +145,11 @@ public class RatingWindows {
     }
 
     private Instant closedEarlyAt(MatchSummary match) {
-        if (!match.hasScore()) {
+        if (!match.isConfirmed()) {
             return null;
         }
         return closures.findById(match.id())
-                .filter(closure -> closure.closes(match.scoreEnteredAt()))
+                .filter(closure -> closure.closes(match.ratingOpensAt()))
                 .map(RatingClosure::getClosedAt)
                 .orElse(null);
     }

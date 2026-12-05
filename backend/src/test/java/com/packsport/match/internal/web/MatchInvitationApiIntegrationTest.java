@@ -1,6 +1,7 @@
 package com.packsport.match.internal.web;
 
 import com.jayway.jsonpath.JsonPath;
+import com.packsport.TestFriends;
 import com.packsport.TestPlayers;
 import com.packsport.TestcontainersConfiguration;
 import com.packsport.account.internal.service.TokenService;
@@ -12,6 +13,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
@@ -39,6 +41,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 class MatchInvitationApiIntegrationTest {
 
     @Autowired
+    private JdbcTemplate jdbc;
+
+    @Autowired
     private MockMvcTester mvc;
 
     @Autowired
@@ -48,6 +53,7 @@ class MatchInvitationApiIntegrationTest {
     private TokenService tokens;
 
     private TestPlayers testPlayers;
+    private TestFriends testFriends;
     private List<String> sideA;
     private List<String> sideB;
     private String creator;
@@ -56,6 +62,7 @@ class MatchInvitationApiIntegrationTest {
     @BeforeEach
     void createPlayers() {
         testPlayers = new TestPlayers(directory, tokens);
+        testFriends = new TestFriends(jdbc);
         sideA = testPlayers.create(5);
         sideB = new ArrayList<>(testPlayers.create(5));
         creator = sideA.getFirst();
@@ -198,6 +205,7 @@ class MatchInvitationApiIntegrationTest {
     private String createMatch(Instant playedAt, List<String> moreOnA) {
         List<String> a = new ArrayList<>(sideA);
         a.addAll(moreOnA);
+        testFriends.befriend(creator, a, sideB);
         MvcTestResult created = mvc.post().uri("/api/matches")
                 .header(HttpHeaders.AUTHORIZATION, testPlayers.bearer(creator))
                 .contentType(MediaType.APPLICATION_JSON)

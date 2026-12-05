@@ -21,8 +21,10 @@ import java.util.stream.Collectors;
 /**
  * Inviting a friend to a match (US-54, #86). The creator, or a player of the match, invites one of
  * their friends to a side; a pending invitation holds a spot there, so a side never goes over its
- * size. Accepting puts the friend on that side like any player; declining frees the spot. Once the
- * match is played, pending invitations have expired: they hold nothing and cannot be accepted.
+ * size. Accepting puts the friend on that side like any player; declining frees the spot. An
+ * invitation sent before kickoff expires at kickoff; one sent with a match already played (#269,
+ * "As-tu joué ce match ?") has two days, until the match is validated. An expired invitation holds
+ * nothing and cannot be accepted.
  */
 @Service
 @Transactional(readOnly = true)
@@ -139,7 +141,7 @@ public class MatchInvitationService {
         return invitations.findById(new MatchInvitation.Key(matchId, playerId)).flatMap(invitation ->
                 matches.findById(matchId).map(match -> {
                     Instant now = Instant.now();
-                    if (!match.isUpcoming(now)) {
+                    if (!invitation.isOpen(match, now)) {
                         throw new MatchInvitationClosedException();
                     }
                     invitations.delete(invitation);
@@ -168,32 +170,37 @@ public class MatchInvitationService {
                 received.stream().map(MatchInvitation::getInvitedBy).toList());
         return received.stream()
                 .flatMap(invitation -> matches.findById(invitation.getMatchId()).stream()
-                        .filter(match -> match.isUpcoming(now))
+                        .filter(match -> invitation.isOpen(match, now))
                         .map(match -> new ReceivedMatchInvitation(match, invitation,
                                 inviters.get(invitation.getInvitedBy()))))
                 .toList();
     }
 
-    /** The pending invitations of a match, oldest first; none once it is played. */
+    /** The pending invitations of a match still open, oldest first. */
     public List<MatchInvitation> pendingOf(Match match) {
-        return match.isUpcoming(Instant.now()) ? invitations.findByMatchIdOrderByCreatedAt(match.getId()) : List.of();
+        Instant now = Instant.now();
+        return invitations.findByMatchIdOrderByCreatedAt(match.getId()).stream()
+                .filter(invitation -> invitation.isOpen(match, now))
+                .toList();
     }
 
-    /** The pending invitations of several matches, by match id. */
+    /** The pending invitations still open of several matches, by match id. */
     public Map<UUID, List<MatchInvitation>> pendingOf(List<Match> found) {
-        Instant now = Instant.now();
-        List<UUID> upcoming = found.stream().filter(match -> match.isUpcoming(now)).map(Match::getId).toList();
-        if (upcoming.isEmpty()) {
+        if (found.isEmpty()) {
             return Map.of();
         }
-        return invitations.findByMatchIdIn(upcoming).stream()
+        Instant now = Instant.now();
+        Map<UUID, Match> byId = found.stream().collect(Collectors.toMap(Match::getId, match -> match, (a, b) -> a));
+        return invitations.findByMatchIdIn(List.copyOf(byId.keySet())).stream()
+                .filter(invitation -> invitation.isOpen(byId.get(invitation.getMatchId()), now))
                 .collect(Collectors.groupingBy(MatchInvitation::getMatchId));
     }
 
-    /** Spots left on a side once its players and pending invitations are counted. */
+    /** Spots left on a side once its players and open invitations are counted. */
     int freeSpots(Match match, Side side) {
+        Instant now = Instant.now();
         long pending = invitations.findByMatchIdOrderByCreatedAt(match.getId()).stream()
-                .filter(invitation -> invitation.getSide() == side)
+                .filter(invitation -> invitation.getSide() == side && invitation.isOpen(match, now))
                 .count();
         return (int) (match.maxPlayersPerSide() - match.playerIds(side).size() - pending);
     }
