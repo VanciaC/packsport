@@ -4,6 +4,9 @@ import { Pressable, Text, View } from 'react-native';
 import { apiUrl } from '@/shared/config';
 import { Avatar, PlayerLink } from '@/shared/ui';
 
+/** The least width of the photo and the name before the buttons go to their own line. */
+const NAME_MIN_WIDTH = 160;
+
 /**
  * One player in a list of friends, members or invited players (#86): the photo, the name, a line
  * under it (the handle, or a status), and the actions on the right. With `profileId`, the photo
@@ -48,28 +51,32 @@ export function PersonRow({
     </View>
   );
   return (
-    <View className="flex-row items-center gap-3 rounded-xl border border-line bg-canvas px-3 py-2">
-      {!profileId && onPress ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={pressLabel ?? name}
-          onPress={onPress}
-          onLongPress={onPress}
-          delayLongPress={350}
-          className="min-w-0 flex-1 active:opacity-70"
-        >
-          {identity}
-        </Pressable>
-      ) : (
-        <PlayerLink
-          playerId={profileId}
-          name={name}
-          className="min-w-0 flex-1 flex-row items-center gap-3"
-        >
-          {identity}
-        </PlayerLink>
-      )}
-      {children ? <View className="flex-row items-center gap-2">{children}</View> : null}
+    // The name keeps room enough to read; when the buttons leave it less, they wrap under it
+    // (a phone), on the right.
+    <View className="flex-row flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-line bg-canvas px-3 py-2">
+      <View className="min-w-0 flex-1" style={{ minWidth: NAME_MIN_WIDTH }}>
+        {!profileId && onPress ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={pressLabel ?? name}
+            onPress={onPress}
+            onLongPress={onPress}
+            delayLongPress={350}
+            className="min-w-0 flex-1 active:opacity-70"
+          >
+            {identity}
+          </Pressable>
+        ) : (
+          <PlayerLink
+            playerId={profileId}
+            name={name}
+            className="min-w-0 flex-1 flex-row items-center gap-3"
+          >
+            {identity}
+          </PlayerLink>
+        )}
+      </View>
+      {children ? <View className="ml-auto flex-row items-center gap-2">{children}</View> : null}
     </View>
   );
 }
