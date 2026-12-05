@@ -54,12 +54,14 @@ class ChallengeLineupTest {
 
     @Test
     void aLongNameIsCutToTheMatchLimit() {
-        String fifty = "Les Bleus du mercredi soir au Five de Paris treize";
+        // A team name has at most 30 characters, a match side too: the tag added to tell two
+        // teams of the same name apart must not push it over.
+        String thirty = "Les Bleus du mercredi soir P13";
 
-        List<String> names = ChallengeLineup.names(team(fifty, "X4K"), team(fifty, "K7Q"));
+        List<String> names = ChallengeLineup.names(team(thirty, "X4K"), team(thirty, "K7Q"));
 
-        assertThat(ChallengeLineup.names(team(fifty, "X4K"), team("FC Boulot", "B0T")).get(0))
-                .hasSizeLessThanOrEqualTo(30);
+        assertThat(ChallengeLineup.names(team(thirty, "X4K"), team("FC Boulot", "B0T")).get(0))
+                .isEqualTo(thirty);
         assertThat(names.get(0)).hasSizeLessThanOrEqualTo(30).endsWith("#X4K");
         assertThat(names.get(1)).endsWith("#K7Q");
     }

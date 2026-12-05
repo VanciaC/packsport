@@ -152,10 +152,13 @@ public class RatingService {
                 .map(RatingSkip::getSkippedId)
                 .collect(Collectors.toSet());
         Side otherSide = side == Side.A ? Side.B : Side.A;
+        Set<UUID> stillRating = windows.stillRating(match);
+        boolean finished = !stillRating.contains(raterId);
         return new MatchToRate(
                 match, side, windows.closesAt(match).orElseThrow(),
                 rateable(match.playersOf(side), raterId, given, skipped),
-                rateable(match.playersOf(otherSide), raterId, given, skipped));
+                rateable(match.playersOf(otherSide), raterId, given, skipped),
+                stillRating.size() - (finished ? 0 : 1), finished);
     }
 
     /** The players of one side but the rater, by display name, with what the rater did about them. */

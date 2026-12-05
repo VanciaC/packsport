@@ -1,5 +1,6 @@
 package com.packsport.team.internal.model;
 
+import com.packsport.match.MatchScheduler;
 import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
 import jakarta.persistence.ElementCollection;
@@ -30,7 +31,12 @@ import java.util.regex.Pattern;
 @Table(name = "team")
 public class Team {
 
-    public static final int NAME_MAX_LENGTH = 50;
+    /**
+     * The same as a match side's name, so a team keeps its whole name
+     * in a match, and short enough to show in full in the apps. The column allows 50: names
+     * written before the limit went down stay as they are until renamed.
+     */
+    public static final int NAME_MAX_LENGTH = MatchScheduler.SIDE_NAME_MAX_LENGTH;
     public static final int TAG_LENGTH = 3;
 
     private static final Pattern TAG_FORMAT = Pattern.compile("[A-Z0-9]{" + TAG_LENGTH + "}");
@@ -42,7 +48,7 @@ public class Team {
     @Column(name = "sport_code", nullable = false, updatable = false)
     private String sportCode;
 
-    @Column(nullable = false, length = NAME_MAX_LENGTH)
+    @Column(nullable = false, length = 50)
     private String name;
 
     /** With the name, the team's handle (US-53): "Les Bleus#X4K", unique without regard to case. */

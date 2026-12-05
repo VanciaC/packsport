@@ -4,6 +4,7 @@ import { Animated, Pressable, Text, TextInput, View } from 'react-native';
 import { useTheme } from '@/shared/theme';
 
 import { usePressScale } from './usePressScale';
+import { useWideLayout } from './useWideLayout';
 
 /**
  * A number set with − and +, or typed straight in, like a scoreboard (#156): goals, assists.
@@ -34,18 +35,22 @@ export function Stepper({
   const current = value ?? min;
   const set = (next: number) => onChange(Math.min(max, Math.max(min, next)));
   const big = size === 'lg';
+  // On a phone the two scores of a match must fit side by side in the board: a tighter lg.
+  const wide = useWideLayout();
+  const tight = big && !wide;
   // What is being typed, while the field has the focus; otherwise the value itself.
   const [typing, setTyping] = useState<string | null>(null);
   const shown = typing ?? (value === null ? '' : String(value));
 
   return (
     <View
-      className={`flex-row items-center ${big ? 'gap-3' : 'gap-1.5'} ${disabled ? 'opacity-50' : ''}`}
+      className={`flex-row items-center ${tight ? 'gap-1' : big ? 'gap-3' : 'gap-1.5'} ${disabled ? 'opacity-50' : ''}`}
     >
       <StepButton
         sign="−"
         label={`${label} : un de moins`}
         big={big}
+        tight={tight}
         small={size === 'sm'}
         disabled={disabled || (value !== null && current <= min)}
         onPress={() => {
@@ -77,13 +82,20 @@ export function Stepper({
           onChange(next);
         }}
         className={`rounded-md text-center font-display text-ink focus:bg-raised ${
-          big ? 'h-16 w-20 text-6xl' : size === 'sm' ? 'h-8 w-8 text-xl' : 'h-10 w-10 text-2xl'
+          tight
+            ? 'h-14 w-11 text-5xl'
+            : big
+              ? 'h-16 w-20 text-6xl'
+              : size === 'sm'
+                ? 'h-8 w-8 text-xl'
+                : 'h-10 w-10 text-2xl'
         }`}
       />
       <StepButton
         sign="+"
         label={`${label} : un de plus`}
         big={big}
+        tight={tight}
         small={size === 'sm'}
         disabled={disabled || current >= max}
         onPress={() => {
@@ -99,6 +111,7 @@ function StepButton({
   sign,
   label,
   big,
+  tight,
   small,
   disabled,
   onPress,
@@ -106,6 +119,8 @@ function StepButton({
   sign: '−' | '+';
   label: string;
   big: boolean;
+  /** A big button narrowed for a phone. */
+  tight: boolean;
   small: boolean;
   disabled: boolean;
   onPress: () => void;
@@ -123,7 +138,7 @@ function StepButton({
         accessibilityLabel={label}
         disabled={disabled}
         onPress={onPress}
-        className={`items-center justify-center rounded-md ${big ? 'h-12 w-12' : small ? 'h-7 w-7' : 'h-9 w-9'} ${
+        className={`items-center justify-center rounded-md ${tight ? 'h-10 w-9' : big ? 'h-12 w-12' : small ? 'h-7 w-7' : 'h-9 w-9'} ${
           plus ? 'bg-brand active:bg-brand-dark' : 'border-2 border-brand active:bg-brand-soft'
         } ${disabled ? 'opacity-40' : ''}`}
       >

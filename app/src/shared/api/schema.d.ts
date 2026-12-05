@@ -1638,6 +1638,9 @@ export interface components {
       playedAt?: string;
       score?: components['schemas']['PeriodResponse'][];
       sportCode?: string;
+      /** Format: int32 */
+      stillRating?: number;
+      finished?: boolean;
       teammates?: components['schemas']['RateablePlayerResponse'][];
     };
     MeResponse: {

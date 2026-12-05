@@ -155,6 +155,18 @@ class MatchesToRateApiIntegrationTest {
     }
 
     @Test
+    void countsTheOtherPlayersWhoHaveNotFinishedRatingYet() {
+        String matchId = createMatchWithScore();
+        // Rating every teammate is not enough: one's own side is still to rate (#244).
+        sideA.subList(1, 5).forEach(teammate -> rate(matchId, sideA.get(0), teammate));
+
+        MvcTestResult result = toRate(sideA.get(0));
+        // The nine others, a number: never who.
+        assertThat(result).bodyJson().extractingPath("$[0].stillRating").isEqualTo(9);
+        assertThat(result).bodyJson().extractingPath("$[0].finished").isEqualTo(false);
+    }
+
+    @Test
     void aMatchWithoutScoreIsNotListed() {
         createMatch();
 

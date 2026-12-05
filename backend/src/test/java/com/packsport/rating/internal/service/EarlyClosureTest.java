@@ -73,4 +73,20 @@ class EarlyClosureTest {
     void aMatchWithoutRatersNeverClosesEarly() {
         assertThat(EarlyClosure.everyoneFinished(SIDES, Set.of(), RATEABLE, Map.of(), Set.of())).isFalse();
     }
+
+    @Test
+    void listsTheRatersWhoHaveNotFinished() {
+        // Alice is done; Bob has not rated his side; Carol has not dealt with the guest.
+        Map<UUID, Set<UUID>> handled = Map.of(ALICE, Set.of(BOB), BOB, Set.of(ALICE), CAROL, Set.of());
+
+        assertThat(EarlyClosure.stillRating(SIDES, RATERS, RATEABLE, handled, Set.of(ALICE, CAROL)))
+                .containsExactlyInAnyOrder(BOB, CAROL);
+    }
+
+    @Test
+    void nobodyIsLeftOnceEveryoneFinished() {
+        Map<UUID, Set<UUID>> handled = Map.of(ALICE, Set.of(BOB), BOB, Set.of(ALICE), CAROL, Set.of(GUEST));
+
+        assertThat(EarlyClosure.stillRating(SIDES, RATERS, RATEABLE, handled, RATERS)).isEmpty();
+    }
 }

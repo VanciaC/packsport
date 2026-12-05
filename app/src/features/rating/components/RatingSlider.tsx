@@ -25,7 +25,7 @@ export function RatingSlider({
   inRadar: boolean;
   value: number;
   onChange: (value: number) => void;
-  /** Name, slider and value on one line (#45): the rating page holds in one screen. */
+  /** Name, slider and value on one line (#45): the rating sheet holds in one screen. */
   inline?: boolean;
   /** Locked, e.g. once the player is validated, until "Modifier" (#245). */
   disabled?: boolean;
@@ -47,22 +47,22 @@ export function RatingSlider({
     />
   );
   if (inline) {
+    // Name and verdict on the left, the slider, the value on the right: one line per category,
+    // so the whole sheet holds in one screen, on a phone too.
     return (
-      <View className="flex-row items-center gap-4">
+      <View className="flex-row items-center gap-3">
         <View className="w-28">
           <Text numberOfLines={1} className="font-body-semibold text-sm text-ink">
             {name}
           </Text>
-          {inRadar ? null : (
-            <Text className="font-body-bold text-[9px] uppercase tracking-widest text-fair-play">
-              Hors graphe
-            </Text>
-          )}
+          <Text numberOfLines={1} className="font-body text-[11px] text-ink-muted">
+            {inRadar ? null : <Text className="font-body-bold text-fair-play">Hors graphe · </Text>}
+            {said}
+          </Text>
         </View>
         <View className="min-w-0 flex-1">{slider}</View>
-        <Text numberOfLines={1} className="w-24 font-body text-xs text-ink-muted">
-          <Text className={`font-display-bold text-lg ${tone}`}>{formatRating(value)}</Text>
-          {` · ${said}`}
+        <Text className={`w-10 text-right font-display-bold text-xl ${tone}`}>
+          {formatRating(value)}
         </Text>
       </View>
     );
