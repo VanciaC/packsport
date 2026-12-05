@@ -18,14 +18,17 @@ import java.util.Map;
  * @param teammates the other players of the same side, guests included, by display name
  * @param opponents the players of the other side, guests included, by display name: optional
  *                  (RG-02), so they never count as left to rate
+ * @param stillRating the players of the match, the player included, who have not finished rating
+ *                  yet, by display name: rating closes early once there is none left (#244)
  */
 public record MatchToRate(
         MatchSummary match, Side side, Instant closesAt, List<RateablePlayer> teammates,
-        List<RateablePlayer> opponents) {
+        List<RateablePlayer> opponents, List<PlayerProfile> stillRating) {
 
     public MatchToRate {
         teammates = List.copyOf(teammates);
         opponents = List.copyOf(opponents);
+        stillRating = List.copyOf(stillRating);
     }
 
     /** How many teammates the player has neither rated nor skipped yet. */

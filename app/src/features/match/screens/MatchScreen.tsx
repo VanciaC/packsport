@@ -263,7 +263,7 @@ function Sheet({
       center={
         editing ? (
           <View className="items-center gap-2">
-            <View className="flex-row items-center gap-3">
+            <View className="flex-row items-center gap-2">
               {stepper(leftKey)}
               <Text className="font-display text-4xl text-ink-muted">–</Text>
               {stepper(rightKey)}
@@ -298,6 +298,7 @@ function Sheet({
           : null
       }
       footer={recordScore.data ? <Notice tone="error" message={recordScore.data} /> : null}
+      wideCenter={editing}
     />
   );
 

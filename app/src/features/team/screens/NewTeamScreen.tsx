@@ -30,6 +30,7 @@ import {
 import { useCrestFramer, type FramedCrest } from '../components/CrestEditor';
 import { CroppedCrest } from '../components/CroppedCrest';
 import { ColorPicker } from '../components/TeamSettings';
+import { TEAM_NAME_MAX } from '../model/teams';
 import {
   addInvitee,
   createLabel,
@@ -144,7 +145,12 @@ export function NewTeamScreen() {
               ) : null}
             </View>
           </View>
-          <TextField label="Nom de l’équipe" value={name} onChangeText={setName} maxLength={50} />
+          <TextField
+            label="Nom de l’équipe"
+            value={name}
+            onChangeText={setName}
+            maxLength={TEAM_NAME_MAX}
+          />
           <ColorPicker value={color} onChange={setColor} />
         </Panel>
 

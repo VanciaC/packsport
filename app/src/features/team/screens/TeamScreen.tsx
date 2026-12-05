@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import type { ReactNode } from 'react';
-import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Text, View } from 'react-native';
 
 import { MyAvatarLink } from '@/features/account';
 import { apiUrl } from '@/shared/config';
@@ -11,12 +11,12 @@ import {
   Columns,
   ConfirmButton,
   FacePile,
-  Icon,
   Notice,
   PageHeader,
   Screen,
   Title,
   useErrorToast,
+  useWideLayout,
 } from '@/shared/ui';
 
 import { useLeaveTeam } from '../api/useTeamManagement';
@@ -164,72 +164,73 @@ function TeamHero({
   const canManage = manages(team.myRole);
   const members = team.members ?? [];
   const captain = team.myRole === 'CAPTAIN';
+  const wide = useWideLayout();
 
   return (
     <View className="overflow-hidden rounded-2xl border border-line bg-surface">
       <View style={{ height: 8, backgroundColor: swatch?.fill ?? colors.brand }} />
-      <View className="flex-row flex-wrap items-center gap-4 p-5">
-        <EditableCrest team={team} size={88} onEdit={onEditCrest} />
-        <View className="min-w-0 flex-1 gap-2" style={{ minWidth: 200 }}>
-          <View className="flex-row items-center gap-3">
+      <View className="gap-4 p-5">
+        <View className="flex-row items-center gap-4">
+          <EditableCrest team={team} size={wide ? 88 : 64} onEdit={onEditCrest} />
+          <View className="min-w-0 flex-1 gap-2">
+            {/* The whole name, on as many lines as it needs (30 characters at most). */}
             <Text
-              numberOfLines={2}
-              className="flex-shrink font-display-bold text-3xl uppercase text-ink"
+              className={`font-display-bold uppercase text-ink ${wide ? 'text-3xl leading-9' : 'text-2xl leading-7'}`}
             >
               {team.name}
             </Text>
-            {canManage && !managing ? <GearButton onPress={() => go(team.id!, 'manage')} /> : null}
-          </View>
-          <Text selectable className="font-body text-sm text-ink-muted">
-            {team.handle}
-          </Text>
-          <View className="flex-row flex-wrap items-center gap-3">
-            <View className={`rounded-full px-2.5 py-1 ${captain ? 'bg-highlight' : 'bg-raised'}`}>
-              <Text
-                className={`font-body-bold text-[11px] uppercase tracking-wider ${captain ? 'text-on-highlight' : canManage ? 'text-brand' : 'text-ink-muted'}`}
+            <Text selectable className="font-body text-sm text-ink-muted">
+              {team.handle}
+            </Text>
+            <View className="flex-row flex-wrap items-center gap-3">
+              <View
+                className={`rounded-full px-2.5 py-1 ${captain ? 'bg-highlight' : 'bg-raised'}`}
               >
-                {`Tu es ${roleLabel(team.myRole).toLowerCase()}`}
+                <Text
+                  className={`font-body-bold text-[11px] uppercase tracking-wider ${captain ? 'text-on-highlight' : canManage ? 'text-brand' : 'text-ink-muted'}`}
+                >
+                  {`Tu es ${roleLabel(team.myRole).toLowerCase()}`}
+                </Text>
+              </View>
+              <FacePile
+                faces={members.map((member) => ({
+                  id: member.playerId,
+                  name: member.displayName ?? '?',
+                  photoUri: apiUrl(member.photoUrl),
+                }))}
+                max={8}
+                size={28}
+              />
+              <Text className="font-body text-xs text-ink-muted">
+                {memberCount(members.length)}
               </Text>
             </View>
-            <FacePile
-              faces={members.map((member) => ({
-                id: member.playerId,
-                name: member.displayName ?? '?',
-                photoUri: apiUrl(member.photoUrl),
-              }))}
-              max={8}
-              size={28}
-            />
-            <Text className="font-body text-xs text-ink-muted">{memberCount(members.length)}</Text>
           </View>
         </View>
+        {/* The actions under the name, so it keeps the whole width. */}
         {managing ? null : (
-          <Button
-            label="Défier une autre équipe"
-            icon="shield"
-            variant="secondary"
-            size="sm"
-            onPress={() => router.push({ pathname: '/challenge', params: { team: team.id ?? '' } })}
-          />
+          <View className="flex-row flex-wrap gap-2">
+            {canManage ? (
+              <Button
+                label="Gérer l’équipe"
+                icon="settings"
+                size="sm"
+                onPress={() => go(team.id!, 'manage')}
+              />
+            ) : null}
+            <Button
+              label="Défier une autre équipe"
+              icon="shield"
+              variant="secondary"
+              size="sm"
+              onPress={() =>
+                router.push({ pathname: '/challenge', params: { team: team.id ?? '' } })
+              }
+            />
+          </View>
         )}
       </View>
     </View>
-  );
-}
-
-/** The gear next to the team's name: "Gérer", for its captain and managers. */
-function GearButton({ onPress }: { onPress: () => void }) {
-  const { colors } = useTheme();
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel="Gérer l’équipe"
-      onPress={onPress}
-      className="flex-row items-center gap-1.5 rounded-full border-2 border-brand bg-brand-soft px-3 py-1.5 active:opacity-80"
-    >
-      <Icon name="settings" size={18} color={colors.brand} />
-      <Text className="font-body-bold text-xs uppercase tracking-wider text-brand">Gérer</Text>
-    </Pressable>
   );
 }
 

@@ -19,6 +19,7 @@ import {
   TextField,
   Title,
   useDebouncedValue,
+  useWideLayout,
 } from '@/shared/ui';
 
 import { useMatchDraft, useWriteMatchDraft } from '../api/useMatchDraft';
@@ -104,6 +105,7 @@ function Form({
   const maxSubstitutes = sport.data?.maxSubstitutes ?? 0;
   const [fresh] = useState(() => freshForm(me, sport.data?.playersPerSide ?? 5));
   const [form, setForm] = useState<NewMatchForm>(() => draft?.form ?? fresh);
+  const wide = useWideLayout();
   // The draft this form was opened from, shown in the banner until it is deleted.
   const [resumed, setResumed] = useState<MatchDraft | null>(draft);
   const created = useRef(false);
@@ -145,6 +147,30 @@ function Form({
     setResumed(null);
     setForm(fresh);
   };
+
+  // Under the match on a wide window, after the two sides on a phone.
+  const actions = (
+    <View className="gap-3">
+      {/* Before the button that creates it (#45): what can change afterwards, and until when. */}
+      <ValidationNote stage="new" />
+      {create.data ? <Notice tone="error" message={create.data} /> : null}
+      {problem ? (
+        <Text className="font-body-semibold text-sm text-ink-muted">{problem}</Text>
+      ) : null}
+      <Button
+        label="Enregistrer le match"
+        onPress={submit}
+        loading={create.isPending}
+        disabled={problem !== null}
+      />
+      <Button label="Annuler" variant="secondary" onPress={() => goBack('/matches')} />
+      {write.data && !resumed ? (
+        <Text className="font-body text-xs text-ink-muted">
+          Brouillon enregistré sur cet appareil : tu peux quitter la page et revenir.
+        </Text>
+      ) : null}
+    </View>
+  );
 
   return (
     <Screen insideTabs>
@@ -222,26 +248,7 @@ function Form({
               </Text>
             </View>
           </Panel>
-          <View className="gap-3">
-            {/* Before the button that creates it (#45): what can change afterwards, and until when. */}
-            <ValidationNote stage="new" />
-            {create.data ? <Notice tone="error" message={create.data} /> : null}
-            {problem ? (
-              <Text className="font-body-semibold text-sm text-ink-muted">{problem}</Text>
-            ) : null}
-            <Button
-              label="Enregistrer le match"
-              onPress={submit}
-              loading={create.isPending}
-              disabled={problem !== null}
-            />
-            <Button label="Annuler" variant="secondary" onPress={() => goBack('/matches')} />
-            {write.data && !resumed ? (
-              <Text className="font-body text-xs text-ink-muted">
-                Brouillon enregistré sur cet appareil : tu peux quitter la page et revenir.
-              </Text>
-            ) : null}
-          </View>
+          {wide ? actions : null}
         </>
         <>
           <SidePicker
@@ -260,6 +267,8 @@ function Form({
             playersPerSide={form.playersPerSide}
             maxPlayers={maxPlayers}
           />
+          {/* On a phone the columns stack: the buttons come last, once both sides are filled. */}
+          {wide ? null : actions}
         </>
       </Columns>
     </Screen>

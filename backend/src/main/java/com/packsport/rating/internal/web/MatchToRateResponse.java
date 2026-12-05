@@ -4,6 +4,7 @@ import com.packsport.match.TeamLook;
 import com.packsport.match.MatchSummary;
 import com.packsport.rating.internal.service.MatchToRate;
 import com.packsport.sport.Side;
+import com.packsport.player.PlayerProfile;
 import com.packsport.player.Sex;
 
 import java.time.Instant;
@@ -28,6 +29,9 @@ import java.util.UUID;
  * @param leftToRate   teammates neither rated nor skipped yet
  * @param teammates    by display name
  * @param opponents    the other side, by display name; rating them is optional (US-22)
+ * @param stillRating  the players of the match who have not finished rating yet, the logged-in
+ *                     player included, by display name: rating closes early once none is left
+ *                     (#244); never what anyone gave
  */
 record MatchToRateResponse(
         UUID matchId,
@@ -44,7 +48,8 @@ record MatchToRateResponse(
         Instant closesAt,
         long leftToRate,
         List<RateablePlayerResponse> teammates,
-        List<RateablePlayerResponse> opponents) {
+        List<RateablePlayerResponse> opponents,
+        List<WaitingPlayerResponse> stillRating) {
 
     record PeriodResponse(int mine, int other) {
     }
@@ -74,6 +79,19 @@ record MatchToRateResponse(
         }
     }
 
+    /**
+     * A player the early closure waits for (#244).
+     *
+     * @param photoUrl relative to the API; null if none
+     * @param sex      null when not defined (#183), for grammatical agreement
+     */
+    record WaitingPlayerResponse(UUID playerId, String displayName, String photoUrl, Sex sex) {
+
+        static WaitingPlayerResponse from(PlayerProfile profile) {
+            return new WaitingPlayerResponse(profile.id(), profile.displayName(), profile.photoUrl(), profile.sex());
+        }
+    }
+
     static MatchToRateResponse from(MatchToRate toRate, Map<UUID, TeamLook> looks) {
         MatchSummary match = toRate.match();
         boolean sideA = toRate.side() == Side.A;
@@ -98,7 +116,8 @@ record MatchToRateResponse(
                 toRate.closesAt(),
                 toRate.leftToRate(),
                 toRate.teammates().stream().map(RateablePlayerResponse::from).toList(),
-                toRate.opponents().stream().map(RateablePlayerResponse::from).toList());
+                toRate.opponents().stream().map(RateablePlayerResponse::from).toList(),
+                toRate.stillRating().stream().map(WaitingPlayerResponse::from).toList());
     }
 
     private static TeamLook look(UUID teamId, Map<UUID, TeamLook> looks) {

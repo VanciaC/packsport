@@ -1638,6 +1638,7 @@ export interface components {
       playedAt?: string;
       score?: components['schemas']['PeriodResponse'][];
       sportCode?: string;
+      stillRating?: components['schemas']['WaitingPlayerResponse'][];
       teammates?: components['schemas']['RateablePlayerResponse'][];
     };
     MeResponse: {
@@ -2271,6 +2272,14 @@ export interface components {
     VoteRequest: {
       /** Format: uuid */
       playerId: string;
+    };
+    WaitingPlayerResponse: {
+      displayName?: string;
+      photoUrl?: string;
+      /** Format: uuid */
+      playerId?: string;
+      /** @enum {string} */
+      sex?: 'MAN' | 'WOMAN';
     };
   };
   responses: never;

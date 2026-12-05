@@ -5,6 +5,7 @@ import com.packsport.sport.Side;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 /**
  * #244: rating closes before the end of its window once every player of the match who can rate
@@ -30,8 +31,21 @@ public final class EarlyClosure {
      */
     public static boolean everyoneFinished(Map<UUID, Side> sides, Set<UUID> raters, Set<UUID> rateable,
             Map<UUID, Set<UUID>> handled, Set<UUID> sideRated) {
-        return !raters.isEmpty() && raters.stream().allMatch(rater -> hasFinished(rater, sides, rateable,
-                handled.getOrDefault(rater, Set.of()), sideRated.contains(rater)));
+        return !raters.isEmpty() && stillRating(sides, raters, rateable, handled, sideRated).isEmpty();
+    }
+
+    /**
+     * The raters who have not finished yet: whom the early closure waits for. The app shows them
+     * ("Encore 2 joueurs"), so the others can remind them; never what anyone gave.
+     *
+     * @return the raters who have not finished, empty once everyone has
+     */
+    public static Set<UUID> stillRating(Map<UUID, Side> sides, Set<UUID> raters, Set<UUID> rateable,
+            Map<UUID, Set<UUID>> handled, Set<UUID> sideRated) {
+        return raters.stream()
+                .filter(rater -> !hasFinished(rater, sides, rateable, handled.getOrDefault(rater, Set.of()),
+                        sideRated.contains(rater)))
+                .collect(Collectors.toSet());
     }
 
     /** Whether one rater has finished: their own side rated, and every rateable teammate dealt with. */

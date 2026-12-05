@@ -1,3 +1,9 @@
+/**
+ * The API's limit for a team's name (Team.NAME_MAX_LENGTH): the same as a match side's, so a team
+ * keeps its whole name in a match, and short enough to show in full everywhere.
+ */
+export const TEAM_NAME_MAX = 30;
+
 /** The part of a team the pickers read. */
 export type TeamLike = {
   members?: readonly { playerId?: string }[];
