@@ -171,8 +171,8 @@ export function FriendsContent({
                         {friendAction?.(friend)}
                         <Button
                           label="Retirer"
-                          variant="secondary"
-                          size="sm"
+                          variant="danger"
+                          size="xs"
                           onPress={() => drop(friend.playerId)}
                           disabled={busy}
                         />

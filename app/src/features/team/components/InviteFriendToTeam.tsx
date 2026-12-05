@@ -31,10 +31,10 @@ export function InviteFriendToTeam({
   return (
     <>
       <Button
-        label="Inviter"
+        label="Inviter dans une équipe"
         icon="team"
         variant="secondary"
-        size="sm"
+        size="xs"
         onPress={() => setOpen(true)}
       />
       <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
