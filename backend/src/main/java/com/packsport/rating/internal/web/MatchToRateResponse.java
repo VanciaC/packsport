@@ -28,6 +28,9 @@ import java.util.UUID;
  * @param leftToRate   teammates neither rated nor skipped yet
  * @param teammates    by display name
  * @param opponents    the other side, by display name; rating them is optional (US-22)
+ * @param stillRating  how many other players of the match have not finished rating yet: rating
+ *                     closes early once none is left (#244); a count, never who
+ * @param finished     the logged-in player has rated or skipped each teammate and rated their side
  */
 record MatchToRateResponse(
         UUID matchId,
@@ -44,7 +47,9 @@ record MatchToRateResponse(
         Instant closesAt,
         long leftToRate,
         List<RateablePlayerResponse> teammates,
-        List<RateablePlayerResponse> opponents) {
+        List<RateablePlayerResponse> opponents,
+        int stillRating,
+        boolean finished) {
 
     record PeriodResponse(int mine, int other) {
     }
@@ -98,7 +103,9 @@ record MatchToRateResponse(
                 toRate.closesAt(),
                 toRate.leftToRate(),
                 toRate.teammates().stream().map(RateablePlayerResponse::from).toList(),
-                toRate.opponents().stream().map(RateablePlayerResponse::from).toList());
+                toRate.opponents().stream().map(RateablePlayerResponse::from).toList(),
+                toRate.stillRating(),
+                toRate.finished());
     }
 
     private static TeamLook look(UUID teamId, Map<UUID, TeamLook> looks) {

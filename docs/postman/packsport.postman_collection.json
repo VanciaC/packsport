@@ -3349,7 +3349,8 @@
                   "pm.test(\"the rated teammate comes with the values given\", () => pm.expect(teammate.given).to.be.an(\"object\"));",
                   "pm.test(\"the skipped teammate is flagged\", () => pm.expect(match.teammates.find(t => t.playerId === pm.collectionVariables.get(\"skippedId\")).skipped).to.be.true);",
                   "pm.test(\"one rated and one skipped: two teammates less to rate\", () => pm.expect(match.leftToRate).to.eql(match.teammates.length - 2));",
-                  "pm.test(\"lists the other side as optional opponents\", () => pm.expect(match.opponents.map(o => o.playerId)).to.have.members(JSON.parse(pm.collectionVariables.get(\"sideBPlayerIds\"))));"
+                  "pm.test(\"lists the other side as optional opponents\", () => pm.expect(match.opponents.map(o => o.playerId)).to.have.members(JSON.parse(pm.collectionVariables.get(\"sideBPlayerIds\"))));",
+                  "pm.test(\"counts the other players who have not finished rating, never who (#244)\", () => { pm.expect(match.stillRating).to.be.a(\"number\"); pm.expect(match.finished).to.be.a(\"boolean\"); });"
                 ]
               }
             }

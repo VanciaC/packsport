@@ -92,6 +92,27 @@ public class RatingWindows {
         if (!match.hasScore()) {
             return false;
         }
+        Finishing finishing = finishing(match);
+        if (finishing.raters().isEmpty() || !finishing.stillRating().isEmpty()) {
+            return false;
+        }
+        closures.findById(match.id()).ifPresentOrElse(
+                // Managed entity: Hibernate writes the change at commit.
+                closure -> closure.closeAgain(match.scoreEnteredAt(), now),
+                () -> closures.save(new RatingClosure(match.id(), match.scoreEnteredAt(), now)));
+        return true;
+    }
+
+    /**
+     * The players of the match who can rate and have not finished yet ({@link EarlyClosure}):
+     * whom an early closure still waits for. Empty while there is no score.
+     */
+    public Set<UUID> stillRating(MatchSummary match) {
+        return match.hasScore() ? finishing(match).stillRating() : Set.of();
+    }
+
+    /** Who can rate the match, and who of them has not finished yet. */
+    private Finishing finishing(MatchSummary match) {
         Map<UUID, PlayerProfile> profiles = players.findProfiles(match.sides().keySet());
         Set<UUID> rateable = profiles.values().stream()
                 .filter(profile -> !profile.deleted())
@@ -112,14 +133,15 @@ public class RatingWindows {
                 .filter(rating -> match.sideOf(rating.getRaterId()).orElse(null) == rating.getSide())
                 .map(TeamRating::getRaterId)
                 .collect(Collectors.toSet());
-        if (!EarlyClosure.everyoneFinished(match.sides(), raters, rateable, handled, sideRated)) {
-            return false;
-        }
-        closures.findById(match.id()).ifPresentOrElse(
-                // Managed entity: Hibernate writes the change at commit.
-                closure -> closure.closeAgain(match.scoreEnteredAt(), now),
-                () -> closures.save(new RatingClosure(match.id(), match.scoreEnteredAt(), now)));
-        return true;
+        return new Finishing(raters,
+                EarlyClosure.stillRating(match.sides(), raters, rateable, handled, sideRated));
+    }
+
+    /**
+     * @param raters      the players who can rate: an account, not deleted
+     * @param stillRating those of them who have not finished
+     */
+    private record Finishing(Set<UUID> raters, Set<UUID> stillRating) {
     }
 
     private Instant closedEarlyAt(MatchSummary match) {

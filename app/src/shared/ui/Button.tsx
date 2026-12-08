@@ -15,8 +15,11 @@ type Props = {
    * danger: outlined in red, for what can't be undone in one tap (logout).
    */
   variant?: 'primary' | 'secondary' | 'danger';
-  /** sm: a compact button for dense pages and toolbars (40 px high). */
-  size?: 'md' | 'sm';
+  /**
+   * sm: a compact button for dense pages and toolbars (40 px high). xs: the actions on a row of a
+   * list (32 px high), under or beside a name.
+   */
+  size?: 'md' | 'sm' | 'xs';
   /** An icon before the label. */
   icon?: IconName;
   loading?: boolean;
@@ -90,7 +93,7 @@ export function Button({
         disabled={inactive}
         onPress={onPress}
         className={`items-center justify-center rounded-md ${
-          size === 'sm' ? 'min-h-10 px-4' : 'min-h-[52px] px-6'
+          size === 'xs' ? 'min-h-8 px-3' : size === 'sm' ? 'min-h-10 px-4' : 'min-h-[52px] px-6'
         } ${
           primary
             ? 'bg-brand active:bg-brand-dark'
@@ -101,7 +104,7 @@ export function Button({
       >
         <View
           style={{ transform: [{ skewX: UPRIGHT }] }}
-          className="flex-row items-center justify-center gap-2.5"
+          className={`flex-row items-center justify-center ${size === 'xs' ? 'gap-1.5' : 'gap-2.5'}`}
         >
           {loading ? (
             <ActivityIndicator color={primary ? colors['on-brand'] : colors.brand} />
@@ -110,7 +113,7 @@ export function Button({
               {icon ? (
                 <Icon
                   name={icon}
-                  size={size === 'sm' ? 16 : 20}
+                  size={size === 'xs' ? 14 : size === 'sm' ? 16 : 20}
                   strokeWidth={2.5}
                   color={
                     primary
@@ -126,7 +129,7 @@ export function Button({
                 adjustsFontSizeToFit={fit}
                 minimumFontScale={0.75}
                 className={`shrink font-display-bold uppercase tracking-wider ${
-                  size === 'sm' ? 'text-base' : 'text-lg'
+                  size === 'xs' ? 'text-sm' : size === 'sm' ? 'text-base' : 'text-lg'
                 } ${primary ? 'text-on-brand' : variant === 'danger' ? 'text-danger' : 'text-brand'}`}
               >
                 {label}

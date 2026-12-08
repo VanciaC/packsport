@@ -48,6 +48,7 @@ import { RadarChart } from '../components/RadarChart';
 import { RatingSlider } from '../components/RatingSlider';
 import { categoryLabel } from '../model/categoryLabel';
 import { keyboardStep } from '../model/keyboardStep';
+import { waitingTitle } from '../model/waitingFor';
 import { closedEarly } from '../model/earlyClosure';
 import { formatRating } from '../model/cardDisplay';
 import type { RadarLine } from '../model/myCard';
@@ -196,6 +197,8 @@ function Header({ subtitle }: { subtitle?: string }) {
  */
 function RateStatus({ match }: { match: MatchToRate }) {
   const { colors } = useTheme();
+  // The other players who have not finished: rating closes once there is none (#244).
+  const others = match.stillRating ?? 0;
   const left = match.leftToRate ?? 0;
   const total = match.teammates?.length ?? 0;
   // #183: "coéquipières" when every teammate left to rate is a woman.
@@ -208,7 +211,9 @@ function RateStatus({ match }: { match: MatchToRate }) {
         <View className="flex-1 flex-row items-center gap-2">
           <Icon name="check" color={colors.success} size={18} strokeWidth={3} />
           <Text className="font-display-bold text-base uppercase text-success">Tout est noté</Text>
-          <Text className="font-body text-sm text-ink-muted">· tu peux modifier</Text>
+          <Text numberOfLines={1} className="flex-shrink font-body text-sm text-ink-muted">
+            {others > 0 ? `· en attente de ${others}` : '· tu peux modifier'}
+          </Text>
         </View>
       ) : (
         <View className="flex-1 flex-row items-center gap-2">
@@ -224,6 +229,35 @@ function RateStatus({ match }: { match: MatchToRate }) {
         </View>
       )}
       <Icon name="chevron-right" color={colors['ink-muted']} size={20} />
+    </View>
+  );
+}
+
+/**
+ * How many players rating still waits for (#244), under the scoreboard: a number, never who (the
+ * players asked for the count only). Rating closes, and the cards change, as soon as nobody is
+ * left; otherwise at the end of the countdown. When the player is not done either, it says what
+ * finishing means: every teammate rated or skipped, and their own team rated.
+ */
+function WaitingBanner({ match }: { match: MatchToRate }) {
+  const { colors } = useTheme();
+  const finished = match.finished ?? false;
+  const title = waitingTitle(match.stillRating ?? 0, finished);
+  if (!title) return null;
+  return (
+    <View
+      accessibilityLiveRegion="polite"
+      className="flex-row items-center gap-3 rounded-2xl border border-dashed border-brand bg-raised px-4 py-3"
+    >
+      <Icon name="clock" size={26} color={colors.brand} />
+      <View className="min-w-0 flex-1 gap-0.5">
+        <Text className="font-display-bold text-base uppercase leading-5 text-brand">{title}</Text>
+        <Text className="font-body text-xs text-ink-muted">
+          {!finished
+            ? 'Note ou passe chaque coéquipier, puis note ton équipe : dès que tout le monde a fini, les notes sont validées.'
+            : 'Dès qu’ils ont fini, les notes sont validées ; sinon à la fin du chrono. Relance-les !'}
+        </Text>
+      </View>
     </View>
   );
 }
@@ -288,11 +322,17 @@ function RateMatch({
   const router = useRouter();
   // #244: the team rating may be the last one everybody waited for. Rating then closes, and the
   // list of matches to rate, fetched again, no longer has this one: the list says it is validated.
-  const closedNow = useMatchTeamRatings(match.matchId).data?.closedEarly === true;
+  const teamRatings = useMatchTeamRatings(match.matchId);
+  const closedNow = teamRatings.data?.closedEarly === true;
   const { refetch: refetchToRate } = useMatchesToRate();
   useEffect(() => {
     if (closedNow) void refetchToRate();
   }, [closedNow, refetchToRate]);
+  // A team rating sent may finish the player: who is left to finish is fetched again.
+  useEffect(() => {
+    if (teamRatings.dataUpdatedAt) void refetchToRate();
+  }, [teamRatings.dataUpdatedAt, refetchToRate]);
+  const wide = useWideLayout();
   const teammates = match.teammates ?? [];
   // The opponents follow the teammates, optional (US-22): one squad to go through.
   const squad = [...teammates, ...(match.opponents ?? [])];
@@ -399,11 +439,13 @@ function RateMatch({
           {onBack ? <BackButton label="Retour aux matchs" onPress={onBack} /> : null}
           <Header subtitle="Anonymes, sauf si tu signes" />
         </View>
-        {onBack ? (
+        {/* On a phone the arrow back says it already, and the title keeps its room. */}
+        {onBack && wide ? (
           <Button label="Changer de match" variant="secondary" size="sm" onPress={onBack} />
         ) : null}
       </View>
       <Scoreline match={match} />
+      <WaitingBanner match={match} />
     </View>
   );
 
@@ -420,6 +462,11 @@ function RateMatch({
             'Noter les joueurs',
             'Noter les joueuses',
           ),
+          short: agreeAll(
+            squad.map((player) => player.sex),
+            'Joueurs',
+            'Joueuses',
+          ),
           icon: 'star',
           detail: `${ratedCount}/${teammates.length} ${agreeAll(
             teammates.map((teammate) => teammate.sex),
@@ -431,12 +478,14 @@ function RateMatch({
           value: 'motm',
           // Neutral (#183): the vote may elect a man or a woman.
           label: 'MVP du match',
+          short: 'MVP',
           icon: 'trophy',
           detail: 'Ton vote',
         },
         {
           value: 'team',
           label: 'Note d’équipe',
+          short: 'Équipe',
           icon: 'team',
           detail: 'Jeu collectif',
         },
@@ -447,6 +496,18 @@ function RateMatch({
   );
 
   const allDone = !statuses.includes('todo');
+  // Apart from the teammate's sheet (#45): validating one teammate never ends the rating, this
+  // does, once the player is done with them. Beside the tiles on a wide window, under the sheet
+  // on a phone, where it comes after the last slider.
+  const finishButton = (
+    <Button
+      label="Valider toutes mes notes"
+      variant={allDone ? 'primary' : 'secondary'}
+      size={wide ? 'sm' : 'md'}
+      onPress={finish}
+      disabled={rate.isPending}
+    />
+  );
   return (
     <Screen insideTabs>
       {header}
@@ -490,17 +551,7 @@ function RateMatch({
             opponentFrom={teammates.length}
             current={current}
             onSelect={go}
-            // Apart from the teammate's sheet (#45): validating one teammate never ends the
-            // rating, this does, once the player is done with them.
-            action={
-              <Button
-                label="Valider toutes mes notes"
-                variant={allDone ? 'primary' : 'secondary'}
-                size="sm"
-                onPress={finish}
-                disabled={rate.isPending}
-              />
-            }
+            action={wide ? finishButton : undefined}
           />
           <TeammateForm
             // A new teammate starts from their own values, and slides in.
@@ -525,6 +576,7 @@ function RateMatch({
             onPrevious={current > 0 ? () => go(current - 1) : undefined}
             onNext={current < squad.length - 1 ? () => go(current + 1) : undefined}
           />
+          {wide ? null : finishButton}
         </>
       )}
     </Screen>
@@ -655,7 +707,7 @@ function TeammateForm({
   // sliding sheet so they stay put while the next player comes in. Hidden at the ends.
   const size = wide ? 44 : 32;
   // Room around the sheet so the arrows sit across its edge, inside the screen's margin.
-  const gutter = wide ? 12 : 8;
+  const gutter = wide ? 12 : 0;
   const arrow = (direction: 'previous' | 'next', go?: () => void) =>
     go ? (
       <Pressable
@@ -680,6 +732,24 @@ function TeammateForm({
         </View>
       </Pressable>
     ) : null;
+
+  /** A small round arrow beside the position, on a phone; an empty place at the ends. */
+  const stepButton = (direction: 'previous' | 'next', go?: () => void) =>
+    go ? (
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={direction === 'previous' ? 'Joueur précédent' : 'Joueur suivant'}
+        onPress={go}
+        hitSlop={6}
+        className="h-9 w-9 items-center justify-center rounded-full border-2 border-line bg-canvas active:border-brand"
+      >
+        <View style={direction === 'previous' ? { transform: [{ scaleX: -1 }] } : undefined}>
+          <Icon name="chevron-right" size={16} color={colors.ink} />
+        </View>
+      </Pressable>
+    ) : (
+      <View className="h-9 w-9" />
+    );
 
   // #228: the arrow keys on the web, unless typing or adjusting something.
   useEffect(() => {
@@ -716,16 +786,16 @@ function TeammateForm({
       </Text>
     </View>
   );
-  const radarSize = wide ? 200 : 120;
+  const radarSize = wide ? 200 : 116;
 
   // Compact on a wide window (#45): the avatar beside the name, the average on the same line,
   // so the sheet and the whole page hold in one screen.
-  const card = (
+  const wideCard = (
     // Swipe here, or use the side arrows or the keyboard's, to change teammate (#45, #228).
-    <View className={wide ? 'items-center gap-3' : 'gap-4'} {...swipe}>
+    <View className="items-center gap-3" {...swipe}>
       <View className="flex-row items-center gap-3 self-stretch">
         <View className="min-w-0 flex-1 flex-row items-center gap-3">
-          <Avatar name={name} photoUri={apiUrl(teammate.photoUrl)} size={wide ? 56 : 64} />
+          <Avatar name={name} photoUri={apiUrl(teammate.photoUrl)} size={56} />
           <View className="min-w-0 flex-1">
             <Text className="font-body-bold text-xs uppercase tracking-widest text-ink-muted">
               {position}
@@ -739,40 +809,68 @@ function TeammateForm({
               </Text>
             ) : null}
           </View>
-          {wide ? average : null}
+          {average}
         </View>
       </View>
-      <View className={wide ? 'items-center' : 'flex-row items-center justify-between gap-4'}>
-        <View style={{ width: radarSize }}>
-          <RadarChart
-            lines={lines}
-            showSelf={false}
-            selected={-1}
-            onSelect={() => {}}
-            size={radarSize}
-            labels={wide}
-            // On a computer the tips can be dragged to rate (#45); the sliders follow.
-            onChange={
-              wide
-                ? (index, value) => {
-                    const code = radar[index]?.code;
-                    if (code && !locked) setScores({ ...scores, [code]: value });
-                  }
-                : undefined
-            }
-          />
-        </View>
-        {wide ? null : average}
+      <View style={{ width: radarSize }}>
+        <RadarChart
+          lines={lines}
+          showSelf={false}
+          selected={-1}
+          onSelect={() => {}}
+          size={radarSize}
+          labels
+          // On a computer the tips can be dragged to rate (#45); the sliders follow.
+          onChange={(index, value) => {
+            const code = radar[index]?.code;
+            if (code && !locked) setScores({ ...scores, [code]: value });
+          }}
+        />
       </View>
     </View>
   );
+  // On a phone, like a player picked in a sports game: the radar drawing itself on the left, the
+  // name and the live average on the right, in one band; the sliders follow, one line each.
+  const phoneCard = (
+    <View className="flex-row items-center gap-4" {...swipe}>
+      <View style={{ width: radarSize }}>
+        <RadarChart
+          lines={lines}
+          showSelf={false}
+          selected={-1}
+          onSelect={() => {}}
+          size={radarSize}
+          labels={false}
+        />
+      </View>
+      <View className="min-w-0 flex-1 gap-1.5">
+        <View className="flex-row items-center gap-2">
+          <Avatar name={name} photoUri={apiUrl(teammate.photoUrl)} size={28} />
+          <Text
+            numberOfLines={1}
+            className="min-w-0 flex-1 font-body-bold text-[11px] uppercase tracking-widest text-ink-muted"
+          >
+            {position}
+          </Text>
+          {/* On a phone the arrows sit here, clear of the sliders; a swipe works too. */}
+          {stepButton('previous', onPrevious)}
+          {stepButton('next', onNext)}
+        </View>
+        <Text numberOfLines={1} className="font-display text-3xl uppercase leading-8 text-ink">
+          {name}
+        </Text>
+        <View className="self-start">{average}</View>
+      </View>
+    </View>
+  );
+  const card = wide ? wideCard : phoneCard;
 
   const form = (
-    <View className={wide ? 'justify-center gap-3' : 'gap-4'}>
-      <View className={wide ? 'gap-1' : 'gap-1.5'}>
+    <View className={wide ? 'justify-center gap-3' : 'gap-3'}>
+      <View className="gap-1">
         {categories.map((category) => (
           <RatingSlider
-            inline={wide}
+            inline
             key={category.code}
             code={category.code}
             apiName={category.name}
@@ -843,7 +941,7 @@ function TeammateForm({
       <Animated.View style={slide}>
         <View
           className={`rounded-[28px] border border-line bg-surface ${
-            wide ? 'flex-row gap-6 px-5 py-4' : 'gap-5 p-5'
+            wide ? 'flex-row gap-6 px-8 py-4' : 'gap-4 p-4'
           }`}
         >
           {wide ? (
@@ -859,8 +957,8 @@ function TeammateForm({
           )}
         </View>
       </Animated.View>
-      {arrow('previous', onPrevious)}
-      {arrow('next', onNext)}
+      {wide ? arrow('previous', onPrevious) : null}
+      {wide ? arrow('next', onNext) : null}
     </View>
   );
 }
