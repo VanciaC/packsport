@@ -10,18 +10,24 @@ import jakarta.persistence.IdClass;
 import jakarta.persistence.Table;
 
 import java.io.Serializable;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.Objects;
 import java.util.UUID;
 
 /**
- * A friend invited to one side of a match (US-54, #86), who has not answered. It holds a spot on
- * that side until they accept (they join it), decline, or the match is played (it has expired).
+ * A player invited to one side of a match (US-54, #86), who has not answered. It holds a spot on
+ * that side until they accept (they join it), decline, or it expires: at kickoff for a match not
+ * played yet; for a match already played (#269, "As-tu joué ce match ?"), {@link #ANSWER_DELAY}
+ * after it was sent, or when the match is validated.
  */
 @Entity
 @Table(name = "match_invitation")
 @IdClass(MatchInvitation.Key.class)
 public class MatchInvitation {
+
+    /** #269: a player invited to a match already played has this long to answer. */
+    public static final Duration ANSWER_DELAY = Duration.ofDays(2);
 
     @Id
     @Column(name = "match_id", nullable = false, updatable = false)
@@ -71,6 +77,21 @@ public class MatchInvitation {
 
     public Instant getCreatedAt() {
         return createdAt;
+    }
+
+    /** Sent once the match was played: "As-tu joué ce match ?" (#269). */
+    public boolean isAfterPlay(Match match) {
+        return !createdAt.isBefore(match.getPlayedAt());
+    }
+
+    /** When it can no longer be answered, not counting the match's validation. */
+    public Instant expiresAt(Match match) {
+        return isAfterPlay(match) ? createdAt.plus(ANSWER_DELAY) : match.getPlayedAt();
+    }
+
+    /** It can still be answered, and holds its spot. */
+    public boolean isOpen(Match match, Instant now) {
+        return now.isBefore(expiresAt(match)) && !match.isValidated(now);
     }
 
     /** The composite key: one pending invitation per match and player. */

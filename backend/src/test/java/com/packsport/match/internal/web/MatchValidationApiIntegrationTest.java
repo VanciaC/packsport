@@ -1,6 +1,7 @@
 package com.packsport.match.internal.web;
 
 import com.jayway.jsonpath.JsonPath;
+import com.packsport.TestFriends;
 import com.packsport.TestPlayers;
 import com.packsport.TestcontainersConfiguration;
 import com.packsport.account.internal.service.TokenService;
@@ -54,6 +55,7 @@ class MatchValidationApiIntegrationTest {
     private EntityManager entityManager;
 
     private TestPlayers testPlayers;
+    private TestFriends testFriends;
     private String creator;
     private List<String> sideA;
     private List<String> sideB;
@@ -62,10 +64,12 @@ class MatchValidationApiIntegrationTest {
     @BeforeEach
     void createMatch() throws Exception {
         testPlayers = new TestPlayers(directory, tokens);
+        testFriends = new TestFriends(jdbc);
         creator = testPlayers.create("Organiser");
         sideA = new ArrayList<>(testPlayers.create(4));
         sideA.add(creator);
         sideB = testPlayers.create(5);
+        testFriends.befriend(creator, sideA, sideB);
         MvcTestResult created = mvc.post().uri("/api/matches")
                 .header(HttpHeaders.AUTHORIZATION, testPlayers.bearer(creator))
                 .contentType(MediaType.APPLICATION_JSON)

@@ -61,10 +61,10 @@ describe('newMatchProblem', () => {
   test('the size of each side, substitutes included', () => {
     expect(
       newMatchProblem({ ...form, sideA: { players: players(1, 4), guests: [] } }, 5, now),
-    ).toBe('Équipe A : 5 joueurs minimum (4 pour l’instant).');
+    ).toBe('Ton équipe : 5 joueurs minimum (4 pour l’instant).');
     expect(
       newMatchProblem({ ...form, sideB: { players: players(10, 9), guests: ['K', 'Z'] } }, 5, now),
-    ).toBe('Équipe B : 10 joueurs maximum, remplaçants compris.');
+    ).toBe('Adversaire : 10 joueurs maximum, remplaçants compris.');
   });
 
   test('nobody on both sides', () => {
@@ -138,7 +138,7 @@ describe('side names (US-19, #207)', () => {
     const named = { ...form, sideA: { ...form.sideA, name: '  Les Bleus ' } };
     expect(newMatchRequest(named, 'FOOTBALL').sideA.name).toBe('Les Bleus');
     const long = { ...form, sideA: { ...form.sideA, name: 'x'.repeat(31) } };
-    expect(newMatchProblem(long, 2, now)).toBe('Équipe A : le nom fait 30 caractères maximum.');
+    expect(newMatchProblem(long, 2, now)).toBe('Ton équipe : le nom fait 30 caractères maximum.');
   });
 });
 

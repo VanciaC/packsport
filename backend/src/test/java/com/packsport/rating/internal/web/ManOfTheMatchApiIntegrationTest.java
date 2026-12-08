@@ -1,6 +1,7 @@
 package com.packsport.rating.internal.web;
 
 import com.jayway.jsonpath.JsonPath;
+import com.packsport.TestFriends;
 import com.packsport.TestPlayers;
 import com.packsport.TestcontainersConfiguration;
 import com.packsport.account.internal.service.TokenService;
@@ -12,6 +13,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
@@ -36,6 +38,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 class ManOfTheMatchApiIntegrationTest {
 
     @Autowired
+    private JdbcTemplate jdbc;
+
+    @Autowired
     private MockMvcTester mvc;
 
     @Autowired
@@ -45,12 +50,14 @@ class ManOfTheMatchApiIntegrationTest {
     private TokenService tokens;
 
     private TestPlayers testPlayers;
+    private TestFriends testFriends;
     private List<String> winners;
     private List<String> losers;
 
     @BeforeEach
     void createPlayers() {
         testPlayers = new TestPlayers(directory, tokens);
+        testFriends = new TestFriends(jdbc);
         winners = testPlayers.create(5);
         losers = testPlayers.create(5);
     }
@@ -119,11 +126,11 @@ class ManOfTheMatchApiIntegrationTest {
     }
 
     @Test
-    void theVoteOpensWithTheScore() throws Exception {
+    void theVoteOpensOnceTheMatchIsValidated() throws Exception {
         String match = match(null);
 
         assertThat(vote(match, losers.get(0), winners.get(1))).hasStatus(HttpStatus.CONFLICT)
-                .bodyJson().extractingPath("$.detail").isEqualTo("The vote opens once the score is entered");
+                .bodyJson().extractingPath("$.detail").isEqualTo("The vote opens once the match is validated");
     }
 
     @Test
@@ -157,6 +164,7 @@ class ManOfTheMatchApiIntegrationTest {
     /** A 5-a-side match created by the first winner, side A the winners; the score if given. */
     private String match(String periods) throws Exception {
         String creator = winners.get(0);
+        testFriends.befriend(creator, winners, losers);
         MvcTestResult created = mvc.post().uri("/api/matches")
                 .header(HttpHeaders.AUTHORIZATION, testPlayers.bearer(creator))
                 .contentType(MediaType.APPLICATION_JSON)
@@ -173,6 +181,9 @@ class ManOfTheMatchApiIntegrationTest {
                     .contentType(MediaType.APPLICATION_JSON)
                     .content("{\"periods\": " + periods + "}")
                     .exchange()).hasStatusOk();
+            // #269: rating opens once the creator validates the match.
+            assertThat(mvc.post().uri("/api/matches/" + id + "/validation")
+                    .header(HttpHeaders.AUTHORIZATION, testPlayers.bearer(creator)).exchange()).hasStatusOk();
         }
         return id;
     }

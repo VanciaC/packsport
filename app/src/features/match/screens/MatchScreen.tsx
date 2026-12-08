@@ -33,6 +33,7 @@ import {
   useRecordScore,
   useRecordStats,
   useValidateMatch,
+  useWithdrawFromMatch,
 } from '../api/useMatchSheet';
 import { useMyMatches, type MyMatch } from '../api/useMyMatches';
 import { GuestClaimsPanel } from '../components/GuestClaimsPanel';
@@ -176,6 +177,7 @@ function Sheet({
 
   const validate = useValidateMatch(match.id!);
   const remove = useDeleteMatch(match.id!);
+  const withdraw = useWithdrawFromMatch(match.id!);
   const showError = useErrorToast();
   const status = matchStatus({
     validatedAt: stored.validatedAt,
@@ -192,6 +194,13 @@ function Sheet({
       .mutateAsync()
       .catch(() => 'Pas de connexion au serveur. Réessaie.');
     if (error === null) show('Match validé');
+    else showError(error);
+  };
+  const doWithdraw = async () => {
+    const error = await withdraw
+      .mutateAsync()
+      .catch(() => 'Pas de connexion au serveur. Réessaie.');
+    if (error === null) router.replace('/matches');
     else showError(error);
   };
   const doDelete = async () => {
@@ -416,7 +425,7 @@ function Sheet({
         <ConfirmButton
           label="Valider le match"
           title="Valider le match ?"
-          message="Le score et les stats seront figés tout de suite, sans attendre la validation automatique. Plus personne ne pourra les modifier."
+          message="Le score et les stats seront figés tout de suite, sans attendre la validation automatique, et les notes s’ouvriront. Plus personne ne pourra les modifier."
           confirmLabel="Valider le match"
           icon="check"
           size="sm"
@@ -436,6 +445,18 @@ function Sheet({
         onConfirm={doDelete}
       />
     </View>
+  ) : // #269: a friend registered this player; until the match is validated, they can leave it.
+  match.mySide && !locked ? (
+    <ConfirmButton
+      label="Me retirer de ce match"
+      title="Te retirer de ce match ?"
+      message="Tu n’apparaîtras plus dans ce match, et tes stats dessus seront effacées. Fais-le si tu ne l’as pas joué."
+      confirmLabel="Me retirer"
+      variant="danger"
+      size="sm"
+      loading={withdraw.isPending}
+      onConfirm={doWithdraw}
+    />
   ) : null;
 
   return (

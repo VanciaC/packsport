@@ -145,7 +145,11 @@ export function FriendsContent({
             </HandleLookup>
           </Panel>
 
-          <Panel title={`Mes amis (${all.length})`}>
+          <Panel
+            title={`Mes amis (${all.length})`}
+            // #269: being friends lets the other put you in a match; you can always leave it.
+            hint="Tes amis peuvent t’inscrire à leurs matchs ; tu peux toujours te retirer."
+          >
             {all.length === 0 ? (
               <Text className="font-body text-sm text-ink-muted">
                 Pas encore d’amis. Ajoute tes coéquipiers ci-dessus avec leur identifiant complet.

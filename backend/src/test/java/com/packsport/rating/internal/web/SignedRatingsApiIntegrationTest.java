@@ -1,6 +1,7 @@
 package com.packsport.rating.internal.web;
 
 import com.jayway.jsonpath.JsonPath;
+import com.packsport.TestFriends;
 import com.packsport.TestPlayers;
 import com.packsport.TestcontainersConfiguration;
 import com.packsport.account.internal.service.TokenService;
@@ -12,6 +13,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
@@ -40,6 +42,9 @@ class SignedRatingsApiIntegrationTest {
                        "DEFENDING": 8, "TEAMWORK": 8, "FAIR_PLAY": 9}""";
 
     @Autowired
+    private JdbcTemplate jdbc;
+
+    @Autowired
     private MockMvcTester mvc;
 
     @Autowired
@@ -49,6 +54,7 @@ class SignedRatingsApiIntegrationTest {
     private TokenService tokens;
 
     private TestPlayers testPlayers;
+    private TestFriends testFriends;
     private String target;
     private List<String> teammates;
     private List<String> opponents;
@@ -56,6 +62,7 @@ class SignedRatingsApiIntegrationTest {
     @BeforeEach
     void createPlayers() {
         testPlayers = new TestPlayers(directory, tokens);
+        testFriends = new TestFriends(jdbc);
         target = testPlayers.create("Léa");
         teammates = testPlayers.create(4);
         opponents = testPlayers.create(5);
@@ -203,6 +210,7 @@ class SignedRatingsApiIntegrationTest {
     private String createMatchWithScore() {
         List<String> sideA = new ArrayList<>(teammates);
         sideA.add(target);
+        testFriends.befriend(teammates.get(0), sideA, opponents);
         MvcTestResult created = mvc.post().uri("/api/matches")
                 .header(HttpHeaders.AUTHORIZATION, testPlayers.bearer(teammates.get(0)))
                 .contentType(MediaType.APPLICATION_JSON)
@@ -224,6 +232,9 @@ class SignedRatingsApiIntegrationTest {
                 .content("{\"periods\": [{\"sideA\": 3, \"sideB\": 2}]}")
                 .exchange();
         assertThat(score).hasStatusOk();
+        // #269: rating opens once the creator validates the match.
+        assertThat(mvc.post().uri("/api/matches/" + matchId + "/validation")
+                .header(HttpHeaders.AUTHORIZATION, testPlayers.bearer(teammates.get(0))).exchange()).hasStatusOk();
         return matchId;
     }
 

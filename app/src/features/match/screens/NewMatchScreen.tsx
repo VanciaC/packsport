@@ -10,6 +10,7 @@ import { useTheme } from '@/shared/theme';
 import {
   BackButton,
   goBack,
+  Icon,
   Button,
   Columns,
   Notice,
@@ -106,6 +107,8 @@ function Form({
   const [fresh] = useState(() => freshForm(me, sport.data?.playersPerSide ?? 5));
   const [form, setForm] = useState<NewMatchForm>(() => draft?.form ?? fresh);
   const wide = useWideLayout();
+  // #269: two kinds of match. Only the verification differs; the official one comes with #271.
+  const [kind, setKind] = useState<MatchKind>('leisure');
   // The draft this form was opened from, shown in the banner until it is deleted.
   const [resumed, setResumed] = useState<MatchDraft | null>(draft);
   const created = useRef(false);
@@ -178,7 +181,17 @@ function Form({
         <BackButton fallback="/matches" />
         <Title subtitle="Un match déjà joué : quand, où, qui a joué">Enregistrer un match</Title>
       </View>
-      {resumed ? (
+      <Segmented
+        label="Type de match"
+        options={[
+          { value: 'leisure', label: 'Loisir' },
+          { value: 'official', label: 'Officiel' },
+        ]}
+        value={kind}
+        onChange={setKind}
+      />
+      <KindNote kind={kind} />
+      {kind === 'official' ? null : resumed ? (
         <View className="flex-row flex-wrap items-center gap-3 rounded-2xl border border-brand bg-raised px-4 py-3">
           <Text className="min-w-[200px] flex-1 font-body-semibold text-sm text-ink">
             Brouillon repris, enregistré le {SAVED_AT.format(new Date(resumed.savedAt))}. Il est
@@ -187,90 +200,142 @@ function Form({
           <Button label="Supprimer le brouillon" variant="danger" size="sm" onPress={dropDraft} />
         </View>
       ) : null}
-      <Columns>
-        <>
-          <Panel title="Le match">
-            <View className="flex-row gap-2">
-              <Button
-                label="Aujourd’hui"
-                variant="secondary"
-                size="sm"
-                onPress={() => set({ date: formatDay(today) })}
-              />
-              <Button
-                label="Hier"
-                variant="secondary"
-                size="sm"
-                onPress={() => set({ date: formatDay(yesterday) })}
-              />
-            </View>
-            <View className="flex-row gap-3">
-              <View className="flex-1">
-                <TextField
-                  label="Date"
-                  hint="JJ/MM/AAAA"
-                  value={form.date}
-                  onChangeText={(date) => set({ date })}
-                  inputMode="numeric"
+      {kind === 'official' ? null : (
+        <Columns>
+          <>
+            <Panel title="Le match">
+              <View className="flex-row gap-2">
+                <Button
+                  label="Aujourd’hui"
+                  variant="secondary"
+                  size="sm"
+                  onPress={() => set({ date: formatDay(today) })}
+                />
+                <Button
+                  label="Hier"
+                  variant="secondary"
+                  size="sm"
+                  onPress={() => set({ date: formatDay(yesterday) })}
                 />
               </View>
-              <View className="w-28">
-                <TextField
-                  label="Heure"
-                  hint="HH:MM"
-                  value={form.time}
-                  onChangeText={(time) => set({ time })}
-                  inputMode="numeric"
-                />
+              <View className="flex-row gap-3">
+                <View className="flex-1">
+                  <TextField
+                    label="Date"
+                    hint="JJ/MM/AAAA"
+                    value={form.date}
+                    onChangeText={(date) => set({ date })}
+                    inputMode="numeric"
+                  />
+                </View>
+                <View className="w-28">
+                  <TextField
+                    label="Heure"
+                    hint="HH:MM"
+                    value={form.time}
+                    onChangeText={(time) => set({ time })}
+                    inputMode="numeric"
+                  />
+                </View>
               </View>
-            </View>
-            <CenterField
-              location={form.location}
-              center={form.center}
-              maxLength={LOCATION_MAX}
-              onChange={set}
+              <CenterField
+                location={form.location}
+                center={form.center}
+                maxLength={LOCATION_MAX}
+                onChange={set}
+              />
+              <View className="gap-2">
+                <Text className="font-body-semibold text-sm text-ink-muted">Format</Text>
+                <Segmented
+                  label="Format"
+                  options={formats.map((size) => ({
+                    value: String(size),
+                    label: `${size} c. ${size}`,
+                  }))}
+                  value={String(form.playersPerSide)}
+                  onChange={(size) => set({ playersPerSide: Number(size) })}
+                />
+                <Text className="font-body text-xs text-ink-muted">
+                  {maxSubstitutes > 0
+                    ? `Jusqu’à ${maxSubstitutes} remplaçants par équipe.`
+                    : 'Sans remplaçants.'}
+                </Text>
+              </View>
+            </Panel>
+            {wide ? actions : null}
+          </>
+          <>
+            <SidePicker
+              title="Ton équipe"
+              defaultName="Équipe A"
+              meId={playerId}
+              side={form.sideA}
+              onChange={(sideA) => set({ sideA })}
+              taken={new Set(form.sideB.players.map((player) => player.id))}
+              playersPerSide={form.playersPerSide}
+              maxPlayers={maxPlayers}
             />
-            <View className="gap-2">
-              <Text className="font-body-semibold text-sm text-ink-muted">Format</Text>
-              <Segmented
-                label="Format"
-                options={formats.map((size) => ({
-                  value: String(size),
-                  label: `${size} c. ${size}`,
-                }))}
-                value={String(form.playersPerSide)}
-                onChange={(size) => set({ playersPerSide: Number(size) })}
-              />
-              <Text className="font-body text-xs text-ink-muted">
-                {maxSubstitutes > 0
-                  ? `Jusqu’à ${maxSubstitutes} remplaçants par équipe.`
-                  : 'Sans remplaçants.'}
-              </Text>
-            </View>
-          </Panel>
-          {wide ? actions : null}
-        </>
-        <>
-          <SidePicker
-            title="Équipe A"
-            side={form.sideA}
-            onChange={(sideA) => set({ sideA })}
-            taken={new Set(form.sideB.players.map((player) => player.id))}
-            playersPerSide={form.playersPerSide}
-            maxPlayers={maxPlayers}
-          />
-          <SidePicker
-            title="Équipe B"
-            side={form.sideB}
-            onChange={(sideB) => set({ sideB })}
-            taken={new Set(form.sideA.players.map((player) => player.id))}
-            playersPerSide={form.playersPerSide}
-            maxPlayers={maxPlayers}
-          />
-          {/* On a phone the columns stack: the buttons come last, once both sides are filled. */}
-          {wide ? null : actions}
-        </>
-      </Columns>
+            <SidePicker
+              title="Adversaire"
+              defaultName="Équipe B"
+              meId={playerId}
+              withMyTeams={false}
+              side={form.sideB}
+              onChange={(sideB) => set({ sideB })}
+              taken={new Set(form.sideA.players.map((player) => player.id))}
+              playersPerSide={form.playersPerSide}
+              maxPlayers={maxPlayers}
+            />
+            {/* On a phone the columns stack: the buttons come last, once both sides are filled. */}
+            {wide ? null : actions}
+          </>
+        </Columns>
+      )}
     </Screen>
+  );
+}
+
+type MatchKind = 'leisure' | 'official';
+
+/**
+ * What a kind of match means (#269), under the tabs: the score, the stats, the ratings and the
+ * vote work the same in both; only who confirms the result, and where it counts, differ.
+ */
+function KindNote({ kind }: { kind: MatchKind }) {
+  const { colors } = useTheme();
+  const leisure = kind === 'leisure';
+  return (
+    <View className="gap-3 rounded-2xl border border-line bg-surface px-4 py-3">
+      <View className="flex-row gap-3">
+        <Icon name={leisure ? 'team' : 'shield'} size={22} color={colors.brand} />
+        <View className="min-w-0 flex-1 gap-1">
+          <Text className="font-display-bold text-base uppercase text-ink">
+            {leisure
+              ? 'Entre potes ou contre une équipe'
+              : 'Deux équipes de l’app, résultat certifié'}
+          </Text>
+          <Text className="font-body text-sm leading-5 text-ink-muted">
+            {leisure
+              ? 'Chaque côté est une de tes équipes ou composé à la main, sous le nom que tu veux. C’est toi qui confirmes le résultat en validant le match : les notes s’ouvrent à ce moment-là.'
+              : 'Ton équipe contre une autre équipe de l’app, trouvée par son code. Les capitaines ou responsables des deux équipes valident la composition et le score : le match porte le badge « Officiel » et compte pour la saison de l’équipe.'}
+          </Text>
+        </View>
+      </View>
+      <Text className="font-body text-xs leading-4 text-ink-muted">
+        Dans les deux cas, score, stats, notes et homme du match fonctionnent pareil : seule la
+        vérification change.
+      </Text>
+      {leisure ? null : (
+        <View className="flex-row flex-wrap items-center gap-2 rounded-xl bg-raised px-3 py-2">
+          <Text className="rounded-full bg-brand px-2 font-body-bold text-[10px] uppercase leading-5 tracking-widest text-on-brand">
+            Bientôt
+          </Text>
+          <Text className="min-w-[200px] flex-1 font-body text-sm text-ink">
+            Les matchs officiels arrivent. En attendant, enregistre-le en Loisir, ou prépare le
+            prochain avec « Défier une autre équipe ».
+          </Text>
+        </View>
+      )}
+    </View>
   );
 }
