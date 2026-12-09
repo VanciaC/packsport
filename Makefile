@@ -2,18 +2,28 @@
 # Each target is a plain shell command: read it to see what it does.
 
 .DEFAULT_GOAL := help
-.PHONY: help db mail storage stop db-reset psql api api-fresh test app app-install app-test api-client
+.PHONY: help docker db mail storage stop db-reset psql api api-fresh test app app-install app-deps app-test api-client
+
+# Run a command with the JDK of backend/pom.xml / the Node of app/.node-version, installed on the
+# first run when missing (SDKMAN, nvm): `make api` and `make app` work on a fresh machine.
+WITH_JAVA := $(CURDIR)/scripts/with-java.sh
+WITH_NODE := $(CURDIR)/scripts/with-node.sh
 
 help: ## List the available commands
 	@grep -E '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "}; {printf "  \033[36m%-12s\033[0m %s\n", $$1, $$2}'
 
-db: ## Start PostgreSQL and wait until it accepts connections
+# Docker needs root to install: it is the one prerequisite left to the developer.
+docker:
+	@command -v docker >/dev/null 2>&1 || { echo "Docker is not installed: see https://docs.docker.com/engine/install/" >&2; exit 1; }
+	@docker info >/dev/null 2>&1 || { echo "Docker is installed but not reachable: start it (or add your user to the docker group), then try again." >&2; exit 1; }
+
+db: docker ## Start PostgreSQL and wait until it accepts connections
 	docker compose up -d --wait postgres
 
-mail: ## Start Mailpit, the fake SMTP server: emails sent by the API show up on http://localhost:8025
+mail: docker ## Start Mailpit, the fake SMTP server: emails sent by the API show up on http://localhost:8025
 	docker compose up -d mailpit
 
-storage: ## Start RustFS, the S3-compatible image storage: console on http://localhost:9001 (packsport / packsport-dev-secret)
+storage: docker ## Start RustFS, the S3-compatible image storage: console on http://localhost:9001 (packsport / packsport-dev-secret)
 	docker compose up -d rustfs
 
 stop: ## Stop PostgreSQL, Mailpit and RustFS (data is kept)
@@ -30,26 +40,31 @@ psql: ## Open a SQL shell in the database container
 # Flyway migrations from the other branch.
 # Both run with the `dev` profile, which seeds demo data into an empty database.
 api: db mail storage ## Start PostgreSQL, Mailpit and RustFS, then run the API on http://localhost:8080 (with demo data)
-	cd backend && ./mvnw clean spring-boot:run -Dspring-boot.run.profiles=dev
+	cd backend && $(WITH_JAVA) ./mvnw clean spring-boot:run -Dspring-boot.run.profiles=dev
 
 api-fresh: ## Run the API on a throwaway database (Testcontainers), without docker compose
-	cd backend && ./mvnw clean spring-boot:test-run -Dspring-boot.run.profiles=dev
+	cd backend && $(WITH_JAVA) ./mvnw clean spring-boot:test-run -Dspring-boot.run.profiles=dev
 
 test: ## Build and run all backend tests, like the CI
-	cd backend && ./mvnw verify
+	cd backend && $(WITH_JAVA) ./mvnw verify
 
-# Player app (app/). Needs Node from WSL/Linux (fnm reads app/.node-version), not Windows' Node.
-app-install: ## Install the player app's dependencies (after a pull that changed app/package-lock.json)
-	cd app && npm ci
+# Player app (app/). Every target runs with the Node of app/.node-version (see WITH_NODE).
+app-install: ## Reinstall the player app's dependencies from app/package-lock.json (`make app` does it when needed)
+	cd app && $(WITH_NODE) npm ci
+
+# Installs the dependencies only when node_modules doesn't match package-lock.json (first run,
+# or after a pull that changed it): check-deps.js reads two local files, so this is quick.
+app-deps:
+	@cd app && $(WITH_NODE) sh -c 'node scripts/check-deps.js 2>/dev/null || npm ci'
 
 # BROWSER=none: Expo would open the browser itself, through Windows' explorer.exe under WSL,
 # which always exits with code 1 and makes Expo stop. Open the URL yourself instead.
-app: ## Run the player app on http://localhost:8081: open it in your browser (start the API with `make api` first)
+app: app-deps ## Run the player app on http://localhost:8081: open it in your browser (start the API with `make api` first)
 	@echo "Player app: open http://localhost:8081 once Metro has bundled (Ctrl+C to stop)"
-	cd app && BROWSER=none npm run web
+	cd app && BROWSER=none $(WITH_NODE) npm run web
 
-app-test: ## Lint, type check, format check and test the player app, like the CI
-	cd app && npm run lint && npm run typecheck && npm run format:check && npm test
+app-test: app-deps ## Lint, type check, format check and test the player app, like the CI
+	cd app && $(WITH_NODE) sh -c 'npm run lint && npm run typecheck && npm run format:check && npm test'
 
 api-client: ## Regenerate the app's TypeScript API client from the running API (make api)
-	cd app && npm run api:generate
+	cd app && $(WITH_NODE) npm run api:generate
