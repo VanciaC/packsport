@@ -133,7 +133,13 @@ The backend is a modular monolith. Each direct sub-package of `com.packsport` is
 
 ## Getting started
 
-Prerequisites: JDK 25 and Docker; for the player app, Node 24 installed in WSL/Linux (e.g. with [fnm](https://github.com/Schniz/fnm), which reads `app/.node-version`). Windows' Node, reachable from WSL, is too slow and unreliable for an Expo project on the Linux filesystem.
+Prerequisites: Docker, `make`, `curl` and `unzip` (Linux, macOS or WSL). That's all: `make api` and `make app` set up the rest on their first run, without sudo:
+
+- **JDK 25** (`<java.version>` of `backend/pom.xml`): `scripts/with-java.sh` looks for it in `JAVA_HOME`, on the `PATH`, in [SDKMAN](https://sdkman.io) and in `/usr/lib/jvm`; when it finds none, it installs SDKMAN (if missing), then Eclipse Temurin 25 through it, in `~/.sdkman`.
+- **Node 24** (`app/.node-version`): `scripts/with-node.sh` uses the `node` of the `PATH` when it has that version, otherwise switches with [nvm](https://github.com/nvm-sh/nvm) or [fnm](https://github.com/Schniz/fnm), installing Node 24 through it; with neither, it installs nvm in `~/.nvm` first. Windows' Node, reachable from WSL, is never used: it is too slow and unreliable for an Expo project on the Linux filesystem.
+- **The player app's dependencies**: `make app` runs `npm ci` when `app/node_modules` doesn't match `app/package-lock.json` (first run, or after a pull that changed it).
+
+Each `make` command runs with those versions whatever your terminal has, so a terminal opened before the install, or whose default Node is another version, works too.
 
 **No Docker?** To try the app on Windows or macOS without Docker (installed PostgreSQL, no `make`), follow [Run PackSport locally without Docker](docs/run-without-docker.md).
 
@@ -152,7 +158,7 @@ Common commands are in the root `Makefile` (run `make` to list them):
 | `make storage` | Starts RustFS, the S3-compatible image storage; its console is on `http://localhost:9001` (`packsport` / `packsport-dev-secret`) |
 | `make api-fresh` | Runs the API on a throwaway database (Testcontainers) and a throwaway image folder, without docker compose |
 | `make test` | Builds and runs all backend tests (`./mvnw verify`, like the CI). Docker must be running |
-| `make app-install` | Installs the player app's dependencies (`npm ci`), once and after a pull that changed `app/package-lock.json`. `make app` (`npm run web`) checks it first and stops with a reminder when a package is missing or at another version (`app/scripts/check-deps.js`) |
+| `make app-install` | Reinstalls the player app's dependencies (`npm ci`). Rarely needed: `make app` and `make app-test` install them when a package is missing or at another version (`app/scripts/check-deps.js`); `npm run web`, run by hand in `app/`, stops with a reminder instead |
 | `make app` | Runs the player app on `http://localhost:8081` (open it in your browser), against the API of `make api` |
 | `make app-test` | Lints, type checks, format checks and tests the player app, like the CI |
 | `make api-client` | Regenerates the app's typed API client (`app/src/shared/api/schema.d.ts`) from the running API: run it after changing a controller or a request/response record |
