@@ -2,6 +2,7 @@ import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
 
+import { MyAvatarLink } from '@/features/account';
 import { useSport } from '@/features/sport';
 import { TeamRatingPanel } from '@/features/team';
 import { apiUrl, DEFAULT_SPORT } from '@/shared/config';
@@ -16,6 +17,7 @@ import {
   ConfirmButton,
   CountdownBadge,
   Notice,
+  PageHeader,
   PlayerLink,
   Panel,
   Scoreboard,
@@ -25,6 +27,7 @@ import {
   Title,
   Toast,
   useErrorToast,
+  useWideLayout,
 } from '@/shared/ui';
 
 import {
@@ -122,6 +125,7 @@ function Sheet({
   toast: ReactNode;
 }) {
   const sport = useSport(DEFAULT_SPORT);
+  const wide = useWideLayout();
   const recordScore = useRecordScore(match.id!);
   const recordStats = useRecordStats(match.id!);
   const manages = new Set(match.canManage ?? []);
@@ -292,7 +296,7 @@ function Sheet({
                 ? { left: savedScore.a, right: savedScore.b }
                 : { left: savedScore.b, right: savedScore.a },
             ]}
-            size="lg"
+            size={wide ? 'lg' : 'md'}
           />
         ) : (
           <Text className="font-display text-5xl text-ink-muted">– –</Text>
@@ -314,6 +318,12 @@ function Sheet({
   const statsOf = (side: Side) => {
     const view = side === 'A' ? match.sideA : match.sideB;
     const managed = manages.has(side) && !locked;
+    // Steppers to enter the stats, or the numbers once entered.
+    const editable = managed && savedScore !== null;
+    const column = editable ? STAT_COLUMN_EDIT : STAT_COLUMN;
+    // On a phone, two steppers leave the name no room: they go on a line under it, still in
+    // the columns of the heading.
+    const stacked = editable && !wide;
     const problem = managed ? statsProblem(lines, side, savedScore) : null;
     const changes = changedStats(lines, savedStats, side);
     const scored = savedScore ? (side === 'A' ? savedScore.a : savedScore.b) : null;
@@ -333,7 +343,7 @@ function Sheet({
           <View className="flex-row items-center gap-2 px-2">
             <View className="min-w-0 flex-1" />
             {statCodes.map(({ code, name }) => (
-              <View key={code} className={STAT_COLUMN}>
+              <View key={code} className={column}>
                 <Text className="font-body-bold text-[9px] uppercase tracking-widest text-ink-muted">
                   {statLabel(code, name)}
                 </Text>
@@ -345,7 +355,9 @@ function Sheet({
             return (
               <View
                 key={player.id}
-                className="flex-row items-center gap-2 rounded-lg border border-line bg-canvas px-2 py-1"
+                className={`gap-2 rounded-lg border border-line bg-canvas px-2 py-1 ${
+                  stacked ? '' : 'flex-row items-center'
+                }`}
               >
                 <PlayerLink
                   playerId={player.guest ? null : player.id}
@@ -370,23 +382,25 @@ function Sheet({
                     </Text>
                   </View>
                 </PlayerLink>
-                {statCodes.map(({ code, name }) => (
-                  <View key={code} className={STAT_COLUMN}>
-                    {managed && savedScore ? (
-                      <Stepper
-                        label={`${statLabel(code, name)} de ${player.displayName}`}
-                        value={line?.stats[code] ?? null}
-                        onChange={(value) => setStat(player.id ?? '', code, value)}
-                        max={statMax(code, lines, player.id ?? '', scored ?? 0)}
-                        size="sm"
-                      />
-                    ) : (
-                      <Text className="font-display text-xl text-ink">
-                        {savedStats[player.id ?? '']?.[code] ?? '–'}
-                      </Text>
-                    )}
-                  </View>
-                ))}
+                <View className={`flex-row items-center gap-2 ${stacked ? 'justify-end' : ''}`}>
+                  {statCodes.map(({ code, name }) => (
+                    <View key={code} className={column}>
+                      {editable ? (
+                        <Stepper
+                          label={`${statLabel(code, name)} de ${player.displayName}`}
+                          value={line?.stats[code] ?? null}
+                          onChange={(value) => setStat(player.id ?? '', code, value)}
+                          max={statMax(code, lines, player.id ?? '', scored ?? 0)}
+                          size="sm"
+                        />
+                      ) : (
+                        <Text className="font-display text-xl text-ink">
+                          {savedStats[player.id ?? '']?.[code] ?? '–'}
+                        </Text>
+                      )}
+                    </View>
+                  ))}
+                </View>
               </View>
             );
           })}
@@ -461,13 +475,11 @@ function Sheet({
 
   return (
     <Screen insideTabs>
-      <View className="flex-row flex-wrap items-center justify-between gap-3">
-        <View className="flex-row items-center gap-3">
-          <BackButton fallback={back} />
-          <Title subtitle="Résultat du match">Le match</Title>
-        </View>
-        {creatorActions}
-      </View>
+      {/* The avatar top right like on every page; the creator's actions on their own line. */}
+      <PageHeader leading={<BackButton fallback={back} />} action={<MyAvatarLink />}>
+        <Title subtitle="Résultat du match">Le match</Title>
+      </PageHeader>
+      {creatorActions}
       {toast}
       {board}
       {/* Under the board, where the score and the stats are entered (#45). */}
@@ -488,5 +500,10 @@ function Sheet({
   );
 }
 
-/** A stat column: the same width in the heading and in every row, so they line up (#45). */
-const STAT_COLUMN = 'w-[112px] items-center';
+/**
+ * A stat column: the same width in the heading and in every row, so they line up (#45). Wide
+ * enough for a stepper while the stats are entered, for a number and its heading otherwise, so
+ * the names keep their room on a phone.
+ */
+const STAT_COLUMN_EDIT = 'w-[112px] items-center';
+const STAT_COLUMN = 'w-20 items-center';

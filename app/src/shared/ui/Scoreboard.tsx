@@ -30,7 +30,8 @@ const RESULT = {
  * line with the day and place on the left and a status badge on the right, then the two sides
  * facing each other with their crests, and the score in the middle with the result under it.
  * `center` replaces the score while it is being entered (the counters), `footer` holds what
- * comes under the board inside it (a save button, an error).
+ * comes under the board inside it (a save button, an error). On a phone, give the score the
+ * `md` size: each side then keeps a third of the board for its name.
  */
 export function Scoreboard({
   meta,
@@ -74,9 +75,10 @@ export function Scoreboard({
   return (
     <View className="gap-3 rounded-[24px] border-2 border-brand bg-surface px-5 py-4">
       <View className="min-h-7 flex-row flex-wrap items-center justify-between gap-2">
+        {/* Two lines on a phone, beside the badge: the place reads whole instead of "URBA…". */}
         <Text
-          numberOfLines={1}
-          className="min-w-0 flex-1 font-body-bold text-xs uppercase tracking-widest text-ink-muted"
+          numberOfLines={wide ? 1 : 2}
+          className={`min-w-0 flex-1 font-body-bold text-xs uppercase text-ink-muted ${wide ? 'tracking-widest' : 'tracking-wider'}`}
         >
           {meta}
         </Text>
@@ -142,10 +144,11 @@ function Side({
             {side.detail}
           </Text>
         ) : null}
+        {/* Tighter than on a wide window: "Ton équipe" fits a side a third of a phone wide. */}
         {side.tag ? (
           <Text
             numberOfLines={1}
-            className="rounded-full bg-brand px-2 font-body-bold text-[10px] uppercase leading-5 tracking-widest text-on-brand"
+            className="rounded-full bg-brand px-1.5 font-body-bold text-[10px] uppercase leading-5 text-on-brand"
           >
             {side.tag}
           </Text>

@@ -2,6 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 
+import { MyAvatarLink } from '@/features/account';
 import { CenterField } from '@/features/center';
 import { useSport } from '@/features/sport';
 import { useMyTeams, useSendChallenge, useTeamsByHandle } from '@/features/team';
@@ -9,6 +10,7 @@ import { apiUrl, DEFAULT_SPORT } from '@/shared/config';
 import { useTheme } from '@/shared/theme';
 import {
   BackButton,
+  PageHeader,
   Button,
   Columns,
   Crest,
@@ -63,10 +65,10 @@ export function ChallengeScreen() {
   }
 
   const header = (
-    <View className="flex-row items-center gap-3">
-      <BackButton fallback="/matches" />
+    // PageHeader: the title wraps instead of running off a phone's screen.
+    <PageHeader leading={<BackButton fallback="/matches" />} action={<MyAvatarLink />}>
       <Title subtitle="Un match à venir contre une autre équipe">Défier une équipe</Title>
-    </View>
+    </PageHeader>
   );
 
   if (teams.isPending) {

@@ -84,9 +84,10 @@ export function CardPreview({
 
 function Counter({ value, label }: { value: string; label: string }) {
   return (
-    <View className="flex-1">
+    <View className="min-w-0 flex-1">
       <Text className="font-display-bold text-2xl text-ink">{value}</Text>
-      <Text numberOfLines={1} className="font-body text-[11px] text-ink-muted">
+      {/* Two lines on a phone: "Matchs notés" reads whole instead of "Matchs …". */}
+      <Text numberOfLines={2} className="font-body text-[11px] leading-[14px] text-ink-muted">
         {label}
       </Text>
     </View>

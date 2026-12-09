@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import type { ReactNode } from 'react';
+import { type ReactNode, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { apiUrl } from '@/shared/config';
@@ -8,10 +8,26 @@ import { Crest, FacePile, FinalBadge, ScoreBoxes } from '@/shared/ui';
 import type { MyMatch } from '../api/useMyMatches';
 import { matchWhen, outcome, sideLabel, totals } from '../model/matchDisplay';
 
-/** The faces of a side, overlapping like a team photo: at most five, then "+3". */
-function Faces({ players }: { players: NonNullable<MyMatch['sideA']>['players'] }) {
+/** Below this card width (a phone), the compact layout: see `MatchCard`. */
+const COMPACT_WIDTH = 420;
+
+/**
+ * The faces of a side, overlapping like a team photo: at most five, then "+3", fewer when the
+ * side is too narrow for them (FacePile).
+ */
+function Faces({
+  players,
+  align,
+  size,
+}: {
+  players: NonNullable<MyMatch['sideA']>['players'];
+  align: 'start' | 'end';
+  size: number;
+}) {
   return (
     <FacePile
+      align={align}
+      size={size}
       faces={(players ?? []).map((player) => ({
         id: player.id,
         name: player.displayName ?? '?',
@@ -28,6 +44,9 @@ function Faces({ players }: { players: NonNullable<MyMatch['sideA']>['players'] 
  * else "En attente". Tapping it opens the match's page, unless `onPress` says otherwise.
  * `badge` goes top right before the result (the time left to rate), `footer` under the board
  * (who is left to rate).
+ *
+ * On a narrow card (a phone, or a narrow column), the badges go on their own line under the date
+ * and the score and the faces get smaller, so each side keeps room for its name and its faces.
  */
 export function MatchCard({
   match,
@@ -40,6 +59,8 @@ export function MatchCard({
   footer?: ReactNode;
   onPress?: () => void;
 }) {
+  const [width, setWidth] = useState<number>();
+  const compact = width !== undefined && width < COMPACT_WIDTH;
   const sum = totals(match.score);
   const result = outcome(match.score, match.mySide);
   const toScore = !sum && (match.canManage?.length ?? 0) > 0;
@@ -77,13 +98,34 @@ export function MatchCard({
             {mine ? ' · toi' : ''}
           </Text>
         </View>
-        <Faces players={view?.players ?? []} />
+        <Faces players={view?.players ?? []} align={align} size={compact ? 26 : 30} />
       </View>
     );
   };
 
+  const when = (
+    <Text numberOfLines={1} className="flex-1 font-body-semibold text-sm text-ink-muted">
+      {matchWhen(match.playedAt)}
+      {match.location ? ` · ${match.location}` : ''}
+    </Text>
+  );
+  const badges = [
+    badge ? <View key="badge">{badge}</View> : null,
+    // Validated (#45): the score can no longer change, the same badge as on its page.
+    match.validatedAt ? <FinalBadge key="final" /> : null,
+    result ? (
+      <Text
+        key="result"
+        className={`rounded-md px-2 py-0.5 font-display-bold text-sm uppercase ${resultStyle}`}
+      >
+        {result}
+      </Text>
+    ) : null,
+  ];
+
   return (
     <Pressable
+      onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
       accessibilityRole={onPress ? 'button' : 'link'}
       accessibilityLabel={`Le match du ${matchWhen(match.playedAt)}`}
       onPress={
@@ -91,28 +133,26 @@ export function MatchCard({
       }
       className="h-full gap-3 rounded-2xl border border-line bg-surface p-4 active:border-brand active:bg-raised"
     >
-      <View className="min-h-7 flex-row items-center justify-between gap-2">
-        <Text numberOfLines={1} className="flex-1 font-body-semibold text-sm text-ink-muted">
-          {matchWhen(match.playedAt)}
-          {match.location ? ` · ${match.location}` : ''}
-        </Text>
-        {badge}
-        {/* Validated (#45): the score can no longer change, the same badge as on its page. */}
-        {match.validatedAt ? <FinalBadge /> : null}
-        {result ? (
-          <Text
-            className={`rounded-md px-2 py-0.5 font-display-bold text-sm uppercase ${resultStyle}`}
-          >
-            {result}
-          </Text>
-        ) : null}
-      </View>
-      <View className="flex-row items-center gap-3">
+      {compact ? (
+        <View className="gap-2">
+          {when}
+          {badges.some(Boolean) ? (
+            <View className="flex-row flex-wrap items-center gap-2">{badges}</View>
+          ) : null}
+        </View>
+      ) : (
+        <View className="min-h-7 flex-row items-center justify-between gap-2">
+          {when}
+          {badges}
+        </View>
+      )}
+      <View className={`flex-row items-center ${compact ? 'gap-2' : 'gap-3'}`}>
         {side(leftKey, 'start')}
         <View className="items-center gap-1.5">
           {/* The winning score in green, the losing one in red, like everywhere else (#45). */}
           {sum ? (
             <ScoreBoxes
+              size={compact ? 'sm' : 'md'}
               periods={(match.score ?? []).map((period) => {
                 const a = period.sideA ?? 0;
                 const b = period.sideB ?? 0;

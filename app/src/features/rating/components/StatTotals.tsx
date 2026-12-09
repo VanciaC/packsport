@@ -44,16 +44,17 @@ export function StatTotals({ card, tone }: { card: PlayerCard; tone: 'surface' |
           key={item.key}
           accessible
           accessibilityLabel={`${item.total} ${item.label}`}
-          className="min-w-0 flex-1 flex-row items-center gap-2"
+          className="min-w-0 flex-1 flex-row items-center gap-1.5"
         >
+          {/* 36 px, not 40: on a phone, a third of the card leaves the name its room ("PASSES"). */}
           <View
-            className={`h-10 w-10 items-center justify-center rounded-lg ${onYellow ? 'bg-on-highlight' : 'bg-brand'}`}
+            className={`h-9 w-9 items-center justify-center rounded-lg ${onYellow ? 'bg-on-highlight' : 'bg-brand'}`}
             style={{ transform: [{ skewX: '-10deg' }, { rotate: '-4deg' }] }}
           >
             <View style={{ transform: [{ rotate: '4deg' }, { skewX: '10deg' }] }}>
               <Icon
                 name={item.icon}
-                size={24}
+                size={22}
                 strokeWidth={2.2}
                 color={onYellow ? colors.highlight : colors['on-brand']}
               />
@@ -61,9 +62,10 @@ export function StatTotals({ card, tone }: { card: PlayerCard; tone: 'surface' |
           </View>
           <View className="min-w-0 flex-1">
             <CountUp value={item.total} className={`font-display text-4xl leading-10 ${number}`} />
+            {/* Two lines when a third of a phone is not enough ("Passes / déc."). */}
             <Text
-              numberOfLines={1}
-              className={`font-body-bold text-[10px] uppercase tracking-wider ${label}`}
+              numberOfLines={2}
+              className={`font-body-bold text-[10px] uppercase leading-3 tracking-wide ${label}`}
             >
               {item.label}
             </Text>
