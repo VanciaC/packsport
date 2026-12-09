@@ -2,12 +2,13 @@ import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
 
-import { useMe } from '@/features/account';
+import { MyAvatarLink, useMe } from '@/features/account';
 import { CenterField } from '@/features/center';
 import { useSport } from '@/features/sport';
 import { DEFAULT_SPORT } from '@/shared/config';
 import { useTheme } from '@/shared/theme';
 import {
+  PageHeader,
   BackButton,
   goBack,
   Icon,
@@ -177,10 +178,9 @@ function Form({
 
   return (
     <Screen insideTabs>
-      <View className="flex-row items-center gap-3">
-        <BackButton fallback="/matches" />
+      <PageHeader leading={<BackButton fallback="/matches" />} action={<MyAvatarLink />}>
         <Title subtitle="Un match déjà joué : quand, où, qui a joué">Enregistrer un match</Title>
-      </View>
+      </PageHeader>
       <Segmented
         label="Type de match"
         options={[

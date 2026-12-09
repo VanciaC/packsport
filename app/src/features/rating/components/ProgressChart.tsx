@@ -14,7 +14,9 @@ const LEFT = 28; // room for the scale's numbers
 const RIGHT = 10;
 const TOP = 10;
 const BOTTOM = 24; // room for the dates
-const DATE_WIDTH = 64; // one date label and the space around it
+// One date label ("30 sept.") and the space around it. The first and last labels are anchored
+// to their edge, not centred: 64 let the first one touch the second on a phone.
+const DATE_WIDTH = 84;
 
 /**
  * The progress chart (US-31): one line per metric picked in the legend, over the matches oldest

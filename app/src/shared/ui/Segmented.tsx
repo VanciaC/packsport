@@ -11,6 +11,9 @@ export type SegmentedOption<T extends string> = { value: T; label: string; dot?:
 /** Space between the pill's border and the options (the `p-1` class). */
 const INSET = 4;
 
+/** Below this width, an option gets smaller text on up to two lines ("Dernier / match"). */
+const TIGHT_SEGMENT = 96;
+
 /**
  * A row of mutually exclusive choices in one pill, e.g. the period of the card. Read as a
  * group of radio buttons by screen readers. The filled highlight slides to the chosen option
@@ -36,6 +39,8 @@ export function Segmented<T extends string>({
   const [offset] = useState(() => new Animated.Value(0));
   const index = options.findIndex((option) => option.value === value);
   const segment = options.length > 0 ? (width - INSET * 2) / options.length : 0;
+  // Four options on a phone: a word cut ("Dernie…") is worse than a second line.
+  const tight = segment > 0 && segment < TIGHT_SEGMENT;
 
   useEffect(() => {
     if (index < 0 || segment === 0) return;
@@ -94,13 +99,15 @@ export function Segmented<T extends string>({
             accessibilityState={{ checked: selected, disabled }}
             disabled={disabled}
             onPress={() => onChange(option.value)}
-            className={`min-h-9 flex-1 flex-row items-center justify-center gap-1.5 rounded-full px-3 ${
-              selected ? '' : 'active:bg-raised'
-            }`}
+            className={`min-h-9 min-w-0 flex-1 flex-row items-center justify-center gap-1.5 rounded-full ${
+              tight ? 'px-1.5' : 'px-3'
+            } ${selected ? '' : 'active:bg-raised'}`}
           >
             <Text
-              numberOfLines={1}
-              className={`font-body-semibold text-sm ${selected ? 'text-on-brand' : 'text-ink-muted'}`}
+              numberOfLines={tight ? 2 : 1}
+              className={`flex-shrink text-center font-body-semibold ${tight ? 'text-xs leading-4' : 'text-sm'} ${
+                selected ? 'text-on-brand' : 'text-ink-muted'
+              }`}
             >
               {option.label}
             </Text>

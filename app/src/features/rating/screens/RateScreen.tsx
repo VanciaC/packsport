@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Animated,
@@ -183,9 +183,33 @@ export function RateScreen() {
   );
 }
 
-function Header({ subtitle }: { subtitle?: string }) {
+/**
+ * The page's header, the avatar top right like on every page. `leading`: the arrow back to the
+ * list of matches; `extra`: before the avatar, on a wide window.
+ */
+function Header({
+  subtitle,
+  leading,
+  extra,
+}: {
+  subtitle?: string;
+  leading?: ReactNode;
+  extra?: ReactNode;
+}) {
   return (
-    <PageHeader action={<MyAvatarLink />}>
+    <PageHeader
+      leading={leading}
+      action={
+        extra ? (
+          <View className="flex-row items-center gap-3">
+            {extra}
+            <MyAvatarLink />
+          </View>
+        ) : (
+          <MyAvatarLink />
+        )
+      }
+    >
       <Title subtitle={subtitle}>Note tes potes</Title>
     </PageHeader>
   );
@@ -273,6 +297,7 @@ const OUTCOME = {
  * left, the score in the middle with the result under it, the deadline as the badge.
  */
 function Scoreline({ match }: { match: MatchToRate }) {
+  const wide = useWideLayout();
   const periods = match.score ?? [];
   const outcome = matchOutcome(periods);
   // "Ton équipe" above a team's own name; nothing above the default one, it already says it.
@@ -299,7 +324,7 @@ function Scoreline({ match }: { match: MatchToRate }) {
       }
       left={side(match.myTeamName, true)}
       right={side(match.otherTeamName, false)}
-      center={<ScoreBoxes periods={toBoxes(periods)} size="lg" />}
+      center={<ScoreBoxes periods={toBoxes(periods)} size={wide ? 'lg' : 'md'} />}
       result={outcome ? { label: OUTCOME[outcome], tone: outcome } : null}
     />
   );
@@ -434,16 +459,16 @@ function RateMatch({
   // scoreboard under them, the deadline on its corner; then the two tabs (#45).
   const header = (
     <View className="gap-4">
-      <View className="flex-row flex-wrap items-center justify-between gap-3">
-        <View className="flex-row items-center gap-3">
-          {onBack ? <BackButton label="Retour aux matchs" onPress={onBack} /> : null}
-          <Header subtitle="Anonymes, sauf si tu signes" />
-        </View>
-        {/* On a phone the arrow back says it already, and the title keeps its room. */}
-        {onBack && wide ? (
-          <Button label="Changer de match" variant="secondary" size="sm" onPress={onBack} />
-        ) : null}
-      </View>
+      <Header
+        subtitle="Anonymes, sauf si tu signes"
+        leading={onBack ? <BackButton label="Retour aux matchs" onPress={onBack} /> : undefined}
+        // On a phone the arrow back says it already, and the title keeps its room.
+        extra={
+          onBack && wide ? (
+            <Button label="Changer de match" variant="secondary" size="sm" onPress={onBack} />
+          ) : undefined
+        }
+      />
       <Scoreline match={match} />
       <WaitingBanner match={match} />
     </View>
@@ -733,7 +758,7 @@ function TeammateForm({
       </Pressable>
     ) : null;
 
-  /** A small round arrow beside the position, on a phone; an empty place at the ends. */
+  /** A small round arrow beside the avatar, on a phone; an empty place at the ends. */
   const stepButton = (direction: 'previous' | 'next', go?: () => void) =>
     go ? (
       <Pressable
@@ -846,16 +871,18 @@ function TeammateForm({
       <View className="min-w-0 flex-1 gap-1.5">
         <View className="flex-row items-center gap-2">
           <Avatar name={name} photoUri={apiUrl(teammate.photoUrl)} size={28} />
-          <Text
-            numberOfLines={1}
-            className="min-w-0 flex-1 font-body-bold text-[11px] uppercase tracking-widest text-ink-muted"
-          >
-            {position}
-          </Text>
+          <View className="flex-1" />
           {/* On a phone the arrows sit here, clear of the sliders; a swipe works too. */}
           {stepButton('previous', onPrevious)}
           {stepButton('next', onNext)}
         </View>
+        {/* On its own line: beside the arrows, "Joueur 1/5" had room for "JOUE…" only. */}
+        <Text
+          numberOfLines={1}
+          className="font-body-bold text-[11px] uppercase tracking-wider text-ink-muted"
+        >
+          {position}
+        </Text>
         <Text numberOfLines={1} className="font-display text-3xl uppercase leading-8 text-ink">
           {name}
         </Text>

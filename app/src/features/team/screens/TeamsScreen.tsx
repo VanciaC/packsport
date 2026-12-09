@@ -47,7 +47,12 @@ export function TeamsContent({ invitations = true }: { invitations?: boolean } =
   return (
     <>
       <View className="flex-row flex-wrap items-center justify-between gap-3">
-        <Text className="min-w-0 flex-1 font-body text-sm text-ink-muted">
+        {/* At least 220 px wide: on a phone the button wraps under the text instead of
+            squeezing it into a narrow column. */}
+        <Text
+          style={{ flexGrow: 1, flexShrink: 1, flexBasis: 220 }}
+          className="min-w-0 font-body text-sm text-ink-muted"
+        >
           Crée ton équipe : tu choisis son blason, sa couleur et qui tu invites.
         </Text>
         <Button label="Créer une équipe" onPress={() => router.push('/new-team')} />
