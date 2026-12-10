@@ -150,9 +150,11 @@ export function ManOfTheMatchVote({ matchId }: { matchId: string }) {
               disabled={!open || vote.isPending}
               confirm={
                 open && changed && candidate.playerId === choice ? (
+                  // Inside the row, itself filled in the brand colour once picked.
                   <Button
                     label={myVote ? 'Changer mon vote' : 'Valider mon vote'}
                     icon="check"
+                    variant="inverse"
                     onPress={send}
                     loading={vote.isPending}
                   />

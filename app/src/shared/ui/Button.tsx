@@ -13,8 +13,10 @@ type Props = {
   /**
    * primary: the one action of the screen, filled. secondary: outlined, for the others.
    * danger: outlined in red, for what can't be undone in one tap (logout).
+   * inverse: filled the other way round, for the main action on a block already in the brand
+   * colour (a picked row), where a primary button would vanish.
    */
-  variant?: 'primary' | 'secondary' | 'danger';
+  variant?: 'primary' | 'secondary' | 'danger' | 'inverse';
   /**
    * sm: a compact button for dense pages and toolbars (40 px high). xs: the actions on a row of a
    * list (32 px high), under or beside a name.
@@ -56,7 +58,10 @@ export function Button({
 }: Props) {
   const { colors } = useTheme();
   const reduced = useReducedMotion();
-  const primary = variant === 'primary';
+  const inverse = variant === 'inverse';
+  // Filled, with the darting arrow: the main action, on the page or on a brand-coloured block.
+  const primary = variant === 'primary' || inverse;
+  const ink = inverse ? colors.brand : colors['on-brand'];
   const inactive = disabled || loading;
   const press = usePressScale(0.97);
   const [dart] = useState(() => new Animated.Value(0));
@@ -95,11 +100,13 @@ export function Button({
         className={`items-center justify-center rounded-md ${
           size === 'xs' ? 'min-h-8 px-3' : size === 'sm' ? 'min-h-10 px-4' : 'min-h-[52px] px-6'
         } ${
-          primary
-            ? 'bg-brand active:bg-brand-dark'
-            : variant === 'danger'
-              ? 'border-2 border-danger bg-transparent active:bg-danger-soft'
-              : 'border-2 border-brand bg-transparent active:bg-brand-soft'
+          inverse
+            ? 'bg-on-brand active:opacity-80'
+            : primary
+              ? 'bg-brand active:bg-brand-dark'
+              : variant === 'danger'
+                ? 'border-2 border-danger bg-transparent active:bg-danger-soft'
+                : 'border-2 border-brand bg-transparent active:bg-brand-soft'
         } ${inactive ? 'opacity-50' : ''}`}
       >
         <View
@@ -107,7 +114,7 @@ export function Button({
           className={`flex-row items-center justify-center ${size === 'xs' ? 'gap-1.5' : 'gap-2.5'}`}
         >
           {loading ? (
-            <ActivityIndicator color={primary ? colors['on-brand'] : colors.brand} />
+            <ActivityIndicator color={primary ? ink : colors.brand} />
           ) : (
             <>
               {icon ? (
@@ -115,13 +122,7 @@ export function Button({
                   name={icon}
                   size={size === 'xs' ? 14 : size === 'sm' ? 16 : 20}
                   strokeWidth={2.5}
-                  color={
-                    primary
-                      ? colors['on-brand']
-                      : variant === 'danger'
-                        ? colors.danger
-                        : colors.brand
-                  }
+                  color={primary ? ink : variant === 'danger' ? colors.danger : colors.brand}
                 />
               ) : null}
               <Text
@@ -130,13 +131,13 @@ export function Button({
                 minimumFontScale={0.75}
                 className={`shrink font-display-bold uppercase tracking-wider ${
                   size === 'xs' ? 'text-sm' : size === 'sm' ? 'text-base' : 'text-lg'
-                } ${primary ? 'text-on-brand' : variant === 'danger' ? 'text-danger' : 'text-brand'}`}
+                } ${inverse ? 'text-brand' : primary ? 'text-on-brand' : variant === 'danger' ? 'text-danger' : 'text-brand'}`}
               >
                 {label}
               </Text>
               {primary ? (
                 <Animated.View style={{ transform: [{ translateX: arrowX }] }}>
-                  <Icon name="arrow-right" color={colors['on-brand']} size={20} strokeWidth={2.5} />
+                  <Icon name="arrow-right" color={ink} size={20} strokeWidth={2.5} />
                 </Animated.View>
               ) : null}
             </>

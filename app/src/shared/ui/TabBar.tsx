@@ -1,6 +1,8 @@
 import { Children, isValidElement, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   Animated,
+  Easing,
+  Platform,
   Pressable,
   Text,
   View,
@@ -14,7 +16,7 @@ import { useTheme } from '@/shared/theme';
 
 import { withCount, withNews } from './badgeLabel';
 import { Icon, type IconName } from './Icon';
-import { NATIVE_DRIVER, useReducedMotion } from './motion';
+import { ENTER_MS, NATIVE_DRIVER, useReducedMotion } from './motion';
 import { NewBadge } from './NewBadge';
 
 /**
@@ -83,6 +85,14 @@ type TabProps = Omit<PressableProps, 'children'> & {
 const ACTIVE_GROW = 2.4;
 
 /**
+ * On the web, the pill gets a compositing layer of its own. Without it, Chrome on Android left
+ * the edges of the pill painted where it had been, a trail that stayed for seconds in the PWA:
+ * the pill is skewed and resized every frame, and the browser missed some of the pixels to
+ * repaint. On its own layer, moving or removing it never leaves anything behind.
+ */
+const OWN_LAYER = (Platform.OS === 'web' ? { willChange: 'transform, opacity' } : {}) as ViewStyle;
+
+/**
  * A tab of the bar (#242). The active one is a slanted pill in the brand colour, like the app's
  * buttons and the stripe of its section titles, with its icon and its name; the others show their
  * icon alone. Switching tabs, the new pill widens with a spring, its name fades in and its icon
@@ -133,6 +143,7 @@ export function Tab({
                 backgroundColor: colors.brand,
                 opacity: open,
                 transform: [{ skewX: '-12deg' }],
+                ...OWN_LAYER,
               }}
             />
           ) : null}
@@ -169,6 +180,9 @@ export function Tab({
  * 0 to 1 as a tab becomes the active one: drives its width and the fade of its pill and name.
  * Already open on the first render, and no animation when motion is reduced. Width cannot move
  * on the native driver, so this one runs on the JavaScript thread.
+ * <p>
+ * A short ease-out rather than a spring: the spring overshot and took about a second to settle,
+ * relaying out the whole bar on every frame. The icon's bounce keeps the springy feel.
  */
 function useOpenAnimation(isFocused: boolean) {
   const reduced = useReducedMotion();
@@ -178,14 +192,14 @@ function useOpenAnimation(isFocused: boolean) {
       open.setValue(isFocused ? 1 : 0);
       return;
     }
-    const spring = Animated.spring(open, {
+    const animation = Animated.timing(open, {
       toValue: isFocused ? 1 : 0,
-      friction: 7,
-      tension: 120,
+      duration: ENTER_MS,
+      easing: Easing.out(Easing.cubic),
       useNativeDriver: false,
     });
-    spring.start();
-    return () => spring.stop();
+    animation.start();
+    return () => animation.stop();
   }, [isFocused, reduced, open]);
   return open;
 }
