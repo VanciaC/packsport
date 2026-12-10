@@ -37,6 +37,7 @@ export { SportTabs, type SportTab } from './SportTabs';
 export { Stepper } from './Stepper';
 export { NATIVE_DRIVER, useReducedMotion } from './motion';
 export { usePressScale } from './usePressScale';
+export { isSideways, swipeStep, useSwipe } from './useSwipe';
 export { withCount, withNews } from './badgeLabel';
 export { CountBadge, Tab, TabAction, TabBar } from './TabBar';
 export { TextField, type TextFieldInput } from './TextField';

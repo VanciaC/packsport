@@ -23,7 +23,8 @@ export type IconName =
   | 'trash'
   | 'settings'
   | 'flip'
-  | 'pencil';
+  | 'pencil'
+  | 'eye-off';
 
 export function Icon({
   name,
@@ -45,6 +46,13 @@ export function Icon({
   };
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" aria-hidden>
+      {name === 'eye-off' ? (
+        // An eye crossed out: a player not seen enough to be rated (US-21).
+        <Path
+          {...stroke}
+          d="M3 3l18 18M10.6 5.1A9.8 9.8 0 0 1 12 5c5 0 9 4.5 10 7a13 13 0 0 1-2.6 3.6M6.6 6.6C4.3 8 2.7 10.2 2 12c1 2.5 5 7 10 7a9.6 9.6 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2"
+        />
+      ) : null}
       {name === 'pencil' ? (
         // Edit what it sits on (a team's crest, #175).
         <Path {...stroke} d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4z M14.5 5.5l3 3" />

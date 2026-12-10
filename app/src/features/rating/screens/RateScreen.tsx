@@ -1,14 +1,6 @@
 import { useRouter } from 'expo-router';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
-import {
-  ActivityIndicator,
-  Animated,
-  Platform,
-  type GestureResponderEvent,
-  Pressable,
-  Text,
-  View,
-} from 'react-native';
+import { ActivityIndicator, Animated, Platform, Pressable, Text, View } from 'react-native';
 
 import { MyAvatarLink } from '@/features/account';
 import { MatchCard, useMyMatches } from '@/features/match';
@@ -38,6 +30,7 @@ import {
   Title,
   Toggle,
   useReducedMotion,
+  useSwipe,
   useWideLayout,
 } from '@/shared/ui';
 
@@ -371,8 +364,14 @@ function RateMatch({
     setDirection(index >= current ? 1 : -1);
     setCurrentIndex(index);
   };
-  // Two tabs (#45): rating the teammates, then the man of the match.
-  const [tab, setTab] = useState<'rate' | 'motm' | 'team'>('rate');
+  // Three sections (#45): rating the teammates, the man of the match, then the team.
+  const [tab, setTabValue] = useState<Section>('rate');
+  // Which way the new section slides in, like the teammates.
+  const [sectionDirection, setSectionDirection] = useState<1 | -1>(1);
+  const setTab = (next: Section) => {
+    setSectionDirection(SECTIONS.indexOf(next) >= SECTIONS.indexOf(tab) ? 1 : -1);
+    setTabValue(next);
+  };
   const rate = useRatePlayer();
   const skipping = useSkipPlayer();
   const [error, setError] = useState<string | null>(null);
@@ -455,6 +454,21 @@ function RateMatch({
     setCurrent(index);
   };
 
+  // Swiping the page changes section: with one finger outside the teammate's sheet (which swipes
+  // from teammate to teammate) and its sliders, with two fingers anywhere.
+  const step = (by: -1 | 1) => {
+    const next = SECTIONS[SECTIONS.indexOf(tab) + by];
+    if (!next) return;
+    setError(null);
+    setSaved(null);
+    setTab(next);
+  };
+  const sectionSwipe = useSwipe({
+    onPrevious: () => step(-1),
+    onNext: () => step(1),
+    twoFingers: true,
+  });
+
   // An arrow back and the title, "Changer de match" on the right; the match as a big
   // scoreboard under them, the deadline on its corner; then the two tabs (#45).
   const header = (
@@ -535,76 +549,126 @@ function RateMatch({
   );
   return (
     <Screen insideTabs>
-      {header}
-      {tabs}
-      {tab === 'team' ? (
-        match.matchId ? (
-          <TeamRatingPanel matchId={match.matchId} />
-        ) : null
-      ) : tab === 'motm' ? (
-        <>
-          {match.matchId ? <ManOfTheMatchVote matchId={match.matchId} /> : null}
-          <View className="flex-row flex-wrap gap-3">
-            <Button
-              label="Voir ma carte"
-              variant="secondary"
-              size="sm"
-              onPress={() => router.push('/card')}
-            />
-            {onBack ? (
-              <Button label="Noter un autre match" variant="secondary" size="sm" onPress={onBack} />
-            ) : null}
-          </View>
-        </>
-      ) : squad.length === 0 ? (
-        <Panel title="Personne à noter">
-          <Text className="font-body text-base text-ink">Personne à noter pour ce match.</Text>
-          <View className="flex-row flex-wrap gap-3">
-            <Button label="Voter pour le MVP du match" onPress={() => setTab('motm')} />
-          </View>
-        </Panel>
-      ) : (
-        <>
-          <ProgressAvatars
-            players={squad.map((teammate) => ({
-              id: teammate.playerId ?? '',
-              name: teammate.displayName ?? '',
-              photoUri: apiUrl(teammate.photoUrl),
-              sex: teammate.sex,
-            }))}
-            statuses={statuses}
-            opponentFrom={teammates.length}
-            current={current}
-            onSelect={go}
-            action={wide ? finishButton : undefined}
-          />
-          <TeammateForm
-            // A new teammate starts from their own values, and slides in.
-            key={squad[current]?.playerId}
-            teammate={squad[current]!}
-            position={
-              current < teammates.length
-                ? `${agree(squad[current]?.sex, 'Joueur', 'Joueuse')} ${current + 1}/${teammates.length}`
-                : 'Adversaire · facultatif'
-            }
-            direction={direction}
-            validated={statuses[current] === 'rated'}
-            categories={categories}
-            sending={rate.isPending || skipping.isPending}
-            error={error}
-            saved={saved}
-            onSubmit={validate}
-            onSkip={skip}
-            onPending={(rating) => {
-              pending.current = rating;
-            }}
-            onPrevious={current > 0 ? () => go(current - 1) : undefined}
-            onNext={current < squad.length - 1 ? () => go(current + 1) : undefined}
-          />
-          {wide ? null : finishButton}
-        </>
-      )}
+      <View className={`grow ${wide ? 'gap-6' : 'gap-5'}`} {...sectionSwipe}>
+        {header}
+        {tabs}
+        <SectionSlide key={tab} direction={sectionDirection}>
+          {tab === 'team' ? (
+            match.matchId ? (
+              <TeamRatingPanel matchId={match.matchId} />
+            ) : null
+          ) : tab === 'motm' ? (
+            <>
+              {match.matchId ? <ManOfTheMatchVote matchId={match.matchId} /> : null}
+              <View className="flex-row flex-wrap gap-3">
+                <Button
+                  label="Voir ma carte"
+                  variant="secondary"
+                  size="sm"
+                  onPress={() => router.push('/card')}
+                />
+                {onBack ? (
+                  <Button
+                    label="Noter un autre match"
+                    variant="secondary"
+                    size="sm"
+                    onPress={onBack}
+                  />
+                ) : null}
+              </View>
+            </>
+          ) : squad.length === 0 ? (
+            <Panel title="Personne à noter">
+              <Text className="font-body text-base text-ink">Personne à noter pour ce match.</Text>
+              <View className="flex-row flex-wrap gap-3">
+                <Button label="Voter pour le MVP du match" onPress={() => setTab('motm')} />
+              </View>
+            </Panel>
+          ) : (
+            <>
+              <ProgressAvatars
+                players={squad.map((teammate) => ({
+                  id: teammate.playerId ?? '',
+                  name: teammate.displayName ?? '',
+                  photoUri: apiUrl(teammate.photoUrl),
+                  sex: teammate.sex,
+                }))}
+                statuses={statuses}
+                opponentFrom={teammates.length}
+                current={current}
+                onSelect={go}
+                action={wide ? finishButton : undefined}
+              />
+              <TeammateForm
+                // A new teammate starts from their own values, and slides in.
+                key={squad[current]?.playerId}
+                teammate={squad[current]!}
+                position={
+                  current < teammates.length
+                    ? `${agree(squad[current]?.sex, 'Joueur', 'Joueuse')} ${current + 1}/${teammates.length}`
+                    : 'Adversaire · facultatif'
+                }
+                direction={direction}
+                validated={statuses[current] === 'rated'}
+                skipped={statuses[current] === 'skipped'}
+                categories={categories}
+                sending={rate.isPending || skipping.isPending}
+                error={error}
+                saved={saved}
+                onSubmit={validate}
+                onSkip={skip}
+                onPending={(rating) => {
+                  pending.current = rating;
+                }}
+                onPrevious={current > 0 ? () => go(current - 1) : undefined}
+                onNext={current < squad.length - 1 ? () => go(current + 1) : undefined}
+              />
+              {wide ? null : finishButton}
+            </>
+          )}
+        </SectionSlide>
+      </View>
     </Screen>
+  );
+}
+
+const SECTIONS = ['rate', 'motm', 'team'] as const;
+type Section = (typeof SECTIONS)[number];
+
+/** A section of the page coming in from the side the player is going to, like the teammates. */
+function SectionSlide({ direction, children }: { direction: 1 | -1; children: ReactNode }) {
+  const wide = useWideLayout();
+  const reduced = useReducedMotion();
+  const [enter] = useState(() => new Animated.Value(reduced ? 1 : 0));
+  useEffect(() => {
+    // Reduced motion is known after the first render: the section then simply shows.
+    if (reduced) {
+      enter.setValue(1);
+      return;
+    }
+    const spring = Animated.spring(enter, {
+      toValue: 1,
+      speed: 16,
+      bounciness: 4,
+      useNativeDriver: NATIVE_DRIVER,
+    });
+    spring.start();
+    return () => spring.stop();
+  }, [enter, reduced]);
+  return (
+    <Animated.View
+      style={{
+        gap: wide ? 24 : 20,
+        opacity: enter,
+        transform: [
+          {
+            translateX: enter.interpolate({ inputRange: [0, 1], outputRange: [32 * direction, 0] }),
+          },
+        ],
+      }}
+    >
+      {children}
+    </Animated.View>
   );
 }
 
@@ -619,6 +683,7 @@ function TeammateForm({
   position,
   direction,
   validated,
+  skipped,
   categories,
   sending,
   error,
@@ -635,6 +700,8 @@ function TeammateForm({
   direction: 1 | -1;
   /** Already rated: the sliders stay locked until "Modifier" (#245). */
   validated: boolean;
+  /** "Pas assez vu" (US-21): the sheet stays greyed and locked until "Noter quand même". */
+  skipped: boolean;
   categories: Category[];
   sending: boolean;
   error: string | null;
@@ -652,25 +719,9 @@ function TeammateForm({
   const wide = useWideLayout();
   const reduced = useReducedMotion();
   const { colors } = useTheme();
-  // Where a finger (or the mouse) went down, to tell a sideways swipe from a tap or a scroll.
-  const start = useRef({ x: 0, y: 0 });
-  const swipe = {
-    // Capture phase, answering false: noted on every touch, the children still get it.
-    onStartShouldSetResponderCapture: (event: GestureResponderEvent) => {
-      start.current = { x: event.nativeEvent.pageX, y: event.nativeEvent.pageY };
-      return false;
-    },
-    onMoveShouldSetResponder: (event: GestureResponderEvent) => {
-      const dx = event.nativeEvent.pageX - start.current.x;
-      const dy = event.nativeEvent.pageY - start.current.y;
-      return Math.abs(dx) > 24 && Math.abs(dx) > Math.abs(dy) * 2;
-    },
-    onResponderRelease: (event: GestureResponderEvent) => {
-      const dx = event.nativeEvent.pageX - start.current.x;
-      if (dx < -60) onNext?.();
-      else if (dx > 60) onPrevious?.();
-    },
-  };
+  // A one-finger swipe anywhere on the sheet changes teammate (#45, #228), except on a slider,
+  // which keeps the touches aimed at it; two fingers are left to the page, to change section.
+  const swipe = useSwipe({ onPrevious, onNext });
   // What was last saved, to tell whether the sliders moved since.
   const [initial, setInitial] = useState<Scores>(() => startingScores(categories, teammate.given));
   const [scores, setScores] = useState<Scores>(initial);
@@ -682,7 +733,11 @@ function TeammateForm({
     categories.some((category) => scores[category.code] !== initial[category.code]);
   // #245: a validated player is locked until "Modifier"; then "Valider" waits for a change.
   const [editing, setEditing] = useState(false);
-  const { locked, canValidate } = sheetState(validated, editing, changed);
+  const sheet = sheetState(validated, editing, changed);
+  // Skipped, the sheet is greyed and locked like a rating; unlocked, a first rating as it is.
+  const resting = skipped && !editing;
+  const locked = sheet.locked || resting;
+  const canValidate = sheet.canValidate && !resting;
   const submit = async () => {
     if (!(await onSubmit({ scores, signed }))) return;
     setInitial(scores);
@@ -711,7 +766,11 @@ function TeammateForm({
   // The entrance: from the side the player is going to, with a small overshoot.
   const [enter] = useState(() => new Animated.Value(reduced ? 1 : 0));
   useEffect(() => {
-    if (reduced) return;
+    // Reduced motion is known after the first render: the sheet then simply shows.
+    if (reduced) {
+      enter.setValue(1);
+      return;
+    }
     Animated.spring(enter, {
       toValue: 1,
       speed: 14,
@@ -812,12 +871,14 @@ function TeammateForm({
     </View>
   );
   const radarSize = wide ? 200 : 116;
+  // Skipped: the player's card is greyed, the arrows to the others stay as they are.
+  const dim = resting ? 'opacity-40' : '';
 
   // Compact on a wide window (#45): the avatar beside the name, the average on the same line,
   // so the sheet and the whole page hold in one screen.
   const wideCard = (
     // Swipe here, or use the side arrows or the keyboard's, to change teammate (#45, #228).
-    <View className="items-center gap-3" {...swipe}>
+    <View className={`items-center gap-3 ${dim}`}>
       <View className="flex-row items-center gap-3 self-stretch">
         <View className="min-w-0 flex-1 flex-row items-center gap-3">
           <Avatar name={name} photoUri={apiUrl(teammate.photoUrl)} size={56} />
@@ -857,8 +918,8 @@ function TeammateForm({
   // On a phone, like a player picked in a sports game: the radar drawing itself on the left, the
   // name and the live average on the right, in one band; the sliders follow, one line each.
   const phoneCard = (
-    <View className="flex-row items-center gap-4" {...swipe}>
-      <View style={{ width: radarSize }}>
+    <View className="flex-row items-center gap-4">
+      <View style={{ width: radarSize }} className={dim}>
         <RadarChart
           lines={lines}
           showSelf={false}
@@ -870,31 +931,45 @@ function TeammateForm({
       </View>
       <View className="min-w-0 flex-1 gap-1.5">
         <View className="flex-row items-center gap-2">
-          <Avatar name={name} photoUri={apiUrl(teammate.photoUrl)} size={28} />
+          <View className={dim}>
+            <Avatar name={name} photoUri={apiUrl(teammate.photoUrl)} size={28} />
+          </View>
           <View className="flex-1" />
           {/* On a phone the arrows sit here, clear of the sliders; a swipe works too. */}
           {stepButton('previous', onPrevious)}
           {stepButton('next', onNext)}
         </View>
         {/* On its own line: beside the arrows, "Joueur 1/5" had room for "JOUE…" only. */}
-        <Text
-          numberOfLines={1}
-          className="font-body-bold text-[11px] uppercase tracking-wider text-ink-muted"
-        >
-          {position}
-        </Text>
-        <Text numberOfLines={1} className="font-display text-3xl uppercase leading-8 text-ink">
-          {name}
-        </Text>
-        <View className="self-start">{average}</View>
+        <View className={`gap-1.5 ${dim}`}>
+          <Text
+            numberOfLines={1}
+            className="font-body-bold text-[11px] uppercase tracking-wider text-ink-muted"
+          >
+            {position}
+          </Text>
+          <Text numberOfLines={1} className="font-display text-3xl uppercase leading-8 text-ink">
+            {name}
+          </Text>
+          <View className="self-start">{average}</View>
+        </View>
       </View>
     </View>
   );
   const card = wide ? wideCard : phoneCard;
+  const notSeen = agree(teammate.sex, 'Pas assez vu', 'Pas assez vue');
 
   const form = (
     <View className={wide ? 'justify-center gap-3' : 'gap-3'}>
-      <View className="gap-1">
+      {resting ? (
+        <View className="flex-row items-center gap-3 rounded-xl border border-dashed border-line bg-raised px-3 py-2.5">
+          <Icon name="eye-off" color={colors['ink-muted']} size={20} />
+          <Text className="min-w-0 flex-1 font-body text-sm text-ink-muted">
+            <Text className="font-body-bold text-ink">{notSeen}</Text>
+            {` : tu ne notes pas ${name}. Change d’avis tant que les notes sont ouvertes.`}
+          </Text>
+        </View>
+      ) : null}
+      <View className={`gap-1 ${resting ? 'opacity-40' : ''}`}>
         {categories.map((category) => (
           <RatingSlider
             inline
@@ -908,7 +983,9 @@ function TeammateForm({
           />
         ))}
       </View>
-      <View className="gap-0.5 rounded-xl border border-line px-3 py-2">
+      <View
+        className={`gap-0.5 rounded-xl border border-line px-3 py-2 ${resting ? 'opacity-40' : ''}`}
+      >
         <Toggle
           label="Signer ma note"
           value={signed}
@@ -930,41 +1007,66 @@ function TeammateForm({
       ) : null}
       {/* One line each and widths set by the labels, so the buttons keep their size when
           "Valider" turns into "Modifier"; the player's name is already at the top of the sheet. */}
-      <View className="flex-row gap-3">
-        <View className="grow">
-          <Button
-            label={agree(teammate.sex, 'Pas assez vu', 'Pas assez vue')}
-            variant="secondary"
-            onPress={onSkip}
-            disabled={sending || locked}
-            fit
-          />
+      {resting ? (
+        <Button
+          label="Noter quand même"
+          variant="secondary"
+          onPress={() => setEditing(true)}
+          disabled={sending}
+          fit
+        />
+      ) : (
+        <View className="flex-row gap-3">
+          <View className="grow">
+            {skipped ? (
+              // Back to "Pas assez vu" without rating, the sliders as they were.
+              <Button
+                label="Annuler"
+                variant="secondary"
+                onPress={() => {
+                  setScores(initial);
+                  setSigned(signedBefore);
+                  setEditing(false);
+                }}
+                disabled={sending}
+                fit
+              />
+            ) : (
+              <Button
+                label={notSeen}
+                variant="secondary"
+                onPress={onSkip}
+                disabled={sending || locked}
+                fit
+              />
+            )}
+          </View>
+          <View className="grow">
+            {locked ? (
+              <Button
+                label="Modifier"
+                variant="secondary"
+                onPress={() => setEditing(true)}
+                disabled={sending}
+                fit
+              />
+            ) : (
+              <Button
+                label="Valider"
+                onPress={submit}
+                loading={sending}
+                disabled={!canValidate}
+                fit
+              />
+            )}
+          </View>
         </View>
-        <View className="grow">
-          {locked ? (
-            <Button
-              label="Modifier"
-              variant="secondary"
-              onPress={() => setEditing(true)}
-              disabled={sending}
-              fit
-            />
-          ) : (
-            <Button
-              label="Valider"
-              onPress={submit}
-              loading={sending}
-              disabled={!canValidate}
-              fit
-            />
-          )}
-        </View>
-      </View>
+      )}
     </View>
   );
 
   return (
-    <View style={{ paddingHorizontal: gutter }}>
+    <View style={{ paddingHorizontal: gutter }} {...swipe}>
       <Animated.View style={slide}>
         <View
           className={`rounded-[28px] border border-line bg-surface ${

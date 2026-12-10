@@ -73,12 +73,14 @@ export function Slider({
         onChange(stepped(value, event.nativeEvent.actionName === 'increment' ? 1 : -1, scale))
       }
       onLayout={(event: LayoutChangeEvent) => setWidth(event.nativeEvent.layout.width)}
-      onStartShouldSetResponder={() => !disabled}
-      onMoveShouldSetResponder={() => !disabled}
+      // The track owns every touch, even locked: a sideways drag aimed at it never becomes a
+      // swipe of the page or of the sheet around it. Locked, it then simply does nothing.
+      onStartShouldSetResponder={() => true}
+      onMoveShouldSetResponder={() => true}
       // Keep the drag when the page would like to scroll.
       onResponderTerminationRequest={() => false}
-      onResponderGrant={onGrant}
-      onResponderMove={onMove}
+      onResponderGrant={disabled ? undefined : onGrant}
+      onResponderMove={disabled ? undefined : onMove}
       className={`h-8 justify-center ${disabled ? 'opacity-40' : 'cursor-pointer'}`}
     >
       <View pointerEvents="none" className="h-2 overflow-hidden rounded-full bg-raised">
