@@ -32,6 +32,8 @@ type Props = {
    * side whose label changes.
    */
   fit?: boolean;
+  /** What screen readers say, when the label alone is too short: "Lien de récupération de Zizou". */
+  accessibilityLabel?: string;
 };
 
 /** The slant of the block, like the numbers on a jersey or a scoreboard (#146). */
@@ -55,6 +57,7 @@ export function Button({
   loading = false,
   disabled = false,
   fit = false,
+  accessibilityLabel,
 }: Props) {
   const { colors } = useTheme();
   const reduced = useReducedMotion();
@@ -93,7 +96,7 @@ export function Button({
         onHoverIn={() => moveArrow(1)}
         onHoverOut={() => moveArrow(0)}
         accessibilityRole="button"
-        accessibilityLabel={label}
+        accessibilityLabel={accessibilityLabel ?? label}
         accessibilityState={{ disabled: inactive, busy: loading }}
         disabled={inactive}
         onPress={onPress}

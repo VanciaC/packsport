@@ -35,6 +35,7 @@ export function GuestClaimsPanel({ match }: { match: MyMatch }) {
             <GuestClaimLink
               guestName={guest.displayName ?? ''}
               make={() => makeLink.mutateAsync(guest.id ?? '')}
+              compact
             />
           </PersonRow>
         ))}

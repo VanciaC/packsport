@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
+import { MyAvatarLink } from '@/features/account';
 import { FriendPicker, PersonRow } from '@/features/friend';
 import { DEFAULT_SPORT } from '@/shared/config';
 import { useTheme, type TeamColorCode } from '@/shared/theme';
@@ -108,7 +109,7 @@ export function NewTeamScreen() {
 
   return (
     <Screen insideTabs>
-      <PageHeader leading={<BackButton />}>
+      <PageHeader leading={<BackButton />} action={<MyAvatarLink />}>
         <Title subtitle="Tu en deviens le capitaine">Créer une équipe</Title>
       </PageHeader>
 
