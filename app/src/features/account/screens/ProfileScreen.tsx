@@ -9,6 +9,7 @@ import {
   Avatar,
   Button,
   Notice,
+  PageHeader,
   Panel,
   Screen,
   ShareLinkButton,
@@ -68,7 +69,9 @@ export function ProfileScreen() {
   if (me.isPending) {
     return (
       <Screen insideTabs>
-        <Title>Réglages</Title>
+        <PageHeader>
+          <Title>Réglages</Title>
+        </PageHeader>
         <ActivityIndicator color={colors.brand} accessibilityLabel="Chargement du profil" />
       </Screen>
     );
@@ -76,7 +79,9 @@ export function ProfileScreen() {
   if (!me.data) {
     return (
       <Screen insideTabs>
-        <Title>Réglages</Title>
+        <PageHeader>
+          <Title>Réglages</Title>
+        </PageHeader>
         <Notice tone="error" message="Ton profil n’a pas pu être chargé. Réessaie plus tard." />
       </Screen>
     );
@@ -129,7 +134,10 @@ export function ProfileScreen() {
 
   return (
     <Screen insideTabs>
-      <Title subtitle="Ta photo, ton identité et ce que montre ta carte">Réglages</Title>
+      {/* No avatar here: it is the page the avatar opens. */}
+      <PageHeader>
+        <Title subtitle="Ta photo, ton identité et ce que montre ta carte">Réglages</Title>
+      </PageHeader>
       {chosen ? (
         <View className="w-full max-w-md items-center gap-5 self-center">
           {message ? <Notice tone={message.tone} message={message.text} /> : null}
