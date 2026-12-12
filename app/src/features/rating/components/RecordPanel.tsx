@@ -12,7 +12,14 @@ type PlayerCard = components['schemas']['PlayerCardResponse'];
  * "Bilan" (US-33, #54), over the card's period: the win rate big, a slanted bar split into
  * wins, draws and losses with their counts, and goals and assists per match.
  */
-export function RecordPanel({ card }: { card: PlayerCard }) {
+export function RecordPanel({
+  card,
+  bare = false,
+}: {
+  card: PlayerCard;
+  /** Without its panel and title: inside the "Bilan" fold of "Mon Pack" (#281). */
+  bare?: boolean;
+}) {
   const { colors } = useTheme();
   const summary = recordSummary(card);
   const parts = [
@@ -27,8 +34,8 @@ export function RecordPanel({ card }: { card: PlayerCard }) {
     { key: 'L', count: summary.losses, label: 'Défaites', bar: 'bg-danger', text: 'text-danger' },
   ];
 
-  return (
-    <Panel dense title="Bilan">
+  const content = (
+    <>
       <View className="flex-row items-end gap-4">
         <View>
           {summary.winRate === null ? (
@@ -86,6 +93,13 @@ export function RecordPanel({ card }: { card: PlayerCard }) {
           </View>
         ))}
       </View>
+    </>
+  );
+  return bare ? (
+    <View className="gap-4">{content}</View>
+  ) : (
+    <Panel dense title="Bilan">
+      {content}
     </Panel>
   );
 }

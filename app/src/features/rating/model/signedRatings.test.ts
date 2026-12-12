@@ -1,4 +1,4 @@
-import { signedRatingTitle, signedScoreRows, signersLabel } from './signedRatings';
+import { signedRatingTitle, signedScoreRows } from './signedRatings';
 
 describe('signedRatingTitle', () => {
   it('names the signer and their overall', () => {
@@ -27,36 +27,5 @@ describe('signedScoreRows', () => {
 
   it('is empty without scores', () => {
     expect(signedScoreRows({})).toEqual([]);
-  });
-});
-
-describe('signersLabel', () => {
-  it('is null without a signer: no stack, no flip', () => {
-    expect(signersLabel([])).toBeNull();
-  });
-
-  it('names one signer', () => {
-    expect(signersLabel([{ raterName: 'Bob' }])).toBe('Signé par Bob');
-  });
-
-  it('joins two signers with "et"', () => {
-    expect(signersLabel([{ raterName: 'Bob' }, { raterName: 'Chloé' }])).toBe(
-      'Signé par Bob et Chloé',
-    );
-  });
-
-  it('names the first two, then counts the others', () => {
-    const four = [
-      { raterName: 'Bob' },
-      { raterName: 'Chloé' },
-      { raterName: 'Dan' },
-      { raterName: 'Eva' },
-    ];
-    expect(signersLabel(four)).toBe('Signé par Bob, Chloé +2');
-    expect(signersLabel(four.slice(0, 3))).toBe('Signé par Bob, Chloé +1');
-  });
-
-  it('falls back on "Un joueur" without a name', () => {
-    expect(signersLabel([{}])).toBe('Signé par Un joueur');
   });
 });

@@ -2,24 +2,28 @@ import { useState, type ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import type { components } from '@/shared/api/schema';
-import { SectionTitle, useWideLayout } from '@/shared/ui';
+import { Fold, useWideLayout } from '@/shared/ui';
 
+import { AnonymousWaitingNotice, PackCard } from './PackCard';
 import { RadarChart } from './RadarChart';
 import { RecordPanel } from './RecordPanel';
-import { AnonymousWaitingNotice, SignedCard } from './SignedCard';
+import { StatTotals } from './StatTotals';
 import { formatRating } from '../model/cardDisplay';
 import { evolutionText, type CardPeriod } from '../model/cardPeriod';
 import { formatGap, hasSelfView, type RadarLine } from '../model/myCard';
+import { profileLine, recordLine, type BestMatch } from '../model/packCard';
+import { recordSummary } from '../model/record';
 
 type PlayerCard = components['schemas']['PlayerCardResponse'];
 
 /**
- * The body of a card page, shared by "Mon Pack" and a match card from the history (US-18): the
- * identity block, the radar chart (US-48) with the player's own view on top (US-30), one tile per
- * category, the details of the chosen one and the record; on a one-match card, the card turns over
- * to show the signed ratings (US-58, #222). Also a player's profile opened from a link (US-61).
- * On a wide window, the desktop mock-up (#123): the card next to the radar. `top` goes above the card (the period selector,
- * or the match's score), and the page keeps the selected branch so other views can follow it.
+ * The body of a card page, shared by "Mon Pack", a match card from the history (US-18) and a
+ * player's profile opened from a link (US-61). Since #281: the card that turns over (its back:
+ * fair-play, voters, signed ratings, best match), the season on one line, `top` (the period
+ * selector), then two folding sections: the profile (the radar chart, US-48, with the player's
+ * own view, US-30, and the chosen branch's details, RG-17) and "Bilan". `bottom` closes the page
+ * (the way to the card history). On a wide window (#123, #140) the card stays on the left and the
+ * radar panel, open, on the right. The page keeps the selected branch so other views follow it.
  */
 export function CardBody({
   card,
@@ -28,6 +32,9 @@ export function CardBody({
   selected,
   onSelect,
   top,
+  bottom,
+  best,
+  ownCard = true,
   title = 'Mon profil',
 }: {
   card: PlayerCard;
@@ -36,7 +43,12 @@ export function CardBody({
   selected: number;
   onSelect: (index: number) => void;
   top: ReactNode;
-  /** Above the radar on a phone: "Mon profil", or "Son profil" on someone else's (US-61). */
+  bottom?: ReactNode;
+  /** "Ton meilleur match" on the back of the card ("Mon Pack" only). */
+  best?: BestMatch | null;
+  /** False on someone else's profile: the card speaks of them, not to them. */
+  ownCard?: boolean;
+  /** The profile section: "Mon profil", or "Son profil" on someone else's (US-61). */
   title?: string;
 }) {
   const [showSelf, setShowSelf] = useState(true);
@@ -47,37 +59,40 @@ export function CardBody({
   const toggle = selfAvailable ? (
     <SelfToggle shown={showSelf} onToggle={() => setShowSelf(!showSelf)} />
   ) : null;
+  const cardFace = (
+    <>
+      <PackCard card={card} best={best} ownCard={ownCard} />
+      <AnonymousWaitingNotice card={card} />
+      <StatTotals card={card} tone="surface" withMatches />
+    </>
+  );
+  const radar = (size?: number) => (
+    <>
+      <RadarChart
+        lines={lines}
+        showSelf={selfShown}
+        selected={selected}
+        onSelect={onSelect}
+        size={size}
+      />
+      {toggle ? <View className="items-center">{toggle}</View> : null}
+      {chosen ? <CategoryDetails line={chosen} showSelf={selfShown} period={period} /> : null}
+    </>
+  );
 
   if (wide) {
     return (
-      // Two columns (#140), each as tall as its content: the card keeps its own size instead of
-      // stretching to the radar's height, and is capped in width so it does not look huge. What
-      // goes on top and the card (its back: the signed ratings) on the left; the radar panel on the right.
-      // The card's tiles give the values, so the panel has no bars (#142).
+      // Two columns (#140), each as tall as its content: the card keeps its own size, capped in
+      // width so it does not look huge; the radar panel, open, on the right (no fold: there is room).
       <View className="flex-row flex-wrap items-start gap-6">
         <View className="min-w-[340px] max-w-[440px] flex-1 gap-4">
           {top}
-          {/* The same card as on a phone (#254): the yellow card is kept for the new-card ceremony. */}
-          <SignedCard card={card} selected={selected} onSelect={onSelect} />
-          <AnonymousWaitingNotice card={card} />
+          {cardFace}
+          {bottom}
         </View>
-        <View className="min-w-[340px] flex-[1.4] items-center gap-4 rounded-[28px] border border-line bg-surface p-6">
-          <RadarChart
-            lines={lines}
-            showSelf={selfShown}
-            selected={selected}
-            onSelect={onSelect}
-            size={280}
-          />
-          {toggle}
-          {chosen ? (
-            <View className="w-full">
-              <CategoryDetails line={chosen} showSelf={selfShown} period={period} />
-            </View>
-          ) : null}
-          <View className="w-full">
-            <RecordPanel card={card} />
-          </View>
+        <View className="min-w-[340px] flex-[1.4] gap-4 rounded-[28px] border border-line bg-surface p-6">
+          {radar(280)}
+          <RecordPanel card={card} />
         </View>
       </View>
     );
@@ -85,27 +100,17 @@ export function CardBody({
 
   return (
     <>
-      <SignedCard card={card} selected={selected} onSelect={onSelect} />
-      <AnonymousWaitingNotice card={card} />
+      {cardFace}
       {top}
-
-      <SectionTitle action={toggle}>{title}</SectionTitle>
-
-      <RadarChart lines={lines} showSelf={selfShown} selected={selected} onSelect={onSelect} />
-
-      <View className="flex-row gap-1.5">
-        {lines.map((line, index) => (
-          <CategoryTile
-            key={line.code}
-            line={line}
-            active={index === selected}
-            onPress={() => onSelect(index)}
-          />
-        ))}
+      <View className="gap-3">
+        <Fold title={title} summary={profileLine(lines)}>
+          {radar()}
+        </Fold>
+        <Fold title="Bilan" summary={recordLine(recordSummary(card))}>
+          <RecordPanel card={card} bare />
+        </Fold>
+        {bottom}
       </View>
-
-      {chosen ? <CategoryDetails line={chosen} showSelf={selfShown} period={period} /> : null}
-      <RecordPanel card={card} />
     </>
   );
 }
@@ -123,33 +128,6 @@ function SelfToggle({ shown, onToggle }: { shown: boolean; onToggle: () => void 
     >
       <Text className={`font-body-semibold text-sm ${shown ? 'text-canvas' : 'text-self'}`}>
         {shown ? 'Masquer mon ressenti' : 'Afficher mon ressenti'}
-      </Text>
-    </Pressable>
-  );
-}
-
-function CategoryTile({
-  line,
-  active,
-  onPress,
-}: {
-  line: RadarLine;
-  active: boolean;
-  onPress: () => void;
-}) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={`${line.name} : ${line.shown ? `${formatRating(line.value)} sur 10` : 'pas encore assez de notes'}`}
-      accessibilityState={{ selected: active }}
-      onPress={onPress}
-      className={`h-14 flex-1 items-center justify-center gap-0.5 rounded-xl border-[1.5px] ${
-        active ? 'border-brand bg-raised' : 'border-line bg-surface'
-      }`}
-    >
-      <Text className="font-body-bold text-[10px] tracking-wide text-ink-muted">{line.short}</Text>
-      <Text className={`font-display-bold text-xl ${line.shown ? 'text-ink' : 'text-ink-muted'}`}>
-        {formatRating(line.value)}
       </Text>
     </Pressable>
   );

@@ -20,8 +20,9 @@ import java.util.UUID;
  * @param period        which matches count (RG-18): ALL_TIME, SEASON, LAST_30_DAYS or LAST_MATCH
  * @param periodStart   first instant counted, or when the match was played for LAST_MATCH; null for
  *                      ALL_TIME or without a rated match
- * @param overallChange evolution of the overall rating over 30 days (RG-17), or since the previous
- *                      match for LAST_MATCH; one decimal, signed; null when either value is hidden
+ * @param overallChange evolution of the overall rating (RG-17): over 30 days, against the 30 days
+ *                      before for LAST_30_DAYS, or since the previous match for LAST_MATCH; one
+ *                      decimal, signed; null when either value is hidden
  * @param photoUrl the profile photo (US-03), relative to the API; null if none
  * @param position the favourite position in the card's sport (US-03), a code of the sport's
  *                 positions (GET /api/sports); null if the player picked none or hides it
@@ -98,7 +99,7 @@ record PlayerCardResponse(
     record StatTotalResponse(String code, int total) {
     }
 
-    /** @param change evolution over 30 days (RG-17), like {@code overallChange} */
+    /** @param change evolution (RG-17), like {@code overallChange} */
     record CategoryResponse(
             String code, String name, Double rating, Double value, Double change, int raterCount, boolean shown) {
     }

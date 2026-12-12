@@ -1,0 +1,516 @@
+import { router } from 'expo-router';
+import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { Platform, Pressable, ScrollView, Text, View } from 'react-native';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
+
+import { positionLabel } from '@/features/sport';
+import type { components } from '@/shared/api/schema';
+import { apiUrl } from '@/shared/config';
+import { useTheme } from '@/shared/theme';
+import { Avatar, FlipCard, Icon, Notice } from '@/shared/ui';
+
+import { cardAtout, footLabel, formatRating, gaugeRatio } from '../model/cardDisplay';
+import { DEFAULT_PERIOD } from '../model/cardPeriod';
+import { radarLines } from '../model/myCard';
+import {
+  anonymousLine,
+  bestIndex,
+  overallTrend,
+  type BestMatch,
+  type Trend,
+} from '../model/packCard';
+import { signedRatingTitle, signedScoreRows } from '../model/signedRatings';
+
+type PlayerCard = components['schemas']['PlayerCardResponse'];
+type SignedRating = components['schemas']['SignedRatingResponse'];
+
+/** The slant of the yellow blocks, like the app's buttons and the numbers on a jersey. */
+const SLANT = '-8deg';
+const UNSLANT = '8deg';
+
+/**
+ * The signers' scrollbar on the web: a 4 px rounded line without arrows, in room kept for it so
+ * the rows never shift. Firefox, which cannot style it that far, gets its own thin one.
+ */
+const FINE_SCROLLBAR =
+  '[scrollbar-gutter:stable] [&::-webkit-scrollbar]:w-1 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-line supports-[not_selector(::-webkit-scrollbar)]:[scrollbar-width:thin]';
+
+/**
+ * The player card of "Mon Pack" (#281), a trading card that turns over. The front: the overall
+ * rating in a square slanted yellow block with its gauge and trend, the position and strong foot,
+ * the photo, the name, the "atout" (US-56) as a signature between two gold lines, and the six ratings once, the best
+ * one starred. A tap anywhere, or a swipe left or right, turns it over. The back, without a title:
+ * fair-play, voters, matches rated, the signed ratings (US-58) and, on "Mon Pack", the best
+ * match. On the web, Escape or a click beside the card turns it back, like closing a dialog.
+ *
+ * Also the card of a match from the history and of a player's profile (US-61), without the best
+ * match. The yellow card of the new-card ceremony stays `BigCard`.
+ */
+export function PackCard({
+  card,
+  best,
+  ownCard = true,
+}: {
+  card: PlayerCard;
+  /** "Ton meilleur match" on the back; left out on someone else's card or one match. */
+  best?: BestMatch | null;
+  /** "Ton meilleur match" or a third person's words. */
+  ownCard?: boolean;
+}) {
+  const [flipped, setFlipped] = useState(false);
+  const frame = useRef<ComponentRef<typeof View>>(null);
+
+  useEffect(() => {
+    if (Platform.OS !== 'web' || !flipped) return;
+    // react-native-web renders a View as a DOM element.
+    const node = frame.current as unknown as HTMLElement | null;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setFlipped(false);
+    };
+    const onPointer = (event: PointerEvent) => {
+      if (node && !node.contains(event.target as Node)) setFlipped(false);
+    };
+    window.addEventListener('keydown', onKey);
+    document.addEventListener('pointerdown', onPointer);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      document.removeEventListener('pointerdown', onPointer);
+    };
+  }, [flipped]);
+
+  return (
+    <View ref={frame}>
+      <FlipCard
+        flipped={flipped}
+        onFlip={setFlipped}
+        front={<Front card={card} onFlip={() => setFlipped(true)} />}
+        back={<Back card={card} best={best} ownCard={ownCard} onFlip={() => setFlipped(false)} />}
+      />
+    </View>
+  );
+}
+
+/**
+ * When the match's only anonymous rating waits for another one (RG-05): the player is told why
+ * it does not count yet. Under the card, since it is no signer's.
+ */
+export function AnonymousWaitingNotice({ card }: { card: PlayerCard }) {
+  if (!card.anonymousWaiting) return null;
+  return (
+    <Notice
+      tone="info"
+      message="Une note anonyme attend une deuxième note anonyme avant de compter : à côté des notes signées, elle serait reconnaissable."
+    />
+  );
+}
+
+/**
+ * Both faces: a raised frame, its edge in the card's yellow, a fine frame inside like a printed
+ * card, and a shadow under it. The whole face turns the card over; the hint at its foot is the
+ * button screen readers find, so they still read the face line by line.
+ */
+function Face({
+  onFlip,
+  hint,
+  children,
+}: {
+  onFlip: () => void;
+  hint: string;
+  children: ReactNode;
+}) {
+  const { colors } = useTheme();
+  return (
+    <Pressable
+      accessible={false}
+      onPress={onFlip}
+      className="flex-1 gap-5 rounded-3xl border-2 border-highlight/60 bg-surface px-6 pb-4 pt-7"
+      style={{
+        shadowColor: colors['on-highlight'],
+        shadowOpacity: 0.45,
+        shadowRadius: 18,
+        shadowOffset: { width: 0, height: 12 },
+        elevation: 10,
+      }}
+    >
+      <View
+        pointerEvents="none"
+        className="absolute inset-2 rounded-[16px] border border-highlight/20"
+      />
+      {children}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={hint}
+        onPress={onFlip}
+        className="min-h-9 flex-row items-center justify-center gap-1.5 self-center px-3"
+      >
+        <Icon name="flip" size={16} color={colors['ink-muted']} />
+        <Text className="font-body text-xs text-ink-muted">{hint}</Text>
+      </Pressable>
+    </Pressable>
+  );
+}
+
+/**
+ * The "atout" (US-56) as a signature under the name: the title in the brand colour between two
+ * gold lines that fade towards the edges, so nothing comes close to the frame.
+ */
+function Atout({ title }: { title: string }) {
+  return (
+    <View className="flex-row items-center gap-3">
+      <FadingLine towards="left" />
+      <Text
+        numberOfLines={1}
+        className="shrink font-display-bold text-xl uppercase tracking-[2px] text-brand"
+      >
+        {title}
+      </Text>
+      <FadingLine towards="right" />
+    </View>
+  );
+}
+
+function FadingLine({ towards }: { towards: 'left' | 'right' }) {
+  const { colors } = useTheme();
+  const id = `atout-line-${towards}`;
+  return (
+    <View className="h-0.5 min-w-4 flex-1">
+      <Svg width="100%" height="100%">
+        <Defs>
+          <LinearGradient id={id} x1="0" y1="0" x2="1" y2="0">
+            <Stop
+              offset="0"
+              stopColor={colors.highlight}
+              stopOpacity={towards === 'left' ? 0 : 0.9}
+            />
+            <Stop
+              offset="1"
+              stopColor={colors.highlight}
+              stopOpacity={towards === 'left' ? 0.9 : 0}
+            />
+          </LinearGradient>
+        </Defs>
+        <Rect width="100%" height="100%" fill={`url(#${id})`} />
+      </Svg>
+    </View>
+  );
+}
+
+function Front({ card, onFlip }: { card: PlayerCard; onFlip: () => void }) {
+  const { colors } = useTheme();
+  const lines = radarLines(card);
+  const star = bestIndex(lines);
+  const atout = cardAtout(card.atout);
+  const position = card.position ? positionLabel(card.position) : null;
+  const foot = footLabel(card.strongFoot);
+  const name = card.displayName ?? '';
+  const trend = overallTrend(card.overallValue, card.overallChange, card.period ?? DEFAULT_PERIOD);
+
+  return (
+    <Face onFlip={onFlip} hint="Touche ou glisse pour retourner">
+      <View className="flex-row items-start justify-between">
+        <OverallBlock value={card.overallValue} trend={trend} />
+        {position || foot ? (
+          <View className="items-end gap-0.5 pt-1">
+            {position ? (
+              <Text className="font-display-bold text-xl uppercase text-ink">{position}</Text>
+            ) : null}
+            {foot ? <Text className="font-body text-xs text-ink-muted">{foot}</Text> : null}
+          </View>
+        ) : null}
+      </View>
+
+      {/* The photo overlaps the row above: the block and the position frame it. */}
+      <View className="-mt-7 items-center gap-1">
+        <View className="rounded-full border border-highlight/30 p-1.5">
+          <Avatar name={name} photoUri={apiUrl(card.photoUrl)} size={100} ring="brand" />
+        </View>
+        <Text
+          numberOfLines={1}
+          className="mt-1 font-display-bold text-[40px] uppercase leading-[42px] text-ink"
+        >
+          {name}
+        </Text>
+        {card.handle ? (
+          <Text className="font-body text-[13px] text-ink-muted">@{card.handle}</Text>
+        ) : null}
+      </View>
+
+      {atout ? <Atout title={atout} /> : null}
+
+      {/* The six ratings, once: two columns, the best one starred in the brand colour. */}
+      <View className="flex-row flex-wrap gap-x-6 gap-y-3">
+        {lines.map((line, index) => {
+          const starred = index === star;
+          return (
+            <View
+              key={line.code}
+              accessible
+              accessibilityLabel={`${line.name} : ${
+                line.shown ? `${formatRating(line.value)} sur 10` : 'pas encore assez de notes'
+              }${starred ? ', meilleure note' : ''}`}
+              className={`flex-row items-center justify-between gap-1 ${
+                // No line under the last row: the card ends there.
+                index < lines.length - 2 ? 'border-b border-raised pb-2.5' : ''
+              }`}
+              style={{ width: '45%', flexGrow: 1 }}
+            >
+              <Text
+                numberOfLines={1}
+                className={`min-w-0 flex-1 font-display-bold text-base uppercase tracking-wide ${
+                  starred ? 'text-brand' : 'text-ink-muted'
+                }`}
+              >
+                {line.name}
+              </Text>
+              <View className="flex-row items-center gap-1">
+                {starred ? <Icon name="star" size={15} color={colors.brand} /> : null}
+                <Text
+                  className={`font-display-bold text-[22px] ${
+                    starred ? 'text-brand' : line.shown ? 'text-ink' : 'text-ink-muted'
+                  }`}
+                >
+                  {formatRating(line.value)}
+                </Text>
+              </View>
+            </View>
+          );
+        })}
+      </View>
+
+      {trend ? <TrendLegend trend={trend} /> : null}
+    </Face>
+  );
+}
+
+const TREND_TONES: Record<Trend['tone'], { border: string; text: string }> = {
+  up: { border: 'border-success', text: 'text-success' },
+  down: { border: 'border-danger', text: 'text-danger' },
+  steady: { border: 'border-line', text: 'text-ink-muted' },
+  none: { border: 'border-line', text: 'text-ink-muted' },
+};
+
+/** The same badge on the rating and in the legend: the eye links the two. */
+function TrendBadge({ trend }: { trend: Trend }) {
+  const tone = TREND_TONES[trend.tone];
+  return (
+    <View className={`rounded-lg border-2 bg-canvas px-1.5 py-0.5 ${tone.border}`}>
+      <Text className={`font-body-bold text-xs ${tone.text}`}>{trend.badge}</Text>
+    </View>
+  );
+}
+
+/**
+ * The card's legend, at its foot: the trend badge again, then what it means, "de mieux qu’au
+ * match d’avant". Without a badge it says why there is none. Read out with the overall rating
+ * already when there is a badge.
+ */
+function TrendLegend({ trend }: { trend: Trend }) {
+  return (
+    <View
+      accessible
+      accessibilityLabel={trend.spoken}
+      className="max-w-full flex-row items-center gap-2 self-center rounded-xl bg-canvas py-1.5 pl-1.5 pr-3.5"
+    >
+      {trend.badge ? <TrendBadge trend={trend} /> : <View className="w-0.5" />}
+      <Text numberOfLines={1} className="shrink font-body text-xs text-ink-muted">
+        {trend.legend}
+      </Text>
+    </View>
+  );
+}
+
+/**
+ * The overall rating: a square yellow block, slanted like the app's buttons so it never echoes
+ * the round photo, a straight gauge at its foot, and the trend as a sticker half off its corner,
+ * on the page's colour so green and red both stay readable. The legend at the card's foot says
+ * what it is measured against.
+ */
+function OverallBlock({ value, trend }: { value: number | null | undefined; trend: Trend | null }) {
+  const ratio = gaugeRatio(value);
+  return (
+    <View
+      accessible
+      accessibilityLabel={`Note globale : ${
+        value === null || value === undefined ? 'pas encore assez de notes' : formatRating(value)
+      }${trend?.badge ? `, ${trend.spoken.toLowerCase()}` : ''}`}
+      className="ml-1.5 h-[88px] w-[88px] items-center justify-center rounded-xl border-b-4 border-on-highlight/25 bg-highlight pb-2"
+      style={{ transform: [{ skewX: SLANT }] }}
+    >
+      {/* No sticker when nothing moved: the legend says so. */}
+      {trend?.badge && trend.tone !== 'steady' ? (
+        <View
+          className="absolute -right-[18px] -top-2.5"
+          style={{ transform: [{ skewX: UNSLANT }, { rotate: '6deg' }] }}
+        >
+          <TrendBadge trend={trend} />
+        </View>
+      ) : null}
+      <View className="items-center" style={{ transform: [{ skewX: UNSLANT }] }}>
+        <Text className="font-display-bold text-[46px] leading-[44px] text-on-highlight">
+          {formatRating(value)}
+        </Text>
+        <Text className="font-body-bold text-[9px] tracking-[2px] text-on-highlight">GLOBALE</Text>
+      </View>
+      <View className="absolute bottom-2 left-2.5 right-2.5 h-1 overflow-hidden rounded-sm bg-on-highlight/20">
+        <View className="h-full rounded-sm bg-on-highlight" style={{ width: `${ratio * 100}%` }} />
+      </View>
+    </View>
+  );
+}
+
+function Back({
+  card,
+  best,
+  ownCard,
+  onFlip,
+}: {
+  card: PlayerCard;
+  best?: BestMatch | null;
+  ownCard: boolean;
+  onFlip: () => void;
+}) {
+  const signed = card.signedRatings ?? [];
+  const rated = card.matchesRated ?? 0;
+  const ratedBy = card.ratedBy ?? 0;
+  const anonymous = signed.length > 0 ? anonymousLine(ratedBy, signed.length) : null;
+
+  return (
+    <Face onFlip={onFlip} hint="Touche ou glisse pour revenir">
+      <View className="flex-row gap-2">
+        <Tile value={formatRating(card.fairPlay?.value)} label="Fair-play" tone="text-fair-play" />
+        <Tile value={String(ratedBy)} label={ratedBy > 1 ? 'Votants' : 'Votant'} />
+        <Tile value={String(rated)} label={rated > 1 ? 'Matchs notés' : 'Match noté'} />
+      </View>
+
+      {signed.length > 0 ? (
+        <View className="min-h-0 flex-1">
+          <View className="flex-row items-baseline justify-between gap-2 pb-1">
+            <BackTitle>Ils ont signé</BackTitle>
+            {anonymous ? (
+              <Text numberOfLines={1} className="shrink font-body text-[11px] text-ink-muted">
+                {anonymous}
+              </Text>
+            ) : null}
+          </View>
+          {/* As tall as the front: more signers scroll inside, the thin scrollbar in the card's
+              margin, and the last row fades out to say the list goes on. */}
+          <View className="-mr-3 min-h-0 flex-1">
+            <ScrollView nestedScrollEnabled className={`flex-1 ${FINE_SCROLLBAR}`}>
+              <View className="pb-5 pr-2">
+                {signed.map((rating, index) => (
+                  <SignedRow key={rating.raterId ?? index} rating={rating} />
+                ))}
+              </View>
+            </ScrollView>
+            <ListFade />
+          </View>
+        </View>
+      ) : (
+        <Text className="flex-1 font-body text-sm text-ink-muted">
+          Les notes sont anonymes, sauf celles que {ownCard ? 'tes potes' : 'les joueurs'}{' '}
+          choisissent de signer.
+        </Text>
+      )}
+
+      {best ? (
+        <Pressable
+          accessibilityRole="link"
+          accessibilityLabel={best.spoken}
+          onPress={() =>
+            router.navigate({ pathname: '/match-card', params: { matchId: best.matchId } })
+          }
+          className="gap-0.5 rounded-xl active:opacity-70"
+        >
+          <BackTitle>Ton meilleur match</BackTitle>
+          <Text className="font-body text-sm text-ink">{best.line}</Text>
+        </Pressable>
+      ) : null}
+    </Face>
+  );
+}
+
+/** The foot of the scrolling list, fading into the card. */
+function ListFade() {
+  const { colors } = useTheme();
+  return (
+    <View pointerEvents="none" className="absolute bottom-0 left-0 right-3 h-8">
+      <Svg width="100%" height="100%">
+        <Defs>
+          <LinearGradient id="list-fade" x1="0" y1="0" x2="0" y2="1">
+            <Stop offset="0" stopColor={colors.surface} stopOpacity={0} />
+            <Stop offset="1" stopColor={colors.surface} stopOpacity={1} />
+          </LinearGradient>
+        </Defs>
+        <Rect width="100%" height="100%" fill="url(#list-fade)" />
+      </Svg>
+    </View>
+  );
+}
+
+function BackTitle({ children }: { children: string }) {
+  return (
+    <Text className="font-display-bold text-[17px] uppercase tracking-wide text-brand">
+      {children}
+    </Text>
+  );
+}
+
+function Tile({
+  value,
+  label,
+  tone = 'text-ink',
+}: {
+  value: string;
+  label: string;
+  tone?: string;
+}) {
+  return (
+    <View
+      accessible
+      accessibilityLabel={`${label} : ${value}`}
+      className="flex-1 items-center rounded-2xl bg-canvas px-1 py-2.5"
+    >
+      <Text className={`font-display-bold text-3xl ${tone}`}>{value}</Text>
+      <Text className="font-body text-[11px] text-ink-muted">{label}</Text>
+    </View>
+  );
+}
+
+/** A signer, the overall they gave, and their rating per category in small columns, all of them seen. */
+function SignedRow({ rating }: { rating: SignedRating }) {
+  const name = rating.raterName ?? '';
+  const scores = signedScoreRows(rating);
+  return (
+    <View
+      accessible
+      accessibilityLabel={`${signedRatingTitle(rating)}. ${scores
+        .map((row) => `${row.name} ${row.value}`)
+        .join(', ')}`}
+      className="flex-row items-center gap-3 border-b border-raised py-2.5"
+    >
+      <Avatar name={name} photoUri={apiUrl(rating.raterPhotoUrl)} size={32} ring="surface" />
+      <View className="min-w-0 flex-1">
+        <Text numberOfLines={1} className="font-body-semibold text-sm text-ink">
+          {name}
+        </Text>
+        {scores.length > 0 ? (
+          <View className="mt-1 flex-row justify-between">
+            {scores.map((row) => (
+              <View key={row.code} className="items-center">
+                <Text className="font-body text-[9px] leading-3 text-ink-muted">{row.short}</Text>
+                <Text className="font-body-semibold text-[11px] leading-4 text-ink">
+                  {row.value}
+                </Text>
+              </View>
+            ))}
+          </View>
+        ) : null}
+      </View>
+      <View className="rounded-lg bg-highlight px-2 py-0.5">
+        <Text className="font-display-bold text-lg text-on-highlight">
+          {formatRating(rating.overall)}
+        </Text>
+      </View>
+    </View>
+  );
+}

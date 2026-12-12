@@ -52,15 +52,23 @@ function fingerCount(event: GestureResponderEvent): number {
  * wins, and so does a slider, which keeps every touch aimed at it. Two fingers (`twoFingers`) are
  * asked first, in the capture phase, so they work over anything that does not hold the touch
  * already: a page can change section with two fingers even on a sheet that swipes with one.
+ * <p>
+ * `onDrag` follows the fingers once the move is a swipe (how far sideways, in px), for a view that
+ * moves with them; `onDragEnd` then says where it leads, 0 when it stopped short or was taken
+ * over by another view.
  */
 export function useSwipe({
   onPrevious,
   onNext,
+  onDrag,
+  onDragEnd,
   oneFinger = true,
   twoFingers = false,
 }: {
   onPrevious?: () => void;
   onNext?: () => void;
+  onDrag?: (dx: number) => void;
+  onDragEnd?: (step: -1 | 0 | 1) => void;
   oneFinger?: boolean;
   twoFingers?: boolean;
 }): ViewProps {
@@ -93,10 +101,16 @@ export function useSwipe({
     },
     onResponderMove: (event) => {
       last.current = centre(event);
+      onDrag?.(last.current.x - start.current.x);
+    },
+    onResponderTerminate: () => {
+      start.current = { x: 0, y: 0, count: 0 };
+      onDragEnd?.(0);
     },
     onResponderRelease: () => {
       const step = swipeStep(last.current.x - start.current.x);
       start.current = { x: 0, y: 0, count: 0 };
+      onDragEnd?.(step);
       if (step === 1) onNext?.();
       else if (step === -1) onPrevious?.();
     },

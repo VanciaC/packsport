@@ -20,7 +20,6 @@ import { lockOf } from '../model/cardLock';
 import { hasNews } from '../model/cardNews';
 import {
   CARD_PERIODS,
-  cardBasis,
   DEFAULT_PERIOD,
   isOneMatch,
   periodRange,
@@ -30,13 +29,13 @@ import {
 } from '../model/cardPeriod';
 import { historyCount } from '../model/cardHistory';
 import { radarLines, strongestIndex } from '../model/myCard';
+import { bestMatch } from '../model/packCard';
 
 /**
- * "Mon Pack", after the mock-ups: the identity block, the radar chart (US-48) with the player's
- * own view on top (US-30), one tile per category, and the details of the chosen one. On a wide
- * window, the desktop mock-up (#123): the big yellow card next to the radar and its bars.
- * The period (RG-18) filters the matches the card counts; a branch's details give its
- * evolution over 30 days (RG-17).
+ * "Mon Pack" (#281, after the mock-up): the card that turns over, the season on one line, the
+ * period (RG-18, it filters the matches the card counts), "Mon profil" and "Bilan" folded, and
+ * the way to the card history. The back of the card shows the best match of the period, from
+ * the same history (US-18). On a wide window (#123), the card next to the radar panel.
  */
 export function MyCardScreen() {
   const { colors } = useTheme();
@@ -66,19 +65,10 @@ export function MyCardScreen() {
     if (period === 'LAST_MATCH' && newRatings > 0 && !newMatchCard) clearNews();
   }, [period, newRatings, newMatchCard, clearNews]);
 
-  // The page's name, as on every tab (the logo and the sport stay on the home page and the
-  // sidebar).
+  // The page's name, as on every tab; no subtitle since #281: the card and the period say it.
   const header = (
     <PageHeader action={<MyAvatarLink />}>
-      <Title
-        subtitle={
-          card.data
-            ? cardBasis(card.data.matchesRated ?? 0, period, card.data.periodStart)
-            : undefined
-        }
-      >
-        Mon Pack
-      </Title>
+      <Title>Mon Pack</Title>
     </PageHeader>
   );
 
@@ -116,12 +106,14 @@ export function MyCardScreen() {
         label="Période"
       />
       {range ? <PeriodDates range={range} /> : null}
-      {history.data ? (
-        <HistoryLink count={history.data.matches?.length ?? 0} period={historyPeriod} />
-      ) : null}
       {lock ? <LockedMatchNotice lock={lock} /> : null}
     </View>
   );
+  const historyLink = history.data ? (
+    <HistoryLink count={history.data.matches?.length ?? 0} period={historyPeriod} />
+  ) : null;
+  // One match is its own best: the back only names a best match over several.
+  const best = isOneMatch(period) ? null : bestMatch(history.data?.matches ?? []);
   const matchDate = card.data.periodStart;
   // The ceremony of a new match card (#188), once the "Dernier match" card is loaded.
   const ceremony =
@@ -152,6 +144,8 @@ export function MyCardScreen() {
         selected={selected}
         onSelect={setSelected}
         top={periods}
+        bottom={historyLink}
+        best={best}
       />
     </Screen>
   );

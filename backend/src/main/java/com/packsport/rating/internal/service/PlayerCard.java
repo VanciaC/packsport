@@ -21,8 +21,9 @@ import java.util.UUID;
  * @param ratedBy       distinct players who rated this player in this sport and period
  * @param matchesRated  matches of the period in which this player received ratings
  * @param overall       mean of the radar categories (RG-11); empty until every one of them is shown
- * @param overallChange evolution of the overall rating over 30 days (RG-17), or since the previous
- *                      match for LAST_MATCH; empty if unknown
+ * @param overallChange evolution of the overall rating (RG-17): over 30 days, against the 30 days
+ *                      before for LAST_30_DAYS, or since the previous match for LAST_MATCH;
+ *                      empty if unknown
  * @param categories    radar categories in display order (RG-12)
  * @param fairPlay      rated apart from the radar (§4.1); null if the sport has no fair-play category
  * @param atout         the title of the atout the player shows (US-56), e.g. "Le mur"; null if none or hidden
@@ -96,8 +97,8 @@ public record PlayerCard(
      * One category of the card.
      *
      * @param value  mean of the per-match medians (RG-10); empty under three raters (RG-09)
-     * @param change evolution over 30 days (RG-17): value now minus value 30 days ago, same
-     *               period; empty when either is hidden
+     * @param change evolution (RG-17): value now minus the value it is compared with, like
+     *               {@code overallChange}; empty when either is hidden
      */
     public record Line(String code, String name, int raterCount, OptionalDouble value, OptionalDouble change) {
 
