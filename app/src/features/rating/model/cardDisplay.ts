@@ -34,6 +34,11 @@ const FOOT_LABELS: Record<string, string> = {
   BOTH: 'Deux pieds',
 };
 
+/** "RIGHT" → "Pied droit"; null when the player hides it or the code is unknown. */
+export function footLabel(strongFoot: string | null | undefined): string | null {
+  return strongFoot ? (FOOT_LABELS[strongFoot] ?? null) : null;
+}
+
 /**
  * "@Zizou#K7Q · Milieu · Pied gauche": the handle, then the favourite position and the strong
  * foot (US-03) when the player chose them and shows them (the API sends null otherwise).
@@ -46,7 +51,7 @@ export function cardSubtitle(
   return [
     handle ? `@${handle}` : null,
     position ? positionLabel(position) : null,
-    strongFoot ? (FOOT_LABELS[strongFoot] ?? null) : null,
+    footLabel(strongFoot),
   ]
     .filter(Boolean)
     .join(' · ');

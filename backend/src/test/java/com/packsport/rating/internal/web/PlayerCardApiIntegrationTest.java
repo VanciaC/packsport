@@ -220,8 +220,35 @@ class PlayerCardApiIntegrationTest {
         assertThat(card).bodyJson().extractingPath("$.periodStart").isNotNull();
         assertThat(card).bodyJson().extractingPath("$.matchesRated").isEqualTo(1);
         assertThat(card).bodyJson().extractingPath("$.categories[0].rating").isEqualTo(8.0);
-        // Nothing before the period to compare with.
+    }
+
+    @Test
+    void last30DaysIsComparedWithThe30DaysBefore() {
+        // Days 61 and more count on neither side, else SPEED would be compared with (2 + 6) ÷ 2 = 4.
+        rateByThree(createMatchWithScore(daysAgo(75)), scores(2, 7, 3));
+        rateByThree(createMatchWithScore(daysAgo(45)), scores(6, 7, 6));
+        rateByThree(createMatchWithScore(daysAgo(5)), scores(8, 7, 9));
+
+        MvcTestResult card = card(target, "LAST_30_DAYS");
+
+        // RG-17: SPEED 6 then 8, TECHNIQUE stayed at 7, fair play 6 then 9.
+        assertThat(card).bodyJson().extractingPath("$.categories[0].change").isEqualTo(2.0);
+        assertThat(card).bodyJson().extractingPath("$.categories[1].change").isEqualTo(0.0);
+        assertThat(card).bodyJson().extractingPath("$.fairPlay.change").isEqualTo(3.0);
+        // Overall: (6 + 5 × 7) ÷ 6 = 6.833 then (8 + 5 × 7) ÷ 6 = 7.167, +0.333 shown as +0.3.
+        assertThat(card).bodyJson().extractingPath("$.overallChange").isEqualTo(0.3);
+    }
+
+    @Test
+    void last30DaysHasNoEvolutionWithoutAMatchInThe30DaysBefore() {
+        rateByThree(createMatchWithScore(daysAgo(75)), scores(6, 7, 6));
+        rateByThree(createMatchWithScore(daysAgo(5)), scores(8, 7, 9));
+
+        MvcTestResult card = card(target, "LAST_30_DAYS");
+
+        assertThat(card).bodyJson().extractingPath("$.categories[0].rating").isEqualTo(8.0);
         assertThat(card).bodyJson().extractingPath("$.categories[0].change").isNull();
+        assertThat(card).bodyJson().extractingPath("$.overallChange").isNull();
     }
 
     @Test

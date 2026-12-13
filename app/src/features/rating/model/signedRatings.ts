@@ -20,18 +20,3 @@ export function signedScoreRows(rating: SignedRating): SignedScoreRow[] {
     value: formatRating(score.value),
   }));
 }
-
-/** How many signers the front of the card names before "+N" (#222). */
-export const SIGNERS_NAMED = 2;
-
-/**
- * Under the overall rating on the front of the card (#222): "Signé par Bob", "Signé par Bob et
- * Chloé", then "Signé par Bob, Chloé +2". Null without a signer: the card shows nothing and
- * does not flip.
- */
-export function signersLabel(ratings: { raterName?: string }[]): string | null {
-  const names = ratings.map((rating) => rating.raterName ?? 'Un joueur');
-  if (names.length === 0) return null;
-  if (names.length <= SIGNERS_NAMED) return `Signé par ${names.join(' et ')}`;
-  return `Signé par ${names.slice(0, SIGNERS_NAMED).join(', ')} +${names.length - SIGNERS_NAMED}`;
-}

@@ -128,6 +128,7 @@ export function PlayerProfileScreen() {
         selected={selected}
         onSelect={setSelected}
         title={mine ? 'Mon profil' : 'Son profil'}
+        ownCard={mine}
         top={
           <Segmented
             options={HISTORY_PERIODS}

@@ -32,7 +32,12 @@ describe('evolutionText', () => {
   test('over 30 days, with its sign', () => {
     expect(evolutionText(0.4, 'ALL_TIME')).toBe('+0.4 en 30 jours');
     expect(evolutionText(-1.5, 'SEASON')).toBe('−1.5 en 30 jours');
-    expect(evolutionText(null, 'LAST_30_DAYS')).toBe('Pas encore d’évolution sur 30 jours');
+    expect(evolutionText(null, 'ALL_TIME')).toBe('Pas encore d’évolution sur 30 jours');
+  });
+
+  test('against the 30 days before for the last 30 days', () => {
+    expect(evolutionText(1.2, 'LAST_30_DAYS')).toBe('+1.2 par rapport aux 30 jours d’avant');
+    expect(evolutionText(null, 'LAST_30_DAYS')).toBe('Pas assez de notes les 30 jours d’avant');
   });
 
   test('against the previous match for the last match', () => {

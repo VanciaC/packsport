@@ -38,6 +38,7 @@ import java.util.stream.Collectors;
  * Self-assessments are never read here: they don't count in the rating given by others (US-04).
  * A period keeps the matches played since its start (RG-18); each value comes with its
  * evolution over 30 days (RG-17), computed the same way without the matches of the last 30 days.
+ * "Last 30 days" has none of those left, so it is compared with the 30 days before it.
  * "Last match" keeps one match and compares it with the previous one.
  * <p>
  * RG-04: while its rating window is open, a match the player has not rated in yet counts in
@@ -111,7 +112,9 @@ public class PlayerCardService {
                     }
                     yield one;
                 }
-                default -> sincePeriodStart(all, playedAt, period.start(now, sport.seasonStartMonth()), now);
+                case LAST_30_DAYS -> last30Days(all, playedAt, now);
+                case ALL_TIME, SEASON ->
+                        sincePeriodStart(all, playedAt, period.start(now, sport.seasonStartMonth()), now);
             };
             List<PlayerRating> received = selection.received();
 
@@ -317,6 +320,23 @@ public class PlayerCardService {
                 .filter(rating -> playedAt(rating, playedAt).isBefore(evolutionStart))
                 .toList();
         return new Selection(received, before, periodStart.orElse(null), null);
+    }
+
+    /**
+     * RG-17: the last 30 days, compared with the 30 days before them (days 31 to 60). Going back
+     * 30 days inside the period, as for the season, would leave no match to compare with.
+     */
+    private static Selection last30Days(List<PlayerRating> all, Map<UUID, Instant> playedAt, Instant now) {
+        Instant start = now.minus(CardPeriod.EVOLUTION_SPAN);
+        Instant previousStart = start.minus(CardPeriod.EVOLUTION_SPAN);
+        List<PlayerRating> received = all.stream()
+                .filter(rating -> !playedAt(rating, playedAt).isBefore(start))
+                .toList();
+        List<PlayerRating> before = all.stream()
+                .filter(rating -> playedAt(rating, playedAt).isBefore(start))
+                .filter(rating -> !playedAt(rating, playedAt).isBefore(previousStart))
+                .toList();
+        return new Selection(received, before, start, null);
     }
 
     /**

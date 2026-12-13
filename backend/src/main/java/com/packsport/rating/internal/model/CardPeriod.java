@@ -17,7 +17,7 @@ public enum CardPeriod {
     ALL_TIME,
     /** Since the 1st day of the sport's season start month (September in football). */
     SEASON,
-    /** The last 30 days, rolling. */
+    /** The last 30 days, rolling, compared with the 30 days before them (RG-17). */
     LAST_30_DAYS,
     /**
      * Only the latest match played in which the player was rated, compared with the one
@@ -41,7 +41,10 @@ public enum CardPeriod {
      */
     public static final ZoneId ZONE = ZoneId.of("Europe/Paris");
 
-    /** RG-17: the evolution compares the card with what it was this long ago. */
+    /**
+     * RG-17: the evolution compares the card with what it was this long ago; also the length of
+     * {@link #LAST_30_DAYS} and of the days it is compared with.
+     */
     public static final Duration EVOLUTION_SPAN = Duration.ofDays(30);
 
     /**

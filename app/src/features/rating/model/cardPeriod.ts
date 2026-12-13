@@ -97,14 +97,19 @@ export function periodRange(
 }
 
 /**
- * RG-17, under a branch's details: "+0.4 en 30 jours", or against the previous match for
- * one match; otherwise why there is none (the value is new or hidden).
+ * RG-17, under a branch's details: "+0.4 en 30 jours", against the 30 days before for "30 jours",
+ * or the previous match for one match; otherwise why there is none (the value is new or hidden).
  */
 export function evolutionText(change: number | null, period: CardPeriod): string {
   if (isOneMatch(period)) {
     return change === null
       ? 'Pas de match d’avant à comparer'
       : `${signed(change)} par rapport au match d’avant`;
+  }
+  if (period === 'LAST_30_DAYS') {
+    return change === null
+      ? 'Pas assez de notes les 30 jours d’avant'
+      : `${signed(change)} par rapport aux 30 jours d’avant`;
   }
   return change === null ? 'Pas encore d’évolution sur 30 jours' : `${signed(change)} en 30 jours`;
 }
