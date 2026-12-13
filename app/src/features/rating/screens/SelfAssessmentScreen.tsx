@@ -2,10 +2,21 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 
+import { MyAvatarLink } from '@/features/account';
 import { useSport } from '@/features/sport';
 import { DEFAULT_SPORT } from '@/shared/config';
 import { useTheme } from '@/shared/theme';
-import { Button, Columns, Notice, Panel, Screen, TextField, Title } from '@/shared/ui';
+import {
+  BackButton,
+  Button,
+  Columns,
+  Notice,
+  PageHeader,
+  Panel,
+  Screen,
+  TextField,
+  Title,
+} from '@/shared/ui';
 
 import { useSaveSelfAssessment, useSelfAssessments } from '../api/useSelfAssessment';
 import { RatingSlider } from '../components/RatingSlider';
@@ -120,5 +131,9 @@ function Form({
 }
 
 function Header() {
-  return <Title subtitle="Ton auto-évaluation">Comment tu te vois ?</Title>;
+  return (
+    <PageHeader leading={<BackButton fallback="/profile" />} action={<MyAvatarLink />}>
+      <Title subtitle="Ton auto-évaluation">Comment tu te vois ?</Title>
+    </PageHeader>
+  );
 }

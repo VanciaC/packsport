@@ -17,6 +17,7 @@ export function ShareLinkButton({
   title,
   label = 'Partager',
   size = 'sm',
+  accessibilityLabel,
 }: {
   /** The page, e.g. "/players/123". */
   path: string;
@@ -24,6 +25,8 @@ export function ShareLinkButton({
   title: string;
   label?: string;
   size?: 'sm' | 'md';
+  /** For screen readers, when the label is short: "Partager le lien de Zizou". */
+  accessibilityLabel?: string;
 }) {
   const [result, setResult] = useState<Shared | null>(null);
   const url = Linking.createURL(path);
@@ -36,6 +39,7 @@ export function ShareLinkButton({
           icon="share"
           variant="secondary"
           size={size}
+          accessibilityLabel={accessibilityLabel}
           onPress={async () => setResult(await share(url, title))}
         />
       </View>
