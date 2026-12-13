@@ -92,7 +92,7 @@ Early development. The web version comes first, mobile after V1.
 **Look and feel**
 - Texts agree with the player's sex (#183): "Notée", "Pas assez vue" for a woman (the match's best player is "MVP" for everyone, #254); a group is feminine only when every one is a woman ("5 joueuses"), masculine otherwise and when the sex is not defined. The sex is never shown on the card; anonymous raters ("Noté par 4 joueurs") stay masculine.
 - Buttons are slanted blocks in condensed capitals with an arrow that darts forward; screens rise into place when they open.
-- Light animations (pressed buttons, sliding selector, card values coming in) follow the system's "reduce motion" setting.
+- Light animations (pressed buttons, sliding selector, card values coming in, pages sliding in from the side of the tab pressed) follow the system's "reduce motion" setting.
 
 The backlog, by theme and version (MVP, V1.1, V1.2, V2), lives in the [PackSport GitHub Project](https://github.com/users/VanciaC/projects/1). Each user story from the specification is an issue (`US-xx · ...`).
 

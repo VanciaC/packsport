@@ -37,6 +37,7 @@ export { Slider } from './Slider';
 export { SportTabs, type SportTab } from './SportTabs';
 export { Stepper } from './Stepper';
 export { NATIVE_DRIVER, useReducedMotion } from './motion';
+export { pageMotion, PageMotionContext } from './pageMotion';
 export { usePressScale } from './usePressScale';
 export { isSideways, swipeStep, useSwipe } from './useSwipe';
 export { withCount, withNews } from './badgeLabel';
