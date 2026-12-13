@@ -1,6 +1,7 @@
-import { useLocalSearchParams } from 'expo-router';
+import { useIsFocused, useLocalSearchParams, usePathname } from 'expo-router';
 import {
   useCallback,
+  useContext,
   useEffect,
   useMemo,
   useRef,
@@ -11,7 +12,8 @@ import {
 import { Animated, ScrollView, type View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { ENTER_MS, NATIVE_DRIVER, useReducedMotion } from './motion';
+import { NATIVE_DRIVER, PAGE_EASING, PAGE_MS, useReducedMotion } from './motion';
+import { PageMotionContext, RISE } from './pageMotion';
 import { AnchorContext, type AnchorRegistry } from './ScrollAnchor';
 import { anchorScrollY } from './scrollFocus';
 import { useWideLayout } from './useWideLayout';
@@ -22,8 +24,10 @@ import { useWideLayout } from './useWideLayout';
  * bar, so the screen leaves out the bottom safe area. On a wide window (desktop layout, #123),
  * a screen of the signed-in area uses the width next to the sidebar; the others (login...)
  * keep their narrow, centered column, unless `wideColumn` asks for the wide one (a player's
- * profile, open without the sidebar, US-61). The content rises into place when the screen opens
- * (#146): short, like a player stepping onto the pitch, skipped when motion is reduced.
+ * profile, open without the sidebar, US-61). The content comes in each time the page gets the
+ * focus (#146, #285), not only when it opens: the tabs stay mounted, so a tab shown again would
+ * otherwise jump into view. How it comes in (slide, rise or fade) is `PageMotionContext`'s call;
+ * only the content moves, and nothing does when motion is reduced.
  *
  * A link can open the page at a section (#232): `?focus=<anchor>&at=<nonce>` scrolls a
  * `ScrollAnchor` of that id to the top and highlights it; `at` alone scrolls to the top. The tabs
@@ -42,18 +46,36 @@ export function Screen({
   const wide = useWideLayout() && (insideTabs || wideColumn);
   const reduced = useReducedMotion();
   const [enter] = useState(() => new Animated.Value(0));
+  const [offset] = useState(() => new Animated.ValueXY({ x: 0, y: RISE }));
+  const focused = useIsFocused();
+  const pathname = usePathname();
+  const motion = useContext(PageMotionContext);
+  // The path changes for every page, focused or not: a page tells the layout it arrived only once
+  // each time it gets the focus.
+  const arrived = useRef(false);
   useEffect(() => {
-    if (reduced) {
-      enter.setValue(1);
+    if (!focused) {
+      // Out of sight behind the other tab: ready to come in again, with no flash of the old view.
+      arrived.current = false;
+      enter.setValue(0);
       return;
     }
-    Animated.timing(enter, {
-      toValue: 1,
-      duration: ENTER_MS + 60,
-      useNativeDriver: NATIVE_DRIVER,
-    }).start();
-  }, [enter, reduced]);
-  const rise = enter.interpolate({ inputRange: [0, 1], outputRange: [14, 0] });
+    if (reduced) {
+      arrived.current = true;
+      enter.setValue(1);
+      offset.setValue({ x: 0, y: 0 });
+      return;
+    }
+    if (arrived.current) return;
+    arrived.current = true;
+    offset.setValue(motion?.arrive(pathname) ?? { x: 0, y: RISE });
+    enter.setValue(0);
+    const settle = { duration: PAGE_MS, easing: PAGE_EASING, useNativeDriver: NATIVE_DRIVER };
+    Animated.parallel([
+      Animated.timing(enter, { toValue: 1, ...settle }),
+      Animated.timing(offset, { toValue: { x: 0, y: 0 }, ...settle }),
+    ]).start();
+  }, [enter, offset, focused, reduced, pathname, motion]);
 
   const { focus, at } = useLocalSearchParams<{ focus?: string; at?: string }>();
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
@@ -126,7 +148,7 @@ export function Screen({
             maxWidth: wide ? 1152 : 448,
             gap: wide ? 24 : 20,
             opacity: enter,
-            transform: [{ translateY: rise }],
+            transform: [{ translateX: offset.x }, { translateY: offset.y }],
           }}
         >
           <AnchorContext.Provider value={registry}>{children}</AnchorContext.Provider>

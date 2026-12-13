@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { AccessibilityInfo, Platform } from 'react-native';
+import { AccessibilityInfo, Easing, Platform } from 'react-native';
 
 /**
  * Shared settings of the app's animations (#138): short, springy, never in the way. They use
@@ -11,6 +11,12 @@ export const NATIVE_DRIVER = Platform.OS !== 'web';
 
 /** How long an entrance lasts, in ms: noticeable, never waited for. */
 export const ENTER_MS = 220;
+
+/** How long a page takes to come in (#285): over before the player looks for what they tapped. */
+export const PAGE_MS = 200;
+
+/** Quick off the mark, gentle on arrival, no bounce: the page settles, it doesn't land. */
+export const PAGE_EASING = Easing.bezier(0.22, 1, 0.36, 1);
 
 /**
  * True when the player asked the system to reduce motion (iOS, Android, or the browser's
