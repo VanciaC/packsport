@@ -39,19 +39,24 @@ function kinds(result: ReturnType<typeof followUp>): string[] {
 }
 
 describe('followUp', () => {
-  test('none on a one-match card, which keeps its signers', () => {
-    expect(followUp(card(), 'LAST_MATCH')).toBeNull();
-    expect(followUp(card(), 'MATCH')).toBeNull();
+  test('a one-match card compares with the match before', () => {
+    expect(followUp(card(), 'LAST_MATCH').against).toBe('face à ton match d’avant');
+    expect(followUp(card(), 'MATCH').against).toBe('face à ton match d’avant');
+  });
+
+  test('a period waits for more matches, a match is steady, when nothing stands out', () => {
+    expect(followUp(card(), 'ALL_TIME').empty.title).toBe('Ton suivi arrive bientôt');
+    expect(followUp(card(), 'LAST_MATCH').empty.title).toBe('Dans la lignée de ton match d’avant');
   });
 
   test('says what it compares with', () => {
-    expect(followUp(card(), 'LAST_30_DAYS')?.against).toBe('face aux 30 jours d’avant');
-    expect(followUp(card(), 'SEASON')?.against).toBe('face à ta carte d’il y a 30 jours');
-    expect(followUp(card(), 'ALL_TIME')?.against).toBe('face à ta carte d’il y a 30 jours');
+    expect(followUp(card(), 'LAST_30_DAYS').against).toBe('face aux 30 jours d’avant');
+    expect(followUp(card(), 'SEASON').against).toBe('face à ta carte d’il y a 30 jours');
+    expect(followUp(card(), 'ALL_TIME').against).toBe('face à ta carte d’il y a 30 jours');
   });
 
   test('nothing to say while nothing stands out', () => {
-    expect(followUp(card(), 'ALL_TIME')?.remarks).toEqual([]);
+    expect(followUp(card(), 'ALL_TIME').remarks).toEqual([]);
   });
 
   describe('progress', () => {
@@ -312,5 +317,62 @@ describe('followUp', () => {
 describe('pick', () => {
   test('cycles through the items with the seed', () => {
     expect([0, 1, 2, 3].map((seed) => pick(['a', 'b', 'c'], seed))).toEqual(['a', 'b', 'c', 'a']);
+  });
+
+  describe('one match', () => {
+    test('the category that went up and the one that went down since the match before', () => {
+      const result = followUp(
+        card({
+          matchesRated: 1,
+          sex: 'WOMAN',
+          categories: withCategories(category('SPEED', 7.6, 0.6), category('DEFENDING', 6.4, -0.6)),
+        }),
+        'LAST_MATCH',
+      );
+      expect(kinds(result)).toEqual(['progress', 'work']);
+      expect(result.remarks[0].figure).toBe('+0.6');
+      expect(result.remarks[1].body).toMatch(
+        /^Tes coéquipiers t’ont moins bien notée qu’au match d’avant\. /,
+      );
+    });
+
+    test('the title of the match first, agreed with the player', () => {
+      const result = followUp(
+        card({
+          matchesPlayed: 1,
+          manOfTheMatch: 1,
+          sex: 'WOMAN',
+          stats: [{ code: 'GOALS', total: 2 }],
+        }),
+        'MATCH',
+      );
+      expect(result.remarks.map((remark) => remark.title)).toEqual(['Élue Femme du match']);
+    });
+
+    test('then the goals, the assists, the win', () => {
+      const goals = followUp(
+        card({ matchesPlayed: 1, stats: [{ code: 'GOALS', total: 1 }] }),
+        'MATCH',
+      );
+      expect(goals.remarks[0].title).toBe('1 but dans ce match');
+      const assists = followUp(
+        card({ matchesPlayed: 1, stats: [{ code: 'ASSISTS', total: 2 }] }),
+        'MATCH',
+      );
+      expect(assists.remarks[0].title).toBe('2 passes décisives dans ce match');
+      const win = followUp(
+        card({ matchesPlayed: 1, record: { wins: 1, draws: 0, losses: 0 } }),
+        'MATCH',
+      );
+      expect(win.remarks[0].title).toBe('Match gagné');
+    });
+
+    test('nothing on the stats of a lost match without a goal', () => {
+      const result = followUp(
+        card({ matchesPlayed: 1, record: { wins: 0, draws: 0, losses: 1 } }),
+        'MATCH',
+      );
+      expect(result.remarks).toEqual([]);
+    });
   });
 });

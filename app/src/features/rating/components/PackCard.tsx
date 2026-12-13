@@ -10,7 +10,7 @@ import { useTheme, type ColorToken } from '@/shared/theme';
 import { Avatar, FlipCard, Icon, Notice, type IconName } from '@/shared/ui';
 
 import { cardAtout, footLabel, formatRating, gaugeRatio } from '../model/cardDisplay';
-import { DEFAULT_PERIOD } from '../model/cardPeriod';
+import { DEFAULT_PERIOD, isOneMatch } from '../model/cardPeriod';
 import { radarLines } from '../model/myCard';
 import {
   anonymousLine,
@@ -56,7 +56,7 @@ export function PackCard({
   card: PlayerCard;
   /** "Ton meilleur match" on the back; left out on someone else's card or one match. */
   best?: BestMatch | null;
-  /** "Ton suivi" on the back (US-36): only on the player's own card, over a period. */
+  /** "Mon suivi" on the back (US-36): only on the player's own card. */
   followUp?: FollowUp | null;
   /** "Ton meilleur match" or a third person's words. */
   ownCard?: boolean;
@@ -386,7 +386,10 @@ function Back({
   const signed = card.signedRatings ?? [];
   const rated = card.matchesRated ?? 0;
   const ratedBy = card.ratedBy ?? 0;
-  const anonymous = signed.length > 0 ? anonymousLine(ratedBy, signed.length) : null;
+  // One match on the player's own card: the teammates' signed ratings and the follow-up, one at a
+  // time behind two tabs. The signers first when there are some.
+  const both = !!followUp && isOneMatch(card.period ?? DEFAULT_PERIOD);
+  const [tab, setTab] = useState<BackTab>(signed.length > 0 ? 'signed' : 'tracking');
 
   return (
     <Face onFlip={onFlip} hint="Touche ou glisse pour revenir">
@@ -396,31 +399,25 @@ function Back({
         <Tile value={String(rated)} label={rated > 1 ? 'Matchs notés' : 'Match noté'} />
       </View>
 
-      {signed.length > 0 ? (
+      {both ? (
         <View className="min-h-0 flex-1">
-          <View className="flex-row items-baseline justify-between gap-2 pb-1">
-            <BackTitle>Ils ont signé</BackTitle>
-            {anonymous ? (
-              <Text numberOfLines={1} className="shrink font-body text-[11px] text-ink-muted">
-                {anonymous}
-              </Text>
-            ) : null}
-          </View>
-          {/* As tall as the front: more signers scroll inside, the thin scrollbar in the card's
-              margin, and the last row fades out to say the list goes on. */}
-          <View className="-mr-3 min-h-0 flex-1">
-            <ScrollView nestedScrollEnabled className={`flex-1 ${FINE_SCROLLBAR}`}>
-              <View className="pb-5 pr-2">
-                {signed.map((rating, index) => (
-                  <SignedRow key={rating.raterId ?? index} rating={rating} />
-                ))}
-              </View>
-            </ScrollView>
-            <ListFade />
-          </View>
+          <BackTabs value={tab} onChange={setTab} signedCount={signed.length} />
+          {tab === 'signed' ? (
+            <SignedList card={card} ownCard={ownCard} />
+          ) : (
+            <FollowUpList followUp={followUp} />
+          )}
+        </View>
+      ) : signed.length > 0 ? (
+        <View className="min-h-0 flex-1">
+          <BackTitle>Avis du vestiaire</BackTitle>
+          <SignedList card={card} ownCard={ownCard} />
         </View>
       ) : followUp ? (
-        <FollowUpSection followUp={followUp} />
+        <View className="min-h-0 flex-1">
+          <BackTitle>Mon suivi</BackTitle>
+          <FollowUpList followUp={followUp} />
+        </View>
       ) : (
         <Text className="flex-1 font-body text-sm text-ink-muted">
           Les notes sont anonymes, sauf celles que {ownCard ? 'tes potes' : 'les joueurs'}{' '}
@@ -433,19 +430,127 @@ function Back({
   );
 }
 
+type BackTab = 'signed' | 'tracking';
+
 /**
- * "Ton suivi" (US-36): what went up, what to work on with a tip, the stats that stand out. As
- * tall as the room left on the back: more scrolls inside, like the signers.
+ * The two parts of a one-match card's back, as tabs: the title of the one shown in yellow over a
+ * slanted bar, the other in grey. "Avis du vestiaire" counts the signed ratings.
  */
-function FollowUpSection({ followUp }: { followUp: FollowUp }) {
+function BackTabs({
+  value,
+  onChange,
+  signedCount,
+}: {
+  value: BackTab;
+  onChange: (tab: BackTab) => void;
+  signedCount: number;
+}) {
+  const tabs: { value: BackTab; label: string; count?: number }[] = [
+    { value: 'signed', label: 'Avis du vestiaire', count: signedCount },
+    { value: 'tracking', label: 'Mon suivi' },
+  ];
   return (
-    <View className="min-h-0 flex-1">
-      <View className="flex-row items-baseline justify-between gap-2 pb-1">
-        <BackTitle>Ton suivi</BackTitle>
-        <Text numberOfLines={1} className="shrink font-body text-[11px] text-ink-muted">
-          {followUp.against}
+    <View accessibilityRole="tablist" className="flex-row gap-5 pb-1">
+      {tabs.map((item) => {
+        const selected = item.value === value;
+        return (
+          <Pressable
+            key={item.value}
+            accessibilityRole="tab"
+            accessibilityState={{ selected }}
+            accessibilityLabel={
+              item.count === undefined ? item.label : `${item.label}, ${item.count} signées`
+            }
+            onPress={() => onChange(item.value)}
+            className="min-h-11 justify-center gap-1"
+          >
+            <View className="flex-row items-center gap-1.5">
+              <Text
+                numberOfLines={1}
+                className={`font-display-bold text-[17px] uppercase tracking-wide ${
+                  selected ? 'text-brand' : 'text-ink-muted'
+                }`}
+              >
+                {item.label}
+              </Text>
+              {item.count !== undefined ? (
+                <View
+                  className={`min-w-5 items-center rounded-md px-1 ${
+                    selected ? 'bg-highlight' : 'bg-raised'
+                  }`}
+                >
+                  <Text
+                    className={`font-body-bold text-[11px] leading-4 ${
+                      selected ? 'text-on-highlight' : 'text-ink-muted'
+                    }`}
+                  >
+                    {item.count}
+                  </Text>
+                </View>
+              ) : null}
+            </View>
+            <View
+              className={`h-[3px] rounded-full ${selected ? 'bg-highlight' : 'bg-transparent'}`}
+              style={{ transform: [{ skewX: '-20deg' }] }}
+            />
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+/**
+ * The ratings teammates signed, with how many stayed anonymous. As tall as the front: more
+ * signers scroll inside, the thin scrollbar in the card's margin, and the last row fades out to
+ * say the list goes on.
+ */
+function SignedList({ card, ownCard }: { card: PlayerCard; ownCard: boolean }) {
+  const signed = card.signedRatings ?? [];
+  if (signed.length === 0) {
+    return (
+      <View className="gap-1 rounded-2xl bg-canvas p-4">
+        <Text className="font-body-bold text-sm text-ink">Personne n’a signé cette fois</Text>
+        <Text className="font-body text-[13px] leading-[18px] text-ink-muted">
+          Les notes sont anonymes, sauf celles que {ownCard ? 'tes potes' : 'les joueurs'}{' '}
+          choisissent de signer.
         </Text>
       </View>
+    );
+  }
+  const anonymous = anonymousLine(card.ratedBy ?? 0, signed.length);
+  return (
+    <>
+      {anonymous ? (
+        <Text numberOfLines={1} className="pb-1 font-body text-[11px] text-ink-muted">
+          {anonymous}
+        </Text>
+      ) : null}
+      <View className="-mr-3 min-h-0 flex-1">
+        <ScrollView nestedScrollEnabled className={`flex-1 ${FINE_SCROLLBAR}`}>
+          <View className="pb-5 pr-2">
+            {signed.map((rating, index) => (
+              <SignedRow key={rating.raterId ?? index} rating={rating} />
+            ))}
+          </View>
+        </ScrollView>
+        <ListFade />
+      </View>
+    </>
+  );
+}
+
+/**
+ * "Mon suivi" (US-36): what went up, what to work on with a tip, the stats that stand out, and
+ * what they are measured against. As tall as the room left on the back: more scrolls inside,
+ * like the signers.
+ */
+function FollowUpList({ followUp }: { followUp: FollowUp }) {
+  return (
+    <>
+      <Text numberOfLines={1} className="pb-1.5 font-body text-[11px] text-ink-muted">
+        {followUp.against[0].toUpperCase() + followUp.against.slice(1)}
+      </Text>
       {followUp.remarks.length > 0 ? (
         <View className="-mr-3 min-h-0 flex-1">
           <ScrollView nestedScrollEnabled className={`flex-1 ${FINE_SCROLLBAR}`}>
@@ -459,14 +564,13 @@ function FollowUpSection({ followUp }: { followUp: FollowUp }) {
         </View>
       ) : (
         <View className="gap-1 rounded-2xl bg-canvas p-4">
-          <Text className="font-body-bold text-sm text-ink">Ton suivi arrive bientôt</Text>
+          <Text className="font-body-bold text-sm text-ink">{followUp.empty.title}</Text>
           <Text className="font-body text-[13px] leading-[18px] text-ink-muted">
-            Encore quelques matchs notés et on te dira ce qui progresse, ce qui coince, et comment
-            t’améliorer.
+            {followUp.empty.body}
           </Text>
         </View>
       )}
-    </View>
+    </>
   );
 }
 
