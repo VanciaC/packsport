@@ -9,10 +9,11 @@ import { categoryWords, pick } from './coachingTips';
 type PlayerCard = components['schemas']['PlayerCardResponse'];
 
 /**
- * "Ton suivi" on the back of the player's own card (US-36, #57): at most three remarks, one of
+ * "Mon suivi" on the back of the player's own card (US-36, #57): at most three remarks, one of
  * each kind, on key points only. The progress (the category that went up the most), the point to
  * work on (a category going down, or clearly below the overall) with a tip, and the stats that
- * stand out against the matches the card is compared with (RG-17). Pure, so the thresholds are
+ * stand out against the matches the card is compared with (RG-17). On a one-match card, against
+ * the match before, and the stats are what stood out in that match. Pure, so the thresholds are
  * tested apart from the screen.
  */
 export type Remark = {
@@ -32,6 +33,8 @@ export type FollowUp = {
   against: string;
   /** In order: progress, work, stats; empty while there is not enough to say. */
   remarks: Remark[];
+  /** What the back says when there is no remark. */
+  empty: { title: string; body: string };
 };
 
 /** A category must go up by this much to be a progress. */
@@ -49,21 +52,48 @@ export const RECORD_MATCHES_MIN = 3;
 
 const LABELS = { progress: 'Progrès', work: 'À travailler', stats: 'Tes stats' } as const;
 
-/** Null on a one-match card, which keeps the signed ratings on its back. */
-export function followUp(card: PlayerCard, period: CardPeriod): FollowUp | null {
-  if (isOneMatch(period)) return null;
-  const against =
-    period === 'LAST_30_DAYS' ? 'face aux 30 jours d’avant' : 'face à ta carte d’il y a 30 jours';
-  // US-36: a different tip after each debrief, when the category has several.
-  const seed = card.matchesRated ?? 0;
+const AGAINST: Record<CardPeriod, string> = {
+  LAST_30_DAYS: 'face aux 30 jours d’avant',
+  SEASON: 'face à ta carte d’il y a 30 jours',
+  ALL_TIME: 'face à ta carte d’il y a 30 jours',
+  LAST_MATCH: 'face à ton match d’avant',
+  MATCH: 'face à ton match d’avant',
+};
+
+const WAITING = {
+  title: 'Ton suivi arrive bientôt',
+  body: 'Encore quelques matchs notés et on te dira ce qui progresse, ce qui coince, et comment t’améliorer.',
+};
+
+const STEADY = {
+  title: 'Dans la lignée de ton match d’avant',
+  body: 'Pas de grosse différence cette fois : tes coéquipiers te notent comme d’habitude. Continue comme ça.',
+};
+
+export function followUp(card: PlayerCard, period: CardPeriod): FollowUp {
+  // US-36: a different tip after each debrief, when the category has several. A one-match card
+  // counts one match: the day of the match changes the tip from one match card to the next.
+  const seed = isOneMatch(period) ? dayOf(card.periodStart) : (card.matchesRated ?? 0);
   const lines = categories(card);
   const progress = progressRemark(lines, seed);
-  const work = workRemark(lines, card.overallValue ?? null, progress?.code ?? null, period, seed);
-  const stats = statsRemark(card, period);
+  const work = workRemark(
+    lines,
+    card.overallValue ?? null,
+    progress?.code ?? null,
+    period,
+    seed,
+    card.sex,
+  );
+  const stats = isOneMatch(period) ? matchStatsRemark(card) : statsRemark(card, period);
   return {
-    against,
+    against: AGAINST[period],
     remarks: [progress?.remark, work, stats].filter((remark): remark is Remark => !!remark),
+    empty: isOneMatch(period) ? STEADY : WAITING,
   };
+}
+
+function dayOf(iso: string | null | undefined): number {
+  return iso ? Math.floor(new Date(iso).getTime() / 86_400_000) : 0;
 }
 
 type Line = { code: string; name: string; value: number; change: number | null };
@@ -118,6 +148,7 @@ function workRemark(
   progressCode: string | null,
   period: CardPeriod,
   seed: number,
+  sex: PlayerCard['sex'],
 ): Remark | null {
   const candidates = lines.filter((line) => line.code !== progressCode);
   let drop: Line | null = null;
@@ -127,8 +158,9 @@ function workRemark(
   }
   if (drop) {
     const words = categoryWords(drop.code, drop.name);
-    const since =
-      period === 'LAST_30_DAYS'
+    const since = isOneMatch(period)
+      ? `Tes coéquipiers t’ont moins bien ${agree(sex, 'noté', 'notée')} qu’au match d’avant.`
+      : period === 'LAST_30_DAYS'
         ? 'Tes coéquipiers te notent moins bien que le mois d’avant.'
         : 'Tes coéquipiers te notent moins bien qu’il y a un mois.';
     return remark(
@@ -209,6 +241,52 @@ function statsRemark(card: PlayerCard, period: CardPeriod): Remark | null {
       `${wins} / ${played}`,
       `${plural(wins, 'victoire', 'victoires')} sur ${played} matchs`,
       'Plus d’un match sur deux gagné. Continue sur ta lancée.',
+    );
+  }
+  return null;
+}
+
+/**
+ * What stood out in the match, in the same order: the title, the goals, the assists, the win.
+ * Only good news, as over a period.
+ */
+function matchStatsRemark(card: PlayerCard): Remark | null {
+  if ((card.matchesPlayed ?? 0) === 0) return null;
+  const homme = agree(card.sex, 'Homme', 'Femme');
+  if ((card.manOfTheMatch ?? 0) > 0) {
+    return remark(
+      'stats',
+      '1',
+      `${agree(card.sex, 'Élu', 'Élue')} ${homme} du match`,
+      `Tes potes t’ont ${agree(card.sex, 'remarqué', 'remarquée')}. Continue sur ta lancée.`,
+    );
+  }
+  const goals = total(card.stats, 'GOALS');
+  if (goals > 0) {
+    return remark(
+      'stats',
+      String(goals),
+      `${plural(goals, 'but', 'buts')} dans ce match`,
+      goals > 1
+        ? 'Tu as fait trembler les filets. Garde ce réflexe de frapper vite.'
+        : 'Tu as trouvé le chemin des filets. Garde ce réflexe de frapper vite.',
+    );
+  }
+  const assists = total(card.stats, 'ASSISTS');
+  if (assists > 0) {
+    return remark(
+      'stats',
+      String(assists),
+      `${plural(assists, 'passe décisive', 'passes décisives')} dans ce match`,
+      'Tu fais briller les autres. Continue de lever la tête avant de frapper.',
+    );
+  }
+  if ((card.record?.wins ?? 0) > 0) {
+    return remark(
+      'stats',
+      'V',
+      'Match gagné',
+      'Une victoire de plus au compteur. Continue sur ta lancée.',
     );
   }
   return null;

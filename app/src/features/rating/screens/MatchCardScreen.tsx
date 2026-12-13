@@ -13,12 +13,14 @@ import { useCardComparison } from '../api/useCardComparison';
 import { useMatchCard } from '../api/usePlayerCard';
 import { CardBody } from '../components/CardBody';
 import { cardBasis } from '../model/cardPeriod';
+import { followUp } from '../model/followUp';
 import { radarLines, strongestIndex } from '../model/myCard';
 
 /**
  * The card of one match (US-18), opened from the history: that match's ratings only, laid out
  * like "Mon Pack", each value compared with the match before. Above the card, the match itself,
- * the same card as in "Mes matchs".
+ * the same card as in "Mes matchs". On the back, the signed ratings and the follow-up against the
+ * match before.
  */
 export function MatchCardScreen() {
   const { colors } = useTheme();
@@ -88,6 +90,7 @@ export function MatchCardScreen() {
         selected={selected}
         onSelect={setSelected}
         top={null}
+        followUp={followUp(card.data, 'MATCH')}
       />
     </Screen>
   );

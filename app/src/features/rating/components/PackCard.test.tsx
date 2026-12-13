@@ -64,7 +64,7 @@ test('the back: fair-play, voters, signers, anonymous votes and the best match',
   expect(screen.getByLabelText('Fair-play : 5.3')).toBeTruthy();
   expect(screen.getByLabelText('Votants : 11')).toBeTruthy();
   expect(screen.getByLabelText('Bob t’a donné 7.5. Vitesse 7.0')).toBeTruthy();
-  expect(screen.getByText('Ils ont signé')).toBeTruthy();
+  expect(screen.getByText('Avis du vestiaire')).toBeTruthy();
   expect(screen.getByText('+ 9 votes anonymes')).toBeTruthy();
   // The best match is a ticket: the day with its year, the place in full, the chips.
   expect(screen.getByLabelText(BEST.spoken)).toBeTruthy();
@@ -87,18 +87,23 @@ test('over a period, the back follows the player up instead of the signers (US-3
         spoken: 'Progrès, +0.6 : Ta passe progresse. Continue.',
       },
     ],
+    empty: { title: 'x', body: 'y' },
   });
 
   await fireEvent.press(screen.getByLabelText('Touche ou glisse pour retourner'));
 
-  expect(screen.getByText('Ton suivi')).toBeTruthy();
-  expect(screen.getByText('face aux 30 jours d’avant')).toBeTruthy();
+  expect(screen.getByText('Mon suivi')).toBeTruthy();
+  expect(screen.getByText('Face aux 30 jours d’avant')).toBeTruthy();
   expect(screen.getByLabelText('Progrès, +0.6 : Ta passe progresse. Continue.')).toBeTruthy();
   expect(screen.queryByText(/Les notes sont anonymes/)).toBeNull();
 });
 
 test('without enough to say, the follow-up says it is coming', async () => {
-  await renderCard({ ...CARD, signedRatings: [] }, null, { against: 'x', remarks: [] });
+  await renderCard({ ...CARD, signedRatings: [] }, null, {
+    against: 'x',
+    remarks: [],
+    empty: { title: 'Ton suivi arrive bientôt', body: 'Encore quelques matchs.' },
+  });
 
   await fireEvent.press(screen.getByLabelText('Touche ou glisse pour retourner'));
 
@@ -110,6 +115,35 @@ test('without a signed rating, the back says ratings are anonymous', async () =>
 
   await fireEvent.press(screen.getByLabelText('Touche ou glisse pour retourner'));
 
-  expect(screen.queryByText('Ils ont signé')).toBeNull();
+  expect(screen.queryByText('Avis du vestiaire')).toBeNull();
   expect(screen.getByText(/Les notes sont anonymes/)).toBeTruthy();
+});
+
+test('one match: the signers and the follow-up behind two tabs, the signers first', async () => {
+  await renderCard({ ...CARD, period: 'LAST_MATCH' }, null, {
+    against: 'face à ton match d’avant',
+    remarks: [
+      {
+        kind: 'work',
+        label: 'À travailler',
+        figure: '-0.6',
+        title: 'Ta défense a baissé',
+        body: 'Reste entre le ballon et ton but.',
+        spoken: 'À travailler, -0.6 : Ta défense a baissé. Reste entre le ballon et ton but.',
+      },
+    ],
+    empty: { title: 'x', body: 'y' },
+  });
+
+  await fireEvent.press(screen.getByLabelText('Touche ou glisse pour retourner'));
+
+  expect(screen.getByRole('tab', { name: 'Avis du vestiaire, 2 signées' })).toBeTruthy();
+  expect(screen.getByLabelText('Bob t’a donné 7.5. Vitesse 7.0')).toBeTruthy();
+  expect(screen.queryByText('Ta défense a baissé')).toBeNull();
+
+  await fireEvent.press(screen.getByRole('tab', { name: 'Mon suivi' }));
+
+  expect(screen.getByText('Face à ton match d’avant')).toBeTruthy();
+  expect(screen.getByText('Ta défense a baissé')).toBeTruthy();
+  expect(screen.queryByLabelText('Bob t’a donné 7.5. Vitesse 7.0')).toBeNull();
 });
