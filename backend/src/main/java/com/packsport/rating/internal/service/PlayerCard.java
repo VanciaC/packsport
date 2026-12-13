@@ -38,6 +38,8 @@ import java.util.UUID;
  *                      empty for the other periods
  * @param anonymousWaiting RG-05: for a one-match card, the match's only anonymous rating waits
  *                      for another one before it counts, so signing never reveals it
+ * @param earlier       US-36: the matches the card is compared with (RG-17), for the follow-up on
+ *                      its back; null for a one-match card
  */
 public record PlayerCard(
         PlayerProfile player,
@@ -57,7 +59,24 @@ public record PlayerCard(
         Record record,
         Lock lock,
         List<SignedRating> signedRatings,
-        boolean anonymousWaiting) {
+        boolean anonymousWaiting,
+        Earlier earlier) {
+
+    /**
+     * US-36: what the player did in the matches the card is compared with, the same window as the
+     * evolution (RG-17): the 30 days before for LAST_30_DAYS, otherwise the matches of the period
+     * played more than 30 days ago. "4 goals, 2 more than the month before".
+     *
+     * @param matchesPlayed matches played in that window, rated or not
+     * @param statTotals    each stat of the sport added up over them, in the sport's order
+     * @param manOfTheMatch how many of them the player was man of the match in; null if hidden
+     */
+    public record Earlier(int matchesPlayed, Map<String, Integer> statTotals, Integer manOfTheMatch) {
+
+        public Earlier {
+            statTotals = Collections.unmodifiableMap(new LinkedHashMap<>(statTotals));
+        }
+    }
 
     /**
      * A rating its rater signed (US-58): "Hugo t'a donné 7.5".

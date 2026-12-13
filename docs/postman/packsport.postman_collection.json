@@ -3487,7 +3487,10 @@
                   "  const record = pm.response.json().record;",
                   "  pm.expect(record.wins + record.draws + record.losses).to.be.at.most(pm.response.json().matchesPlayed);",
                   "});",
-                  "pm.test(\"someone else's card never says what is locked (RG-04)\", () => pm.expect(card.lockedMatch).to.be.null);"
+                  "pm.test(\"someone else's card never says what is locked (RG-04)\", () => pm.expect(card.lockedMatch).to.be.null);",
+                  "pm.test(\"US-36: what the card is compared with stays private\", () => {",
+                  "  pm.expect(pm.response.json().earlier).to.be.null;",
+                  "});"
                 ]
               }
             }
@@ -3531,6 +3534,11 @@
                   "  pm.expect(card.lockedMatch.required).to.eql(2);",
                   "  pm.expect(card.lockedMatch.rated).to.be.below(card.lockedMatch.required);",
                   "  pm.expect(Date.parse(card.lockedMatch.closesAt)).to.be.above(Date.now());",
+                  "});",
+                  "pm.test(\"US-36: my own card gives what it is compared with\", () => {",
+                  "  pm.expect(card.earlier).to.be.an(\"object\");",
+                  "  pm.expect(card.earlier.matchesPlayed).to.be.a(\"number\");",
+                  "  pm.expect(card.earlier.stats).to.be.an(\"array\");",
                   "});"
                 ]
               }
@@ -3671,7 +3679,13 @@
                   "  });",
                   "});",
                   "const open = history.matches.find((row) => !row.locked);",
-                  "if (open) pm.collectionVariables.set(\"historyMatchId\", open.matchId);"
+                  "if (open) pm.collectionVariables.set(\"historyMatchId\", open.matchId);",
+                  "pm.test(\"US-36: each row gives my stats and title in the match\", () => {",
+                  "  history.matches.forEach((row) => {",
+                  "    pm.expect(row.stats).to.be.an(\"array\");",
+                  "    pm.expect([true, false, null]).to.include(row.manOfTheMatch);",
+                  "  });",
+                  "});"
                 ]
               }
             }

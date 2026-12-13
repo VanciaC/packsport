@@ -29,6 +29,7 @@ import {
 } from '../model/cardPeriod';
 import { historyCount } from '../model/cardHistory';
 import { radarLines, strongestIndex } from '../model/myCard';
+import { followUp } from '../model/followUp';
 import { bestMatch } from '../model/packCard';
 
 /**
@@ -113,7 +114,9 @@ export function MyCardScreen() {
     <HistoryLink count={history.data.matches?.length ?? 0} period={historyPeriod} />
   ) : null;
   // One match is its own best: the back only names a best match over several.
-  const best = isOneMatch(period) ? null : bestMatch(history.data?.matches ?? []);
+  const best = isOneMatch(period) ? null : bestMatch(history.data?.matches ?? [], card.data.sex);
+  // US-36: what went up, what to work on, the stats that stand out; one match keeps its signers.
+  const tracking = followUp(card.data, period);
   const matchDate = card.data.periodStart;
   // The ceremony of a new match card (#188), once the "Dernier match" card is loaded.
   const ceremony =
@@ -146,6 +149,7 @@ export function MyCardScreen() {
         top={periods}
         bottom={historyLink}
         best={best}
+        followUp={tracking}
       />
     </Screen>
   );

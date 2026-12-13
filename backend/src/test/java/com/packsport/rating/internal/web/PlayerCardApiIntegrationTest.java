@@ -364,6 +364,46 @@ class PlayerCardApiIntegrationTest {
     }
 
     @Test
+    void theOwnCardComparesItsStatsWithTheMatchesOfTheEvolution() {
+        // US-36: the same window as the evolution (RG-17).
+        String recent = createLockedMatch(daysAgo(5));
+        String month = createLockedMatch(daysAgo(45));
+        String older = createLockedMatch(daysAgo(75));
+        putStats(recent, "{\"GOALS\": 3}");
+        putStats(month, "{\"GOALS\": 1, \"ASSISTS\": 2}");
+        putStats(older, "{\"GOALS\": 2}");
+        for (String match : List.of(recent, month, older)) {
+            unlock(match);
+            rateByThree(match, scores(7, 7, 7));
+        }
+
+        // Against days 31 to 60: the match of 45 days ago only.
+        MvcTestResult last30Days = ownCard("LAST_30_DAYS");
+        assertThat(last30Days).bodyJson().extractingPath("$.earlier.matchesPlayed").isEqualTo(1);
+        assertThat(last30Days).bodyJson().extractingPath("$.earlier.stats[*].code").asArray()
+                .containsExactly("GOALS", "ASSISTS");
+        assertThat(last30Days).bodyJson().extractingPath("$.earlier.stats[*].total").asArray().containsExactly(1, 2);
+        assertThat(last30Days).bodyJson().extractingPath("$.earlier.manOfTheMatch").isEqualTo(0);
+
+        // Against the card of 30 days ago: every match played before then.
+        MvcTestResult all = ownCard("ALL_TIME");
+        assertThat(all).bodyJson().extractingPath("$.earlier.matchesPlayed").isEqualTo(2);
+        assertThat(all).bodyJson().extractingPath("$.earlier.stats[*].total").asArray().containsExactly(3, 2);
+
+        // One match is compared with the match before, through its ratings only.
+        assertThat(ownCard("LAST_MATCH")).bodyJson().extractingPath("$.earlier").isNull();
+    }
+
+    @Test
+    void onlyThePlayerGetsTheStatsTheirCardIsComparedWith() {
+        String match = createLockedMatch(daysAgo(45));
+        unlock(match);
+        rateByThree(match, scores(7, 7, 7));
+
+        assertThat(card(target, "ALL_TIME")).bodyJson().extractingPath("$.earlier").isNull();
+    }
+
+    @Test
     void aMatchPlayedButNotRatedStillCountsAsPlayed() {
         createMatchWithScore(daysAgo(3));
 

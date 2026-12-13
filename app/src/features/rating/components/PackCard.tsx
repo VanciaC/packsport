@@ -6,8 +6,8 @@ import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { positionLabel } from '@/features/sport';
 import type { components } from '@/shared/api/schema';
 import { apiUrl } from '@/shared/config';
-import { useTheme } from '@/shared/theme';
-import { Avatar, FlipCard, Icon, Notice } from '@/shared/ui';
+import { useTheme, type ColorToken } from '@/shared/theme';
+import { Avatar, FlipCard, Icon, Notice, type IconName } from '@/shared/ui';
 
 import { cardAtout, footLabel, formatRating, gaugeRatio } from '../model/cardDisplay';
 import { DEFAULT_PERIOD } from '../model/cardPeriod';
@@ -19,6 +19,7 @@ import {
   type BestMatch,
   type Trend,
 } from '../model/packCard';
+import type { FollowUp, Remark } from '../model/followUp';
 import { signedRatingTitle, signedScoreRows } from '../model/signedRatings';
 
 type PlayerCard = components['schemas']['PlayerCardResponse'];
@@ -40,8 +41,8 @@ const FINE_SCROLLBAR =
  * rating in a square slanted yellow block with its gauge and trend, the position and strong foot,
  * the photo, the name, the "atout" (US-56) as a signature between two gold lines, and the six ratings once, the best
  * one starred. A tap anywhere, or a swipe left or right, turns it over. The back, without a title:
- * fair-play, voters, matches rated, the signed ratings (US-58) and, on "Mon Pack", the best
- * match. On the web, Escape or a click beside the card turns it back, like closing a dialog.
+ * fair-play, voters, matches rated, the signed ratings (US-58) on one match, or on "Mon Pack"
+ * over a period the follow-up with tips (US-36), and the best match. On the web, Escape or a click beside the card turns it back, like closing a dialog.
  *
  * Also the card of a match from the history and of a player's profile (US-61), without the best
  * match. The yellow card of the new-card ceremony stays `BigCard`.
@@ -50,10 +51,13 @@ export function PackCard({
   card,
   best,
   ownCard = true,
+  followUp,
 }: {
   card: PlayerCard;
   /** "Ton meilleur match" on the back; left out on someone else's card or one match. */
   best?: BestMatch | null;
+  /** "Ton suivi" on the back (US-36): only on the player's own card, over a period. */
+  followUp?: FollowUp | null;
   /** "Ton meilleur match" or a third person's words. */
   ownCard?: boolean;
 }) {
@@ -84,7 +88,15 @@ export function PackCard({
         flipped={flipped}
         onFlip={setFlipped}
         front={<Front card={card} onFlip={() => setFlipped(true)} />}
-        back={<Back card={card} best={best} ownCard={ownCard} onFlip={() => setFlipped(false)} />}
+        back={
+          <Back
+            card={card}
+            best={best}
+            ownCard={ownCard}
+            followUp={followUp}
+            onFlip={() => setFlipped(false)}
+          />
+        }
       />
     </View>
   );
@@ -362,11 +374,13 @@ function Back({
   card,
   best,
   ownCard,
+  followUp,
   onFlip,
 }: {
   card: PlayerCard;
   best?: BestMatch | null;
   ownCard: boolean;
+  followUp?: FollowUp | null;
   onFlip: () => void;
 }) {
   const signed = card.signedRatings ?? [];
@@ -405,6 +419,8 @@ function Back({
             <ListFade />
           </View>
         </View>
+      ) : followUp ? (
+        <FollowUpSection followUp={followUp} />
       ) : (
         <Text className="flex-1 font-body text-sm text-ink-muted">
           Les notes sont anonymes, sauf celles que {ownCard ? 'tes potes' : 'les joueurs'}{' '}
@@ -412,20 +428,154 @@ function Back({
         </Text>
       )}
 
-      {best ? (
-        <Pressable
-          accessibilityRole="link"
-          accessibilityLabel={best.spoken}
-          onPress={() =>
-            router.navigate({ pathname: '/match-card', params: { matchId: best.matchId } })
-          }
-          className="gap-0.5 rounded-xl active:opacity-70"
-        >
-          <BackTitle>Ton meilleur match</BackTitle>
-          <Text className="font-body text-sm text-ink">{best.line}</Text>
-        </Pressable>
-      ) : null}
+      {best ? <BestMatchTicket best={best} /> : null}
     </Face>
+  );
+}
+
+/**
+ * "Ton suivi" (US-36): what went up, what to work on with a tip, the stats that stand out. As
+ * tall as the room left on the back: more scrolls inside, like the signers.
+ */
+function FollowUpSection({ followUp }: { followUp: FollowUp }) {
+  return (
+    <View className="min-h-0 flex-1">
+      <View className="flex-row items-baseline justify-between gap-2 pb-1">
+        <BackTitle>Ton suivi</BackTitle>
+        <Text numberOfLines={1} className="shrink font-body text-[11px] text-ink-muted">
+          {followUp.against}
+        </Text>
+      </View>
+      {followUp.remarks.length > 0 ? (
+        <View className="-mr-3 min-h-0 flex-1">
+          <ScrollView nestedScrollEnabled className={`flex-1 ${FINE_SCROLLBAR}`}>
+            <View className="gap-2.5 pb-6 pr-2">
+              {followUp.remarks.map((remark) => (
+                <RemarkRow key={remark.kind} remark={remark} />
+              ))}
+            </View>
+          </ScrollView>
+          <ListFade />
+        </View>
+      ) : (
+        <View className="gap-1 rounded-2xl bg-canvas p-4">
+          <Text className="font-body-bold text-sm text-ink">Ton suivi arrive bientôt</Text>
+          <Text className="font-body text-[13px] leading-[18px] text-ink-muted">
+            Encore quelques matchs notés et on te dira ce qui progresse, ce qui coince, et comment
+            t’améliorer.
+          </Text>
+        </View>
+      )}
+    </View>
+  );
+}
+
+const REMARK_LOOKS: Record<Remark['kind'], { icon: IconName; color: ColorToken; text: string }> = {
+  progress: { icon: 'trend-up', color: 'success', text: 'text-success' },
+  work: { icon: 'target', color: 'series-4', text: 'text-series-4' },
+  stats: { icon: 'trophy', color: 'brand', text: 'text-brand' },
+};
+
+/** One remark: a slanted chip with its icon, the kind and its number, the title, the advice. */
+function RemarkRow({ remark }: { remark: Remark }) {
+  const { colors } = useTheme();
+  const look = REMARK_LOOKS[remark.kind];
+  return (
+    <View
+      accessible
+      accessibilityLabel={remark.spoken}
+      className="flex-row items-start gap-3 rounded-2xl bg-canvas p-3"
+    >
+      <View
+        className="h-[34px] w-[34px] items-center justify-center rounded-[9px] border-2 bg-surface"
+        style={{ borderColor: colors[look.color], transform: [{ skewX: '-8deg' }] }}
+      >
+        <View style={{ transform: [{ skewX: '8deg' }] }}>
+          <Icon name={look.icon} size={18} color={colors[look.color]} strokeWidth={2.4} />
+        </View>
+      </View>
+      <View className="min-w-0 flex-1 gap-0.5">
+        <View className="flex-row items-center justify-between gap-2">
+          <Text className={`font-body-bold text-[11px] uppercase tracking-wider ${look.text}`}>
+            {remark.label}
+          </Text>
+          <Text className={`font-display-bold text-[17px] ${look.text}`}>{remark.figure}</Text>
+        </View>
+        <Text className="font-body-bold text-sm leading-[18px] text-ink">{remark.title}</Text>
+        <Text className="font-body text-[13px] leading-[18px] text-ink-muted">{remark.body}</Text>
+      </View>
+    </View>
+  );
+}
+
+/**
+ * "Ton meilleur match" as a ticket that opens the match card: the title and where it leads on
+ * one line, then the day in a slanted yellow block with its year, the place in full, what the
+ * player did as chips, the rating.
+ */
+function BestMatchTicket({ best }: { best: BestMatch }) {
+  const { colors } = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="link"
+      accessibilityLabel={best.spoken}
+      onPress={() =>
+        router.navigate({ pathname: '/match-card', params: { matchId: best.matchId } })
+      }
+      className="gap-2 rounded-2xl border border-highlight/40 bg-canvas px-3 pb-2.5 pt-2 active:opacity-70"
+    >
+      <View className="flex-row items-center justify-between gap-2">
+        <View className="shrink flex-row items-center gap-1">
+          <Icon name="star" size={13} color={colors.brand} strokeWidth={2.4} />
+          <Text
+            numberOfLines={1}
+            className="font-body-bold text-[11px] uppercase tracking-wide text-brand"
+          >
+            Ton meilleur match
+          </Text>
+        </View>
+        <View className="flex-row items-center">
+          <Text className="font-body-semibold text-[11px] text-brand">Carte du match</Text>
+          <Icon name="chevron-right" size={14} color={colors.brand} strokeWidth={2.4} />
+        </View>
+      </View>
+      <View className="flex-row items-center gap-2.5">
+        <View
+          className="h-[50px] w-[42px] items-center justify-center rounded-lg bg-highlight"
+          style={{ transform: [{ skewX: '-8deg' }] }}
+        >
+          <View className="items-center" style={{ transform: [{ skewX: '8deg' }] }}>
+            <Text className="font-display-bold text-xl leading-5 text-on-highlight">
+              {best.day}
+            </Text>
+            <Text className="font-display-bold text-[11px] uppercase leading-3 text-on-highlight">
+              {best.month}
+            </Text>
+            <Text className="font-body-bold text-[9px] leading-3 text-on-highlight">
+              {best.year}
+            </Text>
+          </View>
+        </View>
+        <View className="min-w-0 flex-1 gap-1">
+          {best.place ? (
+            <Text className="font-body-bold text-sm leading-[17px] text-ink">{best.place}</Text>
+          ) : null}
+          {best.chips.length > 0 ? (
+            <View className="flex-row flex-wrap gap-1.5">
+              {best.chips.map((chip) => (
+                <View key={chip} className="rounded-md bg-raised px-1.5 py-px">
+                  <Text className="font-body-semibold text-[11px] text-ink">{chip}</Text>
+                </View>
+              ))}
+            </View>
+          ) : null}
+        </View>
+        <View className="items-center">
+          <Text className="font-display-bold text-[28px] leading-7 text-brand">{best.rating}</Text>
+          <Text className="font-body text-[10px] text-ink-muted">de moyenne</Text>
+        </View>
+      </View>
+    </Pressable>
   );
 }
 
