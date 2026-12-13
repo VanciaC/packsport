@@ -135,18 +135,46 @@ public class PlayerCardService {
             int ratedBy = (int) received.stream().map(PlayerRating::getRaterId).distinct().count();
             int matchesRated = (int) received.stream().map(PlayerRating::getMatchId).distinct().count();
             OptionalDouble overall = current.summary().overall();
-            List<PlayedMatch> played = playedInPeriod(matches.playedBy(playerId, sport.code()), period, selection);
+            List<PlayedMatch> playedInSport = matches.playedBy(playerId, sport.code());
+            List<PlayedMatch> played = playedInPeriod(playedInSport, period, selection);
+            boolean showTitles = profile.showManOfTheMatch();
             return new PlayerCard(profile, sport.code(), period, selection.periodStart(), ratedBy, matchesRated,
                     overall, RatingCalculator.change(overall, earlier.summary().overall()), categories, fairPlay,
                     atoutTitle(sport, profile.cardAtout(sport.code())), played.size(), statTotals(sport, played),
-                    profile.showManOfTheMatch()
-                            ? manOfTheMatch.titlesOf(playerId, played.stream().map(PlayedMatch::matchId).toList())
-                            : null,
+                    showTitles ? titles(playerId, played) : null,
                     record(played),
                     locks.isEmpty() ? null : locks.get(0),
                     period.spansMatches() ? List.of() : signedRatings(sport, received),
-                    !period.spansMatches() && counted.withheld().contains(selection.matchId()));
+                    !period.spansMatches() && counted.withheld().contains(selection.matchId()),
+                    period.spansMatches()
+                            ? earlier(sport, playerId, playedEarlier(playedInSport, period, selection, now), showTitles)
+                            : null);
         });
+    }
+
+    private int titles(UUID playerId, List<PlayedMatch> played) {
+        return manOfTheMatch.titlesOf(playerId, played.stream().map(PlayedMatch::matchId).toList());
+    }
+
+    private PlayerCard.Earlier earlier(SportConfig sport, UUID playerId, List<PlayedMatch> played, boolean showTitles) {
+        return new PlayerCard.Earlier(played.size(), statTotals(sport, played),
+                showTitles ? titles(playerId, played) : null);
+    }
+
+    /**
+     * US-36: the matches the card is compared with, the window of the evolution (RG-17). For
+     * LAST_30_DAYS, days 31 to 60; for the other periods, the matches of the period played more
+     * than 30 days ago (every one before that for ALL_TIME).
+     */
+    private static List<PlayedMatch> playedEarlier(List<PlayedMatch> played, CardPeriod period, Selection selection,
+            Instant now) {
+        Instant until = now.minus(CardPeriod.EVOLUTION_SPAN);
+        Instant from = period == CardPeriod.LAST_30_DAYS ? until.minus(CardPeriod.EVOLUTION_SPAN)
+                : selection.periodStart();
+        return played.stream()
+                .filter(match -> match.playedAt().isBefore(until))
+                .filter(match -> from == null || !match.playedAt().isBefore(from))
+                .toList();
     }
 
     /**
@@ -193,9 +221,9 @@ public class PlayerCardService {
             Set<UUID> ids = new HashSet<>(byMatch.keySet());
             ids.addAll(lockedIds);
             Map<UUID, MatchSummary> summaries = matches.findSummaries(ids);
-            Map<UUID, MatchResult> results = matches.playedBy(playerId, sport.code()).stream()
-                    .filter(match -> match.result() != null)
-                    .collect(Collectors.toMap(PlayedMatch::matchId, PlayedMatch::result));
+            Map<UUID, PlayedMatch> played = matches.playedBy(playerId, sport.code()).stream()
+                    .collect(Collectors.toMap(PlayedMatch::matchId, match -> match));
+            Map<UUID, List<UUID>> winners = profile.showManOfTheMatch() ? manOfTheMatch.winnersOf(ids) : null;
             List<CardHistory.Entry> entries = summaries.values().stream()
                     .filter(match -> start.isEmpty() || !match.playedAt().isBefore(start.get()))
                     .filter(match -> match.attended(playerId))
@@ -214,9 +242,12 @@ public class PlayerCardService {
                                     locked ? OptionalDouble.empty() : summary.categories().get(i).value()));
                         }
                         Side side = match.sideOf(playerId).orElseThrow();
+                        PlayedMatch own = played.get(match.id());
                         return new CardHistory.Entry(match.id(), match.playedAt(), match.location(), side,
                                 nameOf(match, side), nameOf(match, side == Side.A ? Side.B : Side.A), match.score(),
-                                results.get(match.id()), overall, locked, categories);
+                                own == null ? null : own.result(), overall, locked, categories,
+                                statTotals(sport, own == null ? List.of() : List.of(own)),
+                                winners == null ? null : winners.getOrDefault(match.id(), List.of()).contains(playerId));
                     })
                     .toList();
             return new CardHistory(period, start.orElse(null), entries);

@@ -6,7 +6,10 @@ import com.packsport.sport.PeriodScore;
 import com.packsport.sport.Side;
 
 import java.time.Instant;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.OptionalDouble;
 import java.util.UUID;
 
@@ -34,14 +37,19 @@ public record CardHistory(CardPeriod period, Instant periodStart, List<Entry> ma
      *                     ratings stay hidden and the row only says it is waiting
      * @param categories   each radar category of this match, in the sport's order (US-31: the
      *                     progress of one category); each empty while hidden or locked
+     * @param stats        the player's own stats in it (US-17), in the sport's order, e.g. GOALS → 2;
+     *                     a stat not entered counts 0
+     * @param manOfTheMatch whether the player was man of the match in it (US-25, ties included);
+     *                     null if the player hides it
      */
     public record Entry(UUID matchId, Instant playedAt, String location, Side side, String ownName,
             String opponentName, List<PeriodScore> score, MatchResult result, OptionalDouble overall,
-            boolean locked, List<CategoryValue> categories) {
+            boolean locked, List<CategoryValue> categories, Map<String, Integer> stats, Boolean manOfTheMatch) {
 
         public Entry {
             score = List.copyOf(score);
             categories = List.copyOf(categories);
+            stats = Collections.unmodifiableMap(new LinkedHashMap<>(stats));
         }
     }
 

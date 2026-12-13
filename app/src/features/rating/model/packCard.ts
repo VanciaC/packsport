@@ -1,6 +1,8 @@
+import { agree, type Sex } from '@/shared/grammar';
+
 import { formatRating } from './cardDisplay';
-import type { HistoryEntry } from './cardHistory';
-import { isOneMatch, shortDate, type CardPeriod } from './cardPeriod';
+import { ownScore, RESULTS, type HistoryEntry } from './cardHistory';
+import { isOneMatch, type CardPeriod } from './cardPeriod';
 import type { RadarLine } from './myCard';
 import type { RecordSummary } from './record';
 
@@ -127,15 +129,63 @@ export function anonymousLine(ratedBy: number | undefined, signers: number): str
   return anonymous > 1 ? `+ ${anonymous} votes anonymes` : '+ 1 vote anonyme';
 }
 
-/** "Ton meilleur match" on the back of the card. */
-export type BestMatch = { matchId: string; line: string; spoken: string };
+/**
+ * "Ton meilleur match" on the back of the card, a ticket that opens the match card: the day in a
+ * yellow block ("26", "nov", "2026": the year, so a December match read in January is clear),
+ * the place in full, what the player did as chips, the rating.
+ */
+export type BestMatch = {
+  matchId: string;
+  day: string;
+  month: string;
+  year: string;
+  /** Null without a place. */
+  place: string | null;
+  /** "Victoire 5 – 3", "2 buts", "1 passe déc.", "Femme du match". */
+  chips: string[];
+  rating: string;
+  spoken: string;
+};
+
+const DATE_PARTS = new Intl.DateTimeFormat('fr-FR', {
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+  timeZone: 'Europe/Paris',
+});
+
+function dateParts(iso: string): { day: string; month: string; year: string } {
+  const parts = DATE_PARTS.formatToParts(new Date(iso));
+  const part = (type: Intl.DateTimeFormatPartTypes) =>
+    parts.find((found) => found.type === type)?.value ?? '';
+  // "déc." is short already: the block has no room for its dot.
+  return { day: part('day'), month: part('month').replace('.', ''), year: part('year') };
+}
+
+function statOf(entry: HistoryEntry, code: string): number {
+  return entry.stats?.find((stat) => stat.code === code)?.value ?? 0;
+}
+
+/** What the player did in the match: result and score, goals, assists, the title. */
+function chipsOf(entry: HistoryEntry, sex: Sex): string[] {
+  const chips: string[] = [];
+  const score = ownScore(entry);
+  if (entry.result)
+    chips.push(score ? `${RESULTS[entry.result].label} ${score}` : RESULTS[entry.result].label);
+  const goals = statOf(entry, 'GOALS');
+  if (goals > 0) chips.push(goals > 1 ? `${goals} buts` : '1 but');
+  const assists = statOf(entry, 'ASSISTS');
+  if (assists > 0) chips.push(assists > 1 ? `${assists} passes déc.` : '1 passe déc.');
+  if (entry.manOfTheMatch) chips.push(`${agree(sex, 'Homme', 'Femme')} du match`);
+  return chips;
+}
 
 /**
- * The match of the history with the highest overall (US-18 rows): "26 nov. · UrbanSoccer Lyon ·
- * 7.9 de moyenne". A locked match (RG-04) or one without a rating yet does not count; the latest
- * one wins a tie, the player remembers it better. None when no match counts.
+ * The match of the history with the highest overall (US-18 rows). A locked match (RG-04) or one
+ * without a rating yet does not count; the latest one wins a tie, the player remembers it
+ * better. None when no match counts.
  */
-export function bestMatch(entries: readonly HistoryEntry[]): BestMatch | null {
+export function bestMatch(entries: readonly HistoryEntry[], sex?: Sex): BestMatch | null {
   let best: HistoryEntry | null = null;
   for (const entry of entries) {
     if (entry.locked || entry.overall === null || entry.overall === undefined) continue;
@@ -152,12 +202,24 @@ export function bestMatch(entries: readonly HistoryEntry[]): BestMatch | null {
     }
   }
   if (!best?.matchId || !best.playedAt) return null;
-  const date = shortDate(best.playedAt);
-  const place = best.location?.trim();
+  const { day, month, year } = dateParts(best.playedAt);
+  const place = best.location?.trim() || null;
   const rating = formatRating(best.overall);
+  const chips = chipsOf(best, sex);
+  const said = [
+    `Ton meilleur match : le ${day} ${month} ${year}`,
+    place ? `à ${place}` : null,
+    ...chips,
+    `${rating} de moyenne`,
+  ];
   return {
     matchId: best.matchId,
-    line: [date, place, `${rating} de moyenne`].filter(Boolean).join(' · '),
-    spoken: `Ton meilleur match : le ${date}${place ? `, à ${place}` : ''}, ${rating} de moyenne`,
+    day,
+    month,
+    year,
+    place,
+    chips,
+    rating,
+    spoken: `${said.filter(Boolean).join(', ')}. Ouvre ta carte de ce match`,
   };
 }

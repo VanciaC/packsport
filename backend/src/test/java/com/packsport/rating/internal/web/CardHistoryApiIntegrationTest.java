@@ -99,6 +99,31 @@ class CardHistoryApiIntegrationTest {
     }
 
     @Test
+    void eachRowHasThePlayersOwnStatsAndTitle() {
+        // US-36: the best match on the back of the card shows them.
+        String scored = createMatchWithScore(daysAgo(5), 4, 1, "{\"GOALS\": 2, \"ASSISTS\": 1}");
+        unlock(scored);
+        rateByThree(scored, HIGH);
+        assertThat(mvc.put().uri("/api/matches/" + scored + "/man-of-the-match")
+                .header(HttpHeaders.AUTHORIZATION, testPlayers.bearer(teammates.get(1)))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"playerId\": \"" + target + "\"}")
+                .exchange()).hasStatusOk();
+        String quiet = createMatchWithScore(daysAgo(10), 0, 0);
+        unlock(quiet);
+        rateByThree(quiet, LOW);
+
+        MvcTestResult history = history("ALL_TIME");
+
+        assertThat(history).bodyJson().extractingPath("$.matches[0].stats[*].code").asArray()
+                .containsExactly("GOALS", "ASSISTS");
+        assertThat(history).bodyJson().extractingPath("$.matches[0].stats[*].value").asArray().containsExactly(2, 1);
+        assertThat(history).bodyJson().extractingPath("$.matches[0].manOfTheMatch").isEqualTo(true);
+        assertThat(history).bodyJson().extractingPath("$.matches[1].stats[*].value").asArray().containsExactly(0, 0);
+        assertThat(history).bodyJson().extractingPath("$.matches[1].manOfTheMatch").isEqualTo(false);
+    }
+
+    @Test
     void thePeriodFiltersTheMatches() {
         String old = createMatchWithScore(daysAgo(40), 3, 2);
         unlock(old);
@@ -265,6 +290,11 @@ class CardHistoryApiIntegrationTest {
 
     /** A match whose score was entered now, so its rating window is open. */
     private String createMatchWithScore(Instant playedAt, int sideA, int sideB) {
+        return createMatchWithScore(playedAt, sideA, sideB, null);
+    }
+
+    /** @param targetStats the target's stats, entered before the validation; null for none */
+    private String createMatchWithScore(Instant playedAt, int sideA, int sideB, String targetStats) {
         List<String> sideAPlayers = new ArrayList<>(teammates);
         sideAPlayers.add(target);
         testFriends.befriend(teammates.get(0), sideAPlayers, opponents);
@@ -289,6 +319,13 @@ class CardHistoryApiIntegrationTest {
                 .content("{\"periods\": [{\"sideA\": %d, \"sideB\": %d}]}".formatted(sideA, sideB))
                 .exchange();
         assertThat(score).hasStatusOk();
+        if (targetStats != null) {
+            assertThat(mvc.put().uri("/api/matches/" + matchId + "/players/" + target + "/stats")
+                    .header(HttpHeaders.AUTHORIZATION, testPlayers.bearer(teammates.get(0)))
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content("{\"stats\": " + targetStats + "}")
+                    .exchange()).hasStatusOk();
+        }
         // #269: rating opens once the creator validates the match.
         assertThat(mvc.post().uri("/api/matches/" + matchId + "/validation")
                 .header(HttpHeaders.AUTHORIZATION, testPlayers.bearer(teammates.get(0))).exchange()).hasStatusOk();

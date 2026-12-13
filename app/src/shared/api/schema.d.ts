@@ -228,22 +228,6 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  '/api/matches/{id}/withdrawal': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    post: operations['withdraw'];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
   '/api/matches/{id}/validation': {
     parameters: {
       query?: never;
@@ -254,6 +238,22 @@ export interface paths {
     get?: never;
     put?: never;
     post: operations['validate'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/matches/{id}/withdrawal': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['withdraw'];
     delete?: never;
     options?: never;
     head?: never;
@@ -1461,10 +1461,18 @@ export interface components {
     DeletionRequest: {
       password?: string;
     };
+    EarlierResponse: {
+      /** Format: int32 */
+      manOfTheMatch?: number;
+      /** Format: int32 */
+      matchesPlayed?: number;
+      stats?: components['schemas']['StatTotalResponse'][];
+    };
     EntryResponse: {
       categories?: components['schemas']['CategoryRatingResponse'][];
       location?: string;
       locked?: boolean;
+      manOfTheMatch?: boolean;
       /** Format: uuid */
       matchId?: string;
       opponentName?: string;
@@ -1478,6 +1486,7 @@ export interface components {
       score?: components['schemas']['PeriodScore'][];
       /** @enum {string} */
       side?: 'A' | 'B';
+      stats?: components['schemas']['StatResponse'][];
     };
     FairPlayResponse: {
       /** Format: double */
@@ -1638,6 +1647,7 @@ export interface components {
     MatchToRateResponse: {
       /** Format: date-time */
       closesAt?: string;
+      finished?: boolean;
       /** Format: int64 */
       leftToRate?: number;
       location?: string;
@@ -1656,7 +1666,6 @@ export interface components {
       sportCode?: string;
       /** Format: int32 */
       stillRating?: number;
-      finished?: boolean;
       teammates?: components['schemas']['RateablePlayerResponse'][];
     };
     MeResponse: {
@@ -1760,6 +1769,7 @@ export interface components {
       atout?: string;
       categories?: components['schemas']['CategoryResponse'][];
       displayName?: string;
+      earlier?: components['schemas']['EarlierResponse'];
       fairPlay?: components['schemas']['FairPlayResponse'];
       guest?: boolean;
       handle?: string;
@@ -1930,6 +1940,8 @@ export interface components {
     ReceivedMatchInvitationResponse: {
       /** Format: date-time */
       createdAt?: string;
+      /** Format: date-time */
+      expiresAt?: string;
       /** Format: uuid */
       invitedById?: string;
       invitedByName?: string;
@@ -1937,11 +1949,9 @@ export interface components {
       location?: string;
       /** Format: uuid */
       matchId?: string;
-      /** Format: date-time */
-      playedAt?: string;
       played?: boolean;
       /** Format: date-time */
-      expiresAt?: string;
+      playedAt?: string;
       /** @enum {string} */
       side?: 'A' | 'B';
       sideName?: string;
@@ -2117,6 +2127,11 @@ export interface components {
     Stat: {
       code?: string;
       name?: string;
+    };
+    StatResponse: {
+      code?: string;
+      /** Format: int32 */
+      value?: number;
     };
     StatTotalResponse: {
       code?: string;

@@ -10,6 +10,7 @@ import { RecordPanel } from './RecordPanel';
 import { StatTotals } from './StatTotals';
 import { formatRating } from '../model/cardDisplay';
 import { evolutionText, type CardPeriod } from '../model/cardPeriod';
+import type { FollowUp } from '../model/followUp';
 import { formatGap, hasSelfView, type RadarLine } from '../model/myCard';
 import { profileLine, recordLine, type BestMatch } from '../model/packCard';
 import { recordSummary } from '../model/record';
@@ -19,7 +20,7 @@ type PlayerCard = components['schemas']['PlayerCardResponse'];
 /**
  * The body of a card page, shared by "Mon Pack", a match card from the history (US-18) and a
  * player's profile opened from a link (US-61). Since #281: the card that turns over (its back:
- * fair-play, voters, signed ratings, best match), the season on one line, `top` (the period
+ * fair-play, voters, signed ratings or the follow-up, best match), the season on one line, `top` (the period
  * selector), then two folding sections: the profile (the radar chart, US-48, with the player's
  * own view, US-30, and the chosen branch's details, RG-17) and "Bilan". `bottom` closes the page
  * (the way to the card history). On a wide window (#123, #140) the card stays on the left and the
@@ -34,6 +35,7 @@ export function CardBody({
   top,
   bottom,
   best,
+  followUp,
   ownCard = true,
   title = 'Mon profil',
 }: {
@@ -46,6 +48,8 @@ export function CardBody({
   bottom?: ReactNode;
   /** "Ton meilleur match" on the back of the card ("Mon Pack" only). */
   best?: BestMatch | null;
+  /** "Ton suivi" on the back of the card (US-36, "Mon Pack" only). */
+  followUp?: FollowUp | null;
   /** False on someone else's profile: the card speaks of them, not to them. */
   ownCard?: boolean;
   /** The profile section: "Mon profil", or "Son profil" on someone else's (US-61). */
@@ -61,7 +65,7 @@ export function CardBody({
   ) : null;
   const cardFace = (
     <>
-      <PackCard card={card} best={best} ownCard={ownCard} />
+      <PackCard card={card} best={best} ownCard={ownCard} followUp={followUp} />
       <AnonymousWaitingNotice card={card} />
       <StatTotals card={card} tone="surface" withMatches />
     </>

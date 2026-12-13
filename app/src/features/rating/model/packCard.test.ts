@@ -161,9 +161,52 @@ describe('bestMatch', () => {
       ]),
     ).toEqual({
       matchId: 'b',
-      line: '26 nov. · UrbanSoccer Lyon · 7.9 de moyenne',
-      spoken: 'Ton meilleur match : le 26 nov., à UrbanSoccer Lyon, 7.9 de moyenne',
+      day: '26',
+      month: 'nov',
+      year: '2026',
+      place: 'UrbanSoccer Lyon',
+      chips: [],
+      rating: '7.9',
+      spoken:
+        'Ton meilleur match : le 26 nov 2026, à UrbanSoccer Lyon, 7.9 de moyenne. Ouvre ta carte de ce match',
     });
+  });
+
+  test('what the player did, as chips: result and score, goals, assists, the title', () => {
+    const best = bestMatch(
+      [
+        entry({
+          side: 'B',
+          score: [{ sideA: 3, sideB: 5 }],
+          result: 'WIN',
+          stats: [
+            { code: 'GOALS', value: 2 },
+            { code: 'ASSISTS', value: 1 },
+          ],
+          manOfTheMatch: true,
+        }),
+      ],
+      'WOMAN',
+    );
+    expect(best?.chips).toEqual(['Victoire 5 – 3', '2 buts', '1 passe déc.', 'Femme du match']);
+  });
+
+  test('no chip for a stat at zero or a title not won', () => {
+    const best = bestMatch([
+      entry({
+        result: 'DRAW',
+        score: [{ sideA: 2, sideB: 2 }],
+        stats: [{ code: 'GOALS', value: 0 }],
+        manOfTheMatch: false,
+      }),
+    ]);
+    expect(best?.chips).toEqual(['Nul 2 – 2']);
+  });
+
+  test('the year, so a December match read in January is clear', () => {
+    const best = bestMatch([entry({ playedAt: '2026-12-31T23:30:00Z' })]);
+    // Paris time: already the 1st of January.
+    expect([best?.day, best?.month, best?.year]).toEqual(['1', 'janv', '2027']);
   });
 
   test('the latest one on a tie', () => {
@@ -183,8 +226,12 @@ describe('bestMatch', () => {
     expect(best?.matchId).toBe('ok');
   });
 
-  test('without a place: the day and the rating', () => {
-    expect(bestMatch([entry({ location: null })])?.line).toBe('26 nov. · 7.0 de moyenne');
+  test('without a place: none, and the spoken line skips it', () => {
+    const best = bestMatch([entry({ location: '  ' })]);
+    expect(best?.place).toBeNull();
+    expect(best?.spoken).toBe(
+      'Ton meilleur match : le 26 nov 2026, 7.0 de moyenne. Ouvre ta carte de ce match',
+    );
   });
 
   test('none when no match counts', () => {

@@ -13,6 +13,10 @@ export type HistoryEntry = {
   result?: 'WIN' | 'DRAW' | 'LOSS' | null;
   overall?: number | null;
   locked?: boolean;
+  /** The player's own stats in the match (goals, assists). */
+  stats?: readonly { code?: string; value?: number }[];
+  /** Whether the player was man of the match in it; null if they hide it. */
+  manOfTheMatch?: boolean | null;
 };
 
 const WHEN: Record<HistoryPeriod, string> = {
@@ -48,7 +52,7 @@ export type HistoryRow = {
   spoken: string;
 };
 
-const RESULTS = {
+export const RESULTS = {
   WIN: { label: 'Victoire', tone: 'win' },
   DRAW: { label: 'Nul', tone: 'draw' },
   LOSS: { label: 'Défaite', tone: 'loss' },
@@ -79,7 +83,7 @@ export function historyRow(entry: HistoryEntry): HistoryRow {
 }
 
 /** Goals of each side over the periods (one in football), the player's side first. */
-function ownScore(entry: HistoryEntry): string | null {
+export function ownScore(entry: HistoryEntry): string | null {
   const periods = entry.score ?? [];
   if (periods.length === 0) return null;
   const a = periods.reduce((sum, period) => sum + (period.sideA ?? 0), 0);

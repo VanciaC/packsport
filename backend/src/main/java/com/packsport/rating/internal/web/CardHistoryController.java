@@ -52,22 +52,31 @@ class CardHistoryController {
      *                     shows it; null while hidden (RG-09) or locked
      * @param locked       RG-04: rate enough players of this match to see its ratings
      * @param categories   each radar category of this match, in the sport's order (US-31)
+     * @param stats        the player's own stats in it (goals, assists), in the sport's order
+     * @param manOfTheMatch whether the player was man of the match in it; null if they hide it
      */
     record EntryResponse(UUID matchId, Instant playedAt, String location, Side side, String ownName,
             String opponentName, List<PeriodScore> score, MatchResult result, Double overall, boolean locked,
-            List<CategoryRatingResponse> categories) {
+            List<CategoryRatingResponse> categories, List<StatResponse> stats, Boolean manOfTheMatch) {
 
         static EntryResponse from(CardHistory.Entry entry) {
             return new EntryResponse(entry.matchId(), entry.playedAt(), entry.location(), entry.side(),
                     entry.ownName(), entry.opponentName(), entry.score(), entry.result(), cardValue(entry.overall()),
                     entry.locked(), entry.categories().stream()
                             .map(category -> new CategoryRatingResponse(category.code(), cardValue(category.value())))
-                            .toList());
+                            .toList(),
+                    entry.stats().entrySet().stream().map(stat -> new StatResponse(stat.getKey(), stat.getValue()))
+                            .toList(),
+                    entry.manOfTheMatch());
         }
     }
 
     /** @param rating out of 10 with one decimal, as the card shows it; null under 3 raters or while locked */
     record CategoryRatingResponse(String code, Double rating) {
+    }
+
+    /** @param value the player's own count in the match, e.g. 2 goals */
+    record StatResponse(String code, int value) {
     }
 
     private static Double cardValue(OptionalDouble value) {

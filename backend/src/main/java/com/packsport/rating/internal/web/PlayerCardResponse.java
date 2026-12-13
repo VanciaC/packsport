@@ -8,6 +8,7 @@ import com.packsport.player.Sex;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.OptionalDouble;
 import java.util.UUID;
 
@@ -41,6 +42,9 @@ import java.util.UUID;
  *                      MATCH) and only in the player's own card; empty otherwise
  * @param anonymousWaiting RG-05: on the player's own one-match card, the match's only anonymous
  *                      rating waits for another one before it counts
+ * @param earlier       US-36: what the player did in the matches the card is compared with (the
+ *                      window of {@code overallChange}), for the follow-up on the back of their
+ *                      own card; null on someone else's card and on a one-match card
  */
 record PlayerCardResponse(
         UUID playerId,
@@ -68,7 +72,16 @@ record PlayerCardResponse(
         Sex sex,
         LockedMatchResponse lockedMatch,
         List<SignedRatingResponse> signedRatings,
-        boolean anonymousWaiting) {
+        boolean anonymousWaiting,
+        EarlierResponse earlier) {
+
+    /**
+     * @param matchesPlayed matches played in the compared window, rated or not
+     * @param stats         each stat of the sport added up over them, in order
+     * @param manOfTheMatch how many of them the player was man of the match in; null if hidden
+     */
+    record EarlierResponse(int matchesPlayed, List<StatTotalResponse> stats, Integer manOfTheMatch) {
+    }
 
     /**
      * "Hugo t'a donné 7.5" (US-58).
@@ -122,15 +135,22 @@ record PlayerCardResponse(
                 card.player().cardStrongFoot(), card.player().guest(), card.sportCode(), card.period(), card.periodStart(),
                 card.ratedBy(), card.matchesRated(), cardRating(card.overall()), raw(card.overall()),
                 cardRating(card.overallChange()), categories, fairPlay, card.atout(), card.matchesPlayed(),
-                card.statTotals().entrySet().stream()
-                        .map(total -> new StatTotalResponse(total.getKey(), total.getValue()))
-                        .toList(),
+                totals(card.statTotals()),
                 card.manOfTheMatch(),
                 new RecordResponse(card.record().wins(), card.record().draws(), card.record().losses()),
                 card.player().sex(),
                 ownCard && card.lock() != null ? lockedMatch(card.lock()) : null,
                 ownCard ? card.signedRatings().stream().map(PlayerCardResponse::signedRating).toList() : List.of(),
-                ownCard && card.anonymousWaiting());
+                ownCard && card.anonymousWaiting(),
+                ownCard && card.earlier() != null ? earlier(card.earlier()) : null);
+    }
+
+    private static List<StatTotalResponse> totals(Map<String, Integer> totals) {
+        return totals.entrySet().stream().map(total -> new StatTotalResponse(total.getKey(), total.getValue())).toList();
+    }
+
+    private static EarlierResponse earlier(PlayerCard.Earlier earlier) {
+        return new EarlierResponse(earlier.matchesPlayed(), totals(earlier.statTotals()), earlier.manOfTheMatch());
     }
 
     private static SignedRatingResponse signedRating(PlayerCard.SignedRating signed) {

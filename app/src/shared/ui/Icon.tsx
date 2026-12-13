@@ -24,7 +24,9 @@ export type IconName =
   | 'settings'
   | 'flip'
   | 'pencil'
-  | 'eye-off';
+  | 'eye-off'
+  | 'trend-up'
+  | 'target';
 
 export function Icon({
   name,
@@ -56,6 +58,17 @@ export function Icon({
       {name === 'pencil' ? (
         // Edit what it sits on (a team's crest, #175).
         <Path {...stroke} d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4z M14.5 5.5l3 3" />
+      ) : null}
+      {name === 'trend-up' ? (
+        // A line going up: a category in progress (US-36).
+        <Path {...stroke} d="M4 17l6-6 4 4 6-7M14 8h6v6" />
+      ) : null}
+      {name === 'target' ? (
+        // Two rings: the point to work on (US-36).
+        <>
+          <Circle {...stroke} cx={12} cy={12} r={8} />
+          <Circle {...stroke} cx={12} cy={12} r={3} />
+        </>
       ) : null}
       {name === 'flip' ? (
         // Two arrows chasing each other: turn the card over (#222).
