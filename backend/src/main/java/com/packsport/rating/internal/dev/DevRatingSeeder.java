@@ -41,6 +41,10 @@ import java.util.UUID;
  * varies around it by one point at most. On top of it, the matches oldest to latest move the
  * level ({@link #FORM}: rising with a dip) and each category a little apart, so the progress
  * curves have a shape (#52). A fixed seed keeps the demo the same on every reset.
+ * <p>
+ * #56: Alice, the demo login, follows her own curve ({@link #ALICE_FORM}), without the random
+ * part: a big jump halfway, so her progress badge reaches its last level (legend) and her peak
+ * the one before (diamond) once her latest card is revealed.
  */
 @Component
 @Profile("dev")
@@ -54,6 +58,13 @@ class DevRatingSeeder implements ApplicationRunner {
      * middle. Half points, like the sliders; past the end, the last value.
      */
     static final double[] FORM = {-1.5, -1.0, -0.5, -1.0, 0.5, 1.0};
+
+    /**
+     * Alice's points over her level (4), match after match (#56): about 3.3 on her first three
+     * matches, 8.2 on her last three. A rise of 4.8 (progress, legend from 4.0) and a peak of 8.2
+     * (diamond from 8.0, legend from 8.5).
+     */
+    static final double[] ALICE_FORM = {-1.0, -0.5, -0.5, 4.0, 4.0, 4.5};
 
     private final RatingService ratingService;
     private final PlayerRatingRepository ratings;
@@ -104,8 +115,10 @@ class DevRatingSeeder implements ApplicationRunner {
                 }
                 for (UUID rated : present) {
                     if (!rated.equals(rater)) {
-                        ratingService.rate(match.id(), rater, rated,
-                                scores(codes, level(allPlayers, rated) + form, index, random),
+                        boolean alice = rated.equals(allPlayers.getFirst());
+                        double target = level(allPlayers, rated)
+                                + (alice ? ALICE_FORM[Math.min(index, ALICE_FORM.length - 1)] : form);
+                        ratingService.rate(match.id(), rater, rated, scores(codes, target, index, random, !alice),
                                 allPlayers.indexOf(rater) % 3 == 2);
                         count++;
                     }
@@ -121,14 +134,18 @@ class DevRatingSeeder implements ApplicationRunner {
         return 4 + index % 6;
     }
 
-    private static Map<String, Double> scores(List<String> codes, double level, int matchIndex, Random random) {
+    /** {@code spread}: each rating varies at random around the level; without it, only the category does. */
+    private static Map<String, Double> scores(List<String> codes, double level, int matchIndex, Random random,
+                                              boolean spread) {
         Map<String, Double> scores = new LinkedHashMap<>();
         for (int i = 0; i < codes.size(); i++) {
             String code = codes.get(i);
             // Each category half a point above or below, turning with the matches: their curves differ.
             double category = ((matchIndex + i) % 3 - 1) * RatingCalculator.STEP;
             // Then level - 1 to level + 1 by half points, like the apps' sliders.
-            double value = level + category + (random.nextInt(5) - 2) * RatingCalculator.STEP;
+            // Drawn even without spread, so the other players' ratings stay the same as before.
+            int noise = random.nextInt(5) - 2;
+            double value = level + category + (spread ? noise * RatingCalculator.STEP : 0);
             scores.put(code, Math.clamp(value, RatingCalculator.MIN_RATING, RatingCalculator.MAX_RATING));
         }
         return scores;

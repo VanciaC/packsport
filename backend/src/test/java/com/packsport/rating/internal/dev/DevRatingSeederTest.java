@@ -10,6 +10,7 @@ import com.packsport.rating.internal.service.PlayerCard;
 import com.packsport.rating.internal.model.CardPeriod;
 import com.packsport.rating.internal.service.CardHistory;
 import com.packsport.rating.internal.service.PlayerCardService;
+import com.packsport.rating.internal.service.RatingWindow;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -40,12 +41,20 @@ class DevRatingSeederTest {
     @Autowired
     private PlayerCardService cards;
 
+    /** The demo matches open for rating: not Alice's older season (#56), validated long ago. */
+    private List<MatchSummary> rated() {
+        Instant now = Instant.now();
+        return matches.findWithScore().stream()
+                .filter(match -> RatingWindow.isOpen(match.ratingOpensAt(), now))
+                .toList();
+    }
+
     @Test
     void ratesEveryOtherPlayerInEachMatchWithAScore() {
         List<PlayerRating> all = ratings.findAll();
-        List<MatchSummary> scored = matches.findWithScore();
+        List<MatchSummary> scored = rated();
 
-        assertThat(scored).isNotEmpty();
+        assertThat(scored).hasSize(6);
         UUID bob = players.findAllIds().get(1);
         MatchSummary latest = scored.getLast();
         // The scored demo matches have no guest: n players give n - 1 ratings each, except Bob
@@ -67,10 +76,10 @@ class DevRatingSeederTest {
         PlayerCard card = cards.card(bob, "FOOTBALL").orElseThrow();
 
         assertThat(card.lock()).isNotNull();
-        assertThat(card.lock().matchId()).isEqualTo(matches.findWithScore().getLast().id());
+        assertThat(card.lock().matchId()).isEqualTo(rated().getLast().id());
         assertThat(card.lock().rated()).isZero();
         // Every other scored match Bob played in counts.
-        long bobsOthers = matches.findWithScore().stream()
+        long bobsOthers = rated().stream()
                 .filter(match -> match.attended(bob) && !match.id().equals(card.lock().matchId()))
                 .count();
         assertThat(card.matchesRated()).isEqualTo((int) bobsOthers);
@@ -89,6 +98,23 @@ class DevRatingSeederTest {
         assertThat(overall).hasSize(6);
         assertThat(overall.getFirst()).isGreaterThan(overall.getLast());
         assertThat(overall.stream().distinct()).hasSizeGreaterThan(3);
+    }
+
+    @Test
+    void alicesRatingJumpsToShowEveryBadgeLevel() {
+        UUID alice = players.findAllIds().getFirst();
+
+        CardHistory history = cards.history(alice, "FOOTBALL", CardPeriod.ALL_TIME, Instant.now()).orElseThrow();
+
+        // #56: latest first. Her last three against her first three: a rise past 4.0 (progress,
+        // legend) to a mean from 8.0 to 8.5 (peak, diamond).
+        List<Double> overall = history.matches().stream()
+                .map(entry -> entry.overall().orElseThrow())
+                .toList();
+        double last = overall.subList(0, 3).stream().mapToDouble(Double::doubleValue).average().orElseThrow();
+        double first = overall.subList(3, 6).stream().mapToDouble(Double::doubleValue).average().orElseThrow();
+        assertThat(last - first).isGreaterThanOrEqualTo(4.0);
+        assertThat(last).isBetween(8.0, 8.49);
     }
 
     @Test
