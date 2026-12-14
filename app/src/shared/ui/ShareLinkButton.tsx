@@ -4,6 +4,7 @@ import { Platform, Share, View } from 'react-native';
 
 import { Button } from './Button';
 import { Notice } from './Notice';
+import { useToast } from './ToastProvider';
 
 type Shared = 'shared' | 'copied' | 'cancelled' | 'failed';
 
@@ -18,6 +19,7 @@ export function ShareLinkButton({
   label = 'Partager',
   size = 'sm',
   accessibilityLabel,
+  iconOnly = false,
 }: {
   /** The page, e.g. "/players/123". */
   path: string;
@@ -26,6 +28,74 @@ export function ShareLinkButton({
   label?: string;
   size?: 'sm' | 'md';
   /** For screen readers, when the label is short: "Partager le lien de Zizou". */
+  accessibilityLabel?: string;
+  /**
+   * Only the share icon, in a corner (a profile's header on a phone, #289): what happened is
+   * said in a toast, as there is no room under it for a notice.
+   */
+  iconOnly?: boolean;
+}) {
+  if (iconOnly) {
+    return (
+      <ShareIcon
+        path={path}
+        title={title}
+        accessibilityLabel={accessibilityLabel ?? label}
+        size={size}
+      />
+    );
+  }
+  return (
+    <ShareWithNotice
+      path={path}
+      title={title}
+      label={label}
+      size={size}
+      accessibilityLabel={accessibilityLabel}
+    />
+  );
+}
+
+function ShareIcon({
+  path,
+  title,
+  accessibilityLabel,
+  size,
+}: {
+  path: string;
+  title: string;
+  accessibilityLabel: string;
+  size: 'sm' | 'md';
+}) {
+  const toast = useToast();
+  const url = Linking.createURL(path);
+  return (
+    <Button
+      label={accessibilityLabel}
+      icon="share"
+      iconOnly
+      variant="secondary"
+      size={size}
+      onPress={async () => {
+        const result = await share(url, title);
+        if (result === 'copied') toast('Lien copié.');
+        if (result === 'failed') toast(`Copie ce lien pour le partager : ${url}`);
+      }}
+    />
+  );
+}
+
+function ShareWithNotice({
+  path,
+  title,
+  label,
+  size,
+  accessibilityLabel,
+}: {
+  path: string;
+  title: string;
+  label: string;
+  size: 'sm' | 'md';
   accessibilityLabel?: string;
 }) {
   const [result, setResult] = useState<Shared | null>(null);

@@ -26,7 +26,7 @@ export { PageHeader } from './PageHeader';
 export { Panel } from './Panel';
 export { PlayerLink } from './PlayerLink';
 export { Scoreboard, type ScoreboardSide } from './Scoreboard';
-export { ScoreBoxes, type ScorePeriod } from './ScoreBoxes';
+export { ScoreBox, ScoreBoxes, type ScorePeriod } from './ScoreBoxes';
 export { Screen } from './Screen';
 export { SectionTitle } from './SectionTitle';
 export { sheetState } from './sheetState';

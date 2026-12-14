@@ -128,6 +128,7 @@ export default function SignedInLayout() {
               <TabTrigger name="teams" href="/teams" style={HIDDEN} />
               <TabTrigger name="friends" href="/friends" style={HIDDEN} />
               <TabTrigger name="team" href="/team" style={HIDDEN} />
+              <TabTrigger name="player" href="/player" style={HIDDEN} />
               <TabTrigger name="new-team" href="/new-team" style={HIDDEN} />
             </SideNav>
           </TabList>
@@ -172,6 +173,7 @@ export default function SignedInLayout() {
             <TabTrigger name="teams" href="/teams" style={HIDDEN} />
             <TabTrigger name="friends" href="/friends" style={HIDDEN} />
             <TabTrigger name="team" href="/team" style={HIDDEN} />
+            <TabTrigger name="player" href="/player" style={HIDDEN} />
             <TabTrigger name="new-team" href="/new-team" style={HIDDEN} />
           </TabBar>
         </TabList>
