@@ -1,9 +1,9 @@
-import { centerDetail, centerLabel, searchableText } from './centers';
+import { centerDetail, centerLabel, highlight, searchableText } from './centers';
 
 describe('searchableText', () => {
-  it('waits for two characters', () => {
-    expect(searchableText(' t ', null)).toBeNull();
-    expect(searchableText(' to ', null)).toBe('to');
+  it('waits for three characters (#292)', () => {
+    expect(searchableText(' to ', null)).toBeNull();
+    expect(searchableText(' tou ', null)).toBe('tou');
   });
 
   it('does not search again for the center just picked', () => {
@@ -36,5 +36,30 @@ describe('centerDetail', () => {
     expect(centerDetail({ city: 'Orsay', postalCode: null, pitchCount: 1 })).toBe(
       'Orsay · 1 terrain',
     );
+  });
+});
+
+describe('highlight (#292)', () => {
+  const bold = (name: string, query: string) =>
+    highlight(name, query)
+      .filter((piece) => piece.match)
+      .map((piece) => piece.text);
+
+  it('marks each word at the start of a word of the name first', () => {
+    expect(bold('Soccer Park Villeurbanne', 'urban s')).toEqual(['S', 'urban']);
+    expect(bold('Urban Five Lyon', 'urban')).toEqual(['Urban']);
+  });
+
+  it('ignores accents and case, and keeps the name as written', () => {
+    expect(bold('Le Cinq de Saint-Étienne', 'etien')).toEqual(['Étien']);
+    expect(
+      highlight('Le Cinq de Saint-Étienne', 'etien')
+        .map((piece) => piece.text)
+        .join(''),
+    ).toBe('Le Cinq de Saint-Étienne');
+  });
+
+  it('marks nothing for a word the name does not have', () => {
+    expect(bold('Soccer Park', 'socer')).toEqual([]);
   });
 });

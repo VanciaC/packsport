@@ -29,7 +29,8 @@ export type IconName =
   | 'pencil'
   | 'eye-off'
   | 'trend-up'
-  | 'target';
+  | 'target'
+  | 'pin';
 
 export function Icon({
   name,
@@ -179,6 +180,15 @@ export function Icon({
           <Circle {...stroke} cx={5} cy={18} r={2} />
           <Path {...stroke} d="M7 16.5C10 9 14 6.5 20 6" />
           <Path {...stroke} d="M16.5 3.5L20 6l-2.6 3.3" />
+        </>
+      ) : null}
+      {name === 'pin' ? (
+        <>
+          <Path
+            {...stroke}
+            d="M12 21s-6.5-6.1-6.5-11.2A6.5 6.5 0 0 1 18.5 9.8C18.5 14.9 12 21 12 21z"
+          />
+          <Circle {...stroke} cx={12} cy={9.8} r={2.4} />
         </>
       ) : null}
       {name === 'clock' ? (

@@ -2902,7 +2902,7 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/centers?query=lyon",
+              "raw": "{{baseUrl}}/api/centers?query=urban s",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -2913,11 +2913,11 @@
               "query": [
                 {
                   "key": "query",
-                  "value": "lyon"
+                  "value": "urban s"
                 }
               ]
             },
-            "description": "#89. Sports centers whose name, postal code or city contain every word of the query, accents ignored: up to 20. With the dev profile, demo centers (Lyon, Villeurbanne, Paris, Saint-Étienne, Marseille, Toulouse); with PACKSPORT_CENTERS_IMPORT_ENABLED=true, the centers of Data ES too."
+            "description": "#89, #292. Sports centers for the query, accents and case ignored, typos forgiven (\"socer lyon\"): up to 20, the likeliest first (the start of a name before a city). Under 3 characters: an empty list. With the dev profile, 19 made-up demo centers, several alike (\"Urban Five\", \"Five Arena\")."
           }
         },
         {
