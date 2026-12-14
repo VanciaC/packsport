@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import type { ReactNode } from 'react';
 import { Pressable } from 'react-native';
+import { zoomFrom } from './zoomOrigin';
 
 /**
  * Opens a player's profile (US-61) when its content is tapped: a photo and a name, in a list of
@@ -23,7 +24,10 @@ export function PlayerLink({
     <Pressable
       accessibilityRole="link"
       accessibilityLabel={`Voir le profil de ${name}`}
-      onPress={() => router.push({ pathname: '/players/[id]', params: { id: playerId } })}
+      onPress={(event) => {
+        zoomFrom(event);
+        router.push({ pathname: '/players/[id]', params: { id: playerId } });
+      }}
       className={`active:opacity-70 ${className ?? ''}`}
     >
       {children}

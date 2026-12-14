@@ -1,7 +1,7 @@
 import { Pressable, Text, View } from 'react-native';
 
 import { useTheme } from '@/shared/theme';
-import { Icon } from '@/shared/ui';
+import { Icon, zoomFrom } from '@/shared/ui';
 
 import type { HistoryRow, ResultTone } from '../model/cardHistory';
 
@@ -24,7 +24,10 @@ export function HistoryRowItem({ row, onPress }: { row: HistoryRow; onPress: () 
       accessibilityRole="button"
       accessibilityLabel={row.spoken}
       accessibilityHint={row.locked ? 'Ouvre la page Noter' : 'Ouvre la carte de ce match'}
-      onPress={onPress}
+      onPress={(event) => {
+        zoomFrom(event);
+        onPress();
+      }}
       className="flex-row items-center gap-4 rounded-2xl border border-line bg-surface p-3 pl-4 active:border-brand active:bg-raised"
     >
       <View className="flex-1 gap-1">

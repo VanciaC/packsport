@@ -3,7 +3,7 @@ import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 
 import { apiUrl } from '@/shared/config';
 import { useTheme } from '@/shared/theme';
-import { Avatar, Icon, Panel, type IconName } from '@/shared/ui';
+import { Avatar, Icon, Panel, type IconName, zoomFrom } from '@/shared/ui';
 
 import { useTeamStats, type TeamStats } from '../api/useTeamManagement';
 import {
@@ -188,7 +188,10 @@ function RecentMatches({ matches }: { matches: NonNullable<TeamStats['recent']> 
             key={match.matchId}
             accessibilityRole="link"
             accessibilityLabel={`${resultWord(result)} contre ${opponent}, ${match.goalsFor} à ${match.goalsAgainst}, ${matchDay(match.playedAt)}`}
-            onPress={() => router.push({ pathname: '/match', params: { id: match.matchId ?? '' } })}
+            onPress={(event) => {
+              zoomFrom(event);
+              router.push({ pathname: '/match', params: { id: match.matchId ?? '' } });
+            }}
             className="flex-row items-center gap-3 rounded-xl border border-line bg-canvas px-3 py-2.5"
           >
             <View className={`rounded-md px-2 py-1 ${RESULT_TONE[result]}`}>
