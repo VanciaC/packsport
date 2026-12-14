@@ -48,7 +48,9 @@ export function SocialScreen() {
   const friends = (
     <FriendsContent
       requests={false}
-      friendAction={(friend) => <InviteFriendToTeam friend={friend} />}
+      friendAction={(friend, done) => (
+        <InviteFriendToTeam friend={friend} onDone={done} size={done ? 'sm' : 'xs'} />
+      )}
     />
   );
 

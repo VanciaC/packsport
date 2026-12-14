@@ -20,7 +20,6 @@ export function ConfirmButton({
   confirmLabel,
   variant = 'primary',
   icon,
-  iconOnly = false,
   size = 'md',
   loading = false,
   disabled = false,
@@ -35,8 +34,6 @@ export function ConfirmButton({
   confirmLabel: string;
   variant?: 'primary' | 'secondary' | 'danger';
   icon?: IconName;
-  /** Only the icon on the button (see Button); the window still says it all. */
-  iconOnly?: boolean;
   size?: 'md' | 'sm' | 'xs';
   loading?: boolean;
   disabled?: boolean;
@@ -51,7 +48,6 @@ export function ConfirmButton({
         label={label}
         variant={variant}
         icon={icon}
-        iconOnly={iconOnly}
         size={size}
         loading={loading}
         disabled={disabled}

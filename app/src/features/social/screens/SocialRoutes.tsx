@@ -36,7 +36,11 @@ export function FriendsRoute() {
       tab="amis"
       wideScreen={
         // The friend feature does not know the teams: the button comes from here.
-        <FriendsScreen friendAction={(friend) => <InviteFriendToTeam friend={friend} />} />
+        <FriendsScreen
+          friendAction={(friend, done) => (
+            <InviteFriendToTeam friend={friend} onDone={done} size={done ? 'sm' : 'xs'} />
+          )}
+        />
       }
     />
   );

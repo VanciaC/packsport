@@ -73,35 +73,43 @@ export function MatchCard({
   // The player's side on the left, like on "Noter" and the match's page (#45).
   const [leftKey, rightKey] = match.mySide === 'B' ? (['B', 'A'] as const) : (['A', 'B'] as const);
 
-  const side = (key: 'A' | 'B', align: 'start' | 'end') => {
+  // Two rows (#289): the names and the score, then the faces and "5 contre 5", so the faces of
+  // both sides stay on the same line when only one name wraps.
+  const name = (key: 'A' | 'B', align: 'start' | 'end') => {
     const view = key === 'A' ? match.sideA : match.sideB;
     const mine = match.mySide === key;
     return (
-      <View className={`min-w-0 flex-1 gap-2 ${align === 'end' ? 'items-end' : ''}`}>
+      <View
+        className={`min-w-0 flex-1 flex-row items-center gap-2 ${align === 'end' ? 'flex-row-reverse' : ''}`}
+      >
         {/* #175: a side from a team shows its crest, on the outer edge of the card. */}
-        <View
-          className={`max-w-full flex-row items-center gap-2 ${align === 'end' ? 'flex-row-reverse' : ''}`}
+        {view?.teamId ? (
+          <Crest
+            name={sideLabel(view?.name, key)}
+            uri={apiUrl(view.crestUrl)}
+            color={view.color}
+            size={26}
+          />
+        ) : null}
+        {/* Never cut (#289): a long name wraps, and "· toi" stays with its last word. */}
+        <Text
+          className={`min-w-0 flex-shrink font-display-bold text-lg uppercase leading-6 ${mine ? 'text-brand' : 'text-ink'} ${align === 'end' ? 'text-right' : ''}`}
         >
-          {view?.teamId ? (
-            <Crest
-              name={sideLabel(view?.name, key)}
-              uri={apiUrl(view.crestUrl)}
-              color={view.color}
-              size={26}
-            />
-          ) : null}
-          {/* Never cut (#289): a long name wraps, at most 30 characters on two lines. */}
-          <Text
-            className={`flex-shrink font-display-bold text-lg uppercase leading-6 ${mine ? 'text-brand' : 'text-ink'} ${align === 'end' ? 'text-right' : ''}`}
-          >
-            {sideLabel(view?.name, key)}
-            {mine ? ' · toi' : ''}
-          </Text>
-        </View>
-        <Faces players={view?.players ?? []} align={align} size={compact ? 26 : 30} />
+          {sideLabel(view?.name, key)}
+          {mine ? '\u00a0·\u00a0toi' : ''}
+        </Text>
       </View>
     );
   };
+  const faces = (key: 'A' | 'B', align: 'start' | 'end') => (
+    <View className={`min-w-0 flex-1 ${align === 'end' ? 'items-end' : ''}`}>
+      <Faces
+        players={(key === 'A' ? match.sideA : match.sideB)?.players ?? []}
+        align={align}
+        size={compact ? 26 : 30}
+      />
+    </View>
+  );
 
   const when = (
     <Text numberOfLines={1} className="flex-1 font-body-semibold text-sm text-ink-muted">
@@ -146,9 +154,9 @@ export function MatchCard({
           {badges}
         </View>
       )}
-      <View className={`flex-row items-center ${compact ? 'gap-2' : 'gap-3'}`}>
-        {side(leftKey, 'start')}
-        <View className="items-center gap-1.5">
+      <View className="gap-2">
+        <View className={`flex-row items-center ${compact ? 'gap-2' : 'gap-3'}`}>
+          {name(leftKey, 'start')}
           {/* The winning score in green, the losing one in red, like everywhere else (#45). */}
           {sum ? (
             <ScoreBoxes
@@ -168,11 +176,15 @@ export function MatchCard({
               {toScore ? 'Score à saisir' : 'En attente'}
             </Text>
           )}
+          {name(rightKey, 'end')}
+        </View>
+        <View className={`flex-row items-center ${compact ? 'gap-2' : 'gap-3'}`}>
+          {faces(leftKey, 'start')}
           <Text className="font-body text-[11px] text-ink-muted">
             {match.playersPerSide} contre {match.playersPerSide}
           </Text>
+          {faces(rightKey, 'end')}
         </View>
-        {side(rightKey, 'end')}
       </View>
       {footer ? <View className="border-t border-line pt-3">{footer}</View> : null}
     </Pressable>

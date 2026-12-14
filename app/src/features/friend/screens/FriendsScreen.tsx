@@ -20,6 +20,7 @@ import {
 } from '@/shared/ui';
 
 import { useAddFriend, useFriends, useRemoveFriend, type Friend } from '../api/useFriends';
+import { FriendActions, removalMessage } from '../components/FriendActions';
 import { PersonRow } from '../components/PersonRow';
 import { friendStatusOf, pickableFriends } from '../model/friends';
 
@@ -36,7 +37,7 @@ export function FriendsScreen({
   friendAction,
 }: {
   /** A button on each friend's row: inviting them into a team, given by the route. */
-  friendAction?: (friend: Friend) => ReactNode;
+  friendAction?: (friend: Friend, done?: () => void) => ReactNode;
 } = {}) {
   return (
     <Screen insideTabs>
@@ -58,7 +59,7 @@ export function FriendsContent({
   friendAction,
 }: {
   requests?: boolean;
-  friendAction?: (friend: Friend) => ReactNode;
+  friendAction?: (friend: Friend, done?: () => void) => ReactNode;
 } = {}) {
   const { colors } = useTheme();
   const wide = useWideLayout();
@@ -174,21 +175,31 @@ export function FriendsContent({
                     <Text className="font-body text-sm text-ink-muted">Aucun ami de ce nom.</Text>
                   ) : (
                     shown.map((friend) => (
-                      // #289: on a phone, icons beside the name keep the row one line high.
+                      // #289: on a phone, one "…" beside the name keeps the row one line
+                      // high; it opens a window naming the actions.
                       <FriendRow key={friend.playerId} friend={friend} inlineActions={!wide}>
-                        {friendAction?.(friend)}
-                        <ConfirmButton
-                          label={`Retirer ${friend.displayName ?? ''} de mes amis`}
-                          icon={wide ? undefined : 'user-minus'}
-                          iconOnly={!wide}
-                          variant="danger"
-                          size="xs"
-                          title={`Retirer ${friend.displayName ?? ''} ?`}
-                          message={`${agree(friend.sex, 'Il', 'Elle')} ne pourra plus t’inscrire à ses matchs, ni toi aux siens. Tu pourras ${agree(friend.sex, 'le', 'la')} rajouter avec son identifiant.`}
-                          confirmLabel="Retirer"
-                          onConfirm={() => drop(friend.playerId)}
-                          disabled={busy}
-                        />
+                        {wide ? (
+                          <>
+                            {friendAction?.(friend)}
+                            <ConfirmButton
+                              label="Retirer"
+                              variant="danger"
+                              size="xs"
+                              title={`Retirer ${friend.displayName ?? ''} ?`}
+                              message={removalMessage(friend)}
+                              confirmLabel="Retirer"
+                              onConfirm={() => drop(friend.playerId)}
+                              disabled={busy}
+                            />
+                          </>
+                        ) : (
+                          <FriendActions
+                            friend={friend}
+                            action={friendAction ? (done) => friendAction(friend, done) : undefined}
+                            onRemove={() => drop(friend.playerId)}
+                            disabled={busy}
+                          />
+                        )}
                       </FriendRow>
                     ))
                   )}

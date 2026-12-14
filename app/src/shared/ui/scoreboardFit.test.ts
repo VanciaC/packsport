@@ -2,6 +2,7 @@ import {
   CENTER_GAP,
   CREST_GAP,
   MIN_TEXT_WIDTH,
+  ROUNDING_ROOM,
   scoreboardSideWidth,
   WIDE_CREST,
 } from './scoreboardFit';
@@ -18,9 +19,9 @@ describe('scoreboardSideWidth', () => {
     );
   });
 
-  test('gives both sides the width of the longer name', () => {
+  test('gives both sides the width of the longer name, with room for the rounding', () => {
     expect(scoreboardSideWidth({ names: [310.4, 150], board: 1100, center: 120 })).toBe(
-      Math.ceil(OUTSIDE_TEXT + 310.4),
+      Math.ceil(OUTSIDE_TEXT + 310.4 + ROUNDING_ROOM),
     );
   });
 

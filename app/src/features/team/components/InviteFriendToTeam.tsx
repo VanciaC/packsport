@@ -4,7 +4,7 @@ import { Modal, Pressable, Text, View } from 'react-native';
 import { apiUrl } from '@/shared/config';
 import { agree } from '@/shared/grammar';
 import { ThemeScope } from '@/shared/theme';
-import { Button, Crest, useErrorToast, useToast, useWideLayout } from '@/shared/ui';
+import { Button, Crest, useErrorToast, useToast } from '@/shared/ui';
 
 import { useInviteToTeam, useMyTeams } from '../api/useTeams';
 import { invitableTeams } from '../model/inviteFriend';
@@ -16,16 +16,24 @@ import { invitableTeams } from '../model/inviteFriend';
  */
 export function InviteFriendToTeam({
   friend,
+  onDone,
+  size = 'xs',
 }: {
   friend: { playerId?: string; displayName?: string; sex?: 'MAN' | 'WOMAN' };
+  /** Called when its window closes: the friend's actions window closes with it (#289). */
+  onDone?: () => void;
+  /** xs on a row of the list, sm in the friend's actions window (#289). */
+  size?: 'xs' | 'sm';
 }) {
   const teams = useMyTeams();
   const invite = useInviteToTeam();
   const toast = useToast();
   const setError = useErrorToast();
   const [open, setOpen] = useState(false);
-  // On a phone, a shield with a plus beside the name: the row keeps one line (#289).
-  const wide = useWideLayout();
+  const close = () => {
+    setOpen(false);
+    onDone?.();
+  };
   const choices = invitableTeams(teams.data ?? [], friend.playerId ?? '');
   if (choices.length === 0 || !friend.playerId) return null;
   const name = friend.displayName ?? '';
@@ -35,20 +43,19 @@ export function InviteFriendToTeam({
       <Button
         label="Inviter dans une équipe"
         accessibilityLabel={`Inviter ${friend.displayName ?? ''} dans une équipe`}
-        icon={wide ? 'team' : 'shield-plus'}
-        iconOnly={!wide}
+        icon="team"
         variant="secondary"
-        size="xs"
+        size={size}
         onPress={() => setOpen(true)}
       />
-      <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
+      <Modal visible={open} transparent animationType="fade" onRequestClose={() => close()}>
         {/* The theme's colours again: on the web the Modal is drawn outside the app's root. */}
         <ThemeScope>
           <View className="flex-1 items-center justify-center p-4">
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Fermer"
-              onPress={() => setOpen(false)}
+              onPress={() => close()}
               className="absolute inset-0 bg-canvas/80"
             />
             <View className="w-full max-w-md gap-4 rounded-2xl border-2 border-brand bg-surface p-5">
@@ -73,10 +80,8 @@ export function InviteFriendToTeam({
                       color={team.color}
                       size={36}
                     />
-                    <Text
-                      numberOfLines={1}
-                      className="min-w-0 flex-1 font-body-semibold text-sm text-ink"
-                    >
+                    {/* The team's name, never cut (#289): a long one wraps. */}
+                    <Text className="min-w-0 flex-1 font-body-semibold text-sm leading-5 text-ink">
                       {team.name}
                     </Text>
                     {status === 'INVITABLE' ? (
@@ -108,12 +113,7 @@ export function InviteFriendToTeam({
                 ))}
               </View>
               <View className="self-end">
-                <Button
-                  label="Fermer"
-                  variant="secondary"
-                  size="sm"
-                  onPress={() => setOpen(false)}
-                />
+                <Button label="Fermer" variant="secondary" size="sm" onPress={() => close()} />
               </View>
             </View>
           </View>

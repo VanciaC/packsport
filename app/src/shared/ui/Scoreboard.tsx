@@ -66,6 +66,19 @@ export function Scoreboard({
     undefined,
     undefined,
   ]);
+  // The names' heights on their lines: both sides take the taller, so when one name wraps the
+  // details and tags under them stay on the same lines (#289).
+  const [heights, setHeights] = useState<[number, number]>([0, 0]);
+  const nameHeight = Math.max(...heights);
+  const measureHeight = (index: 0 | 1) => (event: LayoutChangeEvent) => {
+    const height = event.nativeEvent.layout.height;
+    setHeights((before) => {
+      if (before[index] === height) return before;
+      const next: [number, number] = [...before];
+      next[index] = height;
+      return next;
+    });
+  };
   const [board, setBoard] = useState<number>();
   const [centerWidth, setCenterWidth] = useState<number>();
   const sideWidth = scoreboardSideWidth({ names, board, center: centerWidth });
@@ -110,8 +123,20 @@ export function Scoreboard({
       {wideCenter && !wide ? (
         <>
           <View className="flex-row items-start justify-center gap-6">
-            <Side side={left} align="end" wide={wide} />
-            <Side side={right} align="start" wide={wide} />
+            <Side
+              side={left}
+              align="end"
+              wide={wide}
+              nameHeight={nameHeight}
+              onNameLayout={measureHeight(0)}
+            />
+            <Side
+              side={right}
+              align="start"
+              wide={wide}
+              nameHeight={nameHeight}
+              onNameLayout={measureHeight(1)}
+            />
           </View>
           {middle}
         </>
@@ -121,9 +146,23 @@ export function Scoreboard({
           style={wide ? { gap: CENTER_GAP } : undefined}
           className={`flex-row justify-center ${wide ? 'items-center' : 'items-start gap-2'}`}
         >
-          <Side side={left} align="end" wide={wide} width={sideWidth} />
+          <Side
+            side={left}
+            align="end"
+            wide={wide}
+            width={sideWidth}
+            nameHeight={nameHeight}
+            onNameLayout={measureHeight(0)}
+          />
           {middle}
-          <Side side={right} align="start" wide={wide} width={sideWidth} />
+          <Side
+            side={right}
+            align="start"
+            wide={wide}
+            width={sideWidth}
+            nameHeight={nameHeight}
+            onNameLayout={measureHeight(1)}
+          />
         </View>
       )}
       {/* The two names on one line, out of sight: their widths size the sides (#289). */}
@@ -162,12 +201,18 @@ function Side({
   align,
   wide,
   width,
+  nameHeight,
+  onNameLayout,
 }: {
   side: ScoreboardSide;
   align: 'start' | 'end';
   wide: boolean;
   /** On a wide window, the width both sides share (scoreboardSideWidth). */
   width?: number;
+  /** The taller of the two names: the block of each name takes it (#289). */
+  nameHeight: number;
+  /** Reports this name's own height, to work out `nameHeight`. */
+  onNameLayout: (event: LayoutChangeEvent) => void;
 }) {
   const crest = (
     <Crest name={side.name} uri={side.crestUri} color={side.color} size={wide ? WIDE_CREST : 40} />
@@ -178,11 +223,14 @@ function Side({
     return (
       <View className="min-w-0 flex-1 items-center gap-1.5">
         {crest}
-        <Text
-          className={`text-center font-display text-lg uppercase leading-5 ${side.mine ? 'text-brand' : 'text-ink'}`}
-        >
-          {side.name}
-        </Text>
+        <View style={{ minHeight: nameHeight }} className="w-full">
+          <Text
+            onLayout={onNameLayout}
+            className={`text-center font-display text-lg uppercase leading-5 ${side.mine ? 'text-brand' : 'text-ink'}`}
+          >
+            {side.name}
+          </Text>
+        </View>
         {side.detail ? (
           <Text numberOfLines={1} className="font-body text-xs leading-4 text-ink-muted">
             {side.detail}
@@ -205,11 +253,15 @@ function Side({
   // when the board is too narrow for it on one line, it wraps.
   const text = (
     <View className={`min-w-0 flex-1 gap-1 ${align === 'end' ? 'items-end' : 'items-start'}`}>
-      <Text
-        className={`${NAME_WIDE} ${align === 'end' ? 'text-right' : 'text-left'} ${side.mine ? 'text-brand' : 'text-ink'}`}
-      >
-        {side.name}
-      </Text>
+      {/* The last lines of both names on the same line, whatever their number of lines. */}
+      <View style={{ minHeight: nameHeight }} className="max-w-full justify-end">
+        <Text
+          onLayout={onNameLayout}
+          className={`${NAME_WIDE} ${align === 'end' ? 'text-right' : 'text-left'} ${side.mine ? 'text-brand' : 'text-ink'}`}
+        >
+          {side.name}
+        </Text>
+      </View>
       <Text numberOfLines={1} className="h-4 font-body text-xs leading-4 text-ink-muted">
         {side.detail ?? ''}
       </Text>
