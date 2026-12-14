@@ -1,0 +1,197 @@
+import {
+  Anchor,
+  ArrowBigUpDash,
+  Award,
+  BadgeCheck,
+  BicepsFlexed,
+  Blend,
+  Cake,
+  Camera,
+  Castle,
+  Cat,
+  ChevronsUp,
+  CircleCheckBig,
+  ClipboardCheck,
+  Crosshair,
+  Crown,
+  Dice3,
+  Egg,
+  Equal,
+  Eye,
+  Fish,
+  Flame,
+  Footprints,
+  Ghost,
+  Globe,
+  Goal,
+  GraduationCap,
+  Hammer,
+  Handshake,
+  Heart,
+  HeartHandshake,
+  HeartPulse,
+  Hourglass,
+  House,
+  Infinity as InfinityIcon,
+  Landmark,
+  Layers,
+  Link,
+  ListChecks,
+  Moon,
+  MountainSnow,
+  Music,
+  Network,
+  PartyPopper,
+  Plane,
+  Radar,
+  Repeat2,
+  Ribbon,
+  Rocket,
+  Scale,
+  ScanEye,
+  Send,
+  Share2,
+  Shield,
+  ShieldCheck,
+  ShieldPlus,
+  Shirt,
+  Sparkle,
+  Sparkles,
+  Star,
+  Sun,
+  Sunrise,
+  Target,
+  Theater,
+  Timer,
+  Tornado,
+  TreePine,
+  TrendingUp,
+  Trophy,
+  Umbrella,
+  Undo2,
+  UserPlus,
+  Users,
+  WandSparkles,
+  Zap,
+  type LucideIcon,
+} from 'lucide-react-native';
+
+import { createElement } from 'react';
+
+import type { Badge, BadgeFamily } from '../model/badges';
+
+/**
+ * The picture of each badge (#56), from Lucide's icons (ISC licence): one that says the badge's
+ * title at a glance, a moon for "Oiseau de nuit", a cake for the anniversary of the first match.
+ */
+const ICONS: Record<string, LucideIcon> = {
+  // Progression
+  PROGRESS: TrendingUp,
+  PEAK: MountainSnow,
+  HARD_WORK: BicepsFlexed,
+  WEAK_SPOT: ShieldPlus,
+  LUCID: Eye,
+  ALL_ROUND: Radar,
+  PERSONAL_BEST: Award,
+  ON_THE_RISE: ChevronsUp,
+  BOUNCE_BACK: ArrowBigUpDash,
+  STEADY: Scale,
+  SELF_AWARE: ScanEye,
+  // Regularity
+  FIRST_MATCH: Footprints,
+  MATCHES: ClipboardCheck,
+  LOYAL: Anchor,
+  WEEK_STREAK: HeartPulse,
+  GLOBE_TROTTER: Globe,
+  TRAVELLER: Plane,
+  HOME_GROUND: House,
+  DOUBLE_WEEK: Repeat2,
+  WEEKEND: Sun,
+  EARLY_BIRD: Sunrise,
+  NIGHT_OWL: Moon,
+  VETERAN: Hourglass,
+  // Performance
+  FIRST_GOAL: Goal,
+  GOALS: Target,
+  ASSISTS: Send,
+  HAT_TRICK: Dice3,
+  FESTIVAL: Sparkles,
+  PLAYMAKER: Share2,
+  COMPLETE: CircleCheckBig,
+  SCORING_RUN: Zap,
+  WINS: Trophy,
+  WIN_STREAK: Flame,
+  UNBEATEN: ShieldCheck,
+  STEAMROLLER: Hammer,
+  NARROW: Timer,
+  CLEAN_SHEET: Shield,
+  // Recognition
+  MAN_OF_THE_MATCH: Star,
+  BACK_TO_BACK: BadgeCheck,
+  UNSTOPPABLE: Tornado,
+  UNSUNG: Ghost,
+  HERO_IN_DEFEAT: Umbrella,
+  MASTERCLASS: GraduationCap,
+  WELL_KNOWN: Users,
+  CELEBRITY: Camera,
+  ROCKET: Rocket,
+  MAGICIAN: WandSparkles,
+  CONDUCTOR: Music,
+  GUNNER: Crosshair,
+  ROCK: Castle,
+  GLUE: Link,
+  // Collective
+  TEAMMATE: HeartHandshake,
+  DILIGENT: ListChecks,
+  RECRUIT: UserPlus,
+  ARMBAND: Ribbon,
+  CAPTAIN: Crown,
+  MULTI_TEAM: Layers,
+  PILLAR: Landmark,
+  INSEPARABLE: InfinityIcon,
+  CLUB_LIFE: Shirt,
+  DUO: Handshake,
+  MIXER: Blend,
+  NETWORK: Network,
+  // Secret
+  NEW_YEAR: PartyPopper,
+  CHRISTMAS: TreePine,
+  VALENTINE: Heart,
+  APRIL_FOOL: Fish,
+  BASTILLE_DAY: Sparkle,
+  FRIDAY_13: Cat,
+  TEN_TEN: Equal,
+  NIL_NIL: Egg,
+  ONE_MAN_SHOW: Theater,
+  ANNIVERSARY: Cake,
+  PAYBACK: Undo2,
+};
+
+/** A badge added on the server before the app knows it: its family's picture. */
+const FAMILY_ICONS: Record<BadgeFamily, LucideIcon> = {
+  PROGRESSION: TrendingUp,
+  REGULARITY: ClipboardCheck,
+  PERFORMANCE: Target,
+  RECOGNITION: Star,
+  COLLECTIVE: Users,
+  SECRET: Sparkles,
+};
+
+export function badgeIcon(badge: Badge): LucideIcon {
+  return (badge.code && ICONS[badge.code]) || FAMILY_ICONS[badge.family];
+}
+
+/** The badge's picture, drawn with the stroke of the app's own icons. */
+export function BadgeIcon({
+  badge,
+  size,
+  color,
+  strokeWidth,
+}: {
+  badge: Badge;
+  size: number;
+  color: string;
+  strokeWidth: number;
+}) {
+  return createElement(badgeIcon(badge), { size, color, strokeWidth });
+}

@@ -16,10 +16,10 @@ export const ENTER_MS = 220;
 export const PAGE_MS = 240;
 
 /**
- * How a page's content moves into place (#289): a spring that overshoots a hair and settles,
- * livelier than an easing curve, done in about 350 ms.
+ * How a page's content moves into place (#289): a spring, done in about 350 ms. #56: damped so it
+ * settles without overshooting; the bounce read as too strong from page to page.
  */
-export const PAGE_SPRING = { damping: 16, stiffness: 200, mass: 0.9 } as const;
+export const PAGE_SPRING = { damping: 30, stiffness: 240, mass: 1 } as const;
 
 /** Quick off the mark, gentle on arrival, no bounce: the page settles, it doesn't land. */
 export const PAGE_EASING = Easing.bezier(0.22, 1, 0.36, 1);

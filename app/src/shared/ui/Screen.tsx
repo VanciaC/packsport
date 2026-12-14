@@ -17,7 +17,11 @@ import { PageMotionContext, RISE, RISING } from './pageMotion';
 import { takeZoom, zoomEntrance } from './zoomOrigin';
 import { AnchorContext, type AnchorRegistry } from './ScrollAnchor';
 import { anchorScrollY } from './scrollFocus';
+import { ScreenScrollContext, type ScreenScroll } from './screenScroll';
 import { useWideLayout } from './useWideLayout';
+
+/** How close to the bottom of the page, in px, a long list starts showing its next part. */
+const NEAR_END = 240;
 
 /**
  * The frame of every screen: safe areas (notch, home bar), the page background, and the
@@ -79,7 +83,7 @@ export function Screen({
     offset.setValue({ x: entrance.x, y: entrance.y });
     scale.setValue(entrance.scale);
     enter.setValue(0);
-    // The fade on a curve, the move and the zoom on a spring that lands with a slight bounce.
+    // The fade on a curve, the move and the zoom on a spring that settles without a bounce.
     const spring = { ...PAGE_SPRING, useNativeDriver: NATIVE_DRIVER };
     Animated.parallel([
       Animated.timing(enter, {
@@ -96,6 +100,30 @@ export function Screen({
   const { focus, at } = useLocalSearchParams<{ focus?: string; at?: string }>();
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const scrollY = useRef(0);
+  const viewport = useRef(0);
+  const content = useRef(0);
+  // #56: the parts of the page that load more near its end (useNearEnd).
+  const nearEndListeners = useRef(new Set<() => void>());
+  const nearEnd = (contentHeight: number) => {
+    content.current = contentHeight;
+    // Not before the window is measured: every page would look close to its end.
+    if (
+      nearEndListeners.current.size > 0 &&
+      viewport.current > 0 &&
+      contentHeight - (scrollY.current + viewport.current) < NEAR_END
+    ) {
+      nearEndListeners.current.forEach((listener) => listener());
+    }
+  };
+  const nearEndRef = useRef(nearEnd);
+  useEffect(() => {
+    nearEndRef.current = nearEnd;
+  });
+  // After each render too: a list that grew, or a page whose list arrived without changing its
+  // height (shorter than the window), may still leave the end in sight.
+  useEffect(() => {
+    nearEnd(content.current);
+  });
   const anchors = useRef(new Map<string, ComponentRef<typeof View>>());
   // The section a link asked for and not reached yet: it may still be loading.
   const pending = useRef<string | null>(null);
@@ -127,6 +155,30 @@ export function Screen({
     }
   }, [at, focus, reach]);
 
+  // #56: what a section of the page needs to keep the scroll steady as it changes (SectionStage).
+  const screenScroll = useMemo<ScreenScroll>(
+    () => ({
+      y: () => scrollY.current,
+      viewport: () => viewport.current,
+      content: () => content.current,
+      scrollTo: (y) => scroll.current?.scrollTo({ y: Math.max(0, y), animated: true }),
+      listenNearEnd: (listener) => {
+        nearEndListeners.current.add(listener);
+        return () => nearEndListeners.current.delete(listener);
+      },
+      checkNearEnd: () => nearEndRef.current(content.current),
+      topOf: (view, then) => {
+        const frame = scroll.current as unknown as ComponentRef<typeof View> | null;
+        if (!frame || !view) return;
+        frame.measureInWindow((_x, viewportTop) =>
+          view.measureInWindow((_vx, viewTop) =>
+            then(anchorScrollY(scrollY.current, viewTop, viewportTop)),
+          ),
+        );
+      },
+    }),
+    [],
+  );
   const registry = useMemo<AnchorRegistry>(
     () => ({
       register: (id, view) => {
@@ -149,7 +201,14 @@ export function Screen({
         ref={scroll}
         onScroll={(event) => {
           scrollY.current = event.nativeEvent.contentOffset.y;
+          viewport.current = event.nativeEvent.layoutMeasurement.height;
+          nearEnd(event.nativeEvent.contentSize.height);
         }}
+        onLayout={(event) => {
+          viewport.current = event.nativeEvent.layout.height;
+          nearEnd(content.current);
+        }}
+        onContentSizeChange={(_width, height) => nearEnd(height)}
         scrollEventThrottle={32}
         contentContainerClassName={`grow ${
           wide ? 'px-8 py-8' : insideTabs ? 'px-4 pb-6 pt-4' : 'px-4 py-8'
@@ -157,18 +216,22 @@ export function Screen({
         keyboardShouldPersistTaps="handled"
       >
         {/* Styled inline: className is not applied to Animated views. */}
-        <Animated.View
-          style={{
-            width: '100%',
-            alignSelf: 'center',
-            maxWidth: wide ? 1152 : 448,
-            gap: wide ? 24 : 20,
-            opacity: enter,
-            transform: [{ translateX: offset.x }, { translateY: offset.y }, { scale }],
-          }}
-        >
-          <AnchorContext.Provider value={registry}>{children}</AnchorContext.Provider>
-        </Animated.View>
+        <AnchorContext.Provider value={registry}>
+          <ScreenScrollContext.Provider value={screenScroll}>
+            <Animated.View
+              style={{
+                width: '100%',
+                alignSelf: 'center',
+                maxWidth: wide ? 1152 : 448,
+                gap: wide ? 24 : 20,
+                opacity: enter,
+                transform: [{ translateX: offset.x }, { translateY: offset.y }, { scale }],
+              }}
+            >
+              {children}
+            </Animated.View>
+          </ScreenScrollContext.Provider>
+        </AnchorContext.Provider>
       </ScrollView>
     </SafeAreaView>
   );

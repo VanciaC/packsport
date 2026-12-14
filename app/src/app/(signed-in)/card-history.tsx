@@ -1,1 +1,1 @@
-export { CardHistoryScreen as default } from '@/features/rating';
+export { PackHistoryRedirect as default } from '@/features/pack';

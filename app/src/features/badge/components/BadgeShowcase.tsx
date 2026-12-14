@@ -6,7 +6,7 @@ import { Button, Panel } from '@/shared/ui';
 
 import { usePlayerBadges } from '../api/useBadges';
 import { levelText } from '../model/badges';
-import { BadgeMedal } from './BadgeMedal';
+import { BadgeEmblem } from './BadgeEmblem';
 
 /**
  * A player's showcase on their profile (US-35, #56): the badges they unlocked, progression first.
@@ -26,7 +26,7 @@ export function BadgeShowcase({ playerId, mine }: { playerId: string; mine: bool
             label="Tous mes badges"
             variant="secondary"
             size="xs"
-            onPress={() => router.push('/badges')}
+            onPress={() => router.push('/card?section=badges')}
           />
         ) : undefined
       }
@@ -46,7 +46,7 @@ export function BadgeShowcase({ playerId, mine }: { playerId: string; mine: bool
               accessibilityLabel={`${badge.title}, ${levelText(badge)}`}
               className="w-24 items-center gap-1.5"
             >
-              <BadgeMedal badge={badge} size={48} />
+              <BadgeEmblem badge={badge} size={52} />
               <Text className="text-center font-body-semibold text-xs leading-4 text-ink">
                 {badge.title}
               </Text>

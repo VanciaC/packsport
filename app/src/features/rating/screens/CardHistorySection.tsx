@@ -1,21 +1,11 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator } from 'react-native';
 
-import { MyAvatarLink } from '@/features/account';
 import { MatchCard, useMyMatches } from '@/features/match';
 import { DEFAULT_SPORT } from '@/shared/config';
 import { useTheme } from '@/shared/theme';
-import {
-  BackButton,
-  EqualGrid,
-  Notice,
-  PageHeader,
-  Screen,
-  Segmented,
-  Title,
-  useWideLayout,
-} from '@/shared/ui';
+import { EqualGrid, Notice, Segmented, useWideLayout } from '@/shared/ui';
 
 import { useCardHistory } from '../api/useCardHistory';
 import { CardRatingFooter } from '../components/CardRatingFooter';
@@ -30,13 +20,12 @@ import { HISTORY_PERIODS, type HistoryPeriod } from '../model/cardPeriod';
  * home page);
  * then each match as the same card as in "Mes matchs" and "Noter", its card rating in the footer
  * with the change against the match before. Tapping one opens its card; a locked one (RG-04)
- * leads to "Noter". Opened from "Mon Pack", on the period it showed (`?period=`).
+ * leads to "Noter". "Historique", a section of "Mon Pack" (#56), opened on `period` (the card's).
  */
-export function CardHistoryScreen() {
+export function CardHistorySection({ period: initial }: { period?: string }) {
   const { colors } = useTheme();
   const wide = useWideLayout();
-  const params = useLocalSearchParams<{ period?: string }>();
-  const [period, setPeriod] = useState<HistoryPeriod>(asHistoryPeriod(params.period));
+  const [period, setPeriod] = useState<HistoryPeriod>(asHistoryPeriod(initial));
   const history = useCardHistory(DEFAULT_SPORT, period);
   // The match cards need the sides and faces, which "Mes matchs" already loads.
   const myMatches = useMyMatches();
@@ -44,12 +33,7 @@ export function CardHistoryScreen() {
   const changes = ratingChanges(entries);
 
   return (
-    <Screen insideTabs>
-      <PageHeader leading={<BackButton fallback="/card" />} action={<MyAvatarLink />}>
-        <Title subtitle="Tes cartes de match, de la plus récente à la plus ancienne">
-          Historique
-        </Title>
-      </PageHeader>
+    <>
       <Segmented options={HISTORY_PERIODS} value={period} onChange={setPeriod} label="Période" />
 
       {history.isPending ? (
@@ -98,7 +82,7 @@ export function CardHistoryScreen() {
           </EqualGrid>
         </>
       )}
-    </Screen>
+    </>
   );
 }
 

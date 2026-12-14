@@ -5,18 +5,20 @@ import { createContext } from 'react';
  * it settles in place. Tabs slide in from the side of the tab pressed, a page opened from
  * another one rises, a page you come back to only fades in. The background, the header and the
  * tab bar never move: only the content does. #289: further, with a zoom on pages that rise or
- * come back, and a spring that lands with a slight bounce.
+ * come back. #56: softer again, the player found it too strong, with no bounce. The sections of
+ * one page ("Noter", "Mon Pack") slide in sideways inside it (SectionSlide).
  */
+/** How a page comes in: from an offset, at a scale. */
 export type Entrance = { x: number; y: number; scale: number };
 
-/** How far a tab's content slides in from the side of the tab pressed (#289: was 10, too shy). */
-export const SLIDE = 40;
+/** How far a tab's content slides in from the side of the tab pressed (#289: 10 too shy, 40 too strong). */
+export const SLIDE = 24;
 /** How far a page opened from another one rises. */
-export const RISE = 28;
+export const RISE = 14;
 /** A page opened from another one grows from this size, like a card put on the table. */
-export const RISE_SCALE = 0.96;
-/** A page you come back to: a slight zoom along with the fade, so the change still reads. */
-export const RETURN_SCALE = 0.98;
+export const RISE_SCALE = 0.985;
+/** A page you come back to: a hint of zoom along with the fade, so the change still reads. */
+export const RETURN_SCALE = 0.995;
 
 /** The entrance of a page opened from another one, or of the first page shown. */
 export const RISING: Entrance = { x: 0, y: RISE, scale: RISE_SCALE };

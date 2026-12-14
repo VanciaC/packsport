@@ -1,5 +1,3 @@
-import type { IconName } from '@/shared/ui';
-
 /**
  * US-35 (#56), without React: how the showcase reads the badges the API sends, in the order it
  * sends them (progression first, spec §5).
@@ -84,56 +82,77 @@ export function progressRatio(badge: Badge): number | null {
   return Math.max(0, Math.min(1, badge.measure / badge.next));
 }
 
-/** "Or · niveau 3 sur 3", "Débloqué", "À débloquer". */
+/** "Or · niveau 3 sur 6", "Débloqué", "À débloquer". */
 export function levelText(badge: Badge): string {
   if (badge.level === 0) return badge.secret ? 'Secret' : 'À débloquer';
   if (!badge.tier) return 'Débloqué';
   return `${TIER_LABELS[badge.tier]} · niveau ${badge.level} sur ${badge.levels}`;
 }
 
-const ICONS: Record<string, IconName> = {
-  HARD_WORK: 'target',
-  LUCID: 'target',
-  SELF_AWARE: 'target',
-  MATCHES: 'calendar',
-  GLOBE_TROTTER: 'pin',
-  TRAVELLER: 'pin',
-  HOME_GROUND: 'pin',
-  EARLY_BIRD: 'clock',
-  NIGHT_OWL: 'clock',
-  ASSISTS: 'assist',
-  PLAYMAKER: 'assist',
-  COMPLETE: 'assist',
-  WINS: 'trophy',
-  WIN_STREAK: 'trophy',
-  UNBEATEN: 'shield',
-  CLEAN_SHEET: 'shield',
-  ROCK: 'shield',
-  ROCKET: 'boot',
-  MAGICIAN: 'boot',
-  CONDUCTOR: 'assist',
-  GUNNER: 'ball',
-  CELEBRITY: 'team',
-  WELL_KNOWN: 'team',
-  TEAMMATE: 'check',
-  DILIGENT: 'check',
-  RECRUIT: 'user-plus',
-  NETWORK: 'user-plus',
-  ARMBAND: 'trophy',
-  CAPTAIN: 'trophy',
-};
+/** The filter of the showcase: every badge, or one family. */
+export type BadgeFilter = 'ALL' | BadgeFamily;
 
-const FAMILY_ICONS: Record<BadgeFamily, IconName> = {
-  PROGRESSION: 'trend-up',
-  REGULARITY: 'calendar',
-  PERFORMANCE: 'ball',
-  RECOGNITION: 'star',
-  COLLECTIVE: 'team',
-  SECRET: 'eye-off',
-};
+export const TIERS: readonly BadgeTier[] = [
+  'BRONZE',
+  'SILVER',
+  'GOLD',
+  'PLATINUM',
+  'DIAMOND',
+  'LEGEND',
+];
 
-export function badgeIcon(badge: Badge): IconName {
-  return (badge.code && ICONS[badge.code]) || FAMILY_ICONS[badge.family];
+/** How high a badge stands: 0 locked, 1 unlocked with one level, then 2 (bronze) to 7 (legend). */
+function rank(badge: Badge): number {
+  if (badge.level === 0) return 0;
+  return badge.tier ? TIERS.indexOf(badge.tier) + 2 : 1;
+}
+
+/**
+ * The showcase (#56): the badges of the filter, the ones I have first, the highest level first;
+ * then the ones to unlock, the closest first, the secrets still hidden last. The catalogue's own
+ * order breaks the ties, so the grid doesn't reshuffle from one visit to the next.
+ */
+export function showcase(badges: Badge[], filter: BadgeFilter): Badge[] {
+  const order = new Map(badges.map((badge, index) => [badge, index]));
+  const closeness = (badge: Badge) => (badge.secret ? -1 : (progressRatio(badge) ?? 0));
+  return badges
+    .filter((badge) => filter === 'ALL' || badge.family === filter)
+    .sort(
+      (a, b) =>
+        rank(b) - rank(a) ||
+        (rank(a) === 0 ? closeness(b) - closeness(a) : 0) ||
+        order.get(a)! - order.get(b)!,
+    );
+}
+
+/** The filters with how many I unlocked out of how many there are: "Progression 7 / 11". */
+export function filterCounts(
+  badges: Badge[],
+): { filter: BadgeFilter; label: string; unlocked: number; total: number }[] {
+  const count = (list: Badge[]) => ({
+    unlocked: list.filter((badge) => badge.level > 0).length,
+    total: list.length,
+  });
+  return [
+    { filter: 'ALL' as BadgeFilter, label: 'Tous', ...count(badges) },
+    ...byFamily(badges).map(({ family, badges: inFamily }) => ({
+      filter: family as BadgeFilter,
+      label: FAMILY_LABELS[family],
+      ...count(inFamily),
+    })),
+  ];
+}
+
+/** How many unlocked badges reached each level, and how many of one level are unlocked. */
+export function tierCounts(badges: Badge[]): { tiers: Record<BadgeTier, number>; single: number } {
+  const tiers = Object.fromEntries(TIERS.map((tier) => [tier, 0])) as Record<BadgeTier, number>;
+  let single = 0;
+  for (const badge of badges) {
+    if (badge.level === 0) continue;
+    if (badge.tier) tiers[badge.tier] += 1;
+    else single += 1;
+  }
+  return { tiers, single };
 }
 
 export const newBadges = (badges: Badge[]) => badges.filter((badge) => badge.isNew);

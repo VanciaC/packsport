@@ -98,6 +98,10 @@ describe('new badges (#56)', () => {
       badgeNews: { label: '3 nouveaux badges', detail: 'Va voir ta vitrine', count: 3 },
     });
     expect(items.map((item) => item.key)).toEqual(['card', 'badges', 'challenges']);
-    expect(items[1]).toMatchObject({ label: '3 nouveaux badges', badge: 3, href: '/badges' });
+    expect(items[1]).toMatchObject({
+      label: '3 nouveaux badges',
+      badge: 3,
+      href: '/card?section=badges',
+    });
   });
 });

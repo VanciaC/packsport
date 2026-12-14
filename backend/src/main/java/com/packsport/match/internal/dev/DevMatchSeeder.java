@@ -1,6 +1,7 @@
 package com.packsport.match.internal.dev;
 
 import com.packsport.match.internal.model.Match;
+import com.packsport.match.internal.repository.MatchRepository;
 import com.packsport.match.internal.service.CreatePickupMatch;
 import com.packsport.match.internal.service.MatchService;
 import com.packsport.match.internal.service.RecordPlayerStats;
@@ -33,6 +34,12 @@ import java.util.stream.IntStream;
  * Alice (the first player, the demo login) plays six scored matches over about three months, so
  * her progress curve and card history have a shape (#52): one before 1 September (last season),
  * two in the last 30 days. A seventh match, the latest, has no score yet.
+ * <p>
+ * #56: before them, an older season of {@value #ARCHIVE_WEEKS} weekly matches, scored and
+ * validated long ago, never rated: Alice's badges show every level, with
+ * {@link com.packsport.rating.internal.dev.DevRatingSeeder}'s rise of her rating (progress, peak).
+ * Sixteen weeks in a row (platinum), a run of 7 wins (gold), 15 wins in all (silver), 22 matches
+ * (bronze); the network badge is bronze too.
  */
 @Component
 @Profile("dev")
@@ -41,13 +48,27 @@ class DevMatchSeeder implements ApplicationRunner {
 
     static final int PLAYERS_NEEDED = 12;
 
+    /** The weeks of Alice's older season (#56), one match a week. */
+    static final int ARCHIVE_WEEKS = 16;
+
+    /**
+     * Alice's results in her older season, oldest first: W won, L lost, D drawn. Its longest run of
+     * wins is 7 and it has 12 wins.
+     */
+    static final String ARCHIVE_RESULTS = "WWLWWWWWWWLWDWLW";
+
+    /** Days between the last match of the older season and today: three weeks before the next one. */
+    private static final int ARCHIVE_END_DAYS = 121;
+
     private static final Logger log = LoggerFactory.getLogger(DevMatchSeeder.class);
 
     private final MatchService matchService;
+    private final MatchRepository matches;
     private final PlayerDirectory playerDirectory;
 
-    DevMatchSeeder(MatchService matchService, PlayerDirectory playerDirectory) {
+    DevMatchSeeder(MatchService matchService, MatchRepository matches, PlayerDirectory playerDirectory) {
         this.matchService = matchService;
+        this.matches = matches;
         this.playerDirectory = playerDirectory;
     }
 
@@ -67,6 +88,8 @@ class DevMatchSeeder implements ApplicationRunner {
         Instant lastWeek = Instant.now().truncatedTo(ChronoUnit.HOURS).minus(Duration.ofDays(7));
 
         UUID creator = players.getFirst();
+
+        archive(creator, players);
 
         // The older matches, scored, before the three below: one last season (100 days ago),
         // then every few weeks. Varied results, so the record moves too.
@@ -114,8 +137,40 @@ class DevMatchSeeder implements ApplicationRunner {
         // their stats, so the rating demo has something to show.
         scored.forEach(match -> matchService.validate(match.getId(), creator));
 
-        log.info("Seeded 7 demo matches");
+        log.info("Seeded {} demo matches", 7 + ARCHIVE_WEEKS);
     }
+
+    /**
+     * Alice's older season (#56): a match a week, she always on side A with four of the others in
+     * turn. Each is validated two hours after it was played, as if long ago: its rating window
+     * closed long ago too, so no one is asked to rate it and {@code DevRatingSeeder} skips it.
+     */
+    private void archive(UUID alice, List<UUID> players) {
+        for (int week = 0; week < ARCHIVE_WEEKS; week++) {
+            Instant playedAt = daysAgo(ARCHIVE_END_DAYS + 7 * (ARCHIVE_WEEKS - 1 - week));
+            List<UUID> sideA = new ArrayList<>(List.of(alice));
+            List<UUID> sideB = new ArrayList<>();
+            for (int i = 1; i < 11; i++) {
+                // Teammates turn week after week, so the side changes.
+                ((i + week) % 2 == 0 ? sideA : sideB).add(players.get(i));
+            }
+            Score score = switch (ARCHIVE_RESULTS.charAt(week)) {
+                case 'W' -> Score.of(4 + week % 3, 2 + week % 2);
+                case 'L' -> Score.of(2, 4 + week % 2);
+                default -> Score.of(3, 3);
+            };
+            Match match = matchService.createPickup(new CreatePickupMatch("FOOTBALL", playedAt,
+                    ARCHIVE_PLACES.get(week % ARCHIVE_PLACES.size()), null, null, null, alice,
+                    SideEntry.of(null, sideA), SideEntry.of(null, sideB)));
+            matchService.recordScore(match.getId(), new RecordScore(alice, score));
+            Match saved = matches.findById(match.getId()).orElseThrow();
+            saved.validate(alice, playedAt.plus(Duration.ofHours(2)));
+            matches.save(saved);
+        }
+    }
+
+    private static final List<String> ARCHIVE_PLACES = List.of("Le Five Paris 19", "UrbanSoccer Lyon",
+            "Soccer Park Villeurbanne", "Le Five Lyon Gerland");
 
     /** The matches given a score, validated once all are seeded. */
     private final List<Match> scored = new ArrayList<>();

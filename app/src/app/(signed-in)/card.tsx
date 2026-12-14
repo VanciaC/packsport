@@ -1,1 +1,1 @@
-export { MyCardScreen as default } from '@/features/rating';
+export { PackScreen as default } from '@/features/pack';

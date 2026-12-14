@@ -33,7 +33,7 @@ export function MatchCardScreen() {
   const [picked, setSelected] = useState<number | null>(null);
 
   const header = (
-    <PageHeader leading={<BackButton fallback="/card-history" />} action={<MyAvatarLink />}>
+    <PageHeader leading={<BackButton fallback="/card?section=history" />} action={<MyAvatarLink />}>
       <Title subtitle={card.data ? cardBasis(1, 'MATCH', card.data.periodStart) : undefined}>
         Carte de match
       </Title>

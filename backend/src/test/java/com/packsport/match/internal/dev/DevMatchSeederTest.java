@@ -38,9 +38,21 @@ class DevMatchSeederTest {
     @Autowired
     private PlayerDirectory players;
 
-    /** The matches of this seeder: not the one waiting for its opponent team (DevOpponentRequestSeeder, #270). */
+    /**
+     * The recent matches of this seeder: not the one waiting for its opponent team
+     * (DevOpponentRequestSeeder, #270), nor Alice's older season (#56).
+     */
     private List<Match> seeded() {
-        return matches.findAll().stream().filter(match -> !match.isAwaitingOpponent()).toList();
+        Instant seasonEnd = Instant.now().minus(Duration.ofDays(110));
+        return matches.findAll().stream()
+                .filter(match -> !match.isAwaitingOpponent() && match.getPlayedAt().isAfter(seasonEnd))
+                .toList();
+    }
+
+    /** Alice's older season (#56): her badges show every level. */
+    private List<Match> archive() {
+        Instant seasonEnd = Instant.now().minus(Duration.ofDays(110));
+        return matches.findAll().stream().filter(match -> match.getPlayedAt().isBefore(seasonEnd)).toList();
     }
 
     @Test
@@ -80,6 +92,25 @@ class DevMatchSeederTest {
     }
 
     @Test
+    void givesAliceAnOlderSeasonOfWeeklyMatchesValidatedLongAgo() {
+        UUID alice = players.findAllIds().getFirst();
+        List<Match> season = archive().stream()
+                .sorted(java.util.Comparator.comparing(Match::getPlayedAt))
+                .toList();
+
+        assertThat(season).hasSize(DevMatchSeeder.ARCHIVE_WEEKS).allSatisfy(match -> {
+            assertThat(match.attended(alice)).isTrue();
+            assertThat(match.score()).isPresent();
+            // Validated two hours after it was played: its rating window closed long ago.
+            assertThat(match.validatedAt(Instant.now())).contains(match.getPlayedAt().plus(Duration.ofHours(2)));
+        });
+        for (int i = 1; i < season.size(); i++) {
+            assertThat(Duration.between(season.get(i - 1).getPlayedAt(), season.get(i).getPlayedAt()))
+                    .isEqualTo(Duration.ofDays(7));
+        }
+    }
+
+    @Test
     void entersGoalsMatchingTheScoreOfTheFirstMatch() {
         Match first = seeded().stream()
                 .filter(match -> "Le Five Paris 13".equals(match.getLocation()))
@@ -93,9 +124,9 @@ class DevMatchSeederTest {
 
     @Test
     void doesNothingWhenMatchesExist() {
-        // Its 7 matches, and the demo opponent request (#270).
+        // Its 7 matches, Alice's older season (#56), and the demo opponent request (#270).
         seeder.run(new DefaultApplicationArguments());
 
-        assertThat(matchService.count()).isEqualTo(8);
+        assertThat(matchService.count()).isEqualTo(8 + DevMatchSeeder.ARCHIVE_WEEKS);
     }
 }

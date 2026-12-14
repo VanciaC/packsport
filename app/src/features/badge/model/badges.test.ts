@@ -1,10 +1,12 @@
 import {
-  badgeIcon,
   badgeNews,
   byFamily,
+  filterCounts,
   levelText,
   progressRatio,
   progressText,
+  showcase,
+  tierCounts,
   type Badge,
 } from './badges';
 
@@ -93,9 +95,49 @@ describe('badgeNews', () => {
   });
 });
 
-describe('icons', () => {
-  it('has an icon by badge, else by family', () => {
-    expect(badgeIcon(badge({ code: 'PLAYMAKER', family: 'PERFORMANCE' }))).toBe('assist');
-    expect(badgeIcon(badge({ code: null, family: 'SECRET' }))).toBe('eye-off');
+describe('the showcase', () => {
+  const locked = badge({ code: 'LOCKED', level: 0, measure: 2, next: 10, levels: 6 });
+  const close = badge({ code: 'CLOSE', level: 0, measure: 8, next: 10, levels: 6 });
+  const secret = badge({ code: null, family: 'SECRET', secret: true, level: 0 });
+  const single = badge({ code: 'SINGLE', level: 1, levels: 1 });
+  const gold = badge({ code: 'GOLD', level: 3, levels: 6, tier: 'GOLD' });
+  const bronze = badge({
+    code: 'BRONZE',
+    family: 'PERFORMANCE',
+    level: 1,
+    levels: 6,
+    tier: 'BRONZE',
+  });
+  const all = [secret, locked, single, close, bronze, gold];
+
+  it('shows mine first, the highest level first, then the closest to unlock, secrets last', () => {
+    expect(showcase(all, 'ALL').map((b) => b.code)).toEqual([
+      'GOLD',
+      'BRONZE',
+      'SINGLE',
+      'CLOSE',
+      'LOCKED',
+      null,
+    ]);
+  });
+
+  it('filters by family', () => {
+    expect(showcase(all, 'PERFORMANCE')).toEqual([bronze]);
+  });
+
+  it('counts each filter', () => {
+    expect(filterCounts(all)[0]).toEqual({ filter: 'ALL', label: 'Tous', unlocked: 3, total: 6 });
+    expect(filterCounts(all).find((f) => f.filter === 'SECRET')).toMatchObject({
+      unlocked: 0,
+      total: 1,
+    });
+  });
+
+  it('counts the unlocked badges by level', () => {
+    const counts = tierCounts(all);
+    expect(counts.single).toBe(1);
+    expect(counts.tiers.GOLD).toBe(1);
+    expect(counts.tiers.BRONZE).toBe(1);
+    expect(counts.tiers.LEGEND).toBe(0);
   });
 });

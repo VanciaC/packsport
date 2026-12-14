@@ -43,6 +43,18 @@ export const colorTokens = [
   'platinum',
   'diamond',
   'legend',
+  'bronze-hi',
+  'bronze-lo',
+  'silver-hi',
+  'silver-lo',
+  'gold-hi',
+  'gold-lo',
+  'platinum-hi',
+  'platinum-lo',
+  'diamond-hi',
+  'diamond-lo',
+  'legend-hi',
+  'legend-lo',
 ] as const;
 
 export type ColorToken = (typeof colorTokens)[number];
@@ -86,6 +98,20 @@ export const palette: Record<Scheme, Colors> = {
     platinum: '#A8E6F0',
     diamond: '#8FB8FF',
     legend: '#D08CFF',
+    // The two ends of each level's metal (#56): a badge plate shades from -hi to -lo, its
+    // text and icon in on-highlight on both ends.
+    'bronze-hi': '#F2C49A',
+    'bronze-lo': '#B9773F',
+    'silver-hi': '#F6F8FC',
+    'silver-lo': '#A3AEC2',
+    'gold-hi': '#FFE98A',
+    'gold-lo': '#E5AC00',
+    'platinum-hi': '#E4FBFF',
+    'platinum-lo': '#7CC8D8',
+    'diamond-hi': '#E0EBFF',
+    'diamond-lo': '#7AA3FF',
+    'legend-hi': '#F3D2FF',
+    'legend-lo': '#B57BEA',
   },
   dark: {
     canvas: '#0B1230',
@@ -119,6 +145,20 @@ export const palette: Record<Scheme, Colors> = {
     platinum: '#A8E6F0',
     diamond: '#8FB8FF',
     legend: '#D08CFF',
+    // The two ends of each level's metal (#56): a badge plate shades from -hi to -lo, its
+    // text and icon in on-highlight on both ends.
+    'bronze-hi': '#F2C49A',
+    'bronze-lo': '#B9773F',
+    'silver-hi': '#F6F8FC',
+    'silver-lo': '#A3AEC2',
+    'gold-hi': '#FFE98A',
+    'gold-lo': '#E5AC00',
+    'platinum-hi': '#E4FBFF',
+    'platinum-lo': '#7CC8D8',
+    'diamond-hi': '#E0EBFF',
+    'diamond-lo': '#7AA3FF',
+    'legend-hi': '#F3D2FF',
+    'legend-lo': '#B57BEA',
   },
 };
 

@@ -1,67 +1,227 @@
-import { Text, View } from 'react-native';
+import { Lock } from 'lucide-react-native';
+import { useEffect, useId, useState } from 'react';
+import { Animated, Pressable, Text, View } from 'react-native';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
-import { levelText, progressRatio, progressText, type Badge } from '../model/badges';
-import { BadgeMedal } from './BadgeMedal';
+import { useTheme } from '@/shared/theme';
+import { NATIVE_DRIVER, usePressScale, useReducedMotion } from '@/shared/ui';
+
+import {
+  levelText,
+  progressRatio,
+  progressText,
+  TIERS,
+  TIER_LABELS,
+  type Badge,
+} from '../model/badges';
+import { BadgeEmblem } from './BadgeEmblem';
+import { Brushed, Facets, Shine, Sparkles, usePulse } from './BadgeEffects';
+import { metal, svgId } from './tierColors';
+
+const RADIUS = 18;
+
+/** Every tile has this height, in px, whatever its title or level: the grid stays even. */
+export const TILE_HEIGHT = 196;
 
 /**
- * One badge of my showcase (#56): its medal, name, level, what the next level takes, and how
- * far along I am. "Nouveau" on a badge unlocked since my last visit.
+ * One badge of the showcase (#56), a tile of the grid that opens its details.
+ * - A badge with levels, once unlocked, is a plate in its metal from edge to edge, its crest on
+ *   it, the level's name and six notches, as many filled as levels reached. Each level is finer
+ *   than the one before: brushed from silver, a sweep of light and a halo from gold, sparkles
+ *   from platinum, cut facets from diamond, and for the legend a gold rim and a breathing aura.
+ * - A badge with one level, once unlocked, stays night blue with a yellow edge and its round
+ *   medal: told apart from the metals at a glance.
+ * - Locked, it is dimmed with a padlock, and says how far along I am.
  */
-export function BadgeTile({ badge, fresh }: { badge: Badge; fresh: boolean }) {
+export function BadgeTile({ badge, onOpen }: { badge: Badge; onOpen: (badge: Badge) => void }) {
+  const { colors } = useTheme();
+  const id = useId();
+  const press = usePressScale(0.96);
   const unlocked = badge.level > 0;
+  const steel = unlocked && badge.tier ? metal(colors, badge.tier) : null;
   const ratio = progressRatio(badge);
   const progress = progressText(badge);
-  const topLevel = unlocked && badge.next === null;
+  const plate = svgId(id, 'plate');
+  const ink = steel ? 'text-on-highlight' : unlocked ? 'text-ink' : 'text-ink-muted';
+  // 0 for bronze up to 5 for legend: what the plate gets on top of the metal.
+  const rank = steel && badge.tier ? TIERS.indexOf(badge.tier) : -1;
+  const legend = rank === 5;
+  const pulse = usePulse();
+  // From gold, a halo of the metal's own colour around the plate; the legend's breathes.
+  const halo =
+    steel && rank >= 2
+      ? `0 6px ${10 + rank * 5}px ${legend ? colors.legend : steel.base}${rank >= 4 ? '99' : '66'}`
+      : steel
+        ? `0 3px 8px ${colors['on-highlight']}40`
+        : unlocked
+          ? `0 0 14px ${colors.highlight}33`
+          : undefined;
+
   return (
-    <View
-      accessible
-      accessibilityLabel={`${badge.title}, ${levelText(badge)}${progress ? `, ${progress}` : ''}`}
-      className={`flex-row gap-3 rounded-2xl border p-3 ${
-        fresh
-          ? 'border-brand bg-raised'
-          : unlocked
-            ? 'border-line bg-canvas'
-            : 'border-line bg-surface'
-      }`}
-    >
-      <BadgeMedal badge={badge} />
-      <View className="min-w-0 flex-1 gap-1">
-        <View className="flex-row flex-wrap items-center gap-x-2 gap-y-1">
+    <Animated.View style={[press.style, { height: TILE_HEIGHT }]}>
+      {legend ? (
+        <Animated.View
+          pointerEvents="none"
+          style={{
+            position: 'absolute',
+            inset: -3,
+            borderRadius: RADIUS + 3,
+            opacity: pulse,
+            boxShadow: `0 0 26px 4px ${colors.legend}, 0 0 10px ${colors.gold}`,
+          }}
+        />
+      ) : null}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`${badge.title}, ${levelText(badge)}${progress ? `, ${progress}` : ''}${
+          badge.isNew ? ', nouveau' : ''
+        }`}
+        accessibilityHint="Ouvre le détail du badge"
+        onPress={() => onOpen(badge)}
+        {...press.handlers}
+        style={{
+          borderRadius: RADIUS,
+          overflow: 'hidden',
+          flex: 1,
+          boxShadow: halo,
+          ...(steel
+            ? { borderWidth: legend ? 2.5 : 1.5, borderColor: legend ? colors.gold : steel.hi }
+            : null),
+        }}
+        className={
+          steel
+            ? ''
+            : unlocked
+              ? 'border-2 border-highlight bg-surface'
+              : 'border border-dashed border-line bg-surface'
+        }
+      >
+        {steel ? (
+          // The metal of the plate, lit from the top left like a medal.
+          <Svg style={{ position: 'absolute', inset: 0 }} width="100%" height="100%">
+            <Defs>
+              <LinearGradient id={plate} x1="0" y1="0" x2="1" y2="1">
+                <Stop offset="0" stopColor={steel.hi} />
+                <Stop offset="0.6" stopColor={steel.base} />
+                <Stop offset="1" stopColor={steel.lo} />
+              </LinearGradient>
+            </Defs>
+            <Rect x="0" y="0" width="100%" height="100%" fill={`url(#${plate})`} />
+          </Svg>
+        ) : null}
+        {steel && rank >= 1 ? <Brushed color={steel.hi} /> : null}
+        {steel && rank >= 4 ? <Facets color={steel.hi} /> : null}
+        {steel && rank >= 2 ? (
+          <Shine color={steel.hi} every={[0, 0, 5200, 4200, 3200, 2400][rank]} />
+        ) : null}
+        {steel && rank >= 3 ? (
+          <Sparkles color={legend ? colors.gold : steel.hi} count={[0, 0, 0, 2, 4, 6][rank]} />
+        ) : null}
+        <View
+          className={`flex-1 items-center gap-2 px-3 pb-3.5 pt-4 ${unlocked ? '' : 'opacity-60'}`}
+        >
+          <BadgeEmblem badge={badge} size={60} />
+          {/* Always two lines' room, so a short title leaves the tile the same height. */}
           <Text
-            className={`font-display-bold text-base uppercase leading-5 ${
-              unlocked ? 'text-ink' : 'text-ink-muted'
-            }`}
+            numberOfLines={2}
+            className={`h-10 text-center font-display-bold text-base uppercase leading-5 ${ink}`}
           >
             {badge.title}
           </Text>
-          {fresh ? (
-            <Text className="rounded-full bg-highlight px-2 font-body-bold text-[10px] uppercase leading-5 tracking-wider text-on-highlight">
-              Nouveau
-            </Text>
-          ) : null}
-        </View>
-        <Text className="font-body-semibold text-xs text-ink-muted">{levelText(badge)}</Text>
-        {topLevel && badge.levels > 1 ? (
-          <Text className="font-body text-xs leading-4 text-ink-muted">
-            Niveau maximum atteint.
-          </Text>
-        ) : unlocked && badge.levels <= 1 ? (
-          <Text className="font-body text-xs leading-4 text-ink-muted">{badge.goal}</Text>
-        ) : (
-          <Text className="font-body text-xs leading-4 text-ink">
-            {unlocked ? 'Niveau suivant : ' : ''}
-            {badge.goal}
-          </Text>
-        )}
-        {ratio !== null ? (
-          <View className="flex-row items-center gap-2">
-            <View className="h-1.5 flex-1 overflow-hidden rounded-full bg-raised">
-              <View className="h-full rounded-full bg-brand" style={{ width: `${ratio * 100}%` }} />
-            </View>
-            <Text className="font-body-semibold text-[11px] text-ink-muted">{progress}</Text>
+          <View className="mt-auto w-full items-center">
+            {steel && badge.tier ? (
+              <View className="items-center gap-1.5">
+                <Text className="font-body-bold text-xs uppercase tracking-widest text-on-highlight">
+                  {TIER_LABELS[badge.tier]}
+                </Text>
+                <Notches level={badge.level} levels={badge.levels} />
+              </View>
+            ) : unlocked ? (
+              <Text className="font-body-bold text-xs uppercase tracking-widest text-brand">
+                Débloqué
+              </Text>
+            ) : ratio !== null ? (
+              <View className="w-full gap-1">
+                <View className="h-1.5 w-full overflow-hidden rounded-full bg-raised">
+                  <View
+                    className="h-full rounded-full bg-ink-muted"
+                    style={{ width: `${ratio * 100}%` }}
+                  />
+                </View>
+                <Text className="text-center font-body-semibold text-xs text-ink-muted">
+                  {progress}
+                </Text>
+              </View>
+            ) : (
+              <Text className="font-body-semibold text-xs text-ink-muted">
+                {badge.secret ? 'Secret' : 'À débloquer'}
+              </Text>
+            )}
           </View>
+        </View>
+        {unlocked ? null : (
+          <View className="absolute left-2.5 top-2.5">
+            <Lock size={14} color={colors['ink-muted']} strokeWidth={2.4} />
+          </View>
+        )}
+        {badge.isNew ? (
+          <Text className="absolute right-2 top-2 rounded-full bg-danger px-2 font-body-bold text-[10px] uppercase leading-5 tracking-wider text-canvas">
+            Nouveau
+          </Text>
         ) : null}
+      </Pressable>
+    </Animated.View>
+  );
+}
+
+/**
+ * A tile still loading (#56): the shape of a badge, softly pulsing, while the next rows of the
+ * grid arrive. Still with reduced motion, or with `pulse` off (the page arriving: nothing to
+ * animate then but the page itself).
+ */
+export function BadgeTileSkeleton({ pulse = true }: { pulse?: boolean }) {
+  const reduced = useReducedMotion();
+  const still = reduced || !pulse;
+  const [glow] = useState(() => new Animated.Value(0.5));
+  useEffect(() => {
+    if (still) return undefined;
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(glow, { toValue: 1, duration: 550, useNativeDriver: NATIVE_DRIVER }),
+        Animated.timing(glow, { toValue: 0.5, duration: 550, useNativeDriver: NATIVE_DRIVER }),
+      ]),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [still, glow]);
+  // Styled inline: className is not applied to Animated views.
+  return (
+    <Animated.View style={{ height: TILE_HEIGHT, opacity: still ? 0.75 : glow }}>
+      <View
+        accessible={false}
+        style={{ borderRadius: RADIUS }}
+        className="flex-1 items-center gap-3 border border-line bg-surface px-4 pt-5"
+      >
+        <View className="h-16 w-14 rounded-2xl bg-raised" />
+        <View className="h-3 w-3/4 rounded-full bg-raised" />
+        <View className="h-3 w-1/2 rounded-full bg-raised" />
       </View>
+    </Animated.View>
+  );
+}
+
+/** One notch per level under a metal badge, as many filled as levels reached. */
+export function Notches({ level, levels }: { level: number; levels: number }) {
+  return (
+    <View className="flex-row gap-1">
+      {Array.from({ length: levels }, (_, index) => (
+        <View
+          key={index}
+          className={`h-1.5 w-3.5 rounded-full ${
+            index < level ? 'bg-on-highlight' : 'border border-on-highlight/40'
+          }`}
+        />
+      ))}
     </View>
   );
 }
