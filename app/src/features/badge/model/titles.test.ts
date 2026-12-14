@@ -1,0 +1,85 @@
+import type { Badge } from './badges';
+import { asBadgeTier, badgeTitles, isRare, rarity, titleDetail } from './titles';
+
+function badge(overrides: Partial<Badge>): Badge {
+  return {
+    code: 'MATCHES',
+    title: 'Habitué',
+    family: 'REGULARITY',
+    level: 1,
+    levels: 6,
+    tier: 'BRONZE',
+    unit: 'COUNT',
+    goal: '',
+    measure: 1,
+    next: 5,
+    secret: false,
+    atout: null,
+    unlockedAt: '2026-12-01T10:00:00Z',
+    isNew: false,
+    ...overrides,
+  };
+}
+
+describe('badgeTitles', () => {
+  it('offers the badges I unlocked, the rarest first, then in the showcase order', () => {
+    const titles = badgeTitles([
+      badge({ code: 'MATCHES', title: 'Habitué', tier: 'BRONZE' }),
+      badge({ code: 'LOYAL', title: 'Fidèle au poste', tier: null, levels: 1, atout: 'LOYAL' }),
+      badge({ code: 'PEAK', title: 'Sommet', tier: 'DIAMOND' }),
+      badge({ code: 'PROGRESS', title: 'En progrès', tier: 'LEGEND' }),
+      badge({ code: 'WINS', title: 'Gagneur', tier: 'BRONZE' }),
+    ]);
+    expect(titles.map((title) => title.title)).toEqual([
+      'En progrès',
+      'Sommet',
+      'Habitué',
+      'Gagneur',
+      'Fidèle au poste',
+    ]);
+  });
+
+  it('saves a badge as badge:CODE, or as its own atout when it has one', () => {
+    const titles = badgeTitles([
+      badge({ code: 'PEAK', tier: 'DIAMOND' }),
+      badge({ code: 'LOYAL', tier: null, atout: 'LOYAL' }),
+    ]);
+    expect(titles.map((title) => title.value)).toEqual(['badge:PEAK', 'LOYAL']);
+  });
+
+  it('leaves out the badges still locked and the secret ones I do not know', () => {
+    expect(
+      badgeTitles([badge({ level: 0, tier: null }), badge({ code: null, level: 0, secret: true })]),
+    ).toEqual([]);
+  });
+});
+
+describe('rarity', () => {
+  it('ranks a legend first and a badge without levels last', () => {
+    expect(rarity('LEGEND')).toBe(0);
+    expect(rarity('BRONZE')).toBe(5);
+    expect(rarity(null)).toBe(6);
+  });
+
+  it('calls platinum and above rare', () => {
+    expect(isRare('PLATINUM')).toBe(true);
+    expect(isRare('LEGEND')).toBe(true);
+    expect(isRare('GOLD')).toBe(false);
+    expect(isRare(null)).toBe(false);
+  });
+});
+
+describe('titleDetail', () => {
+  it('names the level', () => {
+    expect(titleDetail('DIAMOND')).toBe('Badge Diamant');
+    expect(titleDetail(null)).toBe('Badge');
+  });
+});
+
+describe('asBadgeTier', () => {
+  it('reads a level the API sends, and nothing else', () => {
+    expect(asBadgeTier('LEGEND')).toBe('LEGEND');
+    expect(asBadgeTier('MYTHIC')).toBeNull();
+    expect(asBadgeTier(undefined)).toBeNull();
+  });
+});

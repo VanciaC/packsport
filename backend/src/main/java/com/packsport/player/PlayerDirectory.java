@@ -218,7 +218,8 @@ public class PlayerDirectory {
     }
 
     /**
-     * Sets or removes (null) the atout of a player's card in a sport (US-56).
+     * Sets or removes (null) the atout of a player's card in a sport (US-56): an atout code, or a badge
+     * the player unlocked as {@code badge:CODE} ({@link BadgeTitles}, #307).
      *
      * @return false if no player has this id
      * @throws com.packsport.sport.UnknownSportException if the sport is not active

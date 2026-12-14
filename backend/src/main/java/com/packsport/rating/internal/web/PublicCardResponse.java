@@ -38,6 +38,7 @@ record PublicCardResponse(
         List<CategoryResponse> categories,
         FairPlayResponse fairPlay,
         String atout,
+        String atoutTier,
         int matchesPlayed,
         List<StatTotalResponse> stats,
         Integer manOfTheMatch,
@@ -50,7 +51,7 @@ record PublicCardResponse(
         return new PublicCardResponse(seen.playerId(), seen.displayName(), seen.handle(), seen.photoUrl(),
                 seen.position(), seen.strongFoot(), seen.sportCode(), seen.period(), seen.periodStart(),
                 seen.ratedBy(), seen.matchesRated(), seen.overall(), seen.overallValue(), seen.overallChange(),
-                seen.categories(), seen.fairPlay(), seen.atout(), seen.matchesPlayed(), seen.stats(),
+                seen.categories(), seen.fairPlay(), seen.atout(), seen.atoutTier(), seen.matchesPlayed(), seen.stats(),
                 seen.manOfTheMatch(), seen.record(), seen.sex());
     }
 }

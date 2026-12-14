@@ -1,9 +1,11 @@
 package com.packsport.badge.internal.service;
 
+import com.packsport.badge.internal.model.BadgeTier;
 import com.packsport.badge.internal.model.PlayerBadge;
 import com.packsport.badge.internal.repository.PlayerBadgeRepository;
 import com.packsport.badge.internal.service.rule.BadgeRule;
 import com.packsport.badge.internal.service.rule.PlayerRecord;
+import com.packsport.player.BadgeTitles;
 import com.packsport.player.PlayerDirectory;
 import com.packsport.sport.SportCatalog;
 import com.packsport.sport.UnknownSportException;
@@ -117,6 +119,20 @@ public class BadgeService {
                 .filter(rule -> rule != null && rule.atout() != null)
                 .map(BadgeRule::atout)
                 .toList();
+    }
+
+    /**
+     * #307: a badge the player unlocked, as the title of their card: its name and the tier they
+     * reached, from what is stored. Empty if they have not unlocked it, or the badge is gone.
+     */
+    @Transactional(readOnly = true)
+    public Optional<BadgeTitles.BadgeTitle> title(UUID playerId, String sportCode, String badgeCode) {
+        Optional<BadgeRule> rule = catalogue.stream().filter(candidate -> candidate.code().equals(badgeCode)).findFirst();
+        return rule.flatMap(found -> badges.findByPlayerIdAndSportCode(playerId, sportCode).stream()
+                .filter(badge -> badge.getCode().equals(badgeCode))
+                .findFirst()
+                .map(badge -> new BadgeTitles.BadgeTitle(found.title(),
+                        BadgeTier.of(badge.getLevel(), found.thresholds().size()).map(Enum::name).orElse(null))));
     }
 
     /** The order of the badges inside a family, as spec §5 lists them. */

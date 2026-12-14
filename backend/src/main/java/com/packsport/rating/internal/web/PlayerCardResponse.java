@@ -28,7 +28,10 @@ import java.util.UUID;
  * @param position the favourite position in the card's sport (US-03), a code of the sport's
  *                 positions (GET /api/sports); null if the player picked none or hides it
  * @param strongFoot RIGHT, LEFT or BOTH (US-03); null if the player picked none or hides it
- * @param atout the title of the atout the player shows (US-56), e.g. "Le mur"; null if none or hidden
+ * @param atout the title of the atout the player shows (US-56), e.g. "Le mur", or of a badge (#307),
+ *              e.g. "Sommet"; null if none or hidden
+ * @param atoutTier #307: the tier of that badge, BRONZE to LEGEND, for the card to look as rare;
+ *              null for an atout or a badge with a single level
  * @param matchesPlayed matches of the period the player played in, rated or not (US-33)
  * @param stats         each stat of the sport added up over those matches (goals, assists), in order
  * @param manOfTheMatch how many of those matches the player was man of the match in (US-25); null if
@@ -65,6 +68,7 @@ record PlayerCardResponse(
         List<CategoryResponse> categories,
         FairPlayResponse fairPlay,
         String atout,
+        String atoutTier,
         int matchesPlayed,
         List<StatTotalResponse> stats,
         Integer manOfTheMatch,
@@ -134,7 +138,8 @@ record PlayerCardResponse(
                 card.player().photoUrl(), card.player().cardPosition(card.sportCode()),
                 card.player().cardStrongFoot(), card.player().guest(), card.sportCode(), card.period(), card.periodStart(),
                 card.ratedBy(), card.matchesRated(), cardRating(card.overall()), raw(card.overall()),
-                cardRating(card.overallChange()), categories, fairPlay, card.atout(), card.matchesPlayed(),
+                cardRating(card.overallChange()), categories, fairPlay, card.atout(), card.atoutTier(),
+                card.matchesPlayed(),
                 totals(card.statTotals()),
                 card.manOfTheMatch(),
                 new RecordResponse(card.record().wins(), card.record().draws(), card.record().losses()),

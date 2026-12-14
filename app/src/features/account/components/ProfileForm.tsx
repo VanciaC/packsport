@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { Text, useWindowDimensions, View } from 'react-native';
 
+import { badgeTitles, isRare, TierTitle, titleDetail, useMyBadges } from '@/features/badge';
 import { positionLabel, useSport } from '@/features/sport';
 import { DEFAULT_SPORT } from '@/shared/config';
 import {
@@ -17,7 +18,6 @@ import {
   useWideLayout,
 } from '@/shared/ui';
 
-import { useMe } from '../api/useMe';
 import { useSaveProfile } from '../api/useSaveProfile';
 import {
   draftChanges,
@@ -58,8 +58,8 @@ export function ProfileForm({
   const three = wide && width >= 1280;
   const dense = wide;
   const sport = useSport(DEFAULT_SPORT);
-  // #56: the atouts my badges unlocked, beyond the starter ones open to everyone.
-  const unlocked = new Set(useMe().data?.unlockedAtouts?.[DEFAULT_SPORT] ?? []);
+  // #307: every badge I unlocked can be the title of my card.
+  const badges = useMyBadges(DEFAULT_SPORT);
   const save = useSaveProfile(DEFAULT_SPORT);
   const [edits, setEdits] = useState<Partial<ProfileDraft>>({});
   const [toast, setToast] = useState<number | null>(null);
@@ -78,22 +78,28 @@ export function ProfileForm({
   const positions = (sport.data?.positions ?? []).flatMap(({ code, name }) =>
     code ? [{ value: code, label: positionLabel(code, name) }] : [],
   );
-  // Unlocked atouts only: the starter ones, and those of my badges (#56).
-  const atouts = (sport.data?.atouts ?? []).flatMap(({ code, title, starter, positionCode }) =>
-    code && title && (starter || unlocked.has(code))
-      ? [
-          {
-            value: code,
-            label: title,
-            detail: positionCode
-              ? `Idéal pour : ${positionLabel(positionCode)}`
-              : starter
-                ? undefined
-                : 'Débloqué par un badge',
-          },
-        ]
-      : [],
-  );
+  // #307: my badges first, the rarest on top and lit, each with its level; then the starter
+  // atouts open to everyone. A badge's own atout (US-56) comes as that badge.
+  const atouts = [
+    ...badgeTitles(badges.data ?? []).map((badge) => ({
+      value: badge.value,
+      label: badge.title,
+      detail: titleDetail(badge.tier),
+      aside: badge.tier ? <TierTitle title={badge.title} tier={badge.tier} size="chip" /> : null,
+      featured: isRare(badge.tier),
+    })),
+    ...(sport.data?.atouts ?? []).flatMap(({ code, title, starter, positionCode }) =>
+      code && title && starter
+        ? [
+            {
+              value: code,
+              label: title,
+              detail: positionCode ? `Idéal pour : ${positionLabel(positionCode)}` : undefined,
+            },
+          ]
+        : [],
+    ),
+  ];
 
   const submit = async () => {
     let error: string | null;
@@ -211,10 +217,11 @@ export function ProfileForm({
     <Panel
       dense={dense}
       title="Mon atout"
-      hint="Sous ton nom sur ta carte. D’autres se débloqueront avec les succès."
+      hint="Sous ton nom sur ta carte : un atout, ou un de tes badges. Plus il est rare, plus il brille."
     >
       <ChoiceList
         dense={dense}
+        scrollFrom={5}
         label="Mon atout"
         options={atouts}
         value={draft.atout}

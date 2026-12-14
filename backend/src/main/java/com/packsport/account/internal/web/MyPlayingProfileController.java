@@ -78,7 +78,10 @@ class MyPlayingProfileController {
                         request.showAtout(), request.showManOfTheMatch()));
     }
 
-    /** {@code {"atoutCode": "WALL"}}: one of the sport's atouts (GET /api/sports) the player unlocked. */
+    /**
+     * {@code {"atoutCode": "WALL"}}: one of the sport's atouts (GET /api/sports) the player unlocked, or
+     * a badge they unlocked as the title of their card, {@code {"atoutCode": "badge:PEAK"}} (#307).
+     */
     @PutMapping("/api/me/atouts/{sportCode}")
     ResponseEntity<Void> changeAtout(@CurrentPlayer UUID playerId, @PathVariable String sportCode,
             @RequestBody AtoutRequest request) {

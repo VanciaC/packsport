@@ -4,6 +4,7 @@ import com.packsport.match.MatchDirectory;
 import com.packsport.match.MatchResult;
 import com.packsport.match.MatchSummary;
 import com.packsport.match.PlayedMatch;
+import com.packsport.player.BadgeTitles;
 import com.packsport.player.PlayerDirectory;
 import com.packsport.player.PlayerProfile;
 import com.packsport.rating.internal.model.CardPeriod;
@@ -16,6 +17,7 @@ import com.packsport.sport.Side;
 import com.packsport.sport.SportCatalog;
 import com.packsport.sport.SportConfig;
 import com.packsport.sport.UnknownSportException;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -57,9 +59,16 @@ public class PlayerCardService {
     private final MatchDirectory matches;
     private final ManOfTheMatchService manOfTheMatch;
     private final RatingWindows windows;
+    /**
+     * #307: the badges shown as titles. Looked up when a card is drawn, not at startup: the badge
+     * module that implements it reads ratings through this module.
+     */
+    private final ObjectProvider<BadgeTitles> badgeTitles;
 
     public PlayerCardService(PlayerRatingRepository ratings, PlayerDirectory players, SportCatalog sports,
-            MatchDirectory matches, ManOfTheMatchService manOfTheMatch, RatingWindows windows) {
+            MatchDirectory matches, ManOfTheMatchService manOfTheMatch, RatingWindows windows,
+            ObjectProvider<BadgeTitles> badgeTitles) {
+        this.badgeTitles = badgeTitles;
         this.ratings = ratings;
         this.windows = windows;
         this.players = players;
@@ -138,9 +147,11 @@ public class PlayerCardService {
             List<PlayedMatch> playedInSport = matches.playedBy(playerId, sport.code());
             List<PlayedMatch> played = playedInPeriod(playedInSport, period, selection);
             boolean showTitles = profile.showManOfTheMatch();
+            Optional<BadgeTitles.BadgeTitle> title = cardTitle(sport, playerId, profile.cardAtout(sport.code()));
             return new PlayerCard(profile, sport.code(), period, selection.periodStart(), ratedBy, matchesRated,
                     overall, RatingCalculator.change(overall, earlier.summary().overall()), categories, fairPlay,
-                    atoutTitle(sport, profile.cardAtout(sport.code())), played.size(), statTotals(sport, played),
+                    title.map(BadgeTitles.BadgeTitle::title).orElse(null),
+                    title.map(BadgeTitles.BadgeTitle::tier).orElse(null), played.size(), statTotals(sport, played),
                     showTitles ? titles(playerId, played) : null,
                     record(played),
                     locks.isEmpty() ? null : locks.get(0),
@@ -446,9 +457,19 @@ public class PlayerCardService {
         return new Snapshot(summary, fairPlay);
     }
 
-    /** The title the card shows; null without an atout, or if the sport no longer offers it. */
-    private static String atoutTitle(SportConfig sport, String atoutCode) {
-        return atoutCode == null ? null : sport.atout(atoutCode).map(SportConfig.Atout::title).orElse(null);
+    /**
+     * The title the card shows under the name: an atout of the sport, or a badge the player unlocked
+     * with its tier (#307). Empty without one, or if the sport no longer offers it.
+     */
+    private Optional<BadgeTitles.BadgeTitle> cardTitle(SportConfig sport, UUID playerId, String atoutCode) {
+        if (atoutCode == null) {
+            return Optional.empty();
+        }
+        Optional<String> badge = BadgeTitles.badgeCode(atoutCode);
+        if (badge.isPresent()) {
+            return badgeTitles.getObject().of(playerId, sport.code(), badge.get());
+        }
+        return sport.atout(atoutCode).map(atout -> new BadgeTitles.BadgeTitle(atout.title(), null));
     }
 
     private static Optional<SportConfig.Category> fairPlayCategory(SportConfig sport) {
