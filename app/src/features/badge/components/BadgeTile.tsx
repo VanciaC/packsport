@@ -176,13 +176,15 @@ export function BadgeTile({ badge, onOpen }: { badge: Badge; onOpen: (badge: Bad
 
 /**
  * A tile still loading (#56): the shape of a badge, softly pulsing, while the next rows of the
- * grid arrive. Still with reduced motion.
+ * grid arrive. Still with reduced motion, or with `pulse` off (the page arriving: nothing to
+ * animate then but the page itself).
  */
-export function BadgeTileSkeleton() {
+export function BadgeTileSkeleton({ pulse = true }: { pulse?: boolean }) {
   const reduced = useReducedMotion();
+  const still = reduced || !pulse;
   const [glow] = useState(() => new Animated.Value(0.5));
   useEffect(() => {
-    if (reduced) return undefined;
+    if (still) return undefined;
     const loop = Animated.loop(
       Animated.sequence([
         Animated.timing(glow, { toValue: 1, duration: 550, useNativeDriver: NATIVE_DRIVER }),
@@ -191,10 +193,10 @@ export function BadgeTileSkeleton() {
     );
     loop.start();
     return () => loop.stop();
-  }, [reduced, glow]);
+  }, [still, glow]);
   // Styled inline: className is not applied to Animated views.
   return (
-    <Animated.View style={{ height: TILE_HEIGHT, opacity: reduced ? 0.75 : glow }}>
+    <Animated.View style={{ height: TILE_HEIGHT, opacity: still ? 0.75 : glow }}>
       <View
         accessible={false}
         style={{ borderRadius: RADIUS }}

@@ -1,12 +1,21 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Animated,
+  Pressable,
+  ScrollView,
+  Text,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 
 import { MyAvatarLink } from '@/features/account';
 import { DEFAULT_SPORT } from '@/shared/config';
 import { useTheme } from '@/shared/theme';
 import {
   EqualGrid,
+  NATIVE_DRIVER,
   Notice,
   PageHeader,
   Screen,
@@ -17,7 +26,7 @@ import {
 
 import { useMarkBadgesSeen, useMyBadges } from '../api/useBadges';
 import { BadgeDetail } from '../components/BadgeDetail';
-import { BadgeTile, BadgeTileSkeleton } from '../components/BadgeTile';
+import { BadgeTile, BadgeTileSkeleton, TILE_HEIGHT } from '../components/BadgeTile';
 import { PackTabs } from '../components/PackTabs';
 import { TIER_FILL } from '../components/tierColors';
 import {
@@ -38,6 +47,13 @@ const FIRST_ROWS = 3;
 const MORE_ROWS = 3;
 /** How long the next rows show as loading tiles before they appear, in ms: seen, not waited for. */
 const LOADING_MS = 450;
+/**
+ * How long the page takes to slide in, in ms (#56): until then the grid is plain placeholder
+ * tiles, light to move; the badges, their gradients and effects, come once it has landed.
+ */
+const ARRIVAL_MS = 320;
+/** How long the badges take to fade in over their placeholders. */
+const REVEAL_MS = 220;
 
 /**
  * "Badges", a tab of "Mon Pack" (US-35, #56): a showcase of every badge, mine lit and the others
@@ -51,7 +67,10 @@ export function BadgesScreen() {
   const { mutate: markSeen } = useMarkBadgesSeen(DEFAULT_SPORT);
   const [filter, setFilter] = useState<BadgeFilter>('ALL');
   // #56: the grid shows a few rows, then more as the page scrolls down.
-  const [rows, setRows] = useState(FIRST_ROWS);
+  // As many rows as the window holds from the start, so the first ones don't arrive in a cascade.
+  const { height: windowHeight } = useWindowDimensions();
+  const firstRows = Math.max(FIRST_ROWS, Math.ceil(windowHeight / (TILE_HEIGHT + 12)));
+  const [rows, setRows] = useState(firstRows);
   const [loading, setLoading] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(
@@ -59,6 +78,24 @@ export function BadgesScreen() {
       if (timer.current) clearTimeout(timer.current);
     },
     [],
+  );
+  // Placeholders while the page first slides in, then the badges fade in (#56). The grid then
+  // stays: unmounting it on leaving would weigh on the page arriving instead.
+  const [ready, setReady] = useState(false);
+  const [reveal] = useState(() => new Animated.Value(0));
+  useFocusEffect(
+    useCallback(() => {
+      if (ready) return undefined;
+      const arrived = setTimeout(() => {
+        setReady(true);
+        Animated.timing(reveal, {
+          toValue: 1,
+          duration: REVEAL_MS,
+          useNativeDriver: NATIVE_DRIVER,
+        }).start();
+      }, ARRIVAL_MS);
+      return () => clearTimeout(arrived);
+    }, [ready, reveal]),
   );
   const [open, setOpen] = useState<Badge | null>(null);
   const [width, setWidth] = useState(0);
@@ -119,7 +156,7 @@ export function BadgesScreen() {
         value={filter}
         onChange={(next) => {
           setFilter(next);
-          setRows(FIRST_ROWS);
+          setRows(firstRows);
           if (timer.current) clearTimeout(timer.current);
           timer.current = null;
           setLoading(false);
@@ -127,11 +164,29 @@ export function BadgesScreen() {
       />
       <View onLayout={(event) => setWidth(event.nativeEvent.layout.width)}>
         {width > 0 ? (
-          <EqualGrid columns={columns}>
-            {visible.map((badge, index) => (
-              <BadgeTile key={badge.code ?? `secret-${index}`} badge={badge} onOpen={setOpen} />
-            ))}
-          </EqualGrid>
+          ready ? (
+            // Styled inline: className is not applied to Animated views.
+            <Animated.View
+              style={{
+                opacity: reveal,
+                transform: [
+                  { translateY: reveal.interpolate({ inputRange: [0, 1], outputRange: [6, 0] }) },
+                ],
+              }}
+            >
+              <EqualGrid columns={columns}>
+                {visible.map((badge, index) => (
+                  <BadgeTile key={badge.code ?? `secret-${index}`} badge={badge} onOpen={setOpen} />
+                ))}
+              </EqualGrid>
+            </Animated.View>
+          ) : (
+            <EqualGrid columns={columns}>
+              {visible.map((badge, index) => (
+                <BadgeTileSkeleton key={badge.code ?? `secret-${index}`} pulse={false} />
+              ))}
+            </EqualGrid>
+          )
         ) : null}
         {/* The next row, as loading tiles: it pulses while the badges come (#56). */}
         {width > 0 && more ? (
