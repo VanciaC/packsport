@@ -3,13 +3,17 @@ import { type ReactNode, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { apiUrl } from '@/shared/config';
-import { Crest, FacePile, FinalBadge, ScoreBoxes } from '@/shared/ui';
+import { Crest, FacePile, FinalBadge, ScoreBox, ScoreBoxes } from '@/shared/ui';
 
 import type { MyMatch } from '../api/useMyMatches';
-import { matchWhen, outcome, sideLabel, totals } from '../model/matchDisplay';
+import { matchStatus, matchWhen, outcome, sideLabel, totals } from '../model/matchDisplay';
 
 /** Below this card width (a phone), the compact layout: see `MatchCard`. */
-const COMPACT_WIDTH = 420;
+const COMPACT_WIDTH = 480;
+
+/** On the compact card, the faces' size and the room they take at the end of each line. */
+const COMPACT_FACE = 22;
+const COMPACT_FACES_WIDTH = 84;
 
 /**
  * The faces of a side, overlapping like a team photo: at most five, then "+3", fewer when the
@@ -73,46 +77,109 @@ export function MatchCard({
   // The player's side on the left, like on "Noter" and the match's page (#45).
   const [leftKey, rightKey] = match.mySide === 'B' ? (['B', 'A'] as const) : (['A', 'B'] as const);
 
-  const side = (key: 'A' | 'B', align: 'start' | 'end') => {
+  // Two rows (#289): the names and the score, then the faces and "5 contre 5", so the faces of
+  // both sides stay on the same line when only one name wraps.
+  const name = (key: 'A' | 'B', align: 'start' | 'end') => {
     const view = key === 'A' ? match.sideA : match.sideB;
     const mine = match.mySide === key;
     return (
-      <View className={`min-w-0 flex-1 gap-2 ${align === 'end' ? 'items-end' : ''}`}>
+      <View
+        className={`min-w-0 flex-1 flex-row items-center gap-2 ${align === 'end' ? 'flex-row-reverse' : ''}`}
+      >
         {/* #175: a side from a team shows its crest, on the outer edge of the card. */}
-        <View
-          className={`max-w-full flex-row items-center gap-2 ${align === 'end' ? 'flex-row-reverse' : ''}`}
+        {view?.teamId ? (
+          <Crest
+            name={sideLabel(view?.name, key)}
+            uri={apiUrl(view.crestUrl)}
+            color={view.color}
+            size={26}
+          />
+        ) : null}
+        {/* Never cut (#289): a long name wraps, and "· toi" stays with its last word. */}
+        <Text
+          className={`min-w-0 flex-shrink font-display-bold text-lg uppercase leading-6 ${mine ? 'text-brand' : 'text-ink'} ${align === 'end' ? 'text-right' : ''}`}
         >
-          {view?.teamId ? (
-            <Crest
-              name={sideLabel(view?.name, key)}
-              uri={apiUrl(view.crestUrl)}
-              color={view.color}
-              size={26}
-            />
-          ) : null}
-          <Text
-            numberOfLines={1}
-            className={`flex-shrink font-display-bold text-lg uppercase ${mine ? 'text-brand' : 'text-ink'}`}
-          >
-            {sideLabel(view?.name, key)}
-            {mine ? ' · toi' : ''}
-          </Text>
-        </View>
-        <Faces players={view?.players ?? []} align={align} size={compact ? 26 : 30} />
+          {sideLabel(view?.name, key)}
+          {mine ? '\u00a0·\u00a0toi' : ''}
+        </Text>
       </View>
     );
   };
+  const faces = (key: 'A' | 'B', align: 'start' | 'end') => (
+    <View className={`min-w-0 flex-1 ${align === 'end' ? 'items-end' : ''}`}>
+      <Faces
+        players={(key === 'A' ? match.sideA : match.sideB)?.players ?? []}
+        align={align}
+        size={30}
+      />
+    </View>
+  );
+
+  // On a phone (#289), one line per side like a results list: crest, name (the whole width
+  // left, wrapping when long), faces, and that side's goals at the end.
+  const line = (key: 'A' | 'B') => {
+    const view = key === 'A' ? match.sideA : match.sideB;
+    const mine = match.mySide === key;
+    const goals = sum ? (key === 'A' ? [sum.a, sum.b] : [sum.b, sum.a]) : null;
+    return (
+      <View className="min-h-9 flex-row items-center gap-2">
+        {view?.teamId ? (
+          <Crest
+            name={sideLabel(view?.name, key)}
+            uri={apiUrl(view.crestUrl)}
+            color={view.color}
+            size={COMPACT_FACE}
+          />
+        ) : null}
+        <Text
+          className={`min-w-0 flex-1 font-display-bold text-base uppercase leading-5 ${mine ? 'text-brand' : 'text-ink'}`}
+        >
+          {sideLabel(view?.name, key)}
+          {mine ? '\u00a0·\u00a0toi' : ''}
+        </Text>
+        <View style={{ width: COMPACT_FACES_WIDTH }}>
+          <Faces players={view?.players ?? []} align="end" size={COMPACT_FACE} />
+        </View>
+        {goals ? <ScoreBox value={goals[0]} other={goals[1]} size="sm" /> : null}
+      </View>
+    );
+  };
+  const status = (
+    <Text
+      key="status"
+      className={`rounded-md px-2 py-0.5 font-display-bold text-sm uppercase ${
+        toScore ? 'bg-brand text-on-brand' : 'bg-raised text-ink-muted'
+      }`}
+    >
+      {toScore ? 'Score à saisir' : 'En attente'}
+    </Text>
+  );
 
   const when = (
-    <Text numberOfLines={1} className="flex-1 font-body-semibold text-sm text-ink-muted">
+    <Text
+      numberOfLines={compact ? 2 : 1}
+      className="flex-1 font-body-semibold text-sm text-ink-muted"
+    >
       {matchWhen(match.playedAt)}
       {match.location ? ` · ${match.location}` : ''}
+      {compact ? ` · ${match.playersPerSide} c. ${match.playersPerSide}` : ''}
     </Text>
   );
   const badges = [
     badge ? <View key="badge">{badge}</View> : null,
+    // On a phone the status goes with the badges: the lines keep their width for the names.
+    compact && !sum ? status : null,
     // Validated (#45): the score can no longer change, the same badge as on its page.
     match.validatedAt ? <FinalBadge key="final" /> : null,
+    // #289: scored, not validated yet: when it will be, like on its page.
+    !match.validatedAt && sum ? (
+      <Text
+        key="pending"
+        className="rounded-md border border-line px-2 py-0.5 font-display-bold text-sm uppercase text-ink-muted"
+      >
+        {matchStatus(match).label.replace('Validation auto', 'Validation')}
+      </Text>
+    ) : null,
     result ? (
       <Text
         key="result"
@@ -146,34 +213,39 @@ export function MatchCard({
           {badges}
         </View>
       )}
-      <View className={`flex-row items-center ${compact ? 'gap-2' : 'gap-3'}`}>
-        {side(leftKey, 'start')}
-        <View className="items-center gap-1.5">
-          {/* The winning score in green, the losing one in red, like everywhere else (#45). */}
-          {sum ? (
-            <ScoreBoxes
-              size={compact ? 'sm' : 'md'}
-              periods={(match.score ?? []).map((period) => {
-                const a = period.sideA ?? 0;
-                const b = period.sideB ?? 0;
-                return leftKey === 'A' ? { left: a, right: b } : { left: b, right: a };
-              })}
-            />
-          ) : (
-            <Text
-              className={`rounded-md px-2 py-1 font-display-bold text-sm uppercase ${
-                toScore ? 'bg-brand text-on-brand' : 'bg-raised text-ink-muted'
-              }`}
-            >
-              {toScore ? 'Score à saisir' : 'En attente'}
-            </Text>
-          )}
-          <Text className="font-body text-[11px] text-ink-muted">
-            {match.playersPerSide} contre {match.playersPerSide}
-          </Text>
+      {compact ? (
+        <View className="gap-1.5">
+          {line(leftKey)}
+          {line(rightKey)}
         </View>
-        {side(rightKey, 'end')}
-      </View>
+      ) : (
+        <View className="gap-2">
+          <View className={`flex-row items-center gap-3`}>
+            {name(leftKey, 'start')}
+            {/* The winning score in green, the losing one in red, like everywhere else (#45). */}
+            {sum ? (
+              <ScoreBoxes
+                size="md"
+                periods={(match.score ?? []).map((period) => {
+                  const a = period.sideA ?? 0;
+                  const b = period.sideB ?? 0;
+                  return leftKey === 'A' ? { left: a, right: b } : { left: b, right: a };
+                })}
+              />
+            ) : (
+              status
+            )}
+            {name(rightKey, 'end')}
+          </View>
+          <View className={`flex-row items-center gap-3`}>
+            {faces(leftKey, 'start')}
+            <Text className="font-body text-[11px] text-ink-muted">
+              {match.playersPerSide} contre {match.playersPerSide}
+            </Text>
+            {faces(rightKey, 'end')}
+          </View>
+        </View>
+      )}
       {footer ? <View className="border-t border-line pt-3">{footer}</View> : null}
     </Pressable>
   );

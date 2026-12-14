@@ -18,6 +18,8 @@ export type IconName =
   | 'assist'
   | 'boot'
   | 'user-plus'
+  | 'more'
+  | 'close'
   | 'share'
   | 'download'
   | 'trash'
@@ -105,6 +107,16 @@ export function Icon({
         <>
           <Circle {...stroke} cx={10} cy={8} r={4} />
           <Path {...stroke} d="M3 21c0-4 3-6 7-6s7 2 7 6M19 8v6M16 11h6" />
+        </>
+      ) : null}
+      {/* A cross: decline (a request, an invitation), #289. */}
+      {name === 'close' ? <Path {...stroke} d="M6 6l12 12M18 6L6 18" /> : null}
+      {/* Three dots: more actions, in a window that names them (#289). */}
+      {name === 'more' ? (
+        <>
+          <Circle cx={5} cy={12} r={1.8} fill={color} />
+          <Circle cx={12} cy={12} r={1.8} fill={color} />
+          <Circle cx={19} cy={12} r={1.8} fill={color} />
         </>
       ) : null}
       {name === 'download' ? <Path {...stroke} d="M12 3v12M7 10l5 5 5-5M4 21h16" /> : null}

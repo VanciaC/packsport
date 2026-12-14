@@ -36,6 +36,8 @@ export function GuestLinkModal({
             className="absolute inset-0 bg-canvas/80"
           />
           {guest ? (
+            // #289: a cross to close in the corner, a short sentence, the terms in small, and one
+            // main button the whole width: "Créer le lien", then "Partager le lien".
             <View className="w-full max-w-md gap-4 rounded-2xl border-2 border-brand bg-surface p-5">
               <View className="flex-row items-center gap-3">
                 <Avatar name={name || '?'} photoUri={apiUrl(guest.photoUrl)} size={48} />
@@ -48,21 +50,29 @@ export function GuestLinkModal({
                   </Text>
                   <Text className="font-body text-xs text-ink-muted">Sans l’app</Text>
                 </View>
-              </View>
-              <Text className="font-body text-sm leading-5 text-ink-muted">
-                Envoie-lui ce lien : {name} crée son compte sur ce profil, et ses matchs, stats et
-                notes le suivent. Valable 7 jours, une seule fois ; un nouveau lien remplace
-                l’ancien.
-              </Text>
-              <View className="self-start">
-                <GuestClaimLink
-                  guestName={name}
-                  make={() => claimLink.mutateAsync(guest.playerId!)}
+                <Button
+                  label="Fermer"
+                  icon="close"
+                  iconOnly
+                  variant="secondary"
+                  size="xs"
+                  onPress={onClose}
                 />
               </View>
-              <View className="self-end">
-                <Button label="Fermer" variant="secondary" size="sm" onPress={onClose} />
+              <View className="gap-1.5">
+                <Text className="font-body text-sm leading-5 text-ink">
+                  Avec ce lien, {name} crée son compte sur ce profil : ses matchs, stats et notes le
+                  suivent.
+                </Text>
+                <Text className="font-body text-xs leading-4 text-ink-muted">
+                  Valable 7 jours, une seule fois. Un nouveau lien remplace l’ancien.
+                </Text>
               </View>
+              <GuestClaimLink
+                guestName={name}
+                make={() => claimLink.mutateAsync(guest.playerId!)}
+                block
+              />
             </View>
           ) : null}
         </View>

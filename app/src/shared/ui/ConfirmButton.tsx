@@ -34,7 +34,7 @@ export function ConfirmButton({
   confirmLabel: string;
   variant?: 'primary' | 'secondary' | 'danger';
   icon?: IconName;
-  size?: 'md' | 'sm';
+  size?: 'md' | 'sm' | 'xs';
   loading?: boolean;
   disabled?: boolean;
   onConfirm: () => void;

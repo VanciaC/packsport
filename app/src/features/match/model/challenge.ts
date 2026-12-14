@@ -78,6 +78,28 @@ export function challengeRequest(form: ChallengeForm) {
 type Status = 'PENDING' | 'ACCEPTED' | 'DECLINED' | 'EXPIRED';
 
 /** What became of a challenge my team sent, in a few words. */
+/**
+ * The badge in the corner of a challenge (#289): where it stands, for a team that received it
+ * (`received`) or sent it.
+ */
+export function challengeBadge(
+  status: Status | undefined,
+  received: boolean,
+): { label: string; tone: 'brand' | 'success' | 'danger' | 'muted' } {
+  switch (status) {
+    case 'ACCEPTED':
+      return { label: 'Match créé', tone: 'success' };
+    case 'DECLINED':
+      return { label: 'Refusé', tone: 'danger' };
+    case 'EXPIRED':
+      return { label: 'Expiré', tone: 'muted' };
+    default:
+      return received
+        ? { label: 'Défi reçu', tone: 'brand' }
+        : { label: 'En attente', tone: 'muted' };
+  }
+}
+
 export function sentStatusText(status: Status | undefined, opponent: string): string {
   switch (status) {
     case 'ACCEPTED':

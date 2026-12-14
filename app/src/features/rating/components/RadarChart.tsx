@@ -171,6 +171,10 @@ export function RadarChart({
     !onChange,
   );
   const chosen = lines[selected];
+  // The best value among the categories shown: its label gets a star (several when tied).
+  const top = Math.max(
+    ...lines.map((line) => (line.shown && line.value !== null ? line.value : -Infinity)),
+  );
   if (count < 3) return null; // fewer than three branches would not make a shape
 
   // The finger, in the drawing's coordinates: the editable chart is drawn at exactly `size`.
@@ -311,8 +315,21 @@ export function RadarChart({
       {(labels ? lines : []).map((line, index) => {
         const spot = labelPoint(FRAME, count, index);
         const active = index === selected;
+        const best = line.shown && line.value !== null && line.value === top;
         return (
           <G key={line.code} {...pressable(() => onSelect(index))}>
+            {/* #289: a star before the best category, like on the card. */}
+            {best ? (
+              <SvgText
+                x={spot.x - 17}
+                y={spot.y}
+                textAnchor="end"
+                fontSize={13}
+                fill={colors.brand}
+              >
+                ★
+              </SvgText>
+            ) : null}
             <SvgText
               x={spot.x}
               y={spot.y}

@@ -1,4 +1,4 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { Redirect, router, useLocalSearchParams, usePathname } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
 
@@ -20,6 +20,7 @@ import {
   Icon,
   Logo,
   Notice,
+  PageHeader,
   Screen,
   Segmented,
   ShareLinkButton,
@@ -43,10 +44,19 @@ export function PlayerProfileScreen() {
   const signedIn = auth.status === 'signedIn';
   const mine = signedIn && auth.playerId === id;
   const wide = useWideLayout();
+  // #289: a logged-in player sees a profile inside the app, its menu kept: "/player?id=", in the
+  // tabs. "/players/<id>" stays the public page of a shared link, for visitors.
+  const pathname = usePathname();
+  const inTabs = pathname === '/player';
+  if (signedIn && !inTabs) {
+    return <Redirect href={{ pathname: '/player', params: { id } }} />;
+  }
 
+  const canGoBack = inTabs || router.canGoBack();
   const back = (
     <View className="flex-row items-center justify-between">
-      {router.canGoBack() ? <BackButton /> : <Logo />}
+      {/* In the app, always the way back (home when the profile was opened first). */}
+      {canGoBack ? <BackButton /> : <Logo />}
       {signedIn ? null : (
         <Button
           label="Se connecter"
@@ -60,7 +70,7 @@ export function PlayerProfileScreen() {
 
   if (card.isPending) {
     return (
-      <Screen wideColumn>
+      <Screen wideColumn insideTabs={inTabs}>
         {back}
         <ActivityIndicator color={colors.brand} accessibilityLabel="Chargement du profil" />
       </Screen>
@@ -68,7 +78,7 @@ export function PlayerProfileScreen() {
   }
   if (card.isError) {
     return (
-      <Screen wideColumn>
+      <Screen wideColumn insideTabs={inTabs}>
         {back}
         <Notice tone="error" message="Ce profil n’a pas pu être chargé. Réessaie plus tard." />
       </Screen>
@@ -76,7 +86,7 @@ export function PlayerProfileScreen() {
   }
   if (!card.data) {
     return (
-      <Screen wideColumn>
+      <Screen wideColumn insideTabs={inTabs}>
         {back}
         <Notice tone="info" message="Ce profil n’existe pas, ou ce joueur n’a pas de compte." />
       </Screen>
@@ -89,26 +99,34 @@ export function PlayerProfileScreen() {
   const selected = Math.min(picked ?? strongestIndex(lines), lines.length - 1);
 
   return (
-    <Screen wideColumn>
-      {back}
-      {/* On a computer, the name and the actions share a line, like "Mon Pack". */}
-      <View className={wide ? 'flex-row flex-wrap items-center justify-between gap-4' : 'gap-5'}>
-        <Title subtitle={profile.handle ? `@${profile.handle}` : undefined}>{name}</Title>
-
-        <View className="flex-row flex-wrap items-start gap-3">
-          {mine ? (
-            <Text className="font-body text-sm text-ink-muted">
-              C’est ton profil, tel que les autres le voient.
-            </Text>
-          ) : signedIn ? (
-            <FriendButton playerId={id} sex={profile.sex} />
-          ) : null}
-          <ShareLinkButton
-            path={`/players/${id}`}
-            title={mine ? 'Mon profil sur PackSport' : `Le profil de ${name} sur PackSport`}
-            label={mine ? 'Partager mon profil' : 'Partager'}
-          />
-        </View>
+    <Screen wideColumn insideTabs={inTabs}>
+      {/* A visitor without the app: the logo and "Se connecter" above the name. */}
+      {signedIn && canGoBack ? null : back}
+      {/* #289: like every page, the back arrow beside the name and sharing at the end of the
+          line; under them where I stand with this player (a pill "Ton ami", or the button to
+          ask). On a phone, sharing is its icon alone. */}
+      <View className="gap-3">
+        <PageHeader
+          leading={signedIn && canGoBack ? <BackButton /> : undefined}
+          action={
+            <ShareLinkButton
+              path={`/players/${id}`}
+              title={mine ? 'Mon profil sur PackSport' : `Le profil de ${name} sur PackSport`}
+              label={mine ? 'Partager mon profil' : 'Partager'}
+              accessibilityLabel={mine ? 'Partager mon profil' : `Partager le profil de ${name}`}
+              iconOnly={!wide}
+            />
+          }
+        >
+          <Title subtitle={profile.handle ? `@${profile.handle}` : undefined}>{name}</Title>
+        </PageHeader>
+        {mine ? (
+          <Text className="font-body text-sm text-ink-muted">
+            C’est ton profil, tel que les autres le voient.
+          </Text>
+        ) : signedIn ? (
+          <FriendButton playerId={id} sex={profile.sex} />
+        ) : null}
       </View>
 
       {signedIn ? null : (

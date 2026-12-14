@@ -20,11 +20,14 @@ export function GuestClaimLink({
   guestName,
   make,
   compact = false,
+  block = false,
 }: {
   guestName: string;
   /** Asks the API for a new link (the match's or the team's route). */
   make: () => Promise<MadeClaimLink>;
   compact?: boolean;
+  /** The main action of a window: filled, the whole width, the validity centred under it (#289). */
+  block?: boolean;
 }) {
   const [made, setMade] = useState<{ token: string; expiresAt?: string } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -42,14 +45,15 @@ export function GuestClaimLink({
   if (made) {
     const until = claimDeadline(made.expiresAt);
     return (
-      <View className={`gap-1 ${compact ? 'items-end' : ''}`}>
+      <View className={`gap-1.5 ${compact ? 'items-end' : ''}`}>
         <ShareLinkButton
+          block={block}
           path={claimPath(made.token)}
           title={`${guestName}, récupère ton profil PackSport`}
           label={compact ? 'Partager' : 'Partager le lien'}
           accessibilityLabel={`Partager le lien de récupération de ${guestName}`}
         />
-        <Text className="font-body text-xs text-ink-muted">
+        <Text className={`font-body text-xs text-ink-muted ${block ? 'text-center' : ''}`}>
           {compact
             ? until
               ? `Jusqu’au ${until}`
@@ -62,10 +66,10 @@ export function GuestClaimLink({
 
   return (
     <Button
-      label={compact ? 'Lien' : 'Lien de récupération'}
+      label={compact ? 'Lien' : block ? 'Créer le lien' : 'Lien de récupération'}
       accessibilityLabel={`Lien de récupération de ${guestName}`}
       icon="share"
-      variant="secondary"
+      variant={block ? 'primary' : 'secondary'}
       size="sm"
       loading={busy}
       onPress={create}

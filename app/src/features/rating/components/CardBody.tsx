@@ -152,20 +152,23 @@ function CategoryDetails({
 }) {
   const raters = line.raterCount > 1 ? `${line.raterCount} joueurs` : `${line.raterCount} joueur`;
   return (
-    <View className="flex-row items-center justify-between gap-3 rounded-2xl bg-surface px-4 py-3">
-      <View className="flex-1">
+    // #289: two lines, the evolution on the right of the raters rather than on a third line.
+    <View className="flex-row items-center justify-between gap-3 rounded-2xl bg-surface px-4 py-2.5">
+      <View className="min-w-0 flex-1 gap-0.5">
         <Text className="font-body-bold text-sm text-ink">
           {line.name}
           {line.shown ? ` · ${formatRating(line.value)}` : ''}
         </Text>
-        <Text className="font-body text-xs text-ink-muted">
-          {line.shown ? `Noté par ${raters}` : `Pas encore assez de notes (${line.raterCount}/3)`}
-        </Text>
-        {line.shown ? (
+        <View className="flex-row flex-wrap gap-x-2">
           <Text className="font-body text-xs text-ink-muted">
-            {evolutionText(line.change, period)}
+            {line.shown ? `Noté par ${raters}` : `Pas encore assez de notes (${line.raterCount}/3)`}
           </Text>
-        ) : null}
+          {line.shown ? (
+            <Text className="font-body-semibold text-xs text-ink-muted">
+              {evolutionText(line.change, period)}
+            </Text>
+          ) : null}
+        </View>
       </View>
       {showSelf && line.selfValue !== null ? (
         <View className="items-end">

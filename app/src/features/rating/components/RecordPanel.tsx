@@ -80,14 +80,15 @@ export function RecordPanel({
       <View className="flex-row gap-4">
         {[
           { icon: 'ball' as const, value: summary.goalsPerMatch, label: 'Buts / match' },
-          { icon: 'boot' as const, value: summary.assistsPerMatch, label: 'Passes déc. / match' },
+          { icon: 'boot' as const, value: summary.assistsPerMatch, label: 'P. déc. / match' },
         ].map((item) => (
           <View key={item.label} className="min-w-0 flex-1 flex-row items-center gap-2">
             <Icon name={item.icon} size={20} color={colors.brand} />
             <Text className="font-display text-2xl text-ink">
               {item.value === null ? '–' : item.value.toFixed(1)}
             </Text>
-            <Text numberOfLines={1} className="min-w-0 flex-1 font-body text-xs text-ink-muted">
+            {/* #289: short enough to read whole on a phone, and it wraps rather than being cut. */}
+            <Text className="min-w-0 flex-1 font-body text-xs leading-4 text-ink-muted">
               {item.label}
             </Text>
           </View>

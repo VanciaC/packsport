@@ -7,6 +7,7 @@ import { agree } from '@/shared/grammar';
 import { useTheme } from '@/shared/theme';
 import {
   Button,
+  ConfirmButton,
   PageHeader,
   Panel,
   PeopleScroll,
@@ -15,9 +16,11 @@ import {
   TextField,
   Title,
   useErrorToast,
+  useWideLayout,
 } from '@/shared/ui';
 
 import { useAddFriend, useFriends, useRemoveFriend, type Friend } from '../api/useFriends';
+import { FriendActions, removalMessage } from '../components/FriendActions';
 import { PersonRow } from '../components/PersonRow';
 import { friendStatusOf, pickableFriends } from '../model/friends';
 
@@ -34,7 +37,7 @@ export function FriendsScreen({
   friendAction,
 }: {
   /** A button on each friend's row: inviting them into a team, given by the route. */
-  friendAction?: (friend: Friend) => ReactNode;
+  friendAction?: (friend: Friend, done?: () => void) => ReactNode;
 } = {}) {
   return (
     <Screen insideTabs>
@@ -56,9 +59,10 @@ export function FriendsContent({
   friendAction,
 }: {
   requests?: boolean;
-  friendAction?: (friend: Friend) => ReactNode;
+  friendAction?: (friend: Friend, done?: () => void) => ReactNode;
 } = {}) {
   const { colors } = useTheme();
+  const wide = useWideLayout();
   const friends = useFriends();
   const add = useAddFriend();
   const remove = useRemoveFriend();
@@ -171,15 +175,31 @@ export function FriendsContent({
                     <Text className="font-body text-sm text-ink-muted">Aucun ami de ce nom.</Text>
                   ) : (
                     shown.map((friend) => (
+                      // #289: on a phone, one "…" beside the name keeps the row one line
+                      // high; it opens a window naming the actions.
                       <FriendRow key={friend.playerId} friend={friend}>
-                        {friendAction?.(friend)}
-                        <Button
-                          label="Retirer"
-                          variant="danger"
-                          size="xs"
-                          onPress={() => drop(friend.playerId)}
-                          disabled={busy}
-                        />
+                        {wide ? (
+                          <>
+                            {friendAction?.(friend)}
+                            <ConfirmButton
+                              label="Retirer"
+                              variant="danger"
+                              size="xs"
+                              title={`Retirer ${friend.displayName ?? ''} ?`}
+                              message={removalMessage(friend)}
+                              confirmLabel="Retirer"
+                              onConfirm={() => drop(friend.playerId)}
+                              disabled={busy}
+                            />
+                          </>
+                        ) : (
+                          <FriendActions
+                            friend={friend}
+                            action={friendAction ? (done) => friendAction(friend, done) : undefined}
+                            onRemove={() => drop(friend.playerId)}
+                            disabled={busy}
+                          />
+                        )}
                       </FriendRow>
                     ))
                   )}
@@ -195,6 +215,7 @@ export function FriendsContent({
 
 /** The friend requests received (#86), to accept or decline; nothing when there are none. */
 export function FriendRequests() {
+  const wide = useWideLayout();
   const friends = useFriends();
   const add = useAddFriend();
   const remove = useRemoveFriend();
@@ -208,8 +229,12 @@ export function FriendRequests() {
       <Panel title="Demandes d’amis" hint="Ces joueurs veulent être tes amis">
         {incoming.map((friend) => (
           <FriendRow key={friend.playerId} friend={friend}>
+            {/* #289: a cross beside "Accepter" on a phone, so both fit beside the name. */}
             <Button
               label="Refuser"
+              accessibilityLabel={`Refuser la demande de ${friend.displayName ?? ''}`}
+              icon={wide ? undefined : 'close'}
+              iconOnly={!wide}
               variant="secondary"
               size="sm"
               onPress={async () => setError(await remove.mutateAsync(friend.playerId!))}

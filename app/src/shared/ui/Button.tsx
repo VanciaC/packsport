@@ -24,6 +24,11 @@ type Props = {
   size?: 'md' | 'sm' | 'xs';
   /** An icon before the label. */
   icon?: IconName;
+  /**
+   * Only the icon, in a square block: for the actions on a row on a phone, where labels would
+   * stack under the name (#289). The label is still read by screen readers.
+   */
+  iconOnly?: boolean;
   loading?: boolean;
   disabled?: boolean;
   /**
@@ -54,6 +59,7 @@ export function Button({
   variant = 'primary',
   size = 'md',
   icon,
+  iconOnly = false,
   loading = false,
   disabled = false,
   fit = false,
@@ -100,8 +106,20 @@ export function Button({
         accessibilityState={{ disabled: inactive, busy: loading }}
         disabled={inactive}
         onPress={onPress}
+        // A square block is small for a thumb: the touch area reaches 44 px around it.
+        hitSlop={iconOnly ? 6 : undefined}
         className={`items-center justify-center rounded-md ${
-          size === 'xs' ? 'min-h-8 px-3' : size === 'sm' ? 'min-h-10 px-4' : 'min-h-[52px] px-6'
+          iconOnly
+            ? size === 'xs'
+              ? 'h-8 w-9'
+              : size === 'sm'
+                ? 'h-10 w-11'
+                : 'h-[52px] w-14'
+            : size === 'xs'
+              ? 'min-h-8 px-3'
+              : size === 'sm'
+                ? 'min-h-10 px-4'
+                : 'min-h-[52px] px-6'
         } ${
           inverse
             ? 'bg-on-brand active:opacity-80'
@@ -123,22 +141,34 @@ export function Button({
               {icon ? (
                 <Icon
                   name={icon}
-                  size={size === 'xs' ? 14 : size === 'sm' ? 16 : 20}
+                  size={
+                    iconOnly
+                      ? size === 'md'
+                        ? 22
+                        : 18
+                      : size === 'xs'
+                        ? 14
+                        : size === 'sm'
+                          ? 16
+                          : 20
+                  }
                   strokeWidth={2.5}
                   color={primary ? ink : variant === 'danger' ? colors.danger : colors.brand}
                 />
               ) : null}
-              <Text
-                numberOfLines={fit ? 1 : undefined}
-                adjustsFontSizeToFit={fit}
-                minimumFontScale={0.75}
-                className={`shrink font-display-bold uppercase tracking-wider ${
-                  size === 'xs' ? 'text-sm' : size === 'sm' ? 'text-base' : 'text-lg'
-                } ${inverse ? 'text-brand' : primary ? 'text-on-brand' : variant === 'danger' ? 'text-danger' : 'text-brand'}`}
-              >
-                {label}
-              </Text>
-              {primary ? (
+              {iconOnly && icon ? null : (
+                <Text
+                  numberOfLines={fit ? 1 : undefined}
+                  adjustsFontSizeToFit={fit}
+                  minimumFontScale={0.75}
+                  className={`shrink font-display-bold uppercase tracking-wider ${
+                    size === 'xs' ? 'text-sm' : size === 'sm' ? 'text-base' : 'text-lg'
+                  } ${inverse ? 'text-brand' : primary ? 'text-on-brand' : variant === 'danger' ? 'text-danger' : 'text-brand'}`}
+                >
+                  {label}
+                </Text>
+              )}
+              {primary && !(iconOnly && icon) ? (
                 <Animated.View style={{ transform: [{ translateX: arrowX }] }}>
                   <Icon name="arrow-right" color={ink} size={20} strokeWidth={2.5} />
                 </Animated.View>

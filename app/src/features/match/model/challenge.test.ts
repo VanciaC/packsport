@@ -1,4 +1,5 @@
 import {
+  challengeBadge,
   challengeProblem,
   challengeRequest,
   freshChallenge,
@@ -83,5 +84,18 @@ describe('sentStatusText', () => {
     );
     expect(sentStatusText('DECLINED', 'Les Bleus')).toBe('Les Bleus a refusé.');
     expect(sentStatusText('EXPIRED', 'Les Bleus')).toBe('Expiré : pas de réponse avant le match.');
+  });
+});
+
+describe('challengeBadge', () => {
+  test('says a challenge waits for my answer, or for theirs', () => {
+    expect(challengeBadge('PENDING', true)).toEqual({ label: 'Défi reçu', tone: 'brand' });
+    expect(challengeBadge('PENDING', false)).toEqual({ label: 'En attente', tone: 'muted' });
+  });
+
+  test('says how it ended', () => {
+    expect(challengeBadge('ACCEPTED', false).label).toBe('Match créé');
+    expect(challengeBadge('DECLINED', false).label).toBe('Refusé');
+    expect(challengeBadge('EXPIRED', true).label).toBe('Expiré');
   });
 });
