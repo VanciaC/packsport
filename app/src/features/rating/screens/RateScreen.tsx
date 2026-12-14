@@ -25,6 +25,7 @@ import {
   Scoreboard,
   ScoreBoxes,
   Screen,
+  SectionStage,
   sheetState,
   SportTabs,
   Title,
@@ -554,82 +555,86 @@ function RateMatch({
     <Screen insideTabs>
       <View className={`grow ${wide ? 'gap-6' : 'gap-5'}`} {...sectionSwipe}>
         {header}
-        {tabs}
-        <SectionSlide key={tab} direction={sectionDirection}>
-          {tab === 'team' ? (
-            match.matchId ? (
-              <TeamRatingPanel matchId={match.matchId} />
-            ) : null
-          ) : tab === 'motm' ? (
-            <>
-              {match.matchId ? <ManOfTheMatchVote matchId={match.matchId} /> : null}
-              <View className="flex-row flex-wrap gap-3">
-                <Button
-                  label="Voir ma carte"
-                  variant="secondary"
-                  size="sm"
-                  onPress={() => router.push('/card')}
-                />
-                {onBack ? (
+        {/* #56: the page keeps its height as the section changes, and scrolls up smoothly if needed. */}
+        <SectionStage section={tab} header={tabs} gap={wide ? 24 : 20}>
+          <SectionSlide key={tab} direction={sectionDirection}>
+            {tab === 'team' ? (
+              match.matchId ? (
+                <TeamRatingPanel matchId={match.matchId} />
+              ) : null
+            ) : tab === 'motm' ? (
+              <>
+                {match.matchId ? <ManOfTheMatchVote matchId={match.matchId} /> : null}
+                <View className="flex-row flex-wrap gap-3">
                   <Button
-                    label="Noter un autre match"
+                    label="Voir ma carte"
                     variant="secondary"
                     size="sm"
-                    onPress={onBack}
+                    onPress={() => router.push('/card')}
                   />
-                ) : null}
-              </View>
-            </>
-          ) : squad.length === 0 ? (
-            <Panel title="Personne à noter">
-              <Text className="font-body text-base text-ink">Personne à noter pour ce match.</Text>
-              <View className="flex-row flex-wrap gap-3">
-                <Button label="Voter pour le MVP du match" onPress={() => setTab('motm')} />
-              </View>
-            </Panel>
-          ) : (
-            <>
-              <ProgressAvatars
-                players={squad.map((teammate) => ({
-                  id: teammate.playerId ?? '',
-                  name: teammate.displayName ?? '',
-                  photoUri: apiUrl(teammate.photoUrl),
-                  sex: teammate.sex,
-                }))}
-                statuses={statuses}
-                opponentFrom={teammates.length}
-                current={current}
-                onSelect={go}
-                action={wide ? finishButton : undefined}
-              />
-              <TeammateForm
-                // A new teammate starts from their own values, and slides in.
-                key={squad[current]?.playerId}
-                teammate={squad[current]!}
-                position={
-                  current < teammates.length
-                    ? `${agree(squad[current]?.sex, 'Joueur', 'Joueuse')} ${current + 1}/${teammates.length}`
-                    : 'Adversaire · facultatif'
-                }
-                direction={direction}
-                validated={statuses[current] === 'rated'}
-                skipped={statuses[current] === 'skipped'}
-                categories={categories}
-                sending={rate.isPending || skipping.isPending}
-                error={error}
-                saved={saved}
-                onSubmit={validate}
-                onSkip={skip}
-                onPending={(rating) => {
-                  pending.current = rating;
-                }}
-                onPrevious={current > 0 ? () => go(current - 1) : undefined}
-                onNext={current < squad.length - 1 ? () => go(current + 1) : undefined}
-              />
-              {wide ? null : finishButton}
-            </>
-          )}
-        </SectionSlide>
+                  {onBack ? (
+                    <Button
+                      label="Noter un autre match"
+                      variant="secondary"
+                      size="sm"
+                      onPress={onBack}
+                    />
+                  ) : null}
+                </View>
+              </>
+            ) : squad.length === 0 ? (
+              <Panel title="Personne à noter">
+                <Text className="font-body text-base text-ink">
+                  Personne à noter pour ce match.
+                </Text>
+                <View className="flex-row flex-wrap gap-3">
+                  <Button label="Voter pour le MVP du match" onPress={() => setTab('motm')} />
+                </View>
+              </Panel>
+            ) : (
+              <>
+                <ProgressAvatars
+                  players={squad.map((teammate) => ({
+                    id: teammate.playerId ?? '',
+                    name: teammate.displayName ?? '',
+                    photoUri: apiUrl(teammate.photoUrl),
+                    sex: teammate.sex,
+                  }))}
+                  statuses={statuses}
+                  opponentFrom={teammates.length}
+                  current={current}
+                  onSelect={go}
+                  action={wide ? finishButton : undefined}
+                />
+                <TeammateForm
+                  // A new teammate starts from their own values, and slides in.
+                  key={squad[current]?.playerId}
+                  teammate={squad[current]!}
+                  position={
+                    current < teammates.length
+                      ? `${agree(squad[current]?.sex, 'Joueur', 'Joueuse')} ${current + 1}/${teammates.length}`
+                      : 'Adversaire · facultatif'
+                  }
+                  direction={direction}
+                  validated={statuses[current] === 'rated'}
+                  skipped={statuses[current] === 'skipped'}
+                  categories={categories}
+                  sending={rate.isPending || skipping.isPending}
+                  error={error}
+                  saved={saved}
+                  onSubmit={validate}
+                  onSkip={skip}
+                  onPending={(rating) => {
+                    pending.current = rating;
+                  }}
+                  onPrevious={current > 0 ? () => go(current - 1) : undefined}
+                  onNext={current < squad.length - 1 ? () => go(current + 1) : undefined}
+                />
+                {wide ? null : finishButton}
+              </>
+            )}
+          </SectionSlide>
+        </SectionStage>
       </View>
     </Screen>
   );

@@ -8,7 +8,11 @@ import { createContext } from 'react';
  * come back. #56: softer again, the player found it too strong, with no bounce; and the sections
  * of one page (the tabs of "Mon Pack") slide in sideways, like turning a page.
  */
-export type Entrance = { x: number; y: number; scale: number };
+/**
+ * How a page comes in: from an offset, at a scale. `section` (#56): from another section of the
+ * same page (a tab of "Mon Pack"), so the page's top (title and tabs) stays put.
+ */
+export type Entrance = { x: number; y: number; scale: number; section?: boolean };
 
 /** How far a tab's content slides in from the side of the tab pressed (#289: 10 too shy, 40 too strong). */
 export const SLIDE = 24;
@@ -18,8 +22,11 @@ export const RISE = 14;
 export const RISE_SCALE = 0.985;
 /** A page you come back to: a hint of zoom along with the fade, so the change still reads. */
 export const RETURN_SCALE = 0.995;
-/** How far a section of the same page slides in sideways, from the side of its tab (#56). */
-export const SECTION_SLIDE = 48;
+/**
+ * How far a section of the same page slides in sideways, from the side of its tab (#56): as
+ * far as the sections of "Noter" (Joueurs, MVP, Équipe), only the content moving.
+ */
+export const SECTION_SLIDE = 32;
 
 /**
  * Pages shown as the tabs of one page, in their order on screen: "Ma carte · Historique ·
@@ -81,7 +88,7 @@ export function pageEntrance(
   );
   if (section && from !== to) {
     const shift = section.indexOf(to) > section.indexOf(from!) ? SECTION_SLIDE : -SECTION_SLIDE;
-    return { x: shift, y: 0, scale: 1 };
+    return { x: shift, y: 0, scale: 1, section: true };
   }
   const target = tabs.indexOf(to);
   if (from === null || target < 0) return RISING;

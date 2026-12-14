@@ -55,3 +55,5 @@ export { ToastProvider, useErrorToast, useToast } from './ToastProvider';
 export { ScrollAnchor } from './ScrollAnchor';
 export { focusParams } from './scrollFocus';
 export { zoomFrom } from './zoomOrigin';
+export { SectionStage } from './SectionStage';
+export { useScreenScroll, type ScreenScroll } from './screenScroll';

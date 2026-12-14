@@ -110,11 +110,13 @@ describe('sections of one page (#56)', () => {
       x: SECTION_SLIDE,
       y: 0,
       scale: 1,
+      section: true,
     });
     expect(pageEntrance('/badges', '/card-history', TABS, 'x', PARENTS, [PACK])).toEqual({
       x: -SECTION_SLIDE,
       y: 0,
       scale: 1,
+      section: true,
     });
   });
 

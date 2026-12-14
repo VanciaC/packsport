@@ -47,11 +47,17 @@ export function CardHistoryScreen() {
   const changes = ratingChanges(entries);
 
   return (
-    <Screen insideTabs>
-      <PageHeader action={<MyAvatarLink />}>
-        <Title>Mon Pack</Title>
-      </PageHeader>
-      <PackTabs current="history" cardNews={hasNews(news.data)} />
+    <Screen
+      insideTabs
+      top={
+        <>
+          <PageHeader action={<MyAvatarLink />}>
+            <Title>Mon Pack</Title>
+          </PageHeader>
+          <PackTabs current="history" cardNews={hasNews(news.data)} />
+        </>
+      }
+    >
       <Segmented options={HISTORY_PERIODS} value={period} onChange={setPeriod} label="Période" />
 
       {history.isPending ? (

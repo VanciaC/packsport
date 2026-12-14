@@ -121,8 +121,7 @@ export function BadgesScreen() {
 
   if (!list) {
     return (
-      <Screen insideTabs>
-        {header}
+      <Screen insideTabs top={header}>
         {badges.isError ? (
           <Notice tone="error" message="Tes badges n’ont pas pu être chargés. Réessaie." />
         ) : (
@@ -139,6 +138,7 @@ export function BadgesScreen() {
   return (
     <Screen
       insideTabs
+      top={header}
       onNearEnd={() => {
         if (!more || timer.current) return;
         setLoading(true);
@@ -149,7 +149,6 @@ export function BadgesScreen() {
         }, LOADING_MS);
       }}
     >
-      {header}
       <Summary badges={list} />
       <Filters
         badges={list}

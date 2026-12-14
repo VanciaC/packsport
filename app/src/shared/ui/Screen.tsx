@@ -9,7 +9,7 @@ import {
   type ComponentRef,
   type ReactNode,
 } from 'react';
-import { Animated, Dimensions, ScrollView, type View } from 'react-native';
+import { Animated, Dimensions, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { NATIVE_DRIVER, PAGE_EASING, PAGE_MS, PAGE_SPRING, useReducedMotion } from './motion';
@@ -17,6 +17,7 @@ import { PageMotionContext, RISE, RISING } from './pageMotion';
 import { takeZoom, zoomEntrance } from './zoomOrigin';
 import { AnchorContext, type AnchorRegistry } from './ScrollAnchor';
 import { anchorScrollY } from './scrollFocus';
+import { ScreenScrollContext, type ScreenScroll } from './screenScroll';
 import { useWideLayout } from './useWideLayout';
 
 /** How close to the bottom of the page, in px, a long list starts showing its next part. */
@@ -42,8 +43,14 @@ export function Screen({
   insideTabs = false,
   wideColumn = false,
   onNearEnd,
+  top,
 }: {
   children: ReactNode;
+  /**
+   * The top of the page, its title and tabs (#56): it comes in with the rest, but stays put when
+   * the page is another section of the same one (a tab of "Mon Pack"), so only the content moves.
+   */
+  top?: ReactNode;
   insideTabs?: boolean;
   /** Outside the tabs, the wide column all the same on a wide window. */
   wideColumn?: boolean;
@@ -58,6 +65,10 @@ export function Screen({
   const [enter] = useState(() => new Animated.Value(0));
   const [offset] = useState(() => new Animated.ValueXY({ x: 0, y: RISE }));
   const [scale] = useState(() => new Animated.Value(RISING.scale));
+  // The top's own values: the same entrance, or none from a section of the same page.
+  const [topEnter] = useState(() => new Animated.Value(0));
+  const [topOffset] = useState(() => new Animated.ValueXY({ x: 0, y: RISE }));
+  const [topScale] = useState(() => new Animated.Value(RISING.scale));
   const focused = useIsFocused();
   const pathname = usePathname();
   const motion = useContext(PageMotionContext);
@@ -69,14 +80,20 @@ export function Screen({
       // Out of sight behind the other tab: ready to come in again, with no flash of the old view.
       arrived.current = false;
       enter.setValue(0);
+      topEnter.setValue(0);
       return;
     }
     if (reduced) {
       arrived.current = true;
       takeZoom();
-      enter.setValue(1);
-      offset.setValue({ x: 0, y: 0 });
-      scale.setValue(1);
+      for (const [fade, move, size] of [
+        [enter, offset, scale],
+        [topEnter, topOffset, topScale],
+      ] as const) {
+        fade.setValue(1);
+        move.setValue({ x: 0, y: 0 });
+        size.setValue(1);
+      }
       return;
     }
     if (arrived.current) return;
@@ -85,22 +102,38 @@ export function Screen({
     const tap = takeZoom();
     const usual = motion?.arrive(pathname) ?? RISING;
     const entrance = tap ? zoomEntrance(tap, Dimensions.get('window')) : usual;
-    offset.setValue({ x: entrance.x, y: entrance.y });
-    scale.setValue(entrance.scale);
-    enter.setValue(0);
-    // The fade on a curve, the move and the zoom on a spring that lands with a slight bounce.
+    const still = !tap && entrance.section === true;
+    const layers = still
+      ? [[enter, offset, scale] as const]
+      : ([
+          [enter, offset, scale],
+          [topEnter, topOffset, topScale],
+        ] as const);
+    if (still) {
+      topEnter.setValue(1);
+      topOffset.setValue({ x: 0, y: 0 });
+      topScale.setValue(1);
+    }
+    // The fade on a curve, the move and the zoom on a spring that settles without a bounce.
     const spring = { ...PAGE_SPRING, useNativeDriver: NATIVE_DRIVER };
-    Animated.parallel([
-      Animated.timing(enter, {
-        toValue: 1,
-        duration: PAGE_MS,
-        easing: PAGE_EASING,
-        useNativeDriver: NATIVE_DRIVER,
+    Animated.parallel(
+      layers.flatMap(([fade, move, size]) => {
+        move.setValue({ x: entrance.x, y: entrance.y });
+        size.setValue(entrance.scale);
+        fade.setValue(0);
+        return [
+          Animated.timing(fade, {
+            toValue: 1,
+            duration: PAGE_MS,
+            easing: PAGE_EASING,
+            useNativeDriver: NATIVE_DRIVER,
+          }),
+          Animated.spring(move, { toValue: { x: 0, y: 0 }, ...spring }),
+          Animated.spring(size, { toValue: 1, ...spring }),
+        ];
       }),
-      Animated.spring(offset, { toValue: { x: 0, y: 0 }, ...spring }),
-      Animated.spring(scale, { toValue: 1, ...spring }),
-    ]).start();
-  }, [enter, offset, scale, focused, reduced, pathname, motion]);
+    ).start();
+  }, [enter, offset, scale, topEnter, topOffset, topScale, focused, reduced, pathname, motion]);
 
   const { focus, at } = useLocalSearchParams<{ focus?: string; at?: string }>();
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
@@ -154,6 +187,25 @@ export function Screen({
     }
   }, [at, focus, reach]);
 
+  // #56: what a section of the page needs to keep the scroll steady as it changes (SectionStage).
+  const screenScroll = useMemo<ScreenScroll>(
+    () => ({
+      y: () => scrollY.current,
+      viewport: () => viewport.current,
+      content: () => content.current,
+      scrollTo: (y) => scroll.current?.scrollTo({ y: Math.max(0, y), animated: true }),
+      topOf: (view, then) => {
+        const frame = scroll.current as unknown as ComponentRef<typeof View> | null;
+        if (!frame || !view) return;
+        frame.measureInWindow((_x, viewportTop) =>
+          view.measureInWindow((_vx, viewTop) =>
+            then(anchorScrollY(scrollY.current, viewTop, viewportTop)),
+          ),
+        );
+      },
+    }),
+    [],
+  );
   const registry = useMemo<AnchorRegistry>(
     () => ({
       register: (id, view) => {
@@ -191,18 +243,43 @@ export function Screen({
         keyboardShouldPersistTaps="handled"
       >
         {/* Styled inline: className is not applied to Animated views. */}
-        <Animated.View
-          style={{
-            width: '100%',
-            alignSelf: 'center',
-            maxWidth: wide ? 1152 : 448,
-            gap: wide ? 24 : 20,
-            opacity: enter,
-            transform: [{ translateX: offset.x }, { translateY: offset.y }, { scale }],
-          }}
-        >
-          <AnchorContext.Provider value={registry}>{children}</AnchorContext.Provider>
-        </Animated.View>
+        <AnchorContext.Provider value={registry}>
+          <ScreenScrollContext.Provider value={screenScroll}>
+            <View
+              style={{
+                width: '100%',
+                alignSelf: 'center',
+                maxWidth: wide ? 1152 : 448,
+                gap: wide ? 24 : 20,
+              }}
+            >
+              {top ? (
+                <Animated.View
+                  style={{
+                    gap: wide ? 24 : 20,
+                    opacity: topEnter,
+                    transform: [
+                      { translateX: topOffset.x },
+                      { translateY: topOffset.y },
+                      { scale: topScale },
+                    ],
+                  }}
+                >
+                  {top}
+                </Animated.View>
+              ) : null}
+              <Animated.View
+                style={{
+                  gap: wide ? 24 : 20,
+                  opacity: enter,
+                  transform: [{ translateX: offset.x }, { translateY: offset.y }, { scale }],
+                }}
+              >
+                {children}
+              </Animated.View>
+            </View>
+          </ScreenScrollContext.Provider>
+        </AnchorContext.Provider>
       </ScrollView>
     </SafeAreaView>
   );

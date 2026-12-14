@@ -78,16 +78,14 @@ export function MyCardScreen() {
 
   if (card.isPending) {
     return (
-      <Screen insideTabs>
-        {header}
+      <Screen insideTabs top={header}>
         <ActivityIndicator color={colors.brand} accessibilityLabel="Chargement de ta carte" />
       </Screen>
     );
   }
   if (card.isError || !card.data) {
     return (
-      <Screen insideTabs>
-        {header}
+      <Screen insideTabs top={header}>
         <Notice tone="error" message="Ta carte n’a pas pu être chargée. Réessaie plus tard." />
       </Screen>
     );
@@ -137,8 +135,7 @@ export function MyCardScreen() {
       </NewCardCeremony>
     ) : null;
   return (
-    <Screen insideTabs>
-      {header}
+    <Screen insideTabs top={header}>
       {ceremony}
       <CardBody
         card={card.data}
