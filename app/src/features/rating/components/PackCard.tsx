@@ -9,6 +9,8 @@ import { apiUrl } from '@/shared/config';
 import { useTheme, type ColorToken } from '@/shared/theme';
 import { Avatar, FlipCard, Icon, Notice, type IconName, zoomFrom } from '@/shared/ui';
 
+import { CardSkinContext, cardFrame, InnerFrame, useCardSkin } from './CardFrame';
+import { DEFAULT_SKIN, type CardSkin } from '../model/cardSkin';
 import { cardAtout, footLabel, formatRating, gaugeRatio } from '../model/cardDisplay';
 import { DEFAULT_PERIOD, isOneMatch } from '../model/cardPeriod';
 import { radarLines } from '../model/myCard';
@@ -45,15 +47,18 @@ const FINE_SCROLLBAR =
  * over a period the follow-up with tips (US-36), and the best match. On the web, Escape or a click beside the card turns it back, like closing a dialog.
  *
  * Also the card of a match from the history and of a player's profile (US-61), without the best
- * match. The yellow card of the new-card ceremony stays `BigCard`.
+ * match. The new-card ceremony (#304) reveals this same card, drawn from the same skin.
  */
 export function PackCard({
   card,
   best,
   ownCard = true,
   followUp,
+  skin = DEFAULT_SKIN,
 }: {
   card: PlayerCard;
+  /** The card's look (#304); the default one until the player can choose (#300). */
+  skin?: CardSkin;
   /** "Ton meilleur match" on the back; left out on someone else's card or one match. */
   best?: BestMatch | null;
   /** "Mon suivi" on the back (US-36): only on the player's own card. */
@@ -83,22 +88,24 @@ export function PackCard({
   }, [flipped]);
 
   return (
-    <View ref={frame}>
-      <FlipCard
-        flipped={flipped}
-        onFlip={setFlipped}
-        front={<Front card={card} onFlip={() => setFlipped(true)} />}
-        back={
-          <Back
-            card={card}
-            best={best}
-            ownCard={ownCard}
-            followUp={followUp}
-            onFlip={() => setFlipped(false)}
-          />
-        }
-      />
-    </View>
+    <CardSkinContext.Provider value={skin}>
+      <View ref={frame}>
+        <FlipCard
+          flipped={flipped}
+          onFlip={setFlipped}
+          front={<Front card={card} onFlip={() => setFlipped(true)} />}
+          back={
+            <Back
+              card={card}
+              best={best}
+              ownCard={ownCard}
+              followUp={followUp}
+              onFlip={() => setFlipped(false)}
+            />
+          }
+        />
+      </View>
+    </CardSkinContext.Provider>
   );
 }
 
@@ -131,23 +138,16 @@ function Face({
   children: ReactNode;
 }) {
   const { colors } = useTheme();
+  const skin = useCardSkin();
+  const frame = cardFrame(skin, colors);
   return (
     <Pressable
       accessible={false}
       onPress={onFlip}
-      className="flex-1 gap-5 rounded-3xl border-2 border-highlight/60 bg-surface px-6 pb-4 pt-7"
-      style={{
-        shadowColor: colors['on-highlight'],
-        shadowOpacity: 0.45,
-        shadowRadius: 18,
-        shadowOffset: { width: 0, height: 12 },
-        elevation: 10,
-      }}
+      className={`flex-1 gap-5 px-6 pb-4 pt-7 ${frame.className}`}
+      style={frame.style}
     >
-      <View
-        pointerEvents="none"
-        className="absolute inset-2 rounded-[16px] border border-highlight/20"
-      />
+      <InnerFrame skin={skin} />
       {children}
       <Pressable
         accessibilityRole="button"
