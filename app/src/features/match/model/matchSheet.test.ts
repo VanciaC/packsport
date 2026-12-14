@@ -2,8 +2,11 @@ import {
   changedStats,
   scoreProblem,
   sideGoals,
+  statBudget,
+  statIcon,
   statMax,
   statLabel,
+  statShortLabel,
   statsProblem,
   type StatLine,
 } from './matchSheet';
@@ -117,5 +120,29 @@ describe('goals and assists within the side score', () => {
 
   test('other stats are not bounded by the score', () => {
     expect(statMax('ACES', [line(1, 1)], 'p1', 2)).toBe(99);
+  });
+});
+
+describe('statBudget (#294)', () => {
+  test('counts goals and assists given to the side against its score', () => {
+    expect(statBudget(lines, 'A', 5)).toEqual([
+      { code: 'GOALS', used: 3, total: 5 },
+      { code: 'ASSISTS', used: 1, total: 5 },
+    ]);
+  });
+});
+
+describe('statIcon', () => {
+  test('gives the known stats an icon', () => {
+    expect(statIcon('GOALS')).toBe('ball');
+    expect(statIcon('ASSISTS')).toBe('boot');
+    expect(statIcon('SAVES')).toBeNull();
+  });
+});
+
+describe('statShortLabel', () => {
+  test('shortens the assists only', () => {
+    expect(statShortLabel('ASSISTS')).toBe('P. déc.');
+    expect(statShortLabel('GOALS')).toBe('Buts');
   });
 });
