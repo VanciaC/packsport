@@ -11,13 +11,11 @@ public class CaptainBadge extends OneLevel {
 
     public CaptainBadge() {
         super("CAPTAIN", "Capitaine courage", BadgeFamily.COLLECTIVE,
-                "Être capitaine d’une équipe à " + MATCHES + " matchs vérifiés");
+                "Être capitaine d’une équipe à 20 matchs vérifiés");
     }
-
-    static final int MATCHES = 20;
 
     @Override
     boolean earned(PlayerRecord record) {
-        return record.teams().stream().anyMatch(team -> team.captain() && team.verifiedMatches() >= MATCHES);
+        return record.teams().stream().anyMatch(team -> team.captain() && team.verifiedMatches() >= 20);
     }
 }

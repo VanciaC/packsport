@@ -6,13 +6,13 @@ import org.springframework.stereotype.Component;
 import java.util.List;
 
 /**
- * Spec §5, performance: 10, 50, 100 goals.
+ * Spec §5, performance: goals, 10 to 500.
  */
 @Component
 public class GoalsBadge extends Levels {
 
     public GoalsBadge() {
-        super("GOALS", "Buteur", BadgeFamily.PERFORMANCE, List.of(10, 50, 100),
+        super("GOALS", "Buteur", BadgeFamily.PERFORMANCE, List.of(10, 25, 50, 100, 200, 500),
                 count -> "Marquer " + plural(count, "but", "buts"));
     }
 

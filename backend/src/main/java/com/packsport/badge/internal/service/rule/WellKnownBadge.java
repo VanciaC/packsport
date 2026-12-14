@@ -11,14 +11,12 @@ public class WellKnownBadge extends OneLevel {
 
     public WellKnownBadge() {
         super("WELL_KNOWN", "Connu dans le quartier", BadgeFamily.RECOGNITION,
-                "Être noté par " + RATERS + " joueurs différents");
+                "Être noté par 20 joueurs différents");
     }
-
-    static final int RATERS = 20;
 
     @Override
     boolean earned(PlayerRecord record) {
-        return record.distinctRaters() >= RATERS;
+        return record.distinctRaters() >= 20;
     }
 
     @Override

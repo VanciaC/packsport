@@ -1403,6 +1403,7 @@ export interface components {
       secret?: boolean;
       tier?: string;
       title?: string;
+      unit?: string;
       /** Format: date-time */
       unlockedAt?: string;
     };

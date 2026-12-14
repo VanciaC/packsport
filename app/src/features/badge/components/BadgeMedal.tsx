@@ -11,6 +11,9 @@ const FILL = {
   SILVER: 'bg-silver',
   GOLD: 'bg-gold',
   PLATINUM: 'bg-platinum',
+  DIAMOND: 'bg-diamond',
+  // The best: a gold ring around it.
+  LEGEND: 'bg-legend border-[3px] border-gold',
 } as const;
 
 /**

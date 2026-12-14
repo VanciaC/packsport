@@ -10,7 +10,8 @@ import org.springframework.stereotype.Component;
 public class HatTrickBadge extends OneLevel {
 
     public HatTrickBadge() {
-        super("HAT_TRICK", "Triplé", BadgeFamily.PERFORMANCE, "Marquer 3 buts dans un match");
+        super("HAT_TRICK", "Triplé", BadgeFamily.PERFORMANCE,
+                "Marquer 3 buts dans un match");
     }
 
     @Override

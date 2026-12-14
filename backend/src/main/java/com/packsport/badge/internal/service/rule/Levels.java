@@ -5,8 +5,11 @@ import com.packsport.badge.internal.model.BadgeFamily;
 import java.util.List;
 import java.util.function.IntFunction;
 
-/** A badge with levels over a count: 10 / 25 / 50 / 100 matches. */
+/** A badge with six levels over a count: 10 / 25 / 50 / 100 / 200 / 500 matches. */
 abstract class Levels implements BadgeRule {
+
+    /** Bronze to legend. */
+    static final int LEVELS = 6;
 
     private final String code;
     private final String title;
@@ -18,6 +21,9 @@ abstract class Levels implements BadgeRule {
         this.code = code;
         this.title = title;
         this.family = family;
+        if (thresholds.size() != LEVELS) {
+            throw new IllegalArgumentException(code + " needs " + LEVELS + " thresholds, got " + thresholds.size());
+        }
         this.thresholds = List.copyOf(thresholds);
         this.goal = goal;
     }

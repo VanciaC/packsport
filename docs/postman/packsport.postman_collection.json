@@ -3701,7 +3701,7 @@
                 "exec": [
                   "pm.test('status 200', () => pm.response.to.have.status(200));",
                   "const badges = pm.response.json();",
-                  "pm.test('the whole catalogue, progression first', () => { pm.expect(badges.length).to.eql(22); pm.expect(badges[0].family).to.eql('PROGRESSION'); });",
+                  "pm.test('the whole catalogue, progression first', () => { pm.expect(badges.length).to.eql(74); pm.expect(badges[0].family).to.eql('PROGRESSION'); });",
                   "pm.test('a locked secret badge shows nothing of itself', () => badges.filter(b => b.secret && b.level === 0).forEach(b => pm.expect(b.title).to.eql('Badge secret')));"
                 ]
               }

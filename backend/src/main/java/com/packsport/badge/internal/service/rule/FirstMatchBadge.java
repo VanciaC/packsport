@@ -10,7 +10,8 @@ import org.springframework.stereotype.Component;
 public class FirstMatchBadge extends OneLevel {
 
     public FirstMatchBadge() {
-        super("FIRST_MATCH", "Premier match", BadgeFamily.REGULARITY, "Jouer un match validé");
+        super("FIRST_MATCH", "Premier match", BadgeFamily.REGULARITY,
+                "Jouer un match validé");
     }
 
     @Override

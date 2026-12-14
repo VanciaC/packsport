@@ -15,6 +15,7 @@ const badge = (change: Partial<Badge>): Badge => ({
   level: 0,
   levels: 4,
   tier: null,
+  unit: 'COUNT',
   goal: 'Jouer 10 matchs',
   measure: 7,
   next: 10,
@@ -34,12 +35,13 @@ describe('progress (#56)', () => {
   it('writes the progression in tenths of a point', () => {
     const progress = badge({
       code: 'PROGRESS',
-      family: 'PROGRESSION',
-      levels: 3,
+      unit: 'GAIN',
       measure: 3,
       next: 5,
     });
     expect(progressText(progress)).toBe('+0,3 / +0,5');
+    const peak = badge({ code: 'PEAK', unit: 'RATING', measure: 68, next: 70 });
+    expect(progressText(peak)).toBe('6,8 / 7,0');
   });
 
   it('says nothing for one level, the top, or another player', () => {
@@ -51,7 +53,12 @@ describe('progress (#56)', () => {
 
 describe('levelText', () => {
   it('names the metal and the level', () => {
-    expect(levelText(badge({ level: 2, tier: 'SILVER' }))).toBe('Argent · niveau 2 sur 4');
+    expect(levelText(badge({ level: 2, tier: 'SILVER', levels: 6 }))).toBe(
+      'Argent · niveau 2 sur 6',
+    );
+    expect(levelText(badge({ level: 6, tier: 'LEGEND', levels: 6 }))).toBe(
+      'Légende · niveau 6 sur 6',
+    );
     expect(levelText(badge({ level: 1, levels: 1 }))).toBe('Débloqué');
     expect(levelText(badge({}))).toBe('À débloquer');
     expect(levelText(badge({ secret: true, code: null }))).toBe('Secret');

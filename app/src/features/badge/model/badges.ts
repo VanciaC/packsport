@@ -7,7 +7,9 @@ import type { IconName } from '@/shared/ui';
 
 export type BadgeFamily =
   'PROGRESSION' | 'REGULARITY' | 'PERFORMANCE' | 'RECOGNITION' | 'COLLECTIVE' | 'SECRET';
-export type BadgeTier = 'BRONZE' | 'SILVER' | 'GOLD' | 'PLATINUM';
+export type BadgeTier = 'BRONZE' | 'SILVER' | 'GOLD' | 'PLATINUM' | 'DIAMOND' | 'LEGEND';
+/** How a badge counts: matches, a rise of the rating in tenths, a rating in tenths. */
+export type BadgeUnit = 'COUNT' | 'GAIN' | 'RATING';
 
 /** A badge as the API sends it, its fields filled. */
 export type Badge = {
@@ -19,6 +21,7 @@ export type Badge = {
   level: number;
   levels: number;
   tier: BadgeTier | null;
+  unit: BadgeUnit;
   goal: string;
   /** Where I stand; null on another player's profile. */
   measure: number | null;
@@ -43,6 +46,8 @@ export const TIER_LABELS: Record<BadgeTier, string> = {
   SILVER: 'Argent',
   GOLD: 'Or',
   PLATINUM: 'Platine',
+  DIAMOND: 'Diamant',
+  LEGEND: 'Légende',
 };
 
 /** The families in the order of the badges, each with its badges. */
@@ -56,15 +61,16 @@ export function byFamily(badges: Badge[]): { family: BadgeFamily; badges: Badge[
   return groups;
 }
 
-/** Progression badges count in tenths of a point: 5 is "+0,5". */
-const inTenths = (badge: Badge) => badge.family === 'PROGRESSION' && badge.levels > 1;
-
+/** A value in the badge's unit: 6, "+0,5" for a rise, "7,5" for a rating. */
 function amount(badge: Badge, value: number): string {
-  return inTenths(badge) ? `+${Math.floor(value / 10)},${value % 10}` : String(value);
+  const tenths = `${Math.floor(value / 10)},${value % 10}`;
+  if (badge.unit === 'GAIN') return `+${tenths}`;
+  if (badge.unit === 'RATING') return tenths;
+  return String(value);
 }
 
 /**
- * Where I stand on the way to the next level: "7 / 10", "+0,3 / +0,5". Null when there is
+ * Where I stand on the way to the next level: "7 / 10", "+0,3 / +0,5", "6,8 / 7,0". Null when there is
  * nothing to count: a badge with one level, the top level reached, or another player's badge.
  */
 export function progressText(badge: Badge): string | null {
@@ -88,13 +94,33 @@ export function levelText(badge: Badge): string {
 const ICONS: Record<string, IconName> = {
   HARD_WORK: 'target',
   LUCID: 'target',
+  SELF_AWARE: 'target',
+  MATCHES: 'calendar',
   GLOBE_TROTTER: 'pin',
+  TRAVELLER: 'pin',
+  HOME_GROUND: 'pin',
+  EARLY_BIRD: 'clock',
+  NIGHT_OWL: 'clock',
+  ASSISTS: 'assist',
   PLAYMAKER: 'assist',
-  CLEAN_SHEET: 'shield',
-  MAN_OF_THE_MATCH: 'star',
-  BACK_TO_BACK: 'star',
-  CAPTAIN: 'trophy',
+  COMPLETE: 'assist',
+  WINS: 'trophy',
   WIN_STREAK: 'trophy',
+  UNBEATEN: 'shield',
+  CLEAN_SHEET: 'shield',
+  ROCK: 'shield',
+  ROCKET: 'boot',
+  MAGICIAN: 'boot',
+  CONDUCTOR: 'assist',
+  GUNNER: 'ball',
+  CELEBRITY: 'team',
+  WELL_KNOWN: 'team',
+  TEAMMATE: 'check',
+  DILIGENT: 'check',
+  RECRUIT: 'user-plus',
+  NETWORK: 'user-plus',
+  ARMBAND: 'trophy',
+  CAPTAIN: 'trophy',
 };
 
 const FAMILY_ICONS: Record<BadgeFamily, IconName> = {

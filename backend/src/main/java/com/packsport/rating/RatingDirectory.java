@@ -18,7 +18,9 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.OptionalDouble;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 /**
  * Public entry point of the rating module for the badges (#56): {@link RatingFacts} instead of the
@@ -53,12 +55,11 @@ public class RatingDirectory {
                 byMatch.put(entry.matchId(), new RatingFacts.MatchRating(entry.overall(), categories));
             }
         });
-        int ratedMatches = (int) ratings.findByRaterIdOrderByCreatedAt(playerId).stream()
+        Set<UUID> ratedMatchIds = ratings.findByRaterIdOrderByCreatedAt(playerId).stream()
                 .filter(rating -> rating.getSportCode().equals(card.sportCode()))
                 .map(PlayerRating::getMatchId)
-                .distinct()
-                .count();
-        return new RatingFacts(byMatch, card.ratedBy(), ratedMatches, selfGaps(playerId, card));
+                .collect(Collectors.toSet());
+        return new RatingFacts(byMatch, card.ratedBy(), ratedMatchIds, selfGaps(playerId, card));
     }
 
     /** Each self-assessment's mean distance to today's card, oldest first. */

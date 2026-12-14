@@ -10,7 +10,8 @@ import org.springframework.stereotype.Component;
 public class CleanSheetBadge extends OneLevel {
 
     public CleanSheetBadge() {
-        super("CLEAN_SHEET", "Cage inviolée", BadgeFamily.PERFORMANCE, "Ne prendre aucun but dans un match");
+        super("CLEAN_SHEET", "Cage inviolée", BadgeFamily.PERFORMANCE,
+                "Ne prendre aucun but dans un match");
     }
 
     @Override

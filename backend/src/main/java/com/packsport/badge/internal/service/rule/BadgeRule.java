@@ -1,13 +1,14 @@
 package com.packsport.badge.internal.service.rule;
 
 import com.packsport.badge.internal.model.BadgeFamily;
+import com.packsport.badge.internal.model.BadgeUnit;
 
 import java.util.List;
 
 /**
  * One badge of the catalogue (spec §5, §7.8): adding a badge is adding a class. A badge has one
- * level or several (bronze, silver, gold, platinum), each reached when {@link #measure} gets to
- * its threshold.
+ * level or six (bronze, silver, gold, platinum, diamond, legend), each reached when
+ * {@link #measure} gets to its threshold.
  */
 public interface BadgeRule {
 
@@ -27,6 +28,11 @@ public interface BadgeRule {
 
     /** Where the player stands, in the unit of the thresholds; 0 or 1 for a badge with one level. */
     int measure(PlayerRecord record);
+
+    /** How it counts, for the apps to write its progress. */
+    default BadgeUnit unit() {
+        return BadgeUnit.COUNT;
+    }
 
     /** A secret badge shows nothing of itself until unlocked (US-35). */
     default boolean secret() {

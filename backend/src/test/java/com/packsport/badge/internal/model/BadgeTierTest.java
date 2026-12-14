@@ -9,10 +9,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 class BadgeTierTest {
 
     @Test
-    void levelsGoBronzeSilverGoldPlatinum() {
+    void levelsGoFromBronzeToLegend() {
         assertThat(BadgeTier.of(1, 4)).contains(BadgeTier.BRONZE);
         assertThat(BadgeTier.of(3, 3)).contains(BadgeTier.GOLD);
-        assertThat(BadgeTier.of(4, 4)).contains(BadgeTier.PLATINUM);
+        assertThat(BadgeTier.of(4, 6)).contains(BadgeTier.PLATINUM);
+        assertThat(BadgeTier.of(6, 6)).contains(BadgeTier.LEGEND);
     }
 
     @Test

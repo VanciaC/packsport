@@ -40,9 +40,11 @@ class BadgeController {
     /**
      * @param family    PROGRESSION, REGULARITY, PERFORMANCE, RECOGNITION, COLLECTIVE or SECRET
      * @param level     the level reached, 0 while locked
-     * @param levels    how many levels it has: 1, or 3 and 4 for the ones with metals
-     * @param tier      BRONZE, SILVER, GOLD or PLATINUM for the level reached; null for a badge
-     *                  with one level, or while locked
+     * @param levels    how many levels it has: 1, or 6 from bronze to legend
+     * @param tier      BRONZE, SILVER, GOLD, PLATINUM, DIAMOND or LEGEND for the level reached;
+     *                  null for a badge with one level, or while locked
+     * @param unit      how measure and next count: COUNT, GAIN (tenths of a point the rating rose)
+     *                  or RATING (a rating in tenths)
      * @param goal      what the next level takes, or the top one's once reached ("Jouer 25 matchs")
      * @param measure   where you stand, in the unit of the thresholds; null on another's profile
      * @param next      the next threshold; null at the top level, or on another's profile
@@ -50,8 +52,8 @@ class BadgeController {
      * @param isNew     unlocked since you last looked ("Nouveau badge !"); false on another's profile
      */
     record BadgeResponse(String code, String title, String family, int level, int levels, String tier,
-            String goal, Integer measure, Integer next, boolean secret, String atout, Instant unlockedAt,
-            boolean isNew) {
+            String unit, String goal, Integer measure, Integer next, boolean secret, String atout,
+            Instant unlockedAt, boolean isNew) {
 
         static BadgeResponse mine(BadgeView view) {
             BadgeRule rule = view.rule();
@@ -59,7 +61,7 @@ class BadgeController {
             Integer next = view.next();
             int shownThreshold = next != null ? next : rule.thresholds().getLast();
             return new BadgeResponse(hidden ? null : rule.code(), hidden ? SECRET_TITLE : rule.title(),
-                    rule.family().name(), view.level(), rule.thresholds().size(), tier(view),
+                    rule.family().name(), view.level(), rule.thresholds().size(), tier(view), rule.unit().name(),
                     hidden ? SECRET_GOAL : rule.goal(shownThreshold), hidden ? null : view.measure(),
                     hidden ? null : next, rule.secret(), hidden ? null : rule.atout(), view.unlockedAt(),
                     view.isNew());
@@ -69,7 +71,8 @@ class BadgeController {
             BadgeRule rule = view.rule();
             int threshold = rule.thresholds().get(view.level() - 1);
             return new BadgeResponse(rule.code(), rule.title(), rule.family().name(), view.level(),
-                    rule.thresholds().size(), tier(view), rule.goal(threshold), null, null, rule.secret(),
+                    rule.thresholds().size(), tier(view), rule.unit().name(), rule.goal(threshold), null, null,
+                    rule.secret(),
                     rule.atout(), view.unlockedAt(), false);
         }
 

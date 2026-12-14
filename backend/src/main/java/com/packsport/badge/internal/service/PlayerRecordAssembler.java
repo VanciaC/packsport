@@ -1,6 +1,7 @@
 package com.packsport.badge.internal.service;
 
 import com.packsport.badge.internal.service.rule.PlayerRecord;
+import com.packsport.friend.FriendDirectory;
 import com.packsport.match.MatchDirectory;
 import com.packsport.match.ValidatedMatch;
 import com.packsport.rating.ManOfTheMatchDirectory;
@@ -28,9 +29,11 @@ class PlayerRecordAssembler {
     private final ManOfTheMatchDirectory manOfTheMatch;
     private final RatingDirectory ratings;
     private final TeamMemberships teams;
+    private final FriendDirectory friends;
 
     PlayerRecordAssembler(MatchDirectory matches, ManOfTheMatchDirectory manOfTheMatch, RatingDirectory ratings,
-            TeamMemberships teams) {
+            TeamMemberships teams, FriendDirectory friends) {
+        this.friends = friends;
         this.matches = matches;
         this.manOfTheMatch = manOfTheMatch;
         this.ratings = ratings;
@@ -50,13 +53,14 @@ class PlayerRecordAssembler {
                             match.stat(ASSISTS),
                             winners.getOrDefault(match.matchId(), List.of()).contains(playerId),
                             rating == null ? OptionalDouble.empty() : rating.overall(),
-                            rating == null ? Map.of() : rating.categories());
+                            rating == null ? Map.of() : rating.categories(), match.teammateIds(),
+                            facts.ratedMatchIds().contains(match.matchId()));
                 })
                 .toList();
         List<PlayerRecord.Team> memberships = teams.of(playerId, sportCode).stream()
                 .map(team -> new PlayerRecord.Team(team.captain(), team.joinedAt(), team.verifiedMatches()))
                 .toList();
-        return new PlayerRecord(games, facts.distinctRaters(), facts.ratedMatches(), facts.selfGaps(), memberships,
-                now);
+        return new PlayerRecord(games, facts.distinctRaters(), facts.ratedMatchIds().size(), facts.selfGaps(),
+                memberships, friends.friendIds(playerId).size(), now);
     }
 }

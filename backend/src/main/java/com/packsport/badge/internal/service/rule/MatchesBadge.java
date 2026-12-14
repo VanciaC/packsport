@@ -6,13 +6,13 @@ import org.springframework.stereotype.Component;
 import java.util.List;
 
 /**
- * Spec §5, regularity: 10, 25, 50, 100 matches played ("10 matchs joués, bravo !").
+ * Spec §5, regularity: matches played, 10 to 500 ("10 matchs joués, bravo !").
  */
 @Component
 public class MatchesBadge extends Levels {
 
     public MatchesBadge() {
-        super("MATCHES", "Habitué", BadgeFamily.REGULARITY, List.of(10, 25, 50, 100),
+        super("MATCHES", "Habitué", BadgeFamily.REGULARITY, List.of(10, 25, 50, 100, 200, 500),
                 count -> "Jouer " + plural(count, "match", "matchs"));
     }
 

@@ -12,15 +12,13 @@ import java.time.MonthDay;
 public class NewYearBadge extends OneLevel {
 
     public NewYearBadge() {
-        super("NEW_YEAR", "Bonne année !", BadgeFamily.SECRET, "Jouer un match un 1er janvier");
+        super("NEW_YEAR", "Bonne année !", BadgeFamily.SECRET,
+                "Jouer un match un 1er janvier");
     }
 
     @Override
     boolean earned(PlayerRecord record) {
-        return record.games().stream().anyMatch(game -> {
-            MonthDay day = MonthDay.from(game.playedAt().atZone(PlayerRecord.ZONE));
-            return day.equals(MonthDay.of(1, 1));
-        });
+        return record.games().stream().anyMatch(game -> MonthDay.from(Games.local(game)).equals(MonthDay.of(1, 1)));
     }
 
     @Override

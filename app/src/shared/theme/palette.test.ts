@@ -33,6 +33,8 @@ const readablePairs: [ColorToken, ColorToken][] = [
   ['on-highlight', 'silver'],
   ['on-highlight', 'gold'],
   ['on-highlight', 'platinum'],
+  ['on-highlight', 'diamond'],
+  ['on-highlight', 'legend'],
   ['self', 'surface'], // the player's own view
   ['self', 'canvas'],
   ['fair-play', 'fair-play-soft'], // fair play chip

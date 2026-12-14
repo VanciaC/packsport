@@ -10,7 +10,8 @@ import org.springframework.stereotype.Component;
 public class FirstGoalBadge extends OneLevel {
 
     public FirstGoalBadge() {
-        super("FIRST_GOAL", "Premier but", BadgeFamily.PERFORMANCE, "Marquer un but");
+        super("FIRST_GOAL", "Premier but", BadgeFamily.PERFORMANCE,
+                "Marquer un but");
     }
 
     @Override

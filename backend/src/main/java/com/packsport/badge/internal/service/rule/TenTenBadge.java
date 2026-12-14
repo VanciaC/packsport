@@ -10,7 +10,8 @@ import org.springframework.stereotype.Component;
 public class TenTenBadge extends OneLevel {
 
     public TenTenBadge() {
-        super("TEN_TEN", "10-10", BadgeFamily.SECRET, "Finir un match à 10-10");
+        super("TEN_TEN", "10-10", BadgeFamily.SECRET,
+                "Finir un match à 10-10");
     }
 
     @Override

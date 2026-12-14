@@ -92,7 +92,8 @@ public class MatchDirectory {
                             side == Side.A ? sideA : sideB, side == Side.A ? sideB : sideA,
                             resultFor(match, playerId), match.getStats().stream()
                                     .filter(stat -> stat.getPlayerId().equals(playerId))
-                                    .collect(Collectors.toMap(PlayerStat::getStatCode, PlayerStat::getValue)));
+                                    .collect(Collectors.toMap(PlayerStat::getStatCode, PlayerStat::getValue)),
+                            match.playerIds(side).stream().filter(id -> !id.equals(playerId)).toList());
                 })
                 .toList();
     }

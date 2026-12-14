@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/shared/api/client';
 import type { components } from '@/shared/api/schema';
 
-import type { Badge, BadgeFamily, BadgeTier } from '../model/badges';
+import type { Badge, BadgeFamily, BadgeTier, BadgeUnit } from '../model/badges';
 
 type Raw = components['schemas']['BadgeResponse'];
 
@@ -22,6 +22,7 @@ const filled = (raw: Raw): Badge => ({
   level: raw.level ?? 0,
   levels: raw.levels ?? 1,
   tier: (raw.tier ?? null) as BadgeTier | null,
+  unit: (raw.unit ?? 'COUNT') as BadgeUnit,
   goal: raw.goal ?? '',
   measure: raw.measure ?? null,
   next: raw.next ?? null,

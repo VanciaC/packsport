@@ -1,6 +1,7 @@
 package com.packsport.match;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -12,12 +13,14 @@ import java.util.UUID;
  * @param goalsAgainst goals of the other side
  * @param result       how it ended for the player's side
  * @param stats        the player's own stats in it, by stat code, e.g. {@code {"GOALS": 2}}
+ * @param teammateIds  the other players of their side, guests included
  */
 public record ValidatedMatch(UUID matchId, Instant playedAt, String location, int goalsFor, int goalsAgainst,
-        MatchResult result, Map<String, Integer> stats) {
+        MatchResult result, Map<String, Integer> stats, List<UUID> teammateIds) {
 
     public ValidatedMatch {
         stats = Map.copyOf(stats);
+        teammateIds = List.copyOf(teammateIds);
     }
 
     /** One of the player's stats in this match; 0 when not entered. */
