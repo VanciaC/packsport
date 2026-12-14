@@ -12,8 +12,14 @@ export const NATIVE_DRIVER = Platform.OS !== 'web';
 /** How long an entrance lasts, in ms: noticeable, never waited for. */
 export const ENTER_MS = 220;
 
-/** How long a page takes to come in (#285): over before the player looks for what they tapped. */
-export const PAGE_MS = 200;
+/** How long a page takes to fade in (#285, #289): over before the player looks for what they tapped. */
+export const PAGE_MS = 240;
+
+/**
+ * How a page's content moves into place (#289): a spring that overshoots a hair and settles,
+ * livelier than an easing curve, done in about 350 ms.
+ */
+export const PAGE_SPRING = { damping: 16, stiffness: 200, mass: 0.9 } as const;
 
 /** Quick off the mark, gentle on arrival, no bounce: the page settles, it doesn't land. */
 export const PAGE_EASING = Easing.bezier(0.22, 1, 0.36, 1);

@@ -12,8 +12,8 @@ import {
 import { Animated, ScrollView, type View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { NATIVE_DRIVER, PAGE_EASING, PAGE_MS, useReducedMotion } from './motion';
-import { PageMotionContext, RISE } from './pageMotion';
+import { NATIVE_DRIVER, PAGE_EASING, PAGE_MS, PAGE_SPRING, useReducedMotion } from './motion';
+import { PageMotionContext, RISE, RISING } from './pageMotion';
 import { AnchorContext, type AnchorRegistry } from './ScrollAnchor';
 import { anchorScrollY } from './scrollFocus';
 import { useWideLayout } from './useWideLayout';
@@ -47,6 +47,7 @@ export function Screen({
   const reduced = useReducedMotion();
   const [enter] = useState(() => new Animated.Value(0));
   const [offset] = useState(() => new Animated.ValueXY({ x: 0, y: RISE }));
+  const [scale] = useState(() => new Animated.Value(RISING.scale));
   const focused = useIsFocused();
   const pathname = usePathname();
   const motion = useContext(PageMotionContext);
@@ -64,18 +65,28 @@ export function Screen({
       arrived.current = true;
       enter.setValue(1);
       offset.setValue({ x: 0, y: 0 });
+      scale.setValue(1);
       return;
     }
     if (arrived.current) return;
     arrived.current = true;
-    offset.setValue(motion?.arrive(pathname) ?? { x: 0, y: RISE });
+    const entrance = motion?.arrive(pathname) ?? RISING;
+    offset.setValue({ x: entrance.x, y: entrance.y });
+    scale.setValue(entrance.scale);
     enter.setValue(0);
-    const settle = { duration: PAGE_MS, easing: PAGE_EASING, useNativeDriver: NATIVE_DRIVER };
+    // The fade on a curve, the move and the zoom on a spring that lands with a slight bounce.
+    const spring = { ...PAGE_SPRING, useNativeDriver: NATIVE_DRIVER };
     Animated.parallel([
-      Animated.timing(enter, { toValue: 1, ...settle }),
-      Animated.timing(offset, { toValue: { x: 0, y: 0 }, ...settle }),
+      Animated.timing(enter, {
+        toValue: 1,
+        duration: PAGE_MS,
+        easing: PAGE_EASING,
+        useNativeDriver: NATIVE_DRIVER,
+      }),
+      Animated.spring(offset, { toValue: { x: 0, y: 0 }, ...spring }),
+      Animated.spring(scale, { toValue: 1, ...spring }),
     ]).start();
-  }, [enter, offset, focused, reduced, pathname, motion]);
+  }, [enter, offset, scale, focused, reduced, pathname, motion]);
 
   const { focus, at } = useLocalSearchParams<{ focus?: string; at?: string }>();
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
@@ -148,7 +159,7 @@ export function Screen({
             maxWidth: wide ? 1152 : 448,
             gap: wide ? 24 : 20,
             opacity: enter,
-            transform: [{ translateX: offset.x }, { translateY: offset.y }],
+            transform: [{ translateX: offset.x }, { translateY: offset.y }, { scale }],
           }}
         >
           <AnchorContext.Provider value={registry}>{children}</AnchorContext.Provider>
