@@ -30,7 +30,15 @@ record MatchResponse(
         List<PlayerStatsResponse> playerStats,
         Instant validatedAt,
         Instant validatesAt,
-        Instant createdAt) {
+        Instant createdAt,
+        boolean verified,
+        Instant opponentAnswerBy) {
+
+    /*
+     * verified (#270): the opponent is an app team that confirmed it played; only then does the
+     * match count in the teams' records. opponentAnswerBy: while side B's team has not answered,
+     * when its request expires; null otherwise.
+     */
 
     /**
      * {@code name} is null when the side uses its default name; the apps translate it.
@@ -72,7 +80,9 @@ record MatchResponse(
                 playerStats(match),
                 match.validatedAt(Instant.now()).orElse(null),
                 match.validatesAt(),
-                match.getCreatedAt());
+                match.getCreatedAt(),
+                match.isVerified(),
+                match.opponentAnswerBy().orElse(null));
     }
 
     private static SideResponse side(Match match, Side side, Map<UUID, TeamLook> looks) {

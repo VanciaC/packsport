@@ -7,6 +7,7 @@ const nothing: NewsInput = {
   cardNews: null,
   matchInvitations: 0,
   challengesReceived: 0,
+  opponentRequests: 0,
   teamInvitations: 0,
   friendRequests: 0,
 };
@@ -71,5 +72,18 @@ describe('homeNews (#221)', () => {
       detail: '1 joueuse attend ta note',
     });
     expect(items[1].label).toBe('Invitée à un match');
+  });
+});
+
+describe('opponent requests (#270)', () => {
+  it('come after the challenges, to the section of "Mes matchs"', () => {
+    const items = homeNews({ ...nothing, challengesReceived: 1, opponentRequests: 2 });
+    expect(items.map((item) => item.key)).toEqual(['challenges', 'opponent-requests']);
+    expect(items[1]).toMatchObject({
+      label: 'Des matchs à confirmer',
+      badge: 2,
+      href: '/matches',
+      focus: 'opponent-requests',
+    });
   });
 });

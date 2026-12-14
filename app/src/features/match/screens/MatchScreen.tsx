@@ -42,6 +42,7 @@ import { useMyMatches, type MyMatch } from '../api/useMyMatches';
 import { GuestClaimsPanel } from '../components/GuestClaimsPanel';
 import { LineupPanel } from '../components/LineupPanel';
 import { MatchInvitePanel } from '../components/MatchInvitePanel';
+import { OpponentNote } from '../components/OpponentNote';
 import { StatBudget, StatCounter } from '../components/StatEntry';
 import { ValidationNote } from '../components/ValidationNote';
 import { matchStatus, matchWhen, outcome, sideLabel } from '../model/matchDisplay';
@@ -503,6 +504,8 @@ function Sheet({
       {toast}
       {board}
       {/* Under the board, where the score and the stats are entered (#45). */}
+      {/* #270: the opponent team picked by its code, or why the match is not verified. */}
+      <OpponentNote match={stored} />
       <ValidationNote stage={locked ? 'validated' : 'open'} validatesAt={stored.validatesAt} />
       <Columns>
         <>{statsOf(leftKey)}</>

@@ -29,6 +29,7 @@ import {
 import { ChallengesPanel } from '../components/ChallengesPanel';
 import { MatchCard } from '../components/MatchCard';
 import { MatchInvitations } from '../components/MatchInvitations';
+import { OpponentRequests } from '../components/OpponentRequests';
 
 /**
  * "Mes matchs" (US-13, #32): the matches the player played in or created, latest first, as
@@ -93,6 +94,10 @@ export function MatchesScreen() {
         </View>
       )}
       {/* #86, #221: invitations to a match, answered here now that the home page only lists them. */}
+      {/* #270: my team declared as the opponent of a match, to confirm. */}
+      <ScrollAnchor id="opponent-requests">
+        <OpponentRequests />
+      </ScrollAnchor>
       <ScrollAnchor id="match-invitations">
         <MatchInvitations />
       </ScrollAnchor>

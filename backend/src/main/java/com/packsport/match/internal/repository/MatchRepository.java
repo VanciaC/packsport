@@ -5,6 +5,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 
@@ -48,4 +49,13 @@ public interface MatchRepository extends JpaRepository<Match, UUID> {
 
     /** The matches a team played a side of (US-53), from either side. */
     List<Match> findBySideATeamIdOrSideBTeamId(UUID sideATeamId, UUID sideBTeamId);
+
+    /** #270: the matches whose opponent team, one of these, has not answered yet; latest played first. */
+    List<Match> findBySideBTeamIdInAndOpponentPendingSinceIsNotNullOrderByPlayedAtDesc(Collection<UUID> teamIds);
+
+    /** #270: the opponent requests sent before this time and still unanswered: they expired. */
+    List<Match> findByOpponentPendingSinceBefore(Instant sentBefore);
+
+    /** The demo request of #270 was already seeded. */
+    boolean existsBySideANameAndCreatedBy(String sideAName, UUID createdBy);
 }

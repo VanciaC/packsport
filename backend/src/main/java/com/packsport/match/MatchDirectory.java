@@ -129,11 +129,13 @@ public class MatchDirectory {
 
     /**
      * The matches with a score a team played as a side (US-11), latest first: the team's page adds
-     * up its record, goals and scorers from them. A side composed by hand has no team.
+     * up its record, goals and scorers from them. A side composed by hand has no team. Only the
+     * "vérifié" ones (#270): against an opponent team that confirmed it played.
      */
     public List<TeamMatchResult> playedByTeam(UUID teamId) {
         return matches.findBySideATeamIdOrSideBTeamId(teamId, teamId).stream()
                 .filter(match -> match.score().isPresent())
+                .filter(Match::isVerified)
                 .map(match -> {
                     Side side = teamId.equals(match.teamId(Side.A)) ? Side.A : Side.B;
                     Side other = side == Side.A ? Side.B : Side.A;
