@@ -1,5 +1,5 @@
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
 
 import { MyAvatarLink } from '@/features/account';
@@ -17,7 +17,7 @@ import {
 
 import { useMarkBadgesSeen, useMyBadges } from '../api/useBadges';
 import { BadgeDetail } from '../components/BadgeDetail';
-import { BadgeTile } from '../components/BadgeTile';
+import { BadgeTile, BadgeTileSkeleton } from '../components/BadgeTile';
 import { PackTabs } from '../components/PackTabs';
 import { TIER_FILL } from '../components/tierColors';
 import {
@@ -34,8 +34,10 @@ import {
 /** The narrowest a tile gets: two side by side on the smallest phone, five on a wide window. */
 const TILE_MIN = 150;
 /** Rows of tiles shown at first, and added each time the bottom of the page gets close. */
-const FIRST_ROWS = 4;
+const FIRST_ROWS = 3;
 const MORE_ROWS = 3;
+/** How long the next rows show as loading tiles before they appear, in ms: seen, not waited for. */
+const LOADING_MS = 450;
 
 /**
  * "Badges", a tab of "Mon Pack" (US-35, #56): a showcase of every badge, mine lit and the others
@@ -50,6 +52,14 @@ export function BadgesScreen() {
   const [filter, setFilter] = useState<BadgeFilter>('ALL');
   // #56: the grid shows a few rows, then more as the page scrolls down.
   const [rows, setRows] = useState(FIRST_ROWS);
+  const [loading, setLoading] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(
+    () => () => {
+      if (timer.current) clearTimeout(timer.current);
+    },
+    [],
+  );
   const [open, setOpen] = useState<Badge | null>(null);
   const [width, setWidth] = useState(0);
   const list = badges.data;
@@ -93,7 +103,13 @@ export function BadgesScreen() {
     <Screen
       insideTabs
       onNearEnd={() => {
-        if (more) setRows((current) => current + MORE_ROWS);
+        if (!more || timer.current) return;
+        setLoading(true);
+        timer.current = setTimeout(() => {
+          timer.current = null;
+          setRows((current) => current + MORE_ROWS);
+          setLoading(false);
+        }, LOADING_MS);
       }}
     >
       {header}
@@ -104,6 +120,9 @@ export function BadgesScreen() {
         onChange={(next) => {
           setFilter(next);
           setRows(FIRST_ROWS);
+          if (timer.current) clearTimeout(timer.current);
+          timer.current = null;
+          setLoading(false);
         }}
       />
       <View onLayout={(event) => setWidth(event.nativeEvent.layout.width)}>
@@ -114,12 +133,21 @@ export function BadgesScreen() {
             ))}
           </EqualGrid>
         ) : null}
-        {more ? (
-          <ActivityIndicator
-            color={colors['ink-muted']}
-            accessibilityLabel="Chargement des badges suivants"
-            className="mt-4"
-          />
+        {/* The next row, as loading tiles: it pulses while the badges come (#56). */}
+        {width > 0 && more ? (
+          <View
+            className="mt-3"
+            accessibilityLabel={loading ? 'Chargement des badges suivants' : undefined}
+          >
+            <EqualGrid columns={columns}>
+              {Array.from(
+                { length: Math.min(columns, shown.length - visible.length) },
+                (_, index) => (
+                  <BadgeTileSkeleton key={index} />
+                ),
+              )}
+            </EqualGrid>
+          </View>
         ) : null}
       </View>
       {open ? <BadgeDetail badge={open} onClose={() => setOpen(null)} /> : null}

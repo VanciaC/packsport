@@ -1,10 +1,10 @@
 import { Lock } from 'lucide-react-native';
-import { useId } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { Animated, Pressable, Text, View } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { useTheme } from '@/shared/theme';
-import { usePressScale } from '@/shared/ui';
+import { NATIVE_DRIVER, usePressScale, useReducedMotion } from '@/shared/ui';
 
 import {
   levelText,
@@ -19,6 +19,9 @@ import { Brushed, Facets, Shine, Sparkles, usePulse } from './BadgeEffects';
 import { metal, svgId } from './tierColors';
 
 const RADIUS = 18;
+
+/** Every tile has this height, in px, whatever its title or level: the grid stays even. */
+export const TILE_HEIGHT = 196;
 
 /**
  * One badge of the showcase (#56), a tile of the grid that opens its details.
@@ -55,7 +58,7 @@ export function BadgeTile({ badge, onOpen }: { badge: Badge; onOpen: (badge: Bad
           : undefined;
 
   return (
-    <Animated.View style={[press.style, { flex: 1 }]}>
+    <Animated.View style={[press.style, { height: TILE_HEIGHT }]}>
       {legend ? (
         <Animated.View
           pointerEvents="none"
@@ -118,9 +121,10 @@ export function BadgeTile({ badge, onOpen }: { badge: Badge; onOpen: (badge: Bad
           className={`flex-1 items-center gap-2 px-3 pb-3.5 pt-4 ${unlocked ? '' : 'opacity-60'}`}
         >
           <BadgeEmblem badge={badge} size={60} />
+          {/* Always two lines' room, so a short title leaves the tile the same height. */}
           <Text
             numberOfLines={2}
-            className={`text-center font-display-bold text-base uppercase leading-5 ${ink}`}
+            className={`h-10 text-center font-display-bold text-base uppercase leading-5 ${ink}`}
           >
             {badge.title}
           </Text>
@@ -166,6 +170,40 @@ export function BadgeTile({ badge, onOpen }: { badge: Badge; onOpen: (badge: Bad
           </Text>
         ) : null}
       </Pressable>
+    </Animated.View>
+  );
+}
+
+/**
+ * A tile still loading (#56): the shape of a badge, softly pulsing, while the next rows of the
+ * grid arrive. Still with reduced motion.
+ */
+export function BadgeTileSkeleton() {
+  const reduced = useReducedMotion();
+  const [glow] = useState(() => new Animated.Value(0.5));
+  useEffect(() => {
+    if (reduced) return undefined;
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(glow, { toValue: 1, duration: 550, useNativeDriver: NATIVE_DRIVER }),
+        Animated.timing(glow, { toValue: 0.5, duration: 550, useNativeDriver: NATIVE_DRIVER }),
+      ]),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [reduced, glow]);
+  // Styled inline: className is not applied to Animated views.
+  return (
+    <Animated.View style={{ height: TILE_HEIGHT, opacity: reduced ? 0.75 : glow }}>
+      <View
+        accessible={false}
+        style={{ borderRadius: RADIUS }}
+        className="flex-1 items-center gap-3 border border-line bg-surface px-4 pt-5"
+      >
+        <View className="h-16 w-14 rounded-2xl bg-raised" />
+        <View className="h-3 w-3/4 rounded-full bg-raised" />
+        <View className="h-3 w-1/2 rounded-full bg-raised" />
+      </View>
     </Animated.View>
   );
 }
