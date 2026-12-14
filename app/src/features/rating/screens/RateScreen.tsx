@@ -1,4 +1,4 @@
-import { useRouter } from 'expo-router';
+import { useIsFocused, useRouter } from 'expo-router';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Animated, Platform, Pressable, Text, View } from 'react-native';
 
@@ -30,6 +30,7 @@ import {
   Title,
   Toggle,
   useReducedMotion,
+  useHoldTabSwipe,
   useSwipe,
   useWideLayout,
 } from '@/shared/ui';
@@ -468,6 +469,8 @@ function RateMatch({
     onNext: () => step(1),
     twoFingers: true,
   });
+  // #289: here two fingers change section, not tab.
+  useHoldTabSwipe(useIsFocused());
 
   // An arrow back and the title, "Changer de match" on the right; the match as a big
   // scoreboard under them, the deadline on its corner; then the two tabs (#45).

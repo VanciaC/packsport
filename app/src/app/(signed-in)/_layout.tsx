@@ -19,6 +19,7 @@ import {
   Tab,
   TabAction,
   TabBar,
+  TabSwipeArea,
   useWideLayout,
 } from '@/shared/ui';
 
@@ -56,7 +57,10 @@ export default function SignedInLayout() {
   const sport = useSport(DEFAULT_SPORT);
   const pathname = usePathname();
   const motion = useMemo(
-    () => (wide ? pageMotion(SIDEBAR_ORDER, 'y') : pageMotion(TAB_BAR_ORDER, 'x')),
+    () =>
+      wide
+        ? pageMotion(SIDEBAR_ORDER, 'y', SIDEBAR_PARENTS)
+        : pageMotion(TAB_BAR_ORDER, 'x', TAB_BAR_PARENTS),
     [wide],
   );
   if (status === 'loading') {
@@ -144,7 +148,10 @@ export default function SignedInLayout() {
         options={{ backBehavior: 'history' }}
         style={{ flex: 1, backgroundColor: colors.canvas }}
       >
-        <TabSlot style={SLOT} />
+        {/* #289: two fingers swiping sideways turn to the tab beside. */}
+        <TabSwipeArea tabs={TAB_BAR_ORDER} parents={TAB_BAR_PARENTS}>
+          <TabSlot style={SLOT} />
+        </TabSwipeArea>
         <TabList asChild>
           <TabBar>
             <TabTrigger name="index" href="/" asChild>
@@ -191,6 +198,35 @@ const HIDDEN = { display: 'none' } as const;
 /** The tab pages in their order on screen: a page comes in from the side of the tab pressed. */
 const TAB_BAR_ORDER = ['/', '/matches', '/rate', '/card', '/social'];
 const SIDEBAR_ORDER = ['/', '/card', '/rate', '/matches', '/teams', '/friends', '/profile'];
+
+/**
+ * The tab each other page belongs under (#289): a swipe turns from it, and a tab comes in from
+ * its side when the player comes from one of its pages.
+ */
+const TAB_BAR_PARENTS = {
+  '/match': '/matches',
+  '/match-card': '/matches',
+  '/new-match': '/matches',
+  '/challenge': '/matches',
+  '/card-history': '/card',
+  '/self-assessment': '/card',
+  '/teams': '/social',
+  '/friends': '/social',
+  '/team': '/social',
+  '/new-team': '/social',
+  '/player': '/social',
+};
+const SIDEBAR_PARENTS = {
+  '/match': '/matches',
+  '/match-card': '/matches',
+  '/new-match': '/matches',
+  '/challenge': '/matches',
+  '/card-history': '/card',
+  '/self-assessment': '/card',
+  '/team': '/teams',
+  '/new-team': '/teams',
+  '/player': '/friends',
+};
 
 /** The pages under "Mes équipes" in the sidebar: the entry shows as the current one there. */
 const TEAM_PATHS = ['/teams', '/team', '/new-team'];
