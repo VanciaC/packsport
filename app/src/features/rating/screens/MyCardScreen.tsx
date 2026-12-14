@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 
 import { MyAvatarLink, useMe } from '@/features/account';
+import { BadgesLink } from '@/features/badge';
 import { DEFAULT_SPORT } from '@/shared/config';
 import { useTheme } from '@/shared/theme';
 import { Icon, Notice, PageHeader, Screen, Segmented, Title } from '@/shared/ui';
@@ -110,8 +111,12 @@ export function MyCardScreen() {
       {lock ? <LockedMatchNotice lock={lock} /> : null}
     </View>
   );
+  // #56: my badges, right under the history of my cards.
   const historyLink = history.data ? (
-    <HistoryLink count={history.data.matches?.length ?? 0} period={historyPeriod} />
+    <View className="gap-3">
+      <HistoryLink count={history.data.matches?.length ?? 0} period={historyPeriod} />
+      <BadgesLink />
+    </View>
   ) : null;
   // One match is its own best: the back only names a best match over several.
   const best = isOneMatch(period) ? null : bestMatch(history.data?.matches ?? [], card.data.sex);

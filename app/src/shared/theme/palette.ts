@@ -37,6 +37,10 @@ export const colorTokens = [
   'series-4',
   'series-5',
   'series-6',
+  'bronze',
+  'silver',
+  'gold',
+  'platinum',
 ] as const;
 
 export type ColorToken = (typeof colorTokens)[number];
@@ -72,6 +76,12 @@ export const palette: Record<Scheme, Colors> = {
     'series-4': '#B54D00', // orange
     'series-5': '#C2185B', // raspberry
     'series-6': '#2E7D32', // green
+    // The metals of a badge's level (#56): medals filled with them, their icon in on-highlight,
+    // the same in both themes like the yellow of the card.
+    bronze: '#D08A4E',
+    silver: '#C9D1E0',
+    gold: '#FFD23F',
+    platinum: '#A8E6F0',
   },
   dark: {
     canvas: '#0B1230',
@@ -99,6 +109,10 @@ export const palette: Record<Scheme, Colors> = {
     'series-4': '#FFA45C',
     'series-5': '#FF8FC0',
     'series-6': '#8BE07E',
+    bronze: '#D08A4E',
+    silver: '#C9D1E0',
+    gold: '#FFD23F',
+    platinum: '#A8E6F0',
   },
 };
 

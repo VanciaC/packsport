@@ -128,6 +128,7 @@ export default function SignedInLayout() {
               <TabTrigger name="challenge" href="/challenge" style={HIDDEN} />
               <TabTrigger name="match" href="/match" style={HIDDEN} />
               <TabTrigger name="card-history" href="/card-history" style={HIDDEN} />
+              <TabTrigger name="badges" href="/badges" style={HIDDEN} />
               <TabTrigger name="match-card" href="/match-card" style={HIDDEN} />
               <TabTrigger name="social" href="/social" style={HIDDEN} />
               <TabTrigger name="teams" href="/teams" style={HIDDEN} />
@@ -177,6 +178,7 @@ export default function SignedInLayout() {
             <TabTrigger name="challenge" href="/challenge" style={HIDDEN} />
             <TabTrigger name="match" href="/match" style={HIDDEN} />
             <TabTrigger name="card-history" href="/card-history" style={HIDDEN} />
+            <TabTrigger name="badges" href="/badges" style={HIDDEN} />
             <TabTrigger name="match-card" href="/match-card" style={HIDDEN} />
             <TabTrigger name="teams" href="/teams" style={HIDDEN} />
             <TabTrigger name="friends" href="/friends" style={HIDDEN} />
@@ -210,6 +212,7 @@ const TAB_BAR_PARENTS = {
   '/new-match': '/matches',
   '/challenge': '/matches',
   '/card-history': '/card',
+  '/badges': '/card',
   '/self-assessment': '/card',
   '/teams': '/social',
   '/friends': '/social',
@@ -223,6 +226,7 @@ const SIDEBAR_PARENTS = {
   '/new-match': '/matches',
   '/challenge': '/matches',
   '/card-history': '/card',
+  '/badges': '/card',
   '/self-assessment': '/card',
   '/team': '/teams',
   '/new-team': '/teams',

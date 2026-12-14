@@ -42,6 +42,10 @@ module.exports = {
           'series-4',
           'series-5',
           'series-6',
+          'bronze',
+          'silver',
+          'gold',
+          'platinum',
         ].map((token) => [token, `rgb(var(--color-${token}) / <alpha-value>)`]),
       ),
       // One family per weight: on Android and iOS a custom font has no bold of its own, so

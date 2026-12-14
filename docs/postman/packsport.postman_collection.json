@@ -3692,6 +3692,124 @@
           ]
         },
         {
+          "name": "My badges",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const badges = pm.response.json();",
+                  "pm.test('the whole catalogue, progression first', () => { pm.expect(badges.length).to.eql(22); pm.expect(badges[0].family).to.eql('PROGRESSION'); });",
+                  "pm.test('a locked secret badge shows nothing of itself', () => badges.filter(b => b.secret && b.level === 0).forEach(b => pm.expect(b.title).to.eql('Badge secret')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/badges?sportCode=FOOTBALL",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "badges"
+              ],
+              "query": [
+                {
+                  "key": "sportCode",
+                  "value": "FOOTBALL"
+                }
+              ]
+            },
+            "description": "US-35 (#56): every badge of the catalogue as you stand with it, progression first. In the demo data, Alice has unlocked six from her matches (En progrès in silver, Premier match, Premier but...)."
+          }
+        },
+        {
+          "name": "I looked at my badges",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/badges/seen?sportCode=FOOTBALL",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "badges",
+                "seen"
+              ],
+              "query": [
+                {
+                  "key": "sportCode",
+                  "value": "FOOTBALL"
+                }
+              ]
+            },
+            "description": "#56: none of your badges is new any more (\"Du nouveau !\")."
+          }
+        },
+        {
+          "name": "A player's badges, without a token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('only unlocked badges', () => pm.response.json().forEach(b => pm.expect(b.level).to.be.above(0)));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/public/players/{{playerId}}/badges?sportCode=FOOTBALL",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "public",
+                "players",
+                "{{playerId}}",
+                "badges"
+              ],
+              "query": [
+                {
+                  "key": "sportCode",
+                  "value": "FOOTBALL"
+                }
+              ]
+            },
+            "description": "#56: the showcase of a profile: the badges the player unlocked, without where they stand on the others. No token needed.",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
           "name": "Get the card of one match",
           "request": {
             "method": "GET",

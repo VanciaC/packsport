@@ -4,6 +4,7 @@ import com.packsport.player.PlayerProfile;
 import com.packsport.player.Sex;
 import com.packsport.player.StrongFoot;
 
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -13,7 +14,8 @@ import java.util.UUID;
  * set; {@code positions} maps a sport code to the favourite position in it (US-03);
  * {@code showPosition} and {@code showStrongFoot} say whether the card shows them; {@code atouts}
  * maps a sport code to the atout of its card, {@code showAtout} whether the card shows it (US-56);
- * {@code sex} is null while not defined (#183).
+ * {@code sex} is null while not defined (#183); {@code unlockedAtouts} maps a sport code to the
+ * atouts the player's badges unlocked, beyond the starter ones open to everyone (#56).
  */
 record MeResponse(
         UUID playerId,
@@ -32,12 +34,14 @@ record MeResponse(
         Map<String, String> atouts,
         boolean showAtout,
         boolean showManOfTheMatch,
-        Sex sex) {
+        Sex sex,
+        Map<String, List<String>> unlockedAtouts) {
 
-    static MeResponse from(PlayerProfile player, String email, boolean emailVerified) {
+    static MeResponse from(PlayerProfile player, String email, boolean emailVerified,
+            Map<String, List<String>> unlockedAtouts) {
         return new MeResponse(player.id(), email, emailVerified, player.nickname(), player.fullName(), player.displayName(),
                 player.tag(), player.handle(), player.photoUrl(), player.strongFoot(), player.positions(),
                 player.showPosition(), player.showStrongFoot(), player.atouts(), player.showAtout(),
-                player.showManOfTheMatch(), player.sex());
+                player.showManOfTheMatch(), player.sex(), unlockedAtouts);
     }
 }
