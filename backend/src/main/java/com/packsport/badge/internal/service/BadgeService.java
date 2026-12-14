@@ -1,0 +1,139 @@
+package com.packsport.badge.internal.service;
+
+import com.packsport.badge.internal.model.PlayerBadge;
+import com.packsport.badge.internal.repository.PlayerBadgeRepository;
+import com.packsport.badge.internal.service.rule.BadgeRule;
+import com.packsport.badge.internal.service.rule.PlayerRecord;
+import com.packsport.player.PlayerDirectory;
+import com.packsport.sport.SportCatalog;
+import com.packsport.sport.UnknownSportException;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.Instant;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+
+/**
+ * US-35 (#56): the badges a player unlocked. They follow from the validated matches, so they are
+ * computed again from them when read, and the rows only keep what the player cannot lose: when a
+ * level was reached and whether they saw it. The first reading after this feature shipped counts
+ * every past match: one "N nouveaux badges" for a regular, not a notification per badge.
+ */
+@Service
+public class BadgeService {
+
+    private final List<BadgeRule> catalogue;
+    private final PlayerRecordAssembler records;
+    private final PlayerBadgeRepository badges;
+    private final PlayerDirectory players;
+    private final SportCatalog sports;
+
+    public BadgeService(List<BadgeRule> rules, PlayerRecordAssembler records, PlayerBadgeRepository badges,
+            PlayerDirectory players, SportCatalog sports) {
+        // Family first (progression on top, spec §5), then as declared in the family's order.
+        this.catalogue = rules.stream()
+                .sorted(Comparator.comparing(BadgeRule::family).thenComparing(BadgeService::rank))
+                .toList();
+        this.records = records;
+        this.badges = badges;
+        this.players = players;
+        this.sports = sports;
+    }
+
+    /** The catalogue, in the showcase's order. */
+    public List<BadgeRule> catalogue() {
+        return catalogue;
+    }
+
+    /**
+     * Every badge of the catalogue as the player stands with it, after bringing their unlocked
+     * badges up to date with their matches.
+     *
+     * @return empty if no player has this id
+     * @throws UnknownSportException if the sport is not active
+     */
+    @Transactional
+    public Optional<List<BadgeView>> badgesOf(UUID playerId, String sportCode, Instant now) {
+        String sport = sports.findActive(sportCode).orElseThrow(() -> new UnknownSportException(sportCode)).code();
+        if (players.findProfile(playerId).isEmpty()) {
+            return Optional.empty();
+        }
+        PlayerRecord record = records.assemble(playerId, sport, now);
+        Map<String, PlayerBadge> stored = badges.findByPlayerIdAndSportCode(playerId, sport).stream()
+                .collect(Collectors.toMap(PlayerBadge::getCode, Function.identity()));
+        List<BadgeView> views = catalogue.stream().map(rule -> {
+            int level = rule.level(record);
+            PlayerBadge badge = stored.get(rule.code());
+            if (level == 0) {
+                // Lost: the match that gave it was deleted (spec §3.4).
+                if (badge != null) {
+                    badges.delete(badge);
+                }
+                return new BadgeView(rule, 0, rule.measure(record), null, false);
+            }
+            if (badge == null) {
+                badge = badges.save(new PlayerBadge(playerId, sport, rule.code(), level, now));
+            } else {
+                badge.reach(level, now);
+            }
+            return new BadgeView(rule, level, rule.measure(record), badge.getUnlockedAt(), badge.isNew());
+        }).toList();
+        return Optional.of(views);
+    }
+
+    /**
+     * A player's showcase on their profile: the badges they unlocked. Empty for an unknown id or a
+     * guest, who has no profile page.
+     */
+    @Transactional
+    public Optional<List<BadgeView>> showcaseOf(UUID playerId, String sportCode, Instant now) {
+        if (players.findProfile(playerId).filter(profile -> !profile.guest()).isEmpty()) {
+            return Optional.empty();
+        }
+        return badgesOf(playerId, sportCode, now)
+                .map(views -> views.stream().filter(BadgeView::unlocked).toList());
+    }
+
+    /** The player looked at their badges: the new ones are no longer news. */
+    @Transactional
+    public void markSeen(UUID playerId, String sportCode, Instant now) {
+        String sport = sports.findActive(sportCode).orElseThrow(() -> new UnknownSportException(sportCode)).code();
+        badges.findByPlayerIdAndSportCode(playerId, sport).forEach(badge -> badge.markSeen(now));
+    }
+
+    /** The codes of the atouts the player's badges unlocked (US-56), from what is stored. */
+    @Transactional(readOnly = true)
+    public List<String> unlockedAtouts(UUID playerId, String sportCode) {
+        Map<String, BadgeRule> byCode = catalogue.stream()
+                .collect(Collectors.toMap(BadgeRule::code, Function.identity()));
+        return badges.findByPlayerIdAndSportCode(playerId, sportCode).stream()
+                .map(badge -> byCode.get(badge.getCode()))
+                .filter(rule -> rule != null && rule.atout() != null)
+                .map(BadgeRule::atout)
+                .toList();
+    }
+
+    /** The order of the badges inside a family, as spec §5 lists them. */
+    private static int rank(BadgeRule rule) {
+        int index = ORDER.indexOf(rule.code());
+        return index < 0 ? ORDER.size() : index;
+    }
+
+    private static final List<String> ORDER = List.of(
+            "PROGRESS", "PEAK", "HARD_WORK", "WEAK_SPOT", "LUCID", "ALL_ROUND", "PERSONAL_BEST", "ON_THE_RISE",
+            "BOUNCE_BACK", "STEADY", "SELF_AWARE", "FIRST_MATCH", "MATCHES", "LOYAL", "WEEK_STREAK",
+            "GLOBE_TROTTER", "TRAVELLER", "HOME_GROUND", "DOUBLE_WEEK", "WEEKEND", "EARLY_BIRD", "NIGHT_OWL",
+            "VETERAN", "FIRST_GOAL", "GOALS", "ASSISTS", "HAT_TRICK", "FESTIVAL", "PLAYMAKER", "COMPLETE",
+            "SCORING_RUN", "WINS", "WIN_STREAK", "UNBEATEN", "STEAMROLLER", "NARROW", "CLEAN_SHEET",
+            "MAN_OF_THE_MATCH", "BACK_TO_BACK", "UNSTOPPABLE", "UNSUNG", "HERO_IN_DEFEAT", "MASTERCLASS",
+            "WELL_KNOWN", "CELEBRITY", "ROCKET", "MAGICIAN", "CONDUCTOR", "GUNNER", "ROCK", "GLUE", "TEAMMATE",
+            "DILIGENT", "RECRUIT", "ARMBAND", "CAPTAIN", "MULTI_TEAM", "PILLAR", "INSEPARABLE", "CLUB_LIFE", "DUO",
+            "MIXER", "NETWORK", "NEW_YEAR", "CHRISTMAS", "VALENTINE", "APRIL_FOOL", "BASTILLE_DAY", "FRIDAY_13",
+            "TEN_TEN", "NIL_NIL", "ONE_MAN_SHOW", "ANNIVERSARY", "PAYBACK");
+}

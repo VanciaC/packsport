@@ -28,6 +28,13 @@ const readablePairs: [ColorToken, ColorToken][] = [
   ['ink-muted', 'raised'],
   ['brand', 'raised'], // active sidebar entry, selected category bar (#123)
   ['on-highlight', 'highlight'], // the yellow card blocks
+  // A badge's medal and its icon (#56).
+  ['on-highlight', 'bronze'],
+  ['on-highlight', 'silver'],
+  ['on-highlight', 'gold'],
+  ['on-highlight', 'platinum'],
+  ['on-highlight', 'diamond'],
+  ['on-highlight', 'legend'],
   ['self', 'surface'], // the player's own view
   ['self', 'canvas'],
   ['fair-play', 'fair-play-soft'], // fair play chip

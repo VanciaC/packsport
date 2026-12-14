@@ -5,6 +5,7 @@ const nothing: NewsInput = {
   leftSexes: [],
   mySex: 'MAN',
   cardNews: null,
+  badgeNews: null,
   matchInvitations: 0,
   challengesReceived: 0,
   opponentRequests: 0,
@@ -85,5 +86,18 @@ describe('opponent requests (#270)', () => {
       href: '/matches',
       focus: 'opponent-requests',
     });
+  });
+});
+
+describe('new badges (#56)', () => {
+  it('come right after the card, to "Mes badges"', () => {
+    const items = homeNews({
+      ...nothing,
+      cardNews: 'nouvelles notes',
+      challengesReceived: 1,
+      badgeNews: { label: '3 nouveaux badges', detail: 'Va voir ta vitrine', count: 3 },
+    });
+    expect(items.map((item) => item.key)).toEqual(['card', 'badges', 'challenges']);
+    expect(items[1]).toMatchObject({ label: '3 nouveaux badges', badge: 3, href: '/badges' });
   });
 });

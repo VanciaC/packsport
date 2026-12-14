@@ -39,12 +39,14 @@ class SportCatalogTest {
                 .containsExactly("GOALKEEPER", "DEFENDER", "MIDFIELDER", "FORWARD", "VERSATILE");
         assertThat(football.hasPosition("MIDFIELDER")).isTrue();
         assertThat(football.hasPosition("POINT_GUARD")).isFalse();
-        // One starter atout per position, open to everyone (US-56).
+        // One starter atout per position, open to everyone (US-56), then the ones badges unlock (#56).
         assertThat(football.atouts())
                 .extracting(SportConfig.Atout::title)
                 .containsExactly("Le dernier rempart", "Le mur", "Le métronome", "Le renard des surfaces",
-                        "Le couteau suisse");
-        assertThat(football.atouts()).allMatch(SportConfig.Atout::starter);
+                        "Le couteau suisse", "Fidèle au poste", "Globe-trotter", "Le distributeur",
+                        "Connu dans le quartier", "Travail payant", "Lucide");
+        assertThat(football.atouts().subList(0, 5)).allMatch(SportConfig.Atout::starter);
+        assertThat(football.atouts().subList(5, 11)).noneMatch(SportConfig.Atout::starter);
         assertThat(football.atout("WALL")).map(SportConfig.Atout::positionCode).hasValue("DEFENDER");
     }
 

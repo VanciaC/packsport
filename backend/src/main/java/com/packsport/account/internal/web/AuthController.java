@@ -11,6 +11,9 @@ import com.packsport.account.internal.service.TooManyEmailsException;
 import com.packsport.account.internal.service.TooManyLoginAttemptsException;
 import com.packsport.player.InvalidGuestClaimException;
 import com.packsport.player.PlayerDirectory;
+import com.packsport.player.UnlockedAtouts;
+import com.packsport.sport.SportCatalog;
+import com.packsport.sport.SportConfig;
 import jakarta.validation.Valid;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpHeaders;
@@ -24,6 +27,9 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
 import java.util.UUID;
 
 @RestController
@@ -32,11 +38,16 @@ class AuthController {
     private final AccountService accountService;
     private final AccountEmailService emailService;
     private final PlayerDirectory players;
+    private final UnlockedAtouts unlockedAtouts;
+    private final SportCatalog sports;
 
-    AuthController(AccountService accountService, AccountEmailService emailService, PlayerDirectory players) {
+    AuthController(AccountService accountService, AccountEmailService emailService, PlayerDirectory players,
+            UnlockedAtouts unlockedAtouts, SportCatalog sports) {
         this.accountService = accountService;
         this.emailService = emailService;
         this.players = players;
+        this.unlockedAtouts = unlockedAtouts;
+        this.sports = sports;
     }
 
     /** Signs up and logs in at once (US-01). Public. */
@@ -72,7 +83,20 @@ class AuthController {
     ResponseEntity<MeResponse> me(@CurrentPlayer UUID playerId) {
         return ResponseEntity.of(players.findProfile(playerId).flatMap(player ->
                 accountService.findByPlayerId(playerId)
-                        .map(account -> MeResponse.from(player, account.getEmail(), account.isEmailVerified()))));
+                        .map(account -> MeResponse.from(player, account.getEmail(), account.isEmailVerified(),
+                                unlockedAtouts(playerId)))));
+    }
+
+    /** #56: by sport, the atouts the player's badges unlocked; a sport without any is left out. */
+    private Map<String, List<String>> unlockedAtouts(UUID playerId) {
+        Map<String, List<String>> bySport = new TreeMap<>();
+        for (SportConfig sport : sports.findAllActive()) {
+            List<String> codes = unlockedAtouts.of(playerId, sport.code()).stream().sorted().toList();
+            if (!codes.isEmpty()) {
+                bySport.put(sport.code(), codes);
+            }
+        }
+        return bySport;
     }
 
     /** The link of the confirmation email (US-01) lands in the app, which posts its token here. Public. */

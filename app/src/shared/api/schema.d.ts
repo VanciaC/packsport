@@ -379,7 +379,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    get: operations['mine_2'];
+    get: operations['mine_3'];
     put?: never;
     post?: never;
     delete?: never;
@@ -495,6 +495,38 @@ export interface paths {
     put: operations['changeAtout'];
     post?: never;
     delete: operations['removeAtout'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/me/badges': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['mine_2'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/me/badges/seen': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put: operations['seen_1'];
+    post?: never;
+    delete?: never;
     options?: never;
     head?: never;
     patch?: never;
@@ -996,6 +1028,22 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/public/players/{playerId}/badges': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['theirs'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/public/players/{playerId}/card': {
     parameters: {
       query?: never;
@@ -1337,6 +1385,27 @@ export interface components {
     };
     AtoutRequest: {
       atoutCode?: string;
+    };
+    BadgeResponse: {
+      atout?: string;
+      code?: string;
+      family?: string;
+      goal?: string;
+      isNew?: boolean;
+      /** Format: int32 */
+      level?: number;
+      /** Format: int32 */
+      levels?: number;
+      /** Format: int32 */
+      measure?: number;
+      /** Format: int32 */
+      next?: number;
+      secret?: boolean;
+      tier?: string;
+      title?: string;
+      unit?: string;
+      /** Format: date-time */
+      unlockedAt?: string;
     };
     BallotResponse: {
       candidates?: components['schemas']['CandidateResponse'][];
@@ -1747,6 +1816,9 @@ export interface components {
       /** @enum {string} */
       strongFoot?: 'RIGHT' | 'LEFT' | 'BOTH';
       tag?: string;
+      unlockedAtouts?: {
+        [key: string]: string[];
+      };
     };
     MemberResponse: {
       displayName?: string;
@@ -2984,7 +3056,7 @@ export interface operations {
       };
     };
   };
-  mine_2: {
+  mine_3: {
     parameters: {
       query?: never;
       header?: never;
@@ -3181,6 +3253,48 @@ export interface operations {
       path: {
         sportCode: string;
       };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  mine_2: {
+    parameters: {
+      query: {
+        sportCode: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['BadgeResponse'][];
+        };
+      };
+    };
+  };
+  seen_1: {
+    parameters: {
+      query: {
+        sportCode: string;
+      };
+      header?: never;
+      path?: never;
       cookie?: never;
     };
     requestBody?: never;
@@ -4011,6 +4125,30 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['GuestClaimPreview'];
+        };
+      };
+    };
+  };
+  theirs: {
+    parameters: {
+      query: {
+        sportCode: string;
+      };
+      header?: never;
+      path: {
+        playerId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['BadgeResponse'][];
         };
       };
     };

@@ -75,6 +75,29 @@ public class MatchDirectory {
                 .toList();
     }
 
+    /**
+     * #56: the validated matches of a sport the player played, oldest first, for the badges. A
+     * validated match keeps its score and stats for good; one not validated yet is left out.
+     */
+    public List<ValidatedMatch> validatedPlayedBy(UUID playerId, String sportCode, Instant now) {
+        return matches.findPlayedInSport(playerId, sportCode).stream()
+                .filter(match -> match.validatedAt(now).isPresent() && match.score().isPresent())
+                .sorted(Comparator.comparing(Match::getPlayedAt).thenComparing(Match::getId))
+                .map(match -> {
+                    Side side = match.sideOf(playerId).orElseThrow();
+                    List<PeriodScore> periods = match.score().get().periods();
+                    int sideA = periods.stream().mapToInt(PeriodScore::sideA).sum();
+                    int sideB = periods.stream().mapToInt(PeriodScore::sideB).sum();
+                    return new ValidatedMatch(match.getId(), match.getPlayedAt(), match.getLocation(),
+                            side == Side.A ? sideA : sideB, side == Side.A ? sideB : sideA,
+                            resultFor(match, playerId), match.getStats().stream()
+                                    .filter(stat -> stat.getPlayerId().equals(playerId))
+                                    .collect(Collectors.toMap(PlayerStat::getStatCode, PlayerStat::getValue)),
+                            match.playerIds(side).stream().filter(id -> !id.equals(playerId)).toList());
+                })
+                .toList();
+    }
+
     /** Won, drawn or lost by the player's side, by the sport's rules; null without a score. */
     private MatchResult resultFor(Match match, UUID playerId) {
         Optional<Side> side = match.sideOf(playerId);

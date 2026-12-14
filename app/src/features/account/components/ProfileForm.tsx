@@ -17,6 +17,7 @@ import {
   useWideLayout,
 } from '@/shared/ui';
 
+import { useMe } from '../api/useMe';
 import { useSaveProfile } from '../api/useSaveProfile';
 import {
   draftChanges,
@@ -57,6 +58,8 @@ export function ProfileForm({
   const three = wide && width >= 1280;
   const dense = wide;
   const sport = useSport(DEFAULT_SPORT);
+  // #56: the atouts my badges unlocked, beyond the starter ones open to everyone.
+  const unlocked = new Set(useMe().data?.unlockedAtouts?.[DEFAULT_SPORT] ?? []);
   const save = useSaveProfile(DEFAULT_SPORT);
   const [edits, setEdits] = useState<Partial<ProfileDraft>>({});
   const [toast, setToast] = useState<number | null>(null);
@@ -75,14 +78,18 @@ export function ProfileForm({
   const positions = (sport.data?.positions ?? []).flatMap(({ code, name }) =>
     code ? [{ value: code, label: positionLabel(code, name) }] : [],
   );
-  // Unlocked atouts only: achievements will unlock the others (#56).
+  // Unlocked atouts only: the starter ones, and those of my badges (#56).
   const atouts = (sport.data?.atouts ?? []).flatMap(({ code, title, starter, positionCode }) =>
-    code && title && starter
+    code && title && (starter || unlocked.has(code))
       ? [
           {
             value: code,
             label: title,
-            detail: positionCode ? `Idéal pour : ${positionLabel(positionCode)}` : undefined,
+            detail: positionCode
+              ? `Idéal pour : ${positionLabel(positionCode)}`
+              : starter
+                ? undefined
+                : 'Débloqué par un badge',
           },
         ]
       : [],

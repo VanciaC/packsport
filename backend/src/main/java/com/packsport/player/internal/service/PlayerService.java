@@ -10,12 +10,14 @@ import com.packsport.player.InvalidPositionException;
 import com.packsport.player.PlayerDeleting;
 import com.packsport.player.Sex;
 import com.packsport.player.StrongFoot;
+import com.packsport.player.UnlockedAtouts;
 import com.packsport.player.internal.model.Player;
 import com.packsport.player.internal.repository.GuestClaimRepository;
 import com.packsport.player.internal.repository.PlayerRepository;
 import com.packsport.sport.SportCatalog;
 import com.packsport.sport.SportConfig;
 import com.packsport.sport.UnknownSportException;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Sort;
@@ -45,15 +47,22 @@ public class PlayerService {
     private final SportCatalog sports;
     private final GuestClaimRepository guestClaims;
     private final ApplicationEventPublisher events;
+    /**
+     * Looked up when an atout is chosen, not at startup: the badge module that implements it reads
+     * players through this module, so asking for it in the constructor would be a cycle.
+     */
+    private final ObjectProvider<UnlockedAtouts> unlockedAtouts;
 
     public PlayerService(PlayerRepository players, TagGenerator tags, ImageLibrary images, SportCatalog sports,
-            GuestClaimRepository guestClaims, ApplicationEventPublisher events) {
+            GuestClaimRepository guestClaims, ApplicationEventPublisher events,
+            ObjectProvider<UnlockedAtouts> unlockedAtouts) {
         this.players = players;
         this.tags = tags;
         this.images = images;
         this.sports = sports;
         this.guestClaims = guestClaims;
         this.events = events;
+        this.unlockedAtouts = unlockedAtouts;
     }
 
     /**
@@ -230,8 +239,8 @@ public class PlayerService {
     }
 
     /**
-     * US-56: sets or removes (null) the atout of the player's card in a sport. For now only the
-     * starter atouts are unlocked; achievements will unlock the others (#56).
+     * US-56: sets or removes (null) the atout of the player's card in a sport: a starter atout,
+     * open to everyone, or one the player unlocked with a badge (#56).
      *
      * @return false if no player has this id
      * @throws UnknownSportException  if the sport is not active
@@ -243,7 +252,7 @@ public class PlayerService {
         if (atoutCode != null) {
             SportConfig.Atout atout = sport.atout(atoutCode).orElseThrow(() ->
                     new InvalidAtoutException("Unknown atout " + atoutCode + " in " + sport.code()));
-            if (!atout.starter()) {
+            if (!atout.starter() && !unlockedAtouts.getObject().of(playerId, sport.code()).contains(atout.code())) {
                 throw new InvalidAtoutException("The atout " + atoutCode + " is not unlocked");
             }
         }

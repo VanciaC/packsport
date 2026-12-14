@@ -2,6 +2,7 @@ import { Redirect, router, useLocalSearchParams, usePathname } from 'expo-router
 import { useState } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
 
+import { BadgeShowcase } from '@/features/badge';
 import { useAuth } from '@/features/account';
 import { FriendButton } from '@/features/friend';
 import {
@@ -156,6 +157,8 @@ export function PlayerProfileScreen() {
           />
         }
       />
+      {/* #56: the badges unlocked, progression first. */}
+      <BadgeShowcase playerId={id} mine={mine} />
       <View className="flex-row items-center gap-1.5">
         <Icon name="check" size={14} color={colors['ink-muted']} />
         <Text className="font-body text-xs text-ink-muted">
