@@ -55,11 +55,13 @@ export default function SignedInLayout() {
     (useChallenges(status === 'signedIn').data?.received?.length ?? 0) +
     (useMatchInvitations(status === 'signedIn').data?.length ?? 0) +
     (useOpponentRequests(status === 'signedIn').data?.length ?? 0);
-  // #56: the badges unlocked since the last look at them.
+  // #56: "Mon Pack" holds the badges too: its sticker also says when new ones are unlocked.
   const newBadges =
     badgeNews(useMyBadges(DEFAULT_SPORT, status === 'signedIn').data ?? [])?.count ?? 0;
+  const packNews = cardNews ?? (newBadges > 0 ? 'nouveaux badges' : null);
   const sport = useSport(DEFAULT_SPORT);
   const pathname = usePathname();
+  const inPack = PACK_PATHS.includes(pathname);
   const motion = useMemo(
     () =>
       wide
@@ -116,7 +118,7 @@ export default function SignedInLayout() {
                 <SideNavItem label="Accueil" icon="home" />
               </TabTrigger>
               <TabTrigger name="card" href="/card" asChild>
-                <SideNavItem label="Mon Pack" icon="card" news={cardNews} />
+                <SideNavItem label="Mon Pack" icon="card" news={packNews} isFocused={inPack} />
               </TabTrigger>
               <TabTrigger name="rate" href="/rate" asChild>
                 <SideNavItem label="Noter" icon="star" badge={leftToRate} />
@@ -124,9 +126,7 @@ export default function SignedInLayout() {
               <TabTrigger name="matches" href="/matches" asChild>
                 <SideNavItem label="Mes matchs" icon="calendar" badge={matchNews} />
               </TabTrigger>
-              <TabTrigger name="badges" href="/badges" asChild>
-                <SideNavItem label="Mes badges" icon="trophy" badge={newBadges} />
-              </TabTrigger>
+              <TabTrigger name="badges" href="/badges" style={HIDDEN} />
               <TabTrigger name="profile" href="/profile" style={HIDDEN} />
               <TabTrigger name="self-assessment" href="/self-assessment" style={HIDDEN} />
               <TabTrigger name="new-match" href="/new-match" style={HIDDEN} />
@@ -170,9 +170,9 @@ export default function SignedInLayout() {
               <TabAction label="Noter un match" icon="star" badge={leftToRate} />
             </TabTrigger>
             <TabTrigger name="card" href="/card" asChild>
-              <Tab label="Mon Pack" icon="card" news={cardNews} />
+              <Tab label="Mon Pack" icon="card" news={packNews} isFocused={inPack} />
             </TabTrigger>
-            {/* #233: the teams and the friends share one tab on a phone; badges sit in "Mon Pack" (#56). */}
+            {/* #233: the teams and the friends share one tab on a phone; the badges are a tab of "Mon Pack" (#56). */}
             <TabTrigger name="social" href="/social" asChild>
               <Tab label="Social" icon="team" badge={teamInvitations + friendRequests} />
             </TabTrigger>
@@ -204,16 +204,7 @@ const HIDDEN = { display: 'none' } as const;
 
 /** The tab pages in their order on screen: a page comes in from the side of the tab pressed. */
 const TAB_BAR_ORDER = ['/', '/matches', '/rate', '/card', '/social'];
-const SIDEBAR_ORDER = [
-  '/',
-  '/card',
-  '/rate',
-  '/matches',
-  '/badges',
-  '/teams',
-  '/friends',
-  '/profile',
-];
+const SIDEBAR_ORDER = ['/', '/card', '/rate', '/matches', '/teams', '/friends', '/profile'];
 
 /**
  * The tab each other page belongs under (#289): a swipe turns from it, and a tab comes in from
@@ -239,11 +230,15 @@ const SIDEBAR_PARENTS = {
   '/new-match': '/matches',
   '/challenge': '/matches',
   '/card-history': '/card',
+  '/badges': '/card',
   '/self-assessment': '/card',
   '/team': '/teams',
   '/new-team': '/teams',
   '/player': '/friends',
 };
+
+/** The tabs of "Mon Pack" (#56): its entry shows as the current one on each. */
+const PACK_PATHS = ['/card', '/card-history', '/badges'];
 
 /** The pages under "Mes équipes" in the sidebar: the entry shows as the current one there. */
 const TEAM_PATHS = ['/teams', '/team', '/new-team'];

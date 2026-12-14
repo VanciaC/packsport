@@ -14,6 +14,7 @@ import {
   Panel,
   ScoreBox,
   useErrorToast,
+  useWideLayout,
 } from '@/shared/ui';
 
 import {
@@ -47,6 +48,7 @@ function RequestCard({ request }: { request: OpponentRequest }) {
   const answer = useAnswerOpponentRequest();
   const setError = useErrorToast();
   const [ticking, setTicking] = useState(false);
+  const wide = useWideLayout();
   const sum = totals(match.score?.periods);
   const mine = match.sideB.name ?? 'Ton équipe';
   const them = sideLabel(match.sideA.name, 'A');
@@ -95,7 +97,9 @@ function RequestCard({ request }: { request: OpponentRequest }) {
         {match.location ? ` · ${match.location}` : ''} · enregistré par{' '}
         {request.createdByName ?? 'un joueur'}
       </Text>
-      <View className="flex-row gap-2">
+      {/* A phone gives the main action the rest of the row; a wide window keeps both buttons at
+          their size, on the right, under the date like the matches' own actions. */}
+      <View className={`flex-row gap-2 ${wide ? 'justify-end' : ''}`}>
         <ConfirmButton
           label="Pas nous"
           icon="close"
@@ -106,7 +110,7 @@ function RequestCard({ request }: { request: OpponentRequest }) {
           confirmLabel="Refuser"
           onConfirm={decline}
         />
-        <View className="flex-1">
+        <View className={wide ? '' : 'flex-1'}>
           <Button
             label="Cocher qui a joué"
             size="sm"

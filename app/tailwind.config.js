@@ -48,8 +48,26 @@ module.exports = {
           'platinum',
           'diamond',
           'legend',
+          'bronze-hi',
+          'bronze-lo',
+          'silver-hi',
+          'silver-lo',
+          'gold-hi',
+          'gold-lo',
+          'platinum-hi',
+          'platinum-lo',
+          'diamond-hi',
+          'diamond-lo',
+          'legend-hi',
+          'legend-lo',
         ].map((token) => [token, `rgb(var(--color-${token}) / <alpha-value>)`]),
       ),
+      // Body text a touch larger than Tailwind's 12 / 14 px, easier to read without zooming;
+      // the titles (text-base and up, in Barlow Condensed) keep their size, so layouts hold.
+      fontSize: {
+        xs: ['13px', '17px'],
+        sm: ['15px', '21px'],
+      },
       // One family per weight: on Android and iOS a custom font has no bold of its own, so
       // `font-bold` on Inter would fall back to a fake bold. Loaded in src/shared/theme/fonts.ts.
       fontFamily: {

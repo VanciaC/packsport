@@ -35,6 +35,18 @@ const readablePairs: [ColorToken, ColorToken][] = [
   ['on-highlight', 'platinum'],
   ['on-highlight', 'diamond'],
   ['on-highlight', 'legend'],
+  ['on-highlight', 'bronze-hi'],
+  ['on-highlight', 'bronze-lo'],
+  ['on-highlight', 'silver-hi'],
+  ['on-highlight', 'silver-lo'],
+  ['on-highlight', 'gold-hi'],
+  ['on-highlight', 'gold-lo'],
+  ['on-highlight', 'platinum-hi'],
+  ['on-highlight', 'platinum-lo'],
+  ['on-highlight', 'diamond-hi'],
+  ['on-highlight', 'diamond-lo'],
+  ['on-highlight', 'legend-hi'],
+  ['on-highlight', 'legend-lo'],
   ['self', 'surface'], // the player's own view
   ['self', 'canvas'],
   ['fair-play', 'fair-play-soft'], // fair play chip

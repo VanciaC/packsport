@@ -23,6 +23,7 @@ export { Logo } from './Logo';
 export { NewBadge } from './NewBadge';
 export { Notice } from './Notice';
 export { PageHeader } from './PageHeader';
+export { PageTabs, type PageTab } from './PageTabs';
 export { Panel } from './Panel';
 export { PlayerLink } from './PlayerLink';
 export { Scoreboard, type ScoreboardSide } from './Scoreboard';

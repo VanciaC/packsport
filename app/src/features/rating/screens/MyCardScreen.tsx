@@ -1,9 +1,8 @@
 import { useEffect, useState } from 'react';
-import { router } from 'expo-router';
-import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Text, View } from 'react-native';
 
 import { MyAvatarLink, useMe } from '@/features/account';
-import { BadgesLink } from '@/features/badge';
+import { PackTabs } from '@/features/badge';
 import { DEFAULT_SPORT } from '@/shared/config';
 import { useTheme } from '@/shared/theme';
 import { Icon, Notice, PageHeader, Screen, Segmented, Title } from '@/shared/ui';
@@ -28,15 +27,14 @@ import {
   type CardPeriod,
   type HistoryPeriod,
 } from '../model/cardPeriod';
-import { historyCount } from '../model/cardHistory';
 import { radarLines, strongestIndex } from '../model/myCard';
 import { followUp } from '../model/followUp';
 import { bestMatch } from '../model/packCard';
 
 /**
  * "Mon Pack" (#281, after the mock-up): the card that turns over, the season on one line, the
- * period (RG-18, it filters the matches the card counts), "Mon profil" and "Bilan" folded, and
- * the way to the card history. The back of the card shows the best match of the period, from
+ * period (RG-18, it filters the matches the card counts), "Mon profil" and "Bilan" folded. The
+ * history and the badges are the other tabs of "Mon Pack" (#56). The back of the card shows the best match of the period, from
  * the same history (US-18). On a wide window (#123), the card next to the radar panel.
  */
 export function MyCardScreen() {
@@ -68,10 +66,14 @@ export function MyCardScreen() {
   }, [period, newRatings, newMatchCard, clearNews]);
 
   // The page's name, as on every tab; no subtitle since #281: the card and the period say it.
+  // Under it, the sections of "Mon Pack" (#56), the history on the card's own period.
   const header = (
-    <PageHeader action={<MyAvatarLink />}>
-      <Title>Mon Pack</Title>
-    </PageHeader>
+    <>
+      <PageHeader action={<MyAvatarLink />}>
+        <Title>Mon Pack</Title>
+      </PageHeader>
+      <PackTabs current="card" historyPeriod={historyPeriod} />
+    </>
   );
 
   if (card.isPending) {
@@ -111,13 +113,6 @@ export function MyCardScreen() {
       {lock ? <LockedMatchNotice lock={lock} /> : null}
     </View>
   );
-  // #56: my badges, right under the history of my cards.
-  const historyLink = history.data ? (
-    <View className="gap-3">
-      <HistoryLink count={history.data.matches?.length ?? 0} period={historyPeriod} />
-      <BadgesLink />
-    </View>
-  ) : null;
   // One match is its own best: the back only names a best match over several.
   const best = isOneMatch(period) ? null : bestMatch(history.data?.matches ?? [], card.data.sex);
   // US-36: what went up, what to work on, the stats that stand out; one match keeps its signers.
@@ -152,40 +147,10 @@ export function MyCardScreen() {
         selected={selected}
         onSelect={setSelected}
         top={periods}
-        bottom={historyLink}
         best={best}
         followUp={tracking}
       />
     </Screen>
-  );
-}
-
-/**
- * The way to the card history (US-18), a row like the others of the app: an icon, "Historique
- * des cartes" and how many matches the period counts, a chevron. Opens it on the same period.
- */
-function HistoryLink({ count, period }: { count: number; period: HistoryPeriod }) {
-  const { colors } = useTheme();
-  return (
-    <Pressable
-      accessibilityRole="link"
-      accessibilityLabel={`Historique des cartes, ${historyCount(count, period)}`}
-      onPress={() => router.navigate({ pathname: '/card-history', params: { period } })}
-      className="flex-row items-center gap-3 rounded-2xl border border-line bg-surface p-3 active:border-brand active:bg-raised"
-    >
-      <View className="h-10 w-10 items-center justify-center rounded-xl bg-raised">
-        <Icon name="card" color={colors.brand} size={22} />
-      </View>
-      <View className="min-w-0 flex-1">
-        <Text className="font-display-bold text-base uppercase text-ink">
-          Historique des cartes
-        </Text>
-        <Text numberOfLines={1} className="font-body text-sm text-ink-muted">
-          {historyCount(count, period)}
-        </Text>
-      </View>
-      <Icon name="chevron-right" color={colors['ink-muted']} size={20} />
-    </Pressable>
   );
 }
 
