@@ -4474,6 +4474,91 @@
               }
             }
           ]
+        },
+        {
+          "name": "My opponent requests",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const list = pm.response.json();",
+                  "pm.test('a list', () => pm.expect(list).to.be.an('array'));",
+                  "pm.collectionVariables.set('opponentRequestMatchId', list.length ? list[0].match.id : '');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/opponent-requests",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "opponent-requests"
+              ]
+            },
+            "description": "#270: the matches a team you captain or manage was declared the opponent of, by its code, still to answer (2 days). Each has `match`, `teamId`, `createdByName` and `answerBy`. In the demo data, Farid recorded a match against Les Bleus: Alice sees it until she answers."
+          }
+        },
+        {
+          "name": "Tick who played for my team (accept)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get('opponentRequestMatchId')) { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const match = pm.response.json();",
+                  "pm.test('verified, side B made up to the format', () => { pm.expect(match.verified).to.eql(true); pm.expect(match.sideB.playerIds.length).to.eql(match.playersPerSide); pm.expect(match.opponentAnswerBy).to.be.oneOf([null, undefined]); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/matches/{{opponentRequestMatchId}}/opponent/accept",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "matches",
+                "{{opponentRequestMatchId}}",
+                "opponent",
+                "accept"
+              ]
+            },
+            "description": "#270: Alice accepts for Les Bleus and ticks who played, here only herself: guests (\"Joueur 1\"...) make up the format. The match is then `verified` and counts in both teams' records. A player not in the team, or none ticked: `400`; not a captain or manager of the team: `403`. Skipped once the demo request is answered.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"playerIds\": [\"{{playerId}}\"]\n}"
+            }
+          }
         }
       ]
     },
@@ -5452,6 +5537,10 @@
     },
     {
       "key": "throwawayTeamId",
+      "value": ""
+    },
+    {
+      "key": "opponentRequestMatchId",
       "value": ""
     }
   ]

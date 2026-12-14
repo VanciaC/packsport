@@ -18,6 +18,8 @@ export type NewsInput = {
   cardNews: 'nouvelle carte' | 'nouvelles notes' | null;
   matchInvitations: number;
   challengesReceived: number;
+  /** #270: matches where a team I manage was declared the opponent, to confirm. */
+  opponentRequests: number;
   teamInvitations: number;
   friendRequests: number;
 };
@@ -72,6 +74,17 @@ export function homeNews(input: NewsInput): NewsItem[] {
       label: input.challengesReceived > 1 ? 'Des équipes te défient' : 'Une équipe te défie',
       detail: `${plural(input.challengesReceived, 'défi', 'défis')} à accepter ou refuser`,
       badge: input.challengesReceived,
+      href: '/matches',
+    });
+  }
+  if (input.opponentRequests > 0) {
+    items.push({
+      key: 'opponent-requests',
+      focus: 'opponent-requests',
+      icon: 'shield',
+      label: input.opponentRequests > 1 ? 'Des matchs à confirmer' : 'Un match à confirmer',
+      detail: 'Ton équipe a été déclarée adversaire : qui a joué ?',
+      badge: input.opponentRequests,
       href: '/matches',
     });
   }

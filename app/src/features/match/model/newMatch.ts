@@ -24,6 +24,20 @@ export type SideDraft = {
   name?: string;
   /** The team of mine the side was filled with (US-19, #207), until it is composed by hand. */
   teamId?: string | null;
+  /**
+   * #270, the opponent only: a team of the app picked by its code, invited to say who played.
+   * The side is then sent empty, under the team's name.
+   */
+  opponentTeam?: OpponentTeam | null;
+};
+
+/** A team of the app found by its full code ("Les Lions#K7Q"), invited as the opponent (#270). */
+export type OpponentTeam = {
+  id: string;
+  name: string;
+  handle: string;
+  crestUrl?: string | null;
+  color?: string | null;
 };
 
 /** The API's limit (Match.SIDE_NAME_MAX_LENGTH). */
@@ -109,6 +123,8 @@ export function newMatchProblem(
     ['Ton équipe', form.sideA],
     ['Adversaire', form.sideB],
   ] as const) {
+    // #270: an opponent team says who played itself.
+    if (side.opponentTeam) continue;
     const size = sideSize(side);
     if (size < form.playersPerSide) {
       return `${label} : ${form.playersPerSide} joueurs minimum (${size} pour l’instant).`;
@@ -119,7 +135,8 @@ export function newMatchProblem(
     }
   }
   const nameA = (form.sideA.name ?? '').trim().toLowerCase();
-  if (nameA && nameA === (form.sideB.name ?? '').trim().toLowerCase()) {
+  const nameB = (form.sideB.opponentTeam?.name ?? form.sideB.name ?? '').trim().toLowerCase();
+  if (nameA && nameA === nameB) {
     return 'Les deux équipes ne peuvent pas avoir le même nom.';
   }
   const inA = new Set(form.sideA.players.map((player) => player.id));
@@ -131,11 +148,17 @@ export function newMatchProblem(
 
 /** The body of POST /api/matches. Call only once `newMatchProblem` is null. */
 export function newMatchRequest(form: NewMatchForm, sportCode: string) {
-  const side = (draft: SideDraft) => ({
-    name: draft.name?.trim() || undefined,
-    playerIds: draft.players.map((player) => player.id),
-    guestNames: draft.guests.map((name) => name.trim()).filter(Boolean),
-  });
+  const side = (draft: SideDraft) =>
+    draft.opponentTeam
+      ? // #270: the team says who played; the API names the side after it.
+        { name: undefined, playerIds: [], guestNames: [], teamId: draft.opponentTeam.id }
+      : {
+          name: draft.name?.trim() || undefined,
+          playerIds: draft.players.map((player) => player.id),
+          guestNames: draft.guests.map((name) => name.trim()).filter(Boolean),
+          // #270: the team of mine side A came from, so its members join directly.
+          teamId: draft.teamId ?? undefined,
+        };
   return {
     sportCode,
     playedAt: playedAt(form.date, form.time)!.toISOString(),

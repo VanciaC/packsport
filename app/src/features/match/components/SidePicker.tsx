@@ -30,6 +30,7 @@ import {
 } from '../model/newMatch';
 import { sideCandidates } from '../model/candidates';
 import { invitationText, needsInvitation } from '../model/registration';
+import { OpponentTeamPicker } from './OpponentTeamPicker';
 
 /**
  * One side of "Enregistrer un match" (US-14, #33): who played on it. The side is filled with one of the
@@ -151,6 +152,49 @@ export function SidePicker({
   const addMode: AddMode = mode ?? (loading || candidates.length > 0 ? 'list' : 'guest');
   const free = Math.max(0, playersPerSide - size);
 
+  // #270: the opponent may be a team of the app, picked by its code, that says who played.
+  const [byTeam, setByTeam] = useState(Boolean(side.opponentTeam));
+  const opponentChoice = withMyTeams ? null : (
+    <View className="gap-2">
+      <StepTitle step={1} title="L’adversaire" done={Boolean(side.opponentTeam)} />
+      <Segmented
+        label="Qui est l’adversaire"
+        options={[
+          { value: 'hand', label: 'À la main' },
+          { value: 'team', label: 'Équipe de l’app' },
+        ]}
+        value={byTeam ? 'team' : 'hand'}
+        onChange={(choice) => {
+          setByTeam(choice === 'team');
+          if (choice === 'hand' && side.opponentTeam) onChange({ ...side, opponentTeam: null });
+        }}
+      />
+    </View>
+  );
+  if (!withMyTeams && byTeam) {
+    return (
+      <Panel title={side.opponentTeam?.name || title}>
+        {opponentChoice}
+        <OpponentTeamPicker
+          value={side.opponentTeam ?? null}
+          onChange={(team) =>
+            onChange({ players: [], guests: [], name: '', teamId: null, opponentTeam: team })
+          }
+          excluded={new Set((teams.data ?? []).map((team) => team.id ?? ''))}
+          pickLabel="Choisir"
+        />
+        <View className="flex-row gap-2 rounded-xl bg-raised px-3 py-2.5">
+          <Icon name="team" size={16} color={colors.brand} />
+          <Text className="min-w-0 flex-1 font-body text-xs leading-4 text-ink">
+            Son capitaine ou un responsable reçoit la demande et coche qui a joué, sous 2 jours. Le
+            match compte alors dans le bilan des deux équipes. Sans réponse, ce côté est rempli
+            d’invités et le match reste « non vérifié ».
+          </Text>
+        </View>
+      </Panel>
+    );
+  }
+
   const add = (player: PickedPlayer) => {
     onChange(withPlayer(side, player));
     setQuery('');
@@ -236,7 +280,10 @@ export function SidePicker({
         </View>
       ) : null}
 
-      {myTeams.length === 0 ? <StepTitle step={1} title="Le nom de l’équipe" /> : null}
+      {opponentChoice}
+      {myTeams.length === 0 && withMyTeams ? (
+        <StepTitle step={1} title="Le nom de l’équipe" />
+      ) : null}
       {side.teamId ? null : (
         <TextField
           label="Nom de l’équipe"

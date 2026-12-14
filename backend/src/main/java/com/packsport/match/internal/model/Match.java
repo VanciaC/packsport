@@ -48,6 +48,9 @@ public class Match {
     /** US-16: without the creator's validation, a match validates itself this long after it was created. */
     public static final Duration VALIDATION_DELAY = Duration.ofHours(72);
 
+    /** #270: an app team invited as the opponent has this long to answer. */
+    public static final Duration OPPONENT_ANSWER_DELAY = Duration.ofDays(2);
+
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
@@ -89,8 +92,16 @@ public class Match {
     @Column(name = "side_a_team_id", updatable = false)
     private UUID sideATeamId;
 
-    @Column(name = "side_b_team_id", updatable = false)
+    // Updatable since #270: an opponent team that declines leaves a side composed by hand.
+    @Column(name = "side_b_team_id")
     private UUID sideBTeamId;
+
+    /**
+     * #270: when the app team of side B was invited as the opponent, while it has not answered;
+     * null once it accepted or the side went back to a side composed by hand.
+     */
+    @Column(name = "opponent_pending_since")
+    private Instant opponentPendingSince;
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
@@ -192,6 +203,9 @@ public class Match {
         Objects.requireNonNull(playerId, "playerId");
         Objects.requireNonNull(side, "side");
         requireNotValidated(now);
+        if (side == Side.B && isAwaitingOpponent()) {
+            throw new IllegalArgumentException("Side B waits for its team to say who played");
+        }
         if (playerIds(side).size() >= maxPlayersPerSide()) {
             throw new IllegalArgumentException("Side " + side + " is full");
         }
@@ -304,7 +318,9 @@ public class Match {
         }
         // A match created before kickoff (US-53) may still miss players: complete it first.
         for (Side side : Side.values()) {
-            long size = playerIds(side).size() + pending.getOrDefault(side, 0L);
+            long size = playerIds(side).size() + pending.getOrDefault(side, 0L)
+                    // #270: the opponent team will say who played; it counts as complete until then.
+                    + (side == Side.B && isAwaitingOpponent() ? playersPerSide : 0);
             if (size < playersPerSide) {
                 throw new IllegalArgumentException("Side " + side + " has " + size + " players, at least "
                         + playersPerSide + " needed before the score, guests and pending invitations included");
@@ -378,6 +394,10 @@ public class Match {
         if (validatedAt != null) {
             return Optional.of(validatedAt);
         }
+        // #270: not while the opponent team has not answered; it gets an answer before the delay.
+        if (isAwaitingOpponent()) {
+            return Optional.empty();
+        }
         Instant automatic = validatesAt();
         return now.isBefore(automatic) ? Optional.empty() : Optional.of(automatic);
     }
@@ -408,6 +428,9 @@ public class Match {
         if (scorePeriods.isEmpty()) {
             throw new IllegalArgumentException("Enter the score before validating the match");
         }
+        if (isAwaitingOpponent()) {
+            throw new IllegalArgumentException("Wait for the opponent team to say who played");
+        }
         // A player invited may have declined, or one registered may have withdrawn (#269).
         for (Side side : Side.values()) {
             int size = playerIds(side).size();
@@ -418,6 +441,96 @@ public class Match {
         }
         this.validatedAt = now;
         this.validatedBy = by;
+    }
+
+    /**
+     * #270: side B's app team is invited as the opponent: its captain or a manager will say who
+     * played. Side B must be empty, and was created counting as complete.
+     *
+     * @throws IllegalArgumentException if side B has no team or already has players
+     */
+    public void awaitOpponent(Instant now) {
+        if (sideBTeamId == null) {
+            throw new IllegalArgumentException("Side B has no team to wait for");
+        }
+        if (!playerIds(Side.B).isEmpty()) {
+            throw new IllegalArgumentException("The opponent team says who played: side B must be empty");
+        }
+        this.opponentPendingSince = Objects.requireNonNull(now, "now");
+    }
+
+    /** #270: side B's team was invited and has not answered, even past the delay. */
+    public boolean isAwaitingOpponent() {
+        return opponentPendingSince != null;
+    }
+
+    /** #270: when the opponent team's request expires; empty when none is pending. */
+    public Optional<Instant> opponentAnswerBy() {
+        return Optional.ofNullable(opponentPendingSince).map(since -> since.plus(OPPONENT_ANSWER_DELAY));
+    }
+
+    /** #270: the opponent team can still answer. */
+    public boolean canOpponentAnswer(Instant now) {
+        return opponentAnswerBy().filter(now::isBefore).isPresent();
+    }
+
+    /**
+     * #270: the opponent team accepts, and says who played among its members. A team does not
+     * always have its whole squad on the app: the places left up to the format are taken by
+     * guests. The caller checks who answers (a captain or manager of the team) and that the
+     * players are its members.
+     *
+     * @param guestIds   guests standing for the players missing up to the format
+     * @param referentId the player answering when they played, who then manages side B; else null
+     * @throws IllegalArgumentException if no request is open, nobody or too many are ticked, the
+     *                                  guests do not make up the format, or a player is already
+     *                                  on side A
+     */
+    public void acceptOpponent(List<UUID> playerIds, List<UUID> guestIds, UUID referentId, Instant now) {
+        if (!canOpponentAnswer(now)) {
+            throw new IllegalArgumentException("The opponent team can no longer answer");
+        }
+        List<UUID> distinct = playerIds.stream().distinct().toList();
+        if (distinct.isEmpty() || distinct.size() > maxPlayersPerSide()) {
+            throw new IllegalArgumentException("Tick between 1 and " + maxPlayersPerSide()
+                    + " players who played, got " + distinct.size());
+        }
+        if (guestIds.size() != Math.max(0, playersPerSide - distinct.size())) {
+            throw new IllegalArgumentException("Guests must make up the " + playersPerSide + " players of the format");
+        }
+        guestIds.forEach(guestId -> players.add(new MatchPlayer(guestId, Side.B)));
+        for (UUID playerId : distinct) {
+            if (!players.add(new MatchPlayer(playerId, Side.B))) {
+                throw new IllegalArgumentException("Player " + playerId + " already plays on side A");
+            }
+        }
+        this.sideBReferentId = referentId != null && distinct.contains(referentId) ? referentId : null;
+        this.opponentPendingSince = null;
+    }
+
+    /**
+     * #270: the opponent team declined or did not answer in time: side B becomes a side composed by
+     * hand under the same name, filled with guests so the match stays complete. The match is then
+     * "non vérifié".
+     *
+     * @param guestIds the guests standing for the players, as many as the format
+     */
+    public void composeOpponentByHand(List<UUID> guestIds) {
+        if (!isAwaitingOpponent()) {
+            throw new IllegalArgumentException("No opponent team is waited for");
+        }
+        guestIds.forEach(guestId -> players.add(new MatchPlayer(guestId, Side.B)));
+        this.sideBTeamId = null;
+        this.opponentPendingSince = null;
+    }
+
+    /**
+     * #270: "vérifié": the opponent is an app team that confirmed it played, by accepting the
+     * request or the challenge (US-53). Only then does the match count in the teams' records; a
+     * match without a confirmed opponent counts for the players' cards and stats only.
+     */
+    public boolean isVerified() {
+        return sideBTeamId != null && opponentPendingSince == null;
     }
 
     private void requireNotValidated(Instant now) {

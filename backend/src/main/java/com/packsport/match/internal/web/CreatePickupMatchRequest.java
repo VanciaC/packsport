@@ -20,7 +20,9 @@ import java.util.UUID;
  * lists existing players and {@code guestNames} creates guests for players without the app.
  * The logged-in player creates the match and manages the sides that have no
  * {@code referentId} (score and stats). {@code centerId} picks a center of the list (#89), and
- * then replaces {@code location}; without it, {@code location} is free text.
+ * then replaces {@code location}; without it, {@code location} is free text. {@code teamId}
+ * (#270): on side A, one of the creator's teams the side came from; on side B, another team of
+ * the app, invited as the opponent, sent without players: it says who played.
  */
 record CreatePickupMatchRequest(
         @NotBlank String sportCode,
@@ -36,10 +38,11 @@ record CreatePickupMatchRequest(
             @Size(max = Match.SIDE_NAME_MAX_LENGTH) String name,
             List<@NotNull UUID> playerIds,
             List<@NotBlank String> guestNames,
-            UUID referentId) {
+            UUID referentId,
+            UUID teamId) {
 
         SideEntry toEntry() {
-            return new SideEntry(name, playerIds, guestNames, referentId);
+            return new SideEntry(name, playerIds, guestNames, referentId, teamId);
         }
     }
 

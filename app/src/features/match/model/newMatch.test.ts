@@ -89,6 +89,25 @@ describe('newMatchRequest', () => {
     expect(body.centerId).toBeUndefined();
   });
 
+  test('an opponent team goes empty with its id, my team with its own (#270)', () => {
+    const lions = { id: 't9', name: 'Les Lions', handle: 'Les Lions#K7Q' };
+    const body = newMatchRequest(
+      {
+        ...form,
+        sideA: { ...form.sideA, teamId: 't1' },
+        sideB: { ...form.sideB, opponentTeam: lions },
+      },
+      'FOOTBALL',
+    );
+    expect(body.sideA.teamId).toBe('t1');
+    expect(body.sideB).toEqual({
+      name: undefined,
+      playerIds: [],
+      guestNames: [],
+      teamId: 't9',
+    });
+  });
+
   test('with a center of the list (#89)', () => {
     const center = { id: 'c1', label: 'Le Five, Créteil' };
     const body = newMatchRequest({ ...form, location: center.label, center }, 'FOOTBALL');
@@ -104,6 +123,17 @@ describe('withPlayer, withGuest', () => {
     expect(withPlayer(side, player('2')).players).toHaveLength(2);
     expect(withGuest(side, '  ')).toBe(side);
     expect(withGuest(side, ' Karim ').guests).toEqual(['Karim']);
+  });
+});
+
+describe('an opponent team (#270)', () => {
+  test('needs no players, and keeps its name apart from mine', () => {
+    const lions = { id: 't9', name: 'Les Lions', handle: 'Les Lions#K7Q' };
+    const against = { ...form, sideB: { players: [], guests: [], opponentTeam: lions } };
+    expect(newMatchProblem(against, 2, now)).toBeNull();
+    expect(
+      newMatchProblem({ ...against, sideA: { ...form.sideA, name: 'les lions' } }, 2, now),
+    ).toBe('Les deux équipes ne peuvent pas avoir le même nom.');
   });
 });
 

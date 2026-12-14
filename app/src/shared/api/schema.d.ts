@@ -324,6 +324,38 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/matches/{matchId}/opponent/accept': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['accept_3'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/matches/{matchId}/opponent/decline': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['decline_3'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/matches/{matchId}/players/{playerId}': {
     parameters: {
       query?: never;
@@ -716,6 +748,22 @@ export interface paths {
       cookie?: never;
     };
     get: operations['list_2'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/me/opponent-requests': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['requests'];
     put?: never;
     post?: never;
     delete?: never;
@@ -1272,6 +1320,9 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
   schemas: {
+    AcceptOpponentRequest: {
+      playerIds: string[];
+    };
     AddGuestRequest: {
       name: string;
     };
@@ -1620,6 +1671,8 @@ export interface components {
       /** Format: int32 */
       maxSubstitutes?: number;
       /** Format: date-time */
+      opponentAnswerBy?: string;
+      /** Format: date-time */
       playedAt?: string;
       playerStats?: components['schemas']['PlayerStatsResponse'][];
       /** Format: int32 */
@@ -1632,6 +1685,7 @@ export interface components {
       validatedAt?: string;
       /** Format: date-time */
       validatesAt?: string;
+      verified?: boolean;
     };
     MatchTeamRatingsResponse: {
       canRate?: boolean;
@@ -1739,6 +1793,14 @@ export interface components {
     NewPasswordRequest: {
       newPassword: string;
       token: string;
+    };
+    OpponentRequestResponse: {
+      /** Format: date-time */
+      answerBy?: string;
+      createdByName?: string;
+      match?: components['schemas']['MatchResponse'];
+      /** Format: uuid */
+      teamId?: string;
     };
     PasswordResetRequest: {
       email: string;
@@ -2072,6 +2134,8 @@ export interface components {
       playerIds?: string[];
       /** Format: uuid */
       referentId?: string;
+      /** Format: uuid */
+      teamId?: string;
     };
     SideResponse: {
       color?: string;
@@ -2849,6 +2913,54 @@ export interface operations {
       };
     };
   };
+  accept_3: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        matchId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AcceptOpponentRequest'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['MatchResponse'];
+        };
+      };
+    };
+  };
+  decline_3: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        matchId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['MatchResponse'];
+        };
+      };
+    };
+  };
   removePlayerFromMatch: {
     parameters: {
       query?: never;
@@ -3481,6 +3593,26 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['MatchToRateResponse'][];
+        };
+      };
+    };
+  };
+  requests: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['OpponentRequestResponse'][];
         };
       };
     };

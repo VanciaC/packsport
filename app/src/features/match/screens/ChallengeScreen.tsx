@@ -5,15 +5,14 @@ import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import { MyAvatarLink } from '@/features/account';
 import { CenterField } from '@/features/center';
 import { useSport } from '@/features/sport';
-import { useMyTeams, useSendChallenge, useTeamsByHandle } from '@/features/team';
-import { apiUrl, DEFAULT_SPORT } from '@/shared/config';
+import { useMyTeams, useSendChallenge } from '@/features/team';
+import { DEFAULT_SPORT } from '@/shared/config';
 import { useTheme } from '@/shared/theme';
 import {
   BackButton,
   PageHeader,
   Button,
   Columns,
-  Crest,
   Notice,
   Panel,
   Screen,
@@ -28,6 +27,7 @@ import {
   freshChallenge,
   type ChallengeForm,
 } from '../model/challenge';
+import { OpponentTeamPicker } from '../components/OpponentTeamPicker';
 import { LOCATION_MAX } from '../model/newMatch';
 
 /**
@@ -45,8 +45,6 @@ export function ChallengeScreen() {
   const [form, setForm] = useState<ChallengeForm>(() =>
     freshChallenge(team ?? null, sport.data?.playersPerSide ?? 5),
   );
-  const [query, setQuery] = useState('');
-  const found = useTeamsByHandle(query);
   const mine = teams.data ?? [];
   // My only team is picked for me.
   const teamId = form.teamId ?? (mine.length === 1 ? (mine[0].id ?? null) : null);
@@ -94,8 +92,6 @@ export function ChallengeScreen() {
     );
   }
 
-  const results = (found.data ?? []).filter((candidate) => candidate.id !== teamId);
-
   return (
     <Screen insideTabs>
       {header}
@@ -117,86 +113,12 @@ export function ChallengeScreen() {
           ) : null}
 
           <Panel title="L’équipe adverse" hint="Par son identifiant, ou celui d’un de ses joueurs">
-            {form.opponent ? (
-              <View className="flex-row items-center gap-3 rounded-xl border-2 border-brand bg-raised px-3 py-2">
-                <Crest
-                  name={form.opponent.name}
-                  uri={apiUrl(form.opponent.crestUrl)}
-                  color={form.opponent.color}
-                  size={40}
-                />
-                <View className="min-w-0 flex-1">
-                  <Text numberOfLines={1} className="font-body-semibold text-sm text-ink">
-                    {form.opponent.name}
-                  </Text>
-                  <Text numberOfLines={1} className="font-body text-xs text-ink-muted">
-                    @{form.opponent.handle}
-                  </Text>
-                </View>
-                <Button
-                  label="Changer"
-                  variant="secondary"
-                  size="sm"
-                  onPress={() => set({ opponent: null })}
-                />
-              </View>
-            ) : (
-              <>
-                <TextField
-                  label="Identifiant d’une équipe ou d’un joueur"
-                  hint="Complet, avec le # : Les Bleus#X4K ou Hugo#K7Q."
-                  value={query}
-                  onChangeText={setQuery}
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                />
-                {found.handle && found.isPending ? (
-                  <ActivityIndicator color={colors.brand} accessibilityLabel="Recherche" />
-                ) : null}
-                {found.handle && found.data && results.length === 0 ? (
-                  <Text className="font-body text-sm text-ink-muted">
-                    Aucune équipe pour {found.handle}.
-                  </Text>
-                ) : null}
-                {results.map((candidate) => (
-                  <Pressable
-                    key={candidate.id}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Défier ${candidate.handle}`}
-                    onPress={() => {
-                      set({
-                        opponent: {
-                          id: candidate.id ?? '',
-                          name: candidate.name ?? '',
-                          handle: candidate.handle ?? '',
-                          crestUrl: candidate.crestUrl ?? null,
-                          color: candidate.color ?? null,
-                        },
-                      });
-                      setQuery('');
-                    }}
-                    className="flex-row items-center gap-3 rounded-xl border border-line bg-canvas px-3 py-2 active:border-brand active:bg-raised"
-                  >
-                    <Crest
-                      name={candidate.name ?? ''}
-                      uri={apiUrl(candidate.crestUrl)}
-                      color={candidate.color}
-                      size={40}
-                    />
-                    <View className="min-w-0 flex-1">
-                      <Text numberOfLines={1} className="font-body-semibold text-sm text-ink">
-                        {candidate.name}
-                      </Text>
-                      <Text numberOfLines={1} className="font-body text-xs text-ink-muted">
-                        @{candidate.handle} · {candidate.memberCount ?? 0} membre
-                        {(candidate.memberCount ?? 0) > 1 ? 's' : ''}
-                      </Text>
-                    </View>
-                    <Text className="font-body-bold text-sm text-brand">Choisir</Text>
-                  </Pressable>
-                ))}
-              </>
-            )}
+            <OpponentTeamPicker
+              value={form.opponent}
+              onChange={(opponent) => set({ opponent })}
+              excluded={new Set(teamId ? [teamId] : [])}
+              pickLabel="Défier"
+            />
           </Panel>
         </>
         <>

@@ -38,9 +38,14 @@ class DevMatchSeederTest {
     @Autowired
     private PlayerDirectory players;
 
+    /** The matches of this seeder: not the one waiting for its opponent team (DevOpponentRequestSeeder, #270). */
+    private List<Match> seeded() {
+        return matches.findAll().stream().filter(match -> !match.isAwaitingOpponent()).toList();
+    }
+
     @Test
     void seedsPastFootballMatchesInTheDefaultFormat() {
-        assertThat(matches.findAll())
+        assertThat(seeded())
                 .hasSize(7)
                 .allSatisfy(match -> {
                     assertThat(match.getSportCode()).isEqualTo("FOOTBALL");
@@ -56,7 +61,7 @@ class DevMatchSeederTest {
 
     @Test
     void entersScoresOnAllButTheLatestMatch() {
-        assertThat(matches.findAll())
+        assertThat(seeded())
                 .extracting(match -> match.score().isPresent())
                 .containsExactlyInAnyOrder(true, true, true, true, true, true, false);
     }
@@ -65,7 +70,7 @@ class DevMatchSeederTest {
     void alicePlaysSixScoredMatchesOneLastSeasonAndTwoInTheLast30Days() {
         UUID alice = players.findAllIds().getFirst();
         Instant now = Instant.now();
-        List<Match> hers = matches.findAll().stream()
+        List<Match> hers = seeded().stream()
                 .filter(match -> match.score().isPresent() && match.attended(alice))
                 .toList();
 
@@ -76,7 +81,7 @@ class DevMatchSeederTest {
 
     @Test
     void entersGoalsMatchingTheScoreOfTheFirstMatch() {
-        Match first = matches.findAll().stream()
+        Match first = seeded().stream()
                 .filter(match -> "Le Five Paris 13".equals(match.getLocation()))
                 .findFirst()
                 .orElseThrow();
@@ -88,8 +93,9 @@ class DevMatchSeederTest {
 
     @Test
     void doesNothingWhenMatchesExist() {
+        // Its 7 matches, and the demo opponent request (#270).
         seeder.run(new DefaultApplicationArguments());
 
-        assertThat(matchService.count()).isEqualTo(7);
+        assertThat(matchService.count()).isEqualTo(8);
     }
 }
