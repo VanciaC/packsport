@@ -1,25 +1,10 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import {
-  ActivityIndicator,
-  Animated,
-  Pressable,
-  ScrollView,
-  Text,
-  useWindowDimensions,
-  View,
-} from 'react-native';
+import { ActivityIndicator, Animated, Text, useWindowDimensions, View } from 'react-native';
 
 import { DEFAULT_SPORT } from '@/shared/config';
 import { useTheme } from '@/shared/theme';
-import {
-  EqualGrid,
-  NATIVE_DRIVER,
-  Notice,
-  THIN_SCROLLBAR,
-  useNearEnd,
-  useWideLayout,
-} from '@/shared/ui';
+import { EqualGrid, NATIVE_DRIVER, Notice, Segmented, useNearEnd } from '@/shared/ui';
 
 import { useMarkBadgesSeen, useMyBadges } from '../api/useBadges';
 import { BadgeDetail } from '../components/BadgeDetail';
@@ -255,53 +240,19 @@ function Filters({
   value: BadgeFilter;
   onChange: (filter: BadgeFilter) => void;
 }) {
-  const wide = useWideLayout();
-  const chips = filterCounts(badges).map((option) => {
-    const selected = option.filter === value;
-    return (
-      <Pressable
-        key={option.filter}
-        accessibilityRole="tab"
-        accessibilityState={{ selected }}
-        accessibilityLabel={`${option.label}, ${option.unlocked} sur ${option.total}`}
-        onPress={() => onChange(option.filter)}
-        className={`flex-row items-center gap-1.5 rounded-full border px-3.5 py-2 ${
-          selected ? 'border-brand bg-brand' : 'border-line bg-surface active:bg-raised'
-        }`}
-      >
-        <Text className={`font-body-semibold text-sm ${selected ? 'text-on-brand' : 'text-ink'}`}>
-          {option.label}
-        </Text>
-        <Text
-          className={`font-body-semibold text-xs ${selected ? 'text-on-brand' : 'text-ink-muted'}`}
-        >
-          {option.unlocked}/{option.total}
-        </Text>
-      </Pressable>
-    );
-  });
-  // A wide window has room for every family on one or two lines; a phone scrolls them.
-  if (wide) {
-    return (
-      <View
-        accessibilityRole="tablist"
-        accessibilityLabel="Familles de badges"
-        className="flex-row flex-wrap gap-2"
-      >
-        {chips}
-      </View>
-    );
-  }
+  // The same pill as the periods of the card and the history, each family at the width of its
+  // name; on a phone they scroll sideways, the chosen one brought to the middle.
   return (
-    <ScrollView
-      horizontal
-      showsHorizontalScrollIndicator={false}
-      className={THIN_SCROLLBAR}
-      contentContainerClassName="gap-2"
-      accessibilityRole="tablist"
-      accessibilityLabel="Familles de badges"
-    >
-      {chips}
-    </ScrollView>
+    <Segmented
+      label="Familles de badges"
+      value={value}
+      onChange={onChange}
+      fit="content"
+      options={filterCounts(badges).map((option) => ({
+        value: option.filter,
+        label: option.label,
+        detail: `${option.unlocked}/${option.total}`,
+      }))}
+    />
   );
 }
