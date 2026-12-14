@@ -17,9 +17,11 @@ export type RequestTagTone = keyof typeof TAG;
 /**
  * One request waiting for an answer (#303): team invitations, friend requests, match
  * invitations, challenges, matches to confirm all look the same. On top, an optional tag
- * ("À confirmer") and when; then what it is about; then one line of actions, the decline first.
- * On a phone the main action takes the rest of the line; on a wide window both keep their size,
- * on the right.
+ * ("À confirmer") and when; then what it is about, and the actions, the decline first.
+ * On a phone the actions go under it, the main one taking the rest of the line; when both labels
+ * do not fit whole side by side, the main one goes on top and each takes the whole width, so no
+ * label breaks beside one that does not. On a wide window they sit on the right of what it is
+ * about, at their own size, level with its last line: no empty line under it.
  */
 export function RequestCard({
   tag,
@@ -42,6 +44,7 @@ export function RequestCard({
   children: ReactNode;
 }) {
   const wide = useWideLayout();
+  const actions = Boolean(decline || action);
   return (
     <View
       accessibilityLabel={accessibilityLabel}
@@ -63,13 +66,28 @@ export function RequestCard({
           ) : null}
         </View>
       ) : null}
-      {children}
-      {decline || action ? (
-        <View className={`flex-row gap-2 ${wide ? 'justify-end' : ''}`}>
-          {decline}
-          {action ? <View className={wide ? '' : 'flex-1'}>{action}</View> : null}
+      {wide && actions ? (
+        <View className="flex-row items-end gap-4">
+          <View className="min-w-0 flex-1 gap-3">{children}</View>
+          <View className="shrink-0 flex-row gap-2">
+            {decline}
+            {action}
+          </View>
         </View>
-      ) : null}
+      ) : (
+        <>
+          {children}
+          {actions ? (
+            // Wrapped in reverse: when the two do not fit on one line, the main action is on top.
+            // Its weight against the decline's 1 leaves a cross its own size beside it, and lets a
+            // decline alone on its line take the whole width.
+            <View className="flex-row flex-wrap-reverse gap-2">
+              {decline ? <View className="grow">{decline}</View> : null}
+              {action ? <View className="grow-[1000]">{action}</View> : null}
+            </View>
+          ) : null}
+        </>
+      )}
     </View>
   );
 }

@@ -214,6 +214,10 @@ export function Screen({
           wide ? 'px-8 py-8' : insideTabs ? 'px-4 pb-6 pt-4' : 'px-4 py-8'
         }`}
         keyboardShouldPersistTaps="handled"
+        // On the web, room for the scrollbar is kept even when the page fits: when something grows
+        // past the end for a moment (a card turning over in 3D), the page does not narrow, reflow
+        // and shake.
+        className="[scrollbar-gutter:stable]"
       >
         {/* Styled inline: className is not applied to Animated views. */}
         <AnchorContext.Provider value={registry}>
