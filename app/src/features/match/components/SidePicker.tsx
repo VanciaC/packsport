@@ -14,7 +14,7 @@ import {
   Crest,
   Icon,
   Panel,
-  PickList,
+  Segmented,
   TextField,
   type TextFieldInput,
 } from '@/shared/ui';
@@ -38,8 +38,9 @@ import { invitationText, needsInvitation } from '../model/registration';
  * player's friends and the members of their teams, a team's guests included (US-60, US-52),
  * filtered by a part of the name; another player of the app is added by their full handle, and
  * someone new without the app as a guest by name (US-12). The count shows against the format,
- * so the captain sees when the side is complete. The friends and teammates wait behind a button
- * that counts them (#227); open, a field filters them and the list scrolls.
+ * so the captain sees when the side is complete. Since #293 it reads as two numbered steps: the
+ * team (one of mine, or a name by hand), then the players, the free places shown, with one way to
+ * add at a time: from my friends and teammates, by handle, or as a guest, each said in a line.
  */
 
 export function SidePicker({
@@ -145,16 +146,18 @@ export function SidePicker({
     />
   );
 
+  // #293: one way to add a player at a time, the list first when there is one.
+  const [mode, setMode] = useState<AddMode | null>(null);
+  const addMode: AddMode = mode ?? (loading || candidates.length > 0 ? 'list' : 'guest');
+  const free = Math.max(0, playersPerSide - size);
+
   const add = (player: PickedPlayer) => {
     onChange(withPlayer(side, player));
     setQuery('');
   };
 
   return (
-    <Panel
-      title={side.name?.trim() || title}
-      hint={`${size} / ${playersPerSide} ${agreeAll(sexes, 'joueurs', 'joueuses')}${size > playersPerSide ? ` (dont ${size - playersPerSide} remplaçant${size - playersPerSide > 1 ? 's' : ''})` : ''}`}
-    >
+    <Panel title={side.name?.trim() || title}>
       {myTeams.length > 0 ? (
         // A list, one row per team of mine, then "À la main". A team gives the side its name: the
         // field only shows for a side composed by hand. Past a few teams the list folds into the
@@ -164,9 +167,7 @@ export function SidePicker({
           accessibilityLabel="Choix de l’équipe"
           className="gap-2"
         >
-          <Text className="font-body-bold text-xs uppercase tracking-widest text-ink-muted">
-            Choix de l’équipe
-          </Text>
+          <StepTitle step={1} title="L’équipe" />
           {listOpen ? (
             <>
               {myTeams.length > TEAM_SEARCH_FROM ? (
@@ -235,6 +236,7 @@ export function SidePicker({
         </View>
       ) : null}
 
+      {myTeams.length === 0 ? <StepTitle step={1} title="Le nom de l’équipe" /> : null}
       {side.teamId ? null : (
         <TextField
           label="Nom de l’équipe"
@@ -245,8 +247,16 @@ export function SidePicker({
         />
       )}
 
-      {/* Who is on the side: tap the cross to take a player out. */}
-      {size > 0 ? (
+      {/* #293: who is on the side, the free places shown, then one way at a time to add. */}
+      <View className="gap-2 border-t border-line pt-4">
+        <StepTitle
+          step={2}
+          title={agreeAll(sexes, 'Les joueurs', 'Les joueuses')}
+          aside={`${Math.min(size, playersPerSide)} / ${playersPerSide}${
+            size > playersPerSide ? ` + ${size - playersPerSide} rempl.` : ''
+          }`}
+          done={size >= playersPerSide}
+        />
         <View className="flex-row flex-wrap gap-2">
           {side.players.map((player) => (
             <Chip
@@ -270,8 +280,19 @@ export function SidePicker({
               }
             />
           ))}
+          {Array.from({ length: free }, (_, index) => (
+            <View
+              key={`free-${index}`}
+              className="h-[36px] flex-row items-center gap-2 rounded-full border border-dashed border-line py-1 pl-1 pr-3"
+            >
+              <View className="h-[26px] w-[26px] items-center justify-center rounded-full bg-raised">
+                <Icon name="plus" size={14} color={colors['ink-muted']} />
+              </View>
+              <Text className="font-body text-sm text-ink-muted">Place libre</Text>
+            </View>
+          ))}
         </View>
-      ) : null}
+      </View>
 
       {invitationNote ? (
         <View className="flex-row gap-2 rounded-xl bg-raised px-3 py-2">
@@ -287,149 +308,218 @@ export function SidePicker({
           Équipe complète, remplaçants compris.
         </Text>
       ) : (
-        <>
-          <View className="gap-1.5">
-            {loading ? (
-              <ActivityIndicator color={colors.brand} accessibilityLabel="Chargement de tes amis" />
-            ) : null}
-            {!loading &&
-            (friends.data?.friends?.length ?? 0) === 0 &&
-            (teams.data ?? []).length === 0 ? (
-              <View className="flex-row flex-wrap items-center gap-2">
-                <Text className="min-w-[200px] flex-1 font-body text-sm text-ink-muted">
-                  Pas encore d’amis ni d’équipe sur l’app : ajoute un joueur par son identifiant
-                  complet, ou mets un invité.
-                </Text>
-                <Button
-                  label="Mes amis"
-                  variant="secondary"
-                  size="sm"
-                  onPress={() => router.push('/friends')}
+        <View className="gap-3 rounded-2xl border border-line bg-canvas p-3">
+          <Text className="font-body-bold text-xs uppercase tracking-widest text-ink-muted">
+            Ajouter un joueur
+          </Text>
+          <Segmented
+            label="Comment ajouter un joueur"
+            options={[
+              { value: 'list', label: 'Mes potes' },
+              { value: 'handle', label: 'Sur l’app' },
+              { value: 'guest', label: 'Invité' },
+            ]}
+            value={addMode}
+            onChange={setMode}
+          />
+          <Text className="font-body text-xs leading-4 text-ink-muted">{ADD_HINT[addMode]}</Text>
+
+          {addMode === 'list' ? (
+            <View className="gap-2">
+              {loading ? (
+                <ActivityIndicator
+                  color={colors.brand}
+                  accessibilityLabel="Chargement de tes amis"
                 />
-              </View>
-            ) : null}
-            {!loading &&
-            candidates.length === 0 &&
-            (friends.data?.friends?.length ?? 0) + (teams.data ?? []).length > 0 ? (
-              <Text className="font-body text-sm text-ink-muted">
-                Tes amis et tes coéquipiers sont déjà dans le match.
-              </Text>
-            ) : null}
-            {!loading && candidates.length > 0 ? (
-              <PickList
-                label="Choisir parmi mes amis et coéquipiers"
-                count={candidates.length}
-                header={
-                  <TextField
-                    label="Chercher un ami ou un coéquipier"
-                    hint="Tes amis et les joueurs de tes équipes, invités compris."
-                    value={query}
-                    onChangeText={setQuery}
-                    autoCapitalize="none"
-                    autoCorrect={false}
-                  />
-                }
-              >
-                {results.length === 0 ? (
-                  <Text className="font-body text-sm text-ink-muted">
-                    Personne de ce nom. Pas sur l’app ? Ajoute-le comme invité.
+              ) : null}
+              {!loading &&
+              (friends.data?.friends?.length ?? 0) === 0 &&
+              (teams.data ?? []).length === 0 ? (
+                <View className="flex-row flex-wrap items-center gap-2">
+                  <Text className="min-w-[200px] flex-1 font-body text-sm text-ink">
+                    Pas encore d’amis ni d’équipe sur l’app.
                   </Text>
-                ) : null}
-                {results.map((player) => (
-                  <Pressable
-                    key={player.playerId}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Ajouter ${player.handle ?? player.displayName}`}
-                    onPress={() =>
-                      add({
-                        id: player.playerId!,
-                        displayName: player.displayName ?? '',
-                        photoUrl: player.photoUrl,
-                        sex: player.sex,
-                        guest: player.guest,
-                      })
-                    }
-                    className="flex-row items-center gap-3 rounded-xl border border-line bg-canvas px-3 py-2 active:border-brand active:bg-raised"
-                  >
-                    <Avatar
-                      name={player.displayName ?? '?'}
-                      photoUri={apiUrl(player.photoUrl)}
-                      size={34}
-                    />
-                    <View className="min-w-0 flex-1">
-                      <Text numberOfLines={1} className="font-body-semibold text-sm text-ink">
-                        {player.displayName}
-                      </Text>
-                      <Text numberOfLines={1} className="font-body text-xs text-ink-muted">
-                        {player.guest
-                          ? `Sans l’app · ${player.from}`
-                          : `@${player.handle} · ${player.from}`}
-                      </Text>
-                    </View>
-                    <View className="h-8 w-8 items-center justify-center rounded-lg bg-brand">
-                      <Text className="font-display-bold text-xl leading-6 text-on-brand">+</Text>
-                    </View>
-                  </Pressable>
-                ))}
-              </PickList>
-            ) : null}
-          </View>
-          <HandleLookup label="Ou un joueur de l’app, par son identifiant complet">
-            {(player, clear) =>
-              player.id && (picked.has(player.id) || taken.has(player.id)) ? (
-                <Text className="font-body text-sm text-ink-muted">
-                  {player.displayName} est déjà dans le match.
-                </Text>
-              ) : (
-                <View className="self-start">
                   <Button
-                    label={`Ajouter ${player.handle}`}
-                    size="sm"
-                    onPress={() => {
-                      add({
-                        id: player.id!,
-                        displayName: player.displayName ?? '',
-                        photoUrl: player.photoUrl,
-                        sex: player.sex,
-                      });
-                      clear();
-                    }}
+                    label="Mes amis"
+                    variant="secondary"
+                    size="xs"
+                    onPress={() => router.push('/friends')}
                   />
                 </View>
-              )
-            }
-          </HandleLookup>
-          <View className="flex-row items-end gap-2">
-            <View className="flex-1">
-              <TextField
-                ref={guestInput}
-                label="Ou un nouvel invité, sans l’app"
-                value={guest}
-                onChangeText={setGuest}
-                submitBehavior="submit"
-                onSubmitEditing={addGuest}
-              />
+              ) : null}
+              {!loading &&
+              candidates.length === 0 &&
+              (friends.data?.friends?.length ?? 0) + (teams.data ?? []).length > 0 ? (
+                <Text className="font-body text-sm text-ink">
+                  Tes amis et tes coéquipiers sont déjà dans le match.
+                </Text>
+              ) : null}
+              {!loading && candidates.length > 0 ? (
+                <>
+                  {candidates.length > SEARCH_FROM ? (
+                    <TextField
+                      label="Chercher par son nom"
+                      value={query}
+                      onChangeText={setQuery}
+                      autoCapitalize="none"
+                      autoCorrect={false}
+                    />
+                  ) : null}
+                  <ScrollView style={{ maxHeight: 5 * 54 }} nestedScrollEnabled>
+                    <View className="gap-1.5">
+                      {results.length === 0 ? (
+                        <Text className="font-body text-sm text-ink-muted">
+                          Personne de ce nom. Pas sur l’app ? Ajoute-le comme invité.
+                        </Text>
+                      ) : null}
+                      {results.map((player) => (
+                        <Pressable
+                          key={player.playerId}
+                          accessibilityRole="button"
+                          accessibilityLabel={`Ajouter ${player.handle ?? player.displayName}`}
+                          onPress={() =>
+                            add({
+                              id: player.playerId!,
+                              displayName: player.displayName ?? '',
+                              photoUrl: player.photoUrl,
+                              sex: player.sex,
+                              guest: player.guest,
+                            })
+                          }
+                          className="flex-row items-center gap-3 rounded-xl border border-line bg-surface px-3 py-2 active:border-brand active:bg-raised"
+                        >
+                          <Avatar
+                            name={player.displayName ?? '?'}
+                            photoUri={apiUrl(player.photoUrl)}
+                            size={32}
+                          />
+                          <View className="min-w-0 flex-1">
+                            <Text numberOfLines={1} className="font-body-semibold text-sm text-ink">
+                              {player.displayName}
+                            </Text>
+                            <Text numberOfLines={1} className="font-body text-xs text-ink-muted">
+                              {player.guest
+                                ? `Sans l’app · ${player.from}`
+                                : `@${player.handle} · ${player.from}`}
+                            </Text>
+                          </View>
+                          <View className="h-8 w-8 items-center justify-center rounded-lg bg-brand">
+                            <Icon
+                              name="plus"
+                              size={16}
+                              strokeWidth={3}
+                              color={colors['on-brand']}
+                            />
+                          </View>
+                        </Pressable>
+                      ))}
+                    </View>
+                  </ScrollView>
+                </>
+              ) : null}
             </View>
-            <Button
-              label="Ajouter"
-              variant="secondary"
-              size="sm"
-              disabled={!guest.trim()}
-              onPress={addGuest}
-            />
-          </View>
-        </>
-      )}
-      {/* The icon is here so the check mark of a complete side reads at a glance. */}
-      {size >= playersPerSide ? (
-        <View className="flex-row items-center gap-1.5">
-          <Icon name="check" color={colors['fair-play']} size={16} strokeWidth={3} />
-          <Text className="font-body-semibold text-sm text-fair-play">
-            {agreeAll(sexes, 'Assez de joueurs', 'Assez de joueuses')}
-          </Text>
+          ) : null}
+
+          {addMode === 'handle' ? (
+            <HandleLookup label="Son identifiant complet">
+              {(player, clear) =>
+                player.id && (picked.has(player.id) || taken.has(player.id)) ? (
+                  <Text className="font-body text-sm text-ink-muted">
+                    {player.displayName} est déjà dans le match.
+                  </Text>
+                ) : (
+                  <View className="self-start">
+                    <Button
+                      label={`Ajouter ${player.handle}`}
+                      size="sm"
+                      onPress={() => {
+                        add({
+                          id: player.id!,
+                          displayName: player.displayName ?? '',
+                          photoUrl: player.photoUrl,
+                          sex: player.sex,
+                        });
+                        clear();
+                      }}
+                    />
+                  </View>
+                )
+              }
+            </HandleLookup>
+          ) : null}
+
+          {addMode === 'guest' ? (
+            <View className="flex-row items-end gap-2">
+              <View className="flex-1">
+                <TextField
+                  ref={guestInput}
+                  label="Son prénom ou son surnom"
+                  value={guest}
+                  onChangeText={setGuest}
+                  submitBehavior="submit"
+                  onSubmitEditing={addGuest}
+                />
+              </View>
+              <Button label="Ajouter" size="sm" disabled={!guest.trim()} onPress={addGuest} />
+            </View>
+          ) : null}
         </View>
-      ) : null}
+      )}
     </Panel>
+  );
+}
+
+/** The ways to add a player to a side (#293). */
+type AddMode = 'list' | 'handle' | 'guest';
+
+/** What each way is for, in one line under the choice. */
+const ADD_HINT: Record<AddMode, string> = {
+  list: 'Tes amis et les joueurs de tes équipes : touche pour ajouter.',
+  handle: 'Un joueur de l’app qui n’est pas ton ami : son identifiant, par exemple Hugo#K7Q.',
+  guest: 'Quelqu’un qui n’a pas l’app : juste un nom. Il pourra créer son compte plus tard.',
+};
+
+/** Past this many people to pick from, a field filters them. */
+const SEARCH_FROM = 6;
+
+/**
+ * The heading of a step of the side (#293): its number in a circle, its title, and on the
+ * right what it stands at ("2 / 5"), green once done.
+ */
+function StepTitle({
+  step,
+  title,
+  aside,
+  done = false,
+}: {
+  step: number;
+  title: string;
+  aside?: string;
+  done?: boolean;
+}) {
+  const { colors } = useTheme();
+  return (
+    <View className="flex-row items-center gap-2">
+      <View
+        className={`h-6 w-6 items-center justify-center rounded-full ${done ? 'bg-fair-play' : 'bg-brand'}`}
+      >
+        {done ? (
+          <Icon name="check" size={14} strokeWidth={3} color={colors.canvas} />
+        ) : (
+          <Text className="font-display-bold text-sm leading-5 text-on-brand">{step}</Text>
+        )}
+      </View>
+      <Text className="min-w-0 flex-1 font-display-bold text-base uppercase tracking-wide text-ink">
+        {title}
+      </Text>
+      {aside ? (
+        <Text
+          className={`font-display-bold text-base ${done ? 'text-fair-play' : 'text-ink-muted'}`}
+        >
+          {aside}
+        </Text>
+      ) : null}
+    </View>
   );
 }
 

@@ -20,6 +20,7 @@ export type IconName =
   | 'user-plus'
   | 'more'
   | 'close'
+  | 'plus'
   | 'share'
   | 'download'
   | 'trash'
@@ -111,6 +112,7 @@ export function Icon({
       ) : null}
       {/* A cross: decline (a request, an invitation), #289. */}
       {name === 'close' ? <Path {...stroke} d="M6 6l12 12M18 6L6 18" /> : null}
+      {name === 'plus' ? <Path {...stroke} d="M12 5v14M5 12h14" /> : null}
       {/* Three dots: more actions, in a window that names them (#289). */}
       {name === 'more' ? (
         <>
