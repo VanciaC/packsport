@@ -21,6 +21,7 @@ export function PersonRow({
   onPress,
   pressLabel,
   children,
+  inlineActions = false,
 }: {
   name: string;
   /** The handle, or "Invité · en attente"; nothing when null. */
@@ -34,12 +35,18 @@ export function PersonRow({
   pressLabel?: string;
   /** The buttons, on the right. */
   children?: ReactNode;
+  /**
+   * The buttons stay on the right on a phone too, instead of going under the name: for small
+   * ones (icons) that leave the name its room, so the row stays one line high (#289).
+   */
+  inlineActions?: boolean;
 }) {
   const identity = (
     <View className="min-w-0 flex-1 flex-row items-center gap-3">
       <Avatar name={name || '?'} photoUri={apiUrl(photoUrl)} size={AVATAR} />
       <View className="min-w-0 flex-1">
-        <Text numberOfLines={1} className="font-body-semibold text-sm text-ink">
+        {/* A long name (up to 60 characters) goes on a second line rather than being cut. */}
+        <Text numberOfLines={2} className="font-body-semibold text-sm leading-5 text-ink">
           {name}
         </Text>
         {detail ? (
@@ -51,6 +58,7 @@ export function PersonRow({
     </View>
   );
   const wide = useWideLayout();
+  const beside = wide || inlineActions;
   return (
     // On a wide window the buttons sit on the right; on a phone under the name, from its left
     // edge, so the name keeps the whole width.
@@ -78,9 +86,11 @@ export function PersonRow({
             </PlayerLink>
           )}
         </View>
-        {children && wide ? <View className="flex-row items-center gap-2">{children}</View> : null}
+        {children && beside ? (
+          <View className="flex-row items-center gap-2">{children}</View>
+        ) : null}
       </View>
-      {children && !wide ? (
+      {children && !beside ? (
         <View
           style={{ paddingLeft: AVATAR + 12 }}
           className="flex-row flex-wrap items-center gap-2"

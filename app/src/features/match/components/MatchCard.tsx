@@ -90,9 +90,9 @@ export function MatchCard({
               size={26}
             />
           ) : null}
+          {/* Never cut (#289): a long name wraps, at most 30 characters on two lines. */}
           <Text
-            numberOfLines={1}
-            className={`flex-shrink font-display-bold text-lg uppercase ${mine ? 'text-brand' : 'text-ink'}`}
+            className={`flex-shrink font-display-bold text-lg uppercase leading-6 ${mine ? 'text-brand' : 'text-ink'} ${align === 'end' ? 'text-right' : ''}`}
           >
             {sideLabel(view?.name, key)}
             {mine ? ' · toi' : ''}

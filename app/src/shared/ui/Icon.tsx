@@ -18,6 +18,8 @@ export type IconName =
   | 'assist'
   | 'boot'
   | 'user-plus'
+  | 'user-minus'
+  | 'shield-plus'
   | 'share'
   | 'download'
   | 'trash'
@@ -106,6 +108,17 @@ export function Icon({
           <Circle {...stroke} cx={10} cy={8} r={4} />
           <Path {...stroke} d="M3 21c0-4 3-6 7-6s7 2 7 6M19 8v6M16 11h6" />
         </>
+      ) : null}
+      {/* Take a player out of a list (a friend, #289). */}
+      {name === 'user-minus' ? (
+        <>
+          <Circle {...stroke} cx={10} cy={8} r={4} />
+          <Path {...stroke} d="M3 21c0-4 3-6 7-6s7 2 7 6M16 11h6" />
+        </>
+      ) : null}
+      {/* A shield with a plus: invite into a team (#289). */}
+      {name === 'shield-plus' ? (
+        <Path {...stroke} d="M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6zM12 9v6M9 12h6" />
       ) : null}
       {name === 'download' ? <Path {...stroke} d="M12 3v12M7 10l5 5 5-5M4 21h16" /> : null}
       {/* A cog: the settings (#254). */}

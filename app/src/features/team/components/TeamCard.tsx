@@ -47,7 +47,8 @@ export function TeamCard({ team }: { team: TeamDetails }) {
         >
           <Crest name={team.name ?? ''} uri={apiUrl(team.crestUrl)} color={team.color} size={56} />
           <View className="min-w-0 flex-1 gap-0.5">
-            <Text numberOfLines={1} className="font-display-bold text-xl uppercase text-ink">
+            {/* Never cut (#289): a long name wraps. */}
+            <Text className="font-display-bold text-xl uppercase leading-6 text-ink">
               {team.name}
             </Text>
             <Text numberOfLines={1} className="font-body text-xs text-ink-muted">

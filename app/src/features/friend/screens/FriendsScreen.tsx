@@ -7,6 +7,7 @@ import { agree } from '@/shared/grammar';
 import { useTheme } from '@/shared/theme';
 import {
   Button,
+  ConfirmButton,
   PageHeader,
   Panel,
   PeopleScroll,
@@ -15,6 +16,7 @@ import {
   TextField,
   Title,
   useErrorToast,
+  useWideLayout,
 } from '@/shared/ui';
 
 import { useAddFriend, useFriends, useRemoveFriend, type Friend } from '../api/useFriends';
@@ -59,6 +61,7 @@ export function FriendsContent({
   friendAction?: (friend: Friend) => ReactNode;
 } = {}) {
   const { colors } = useTheme();
+  const wide = useWideLayout();
   const friends = useFriends();
   const add = useAddFriend();
   const remove = useRemoveFriend();
@@ -171,13 +174,19 @@ export function FriendsContent({
                     <Text className="font-body text-sm text-ink-muted">Aucun ami de ce nom.</Text>
                   ) : (
                     shown.map((friend) => (
-                      <FriendRow key={friend.playerId} friend={friend}>
+                      // #289: on a phone, icons beside the name keep the row one line high.
+                      <FriendRow key={friend.playerId} friend={friend} inlineActions={!wide}>
                         {friendAction?.(friend)}
-                        <Button
-                          label="Retirer"
+                        <ConfirmButton
+                          label={`Retirer ${friend.displayName ?? ''} de mes amis`}
+                          icon={wide ? undefined : 'user-minus'}
+                          iconOnly={!wide}
                           variant="danger"
                           size="xs"
-                          onPress={() => drop(friend.playerId)}
+                          title={`Retirer ${friend.displayName ?? ''} ?`}
+                          message={`${agree(friend.sex, 'Il', 'Elle')} ne pourra plus t’inscrire à ses matchs, ni toi aux siens. Tu pourras ${agree(friend.sex, 'le', 'la')} rajouter avec son identifiant.`}
+                          confirmLabel="Retirer"
+                          onConfirm={() => drop(friend.playerId)}
                           disabled={busy}
                         />
                       </FriendRow>
@@ -228,9 +237,18 @@ export function FriendRequests() {
   );
 }
 
-function FriendRow({ friend, children }: { friend: Friend; children: ReactNode }) {
+function FriendRow({
+  friend,
+  children,
+  inlineActions,
+}: {
+  friend: Friend;
+  children: ReactNode;
+  inlineActions?: boolean;
+}) {
   return (
     <PersonRow
+      inlineActions={inlineActions}
       name={friend.displayName ?? ''}
       detail={friend.handle ? `@${friend.handle}` : null}
       photoUrl={friend.photoUrl}

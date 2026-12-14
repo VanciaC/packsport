@@ -4,7 +4,7 @@ import { Modal, Pressable, Text, View } from 'react-native';
 import { apiUrl } from '@/shared/config';
 import { agree } from '@/shared/grammar';
 import { ThemeScope } from '@/shared/theme';
-import { Button, Crest, useErrorToast, useToast } from '@/shared/ui';
+import { Button, Crest, useErrorToast, useToast, useWideLayout } from '@/shared/ui';
 
 import { useInviteToTeam, useMyTeams } from '../api/useTeams';
 import { invitableTeams } from '../model/inviteFriend';
@@ -24,6 +24,8 @@ export function InviteFriendToTeam({
   const toast = useToast();
   const setError = useErrorToast();
   const [open, setOpen] = useState(false);
+  // On a phone, a shield with a plus beside the name: the row keeps one line (#289).
+  const wide = useWideLayout();
   const choices = invitableTeams(teams.data ?? [], friend.playerId ?? '');
   if (choices.length === 0 || !friend.playerId) return null;
   const name = friend.displayName ?? '';
@@ -32,7 +34,9 @@ export function InviteFriendToTeam({
     <>
       <Button
         label="Inviter dans une équipe"
-        icon="team"
+        accessibilityLabel={`Inviter ${friend.displayName ?? ''} dans une équipe`}
+        icon={wide ? 'team' : 'shield-plus'}
+        iconOnly={!wide}
         variant="secondary"
         size="xs"
         onPress={() => setOpen(true)}

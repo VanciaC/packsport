@@ -1,7 +1,8 @@
-import type { ReactNode } from 'react';
-import { Text, View } from 'react-native';
+import { type ReactNode, useState } from 'react';
+import { type LayoutChangeEvent, Text, View } from 'react-native';
 
 import { Crest } from './Crest';
+import { CENTER_GAP, CREST_GAP, scoreboardSideWidth, WIDE_CREST } from './scoreboardFit';
 import { useWideLayout } from './useWideLayout';
 
 /** One side of the board: its name, a line under it, a tag on its own line, its crest. */
@@ -60,8 +61,28 @@ export function Scoreboard({
   wideCenter?: boolean;
 }) {
   const wide = useWideLayout();
+  // #289: on a wide window both sides take the width of the longer name, measured on one line.
+  const [names, setNames] = useState<[number | undefined, number | undefined]>([
+    undefined,
+    undefined,
+  ]);
+  const [board, setBoard] = useState<number>();
+  const [centerWidth, setCenterWidth] = useState<number>();
+  const sideWidth = scoreboardSideWidth({ names, board, center: centerWidth });
+  const measureName = (index: 0 | 1) => (event: LayoutChangeEvent) => {
+    const width = event.nativeEvent.layout.width;
+    setNames((before) => {
+      if (before[index] === width) return before;
+      const next: [number | undefined, number | undefined] = [...before];
+      next[index] = width;
+      return next;
+    });
+  };
   const middle = (
-    <View className="items-center gap-1.5">
+    <View
+      onLayout={wide ? (event) => setCenterWidth(event.nativeEvent.layout.width) : undefined}
+      className="items-center gap-1.5"
+    >
       {center}
       {result ? (
         <Text
@@ -96,20 +117,41 @@ export function Scoreboard({
         </>
       ) : (
         <View
-          className={`flex-row justify-center ${wide ? 'items-center gap-4' : 'items-start gap-2'}`}
+          onLayout={wide ? (event) => setBoard(event.nativeEvent.layout.width) : undefined}
+          style={wide ? { gap: CENTER_GAP } : undefined}
+          className={`flex-row justify-center ${wide ? 'items-center' : 'items-start gap-2'}`}
         >
-          <Side side={left} align="end" wide={wide} />
+          <Side side={left} align="end" wide={wide} width={sideWidth} />
           {middle}
-          <Side side={right} align="start" wide={wide} />
+          <Side side={right} align="start" wide={wide} width={sideWidth} />
         </View>
       )}
+      {/* The two names on one line, out of sight: their widths size the sides (#289). */}
+      {wide
+        ? [left, right].map((side, index) => (
+            <Text
+              key={index}
+              aria-hidden
+              pointerEvents="none"
+              onLayout={measureName(index as 0 | 1)}
+              numberOfLines={1}
+              style={{ position: 'absolute', left: 0, top: 0, opacity: 0 }}
+              className={NAME_WIDE}
+            >
+              {side.name}
+            </Text>
+          ))
+        : null}
       {footer}
     </View>
   );
 }
 
-/** On a wide window, the width of a side (crest and name), the same on both. */
+/** On a wide window, the width of a side until the names are measured. */
 const SIDE_WIDTH = 260;
+
+/** The name of a side on a wide window: measured out of sight with the same font. */
+const NAME_WIDE = 'font-display text-2xl uppercase leading-7';
 
 /**
  * A side, like a TV scoreboard: the crest on the outside, the name between it and the score,
@@ -119,22 +161,24 @@ function Side({
   side,
   align,
   wide,
+  width,
 }: {
   side: ScoreboardSide;
   align: 'start' | 'end';
   wide: boolean;
+  /** On a wide window, the width both sides share (scoreboardSideWidth). */
+  width?: number;
 }) {
   const crest = (
-    <Crest name={side.name} uri={side.crestUri} color={side.color} size={wide ? 64 : 40} />
+    <Crest name={side.name} uri={side.crestUri} color={side.color} size={wide ? WIDE_CREST : 40} />
   );
   // On a phone the side is too narrow for the crest beside the name: the crest goes above it and
-  // the name gets two lines, so "Les Bleus du mercredi" reads whole instead of "L.".
+  // the name wraps on as many lines as it needs, so it always reads whole (#289).
   if (!wide) {
     return (
       <View className="min-w-0 flex-1 items-center gap-1.5">
         {crest}
         <Text
-          numberOfLines={2}
           className={`text-center font-display text-lg uppercase leading-5 ${side.mine ? 'text-brand' : 'text-ink'}`}
         >
           {side.name}
@@ -157,12 +201,12 @@ function Side({
     );
   }
   // Three lines on both sides, the tag's kept empty when there is none: the names, the details
-  // and the tags of the two sides stay on the same lines (#45).
+  // and the tags of the two sides stay on the same lines (#45). The name is never cut (#289):
+  // when the board is too narrow for it on one line, it wraps.
   const text = (
     <View className={`min-w-0 flex-1 gap-1 ${align === 'end' ? 'items-end' : 'items-start'}`}>
       <Text
-        numberOfLines={1}
-        className={`font-display text-2xl uppercase leading-7 ${side.mine ? 'text-brand' : 'text-ink'}`}
+        className={`${NAME_WIDE} ${align === 'end' ? 'text-right' : 'text-left'} ${side.mine ? 'text-brand' : 'text-ink'}`}
       >
         {side.name}
       </Text>
@@ -183,8 +227,8 @@ function Side({
   );
   return (
     <View
-      style={wide ? { width: SIDE_WIDTH } : undefined}
-      className={`min-w-0 flex-row items-center gap-3 ${wide ? '' : 'flex-1'}`}
+      style={wide ? { width: width ?? SIDE_WIDTH, gap: CREST_GAP } : undefined}
+      className={`min-w-0 flex-row items-center ${wide ? '' : 'flex-1 gap-3'}`}
     >
       {align === 'end' ? (
         <>

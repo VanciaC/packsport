@@ -29,9 +29,8 @@ export function HistoryRowItem({ row, onPress }: { row: HistoryRow; onPress: () 
     >
       <View className="flex-1 gap-1">
         <Text className="font-display-bold text-xl uppercase text-ink">{row.date}</Text>
-        <Text numberOfLines={1} className="font-body text-sm text-ink-muted">
-          {row.opponent}
-        </Text>
+        {/* "contre" and the team's name, never cut (#289). */}
+        <Text className="font-body text-sm text-ink-muted">{row.opponent}</Text>
         <View className="flex-row items-center gap-2">
           {row.score ? (
             <Text className="font-display-bold text-base text-ink">{row.score}</Text>

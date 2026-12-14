@@ -495,9 +495,9 @@ function TeamChoice({
       {selected ? <View className="absolute bottom-0 left-0 top-0 w-1 bg-brand" /> : null}
       {crest}
       <View className="min-w-0 flex-1">
+        {/* A team's name, never cut (#289): a long one wraps. */}
         <Text
-          numberOfLines={1}
-          className={`font-display-bold text-base uppercase ${selected ? 'text-brand' : 'text-ink'}`}
+          className={`font-display-bold text-base uppercase leading-5 ${selected ? 'text-brand' : 'text-ink'}`}
         >
           {name}
         </Text>
