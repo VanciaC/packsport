@@ -110,32 +110,57 @@ function Row({
   children: ReactNode;
 }) {
   const wide = useWideLayout();
-  const crest = (team: Challenge['challenger']) => (
-    <Crest
-      name={team?.name ?? ''}
-      uri={apiUrl(team?.crestUrl)}
-      color={team?.color}
-      size={wide ? 36 : 28}
-    />
+  const crest = (team: Challenge['challenger'], size: number) => (
+    <Crest name={team?.name ?? ''} uri={apiUrl(team?.crestUrl)} color={team?.color} size={size} />
   );
+  // "5 c. 5" never split across two lines.
+  const meta = `${matchWhen(challenge.playedAt)}${challenge.location ? ` · ${challenge.location}` : ''} · ${challenge.playersPerSide}\u00a0c.\u00a0${challenge.playersPerSide}`;
+
+  if (!wide) {
+    // #289: on a phone, like a match card: one line per team with its crest, then when and
+    // where, then the buttons on the right.
+    const team = (side: Challenge['challenger'], challenger: boolean) => (
+      <View className="flex-row items-center gap-2">
+        {crest(side, 22)}
+        <Text className="min-w-0 flex-1 font-display-bold text-base uppercase leading-5 text-ink">
+          {side?.name}
+        </Text>
+        {challenger ? (
+          <Text className="font-body-bold text-[10px] uppercase tracking-wider text-ink-muted">
+            Défie
+          </Text>
+        ) : null}
+      </View>
+    );
+    return (
+      <View
+        accessibilityLabel={title}
+        className="gap-2 rounded-xl border border-line bg-canvas px-3 py-3"
+      >
+        <View className="gap-1.5">
+          {team(challenge.challenger, true)}
+          {team(challenge.challenged, false)}
+        </View>
+        <View className="gap-0.5">
+          <Text className="font-body text-xs text-ink-muted">{meta}</Text>
+          {detail ? <Text className="font-body text-xs text-ink-muted">{detail}</Text> : null}
+        </View>
+        <View className="flex-row justify-end gap-2">{children}</View>
+      </View>
+    );
+  }
   return (
-    // #289: the buttons beside the text when they fit, else under it on the right; on a phone the
-    // crests overlap, without "VS" (the title says "défie" or "contre"), to leave the text room.
     <View className="flex-row flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-line bg-canvas px-3 py-2">
       <View style={{ flexBasis: 200, flexGrow: 1 }} className="min-w-0 flex-row items-center gap-3">
         {/* #175: both teams' crests, face to face. */}
         <View className="flex-row items-center">
-          {crest(challenge.challenger)}
-          {wide ? <Text className="mx-1 font-display-bold text-xs text-ink-muted">VS</Text> : null}
-          <View style={wide ? undefined : { marginLeft: -8 }}>{crest(challenge.challenged)}</View>
+          {crest(challenge.challenger, 36)}
+          <Text className="mx-1 font-display-bold text-xs text-ink-muted">VS</Text>
+          {crest(challenge.challenged, 36)}
         </View>
         <View className="min-w-0 flex-1 gap-0.5">
           <Text className="font-body-semibold text-sm leading-5 text-ink">{title}</Text>
-          <Text className="font-body text-xs text-ink-muted">
-            {matchWhen(challenge.playedAt)}
-            {challenge.location ? ` · ${challenge.location}` : ''} · {challenge.playersPerSide} c.{' '}
-            {challenge.playersPerSide}
-          </Text>
+          <Text className="font-body text-xs text-ink-muted">{meta}</Text>
           {detail ? <Text className="font-body text-xs text-ink-muted">{detail}</Text> : null}
         </View>
       </View>

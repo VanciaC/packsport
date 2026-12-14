@@ -123,19 +123,8 @@ function TeamPage({
         <Columns>
           <TeamStatsPanel teamId={team.id!} />
           <>
-            <TeamRoster
-              team={team}
-              action={
-                canManage ? (
-                  <Button
-                    label="Gérer"
-                    variant="secondary"
-                    size="sm"
-                    onPress={() => go(team.id!, 'manage')}
-                  />
-                ) : undefined
-              }
-            />
+            {/* #289: no "Gérer" here, the header has it already. */}
+            <TeamRoster team={team} />
             <LeaveTeam team={team} />
           </>
         </Columns>
@@ -171,62 +160,71 @@ function TeamHero({
       <View style={{ height: 8, backgroundColor: swatch?.fill ?? colors.brand }} />
       <View className="gap-4 p-5">
         <View className="flex-row items-center gap-4">
-          <EditableCrest team={team} size={wide ? 88 : 64} onEdit={onEditCrest} />
-          <View className="min-w-0 flex-1 gap-2">
+          <EditableCrest team={team} size={wide ? 88 : 56} onEdit={onEditCrest} />
+          <View className="min-w-0 flex-1 gap-1.5">
             {/* The whole name, on as many lines as it needs (30 characters at most). */}
             <Text
               className={`font-display-bold uppercase text-ink ${wide ? 'text-3xl leading-9' : 'text-2xl leading-7'}`}
             >
               {team.name}
             </Text>
-            <Text selectable className="font-body text-sm text-ink-muted">
-              {team.handle}
-            </Text>
-            <View className="flex-row flex-wrap items-center gap-3">
-              <View
-                className={`rounded-full px-2.5 py-1 ${captain ? 'bg-highlight' : 'bg-raised'}`}
+            {/* #289: the role and the handle on one line under the name. */}
+            <View className="flex-row flex-wrap items-center gap-x-2 gap-y-1">
+              <Text
+                className={`rounded-full px-2 font-body-bold text-[10px] uppercase leading-5 tracking-wider ${
+                  captain
+                    ? 'bg-highlight text-on-highlight'
+                    : canManage
+                      ? 'bg-raised text-brand'
+                      : 'bg-raised text-ink-muted'
+                }`}
               >
-                <Text
-                  className={`font-body-bold text-[11px] uppercase tracking-wider ${captain ? 'text-on-highlight' : canManage ? 'text-brand' : 'text-ink-muted'}`}
-                >
-                  {`Tu es ${roleLabel(team.myRole).toLowerCase()}`}
-                </Text>
-              </View>
-              <FacePile
-                faces={members.map((member) => ({
-                  id: member.playerId,
-                  name: member.displayName ?? '?',
-                  photoUri: apiUrl(member.photoUrl),
-                }))}
-                max={8}
-                size={28}
-              />
-              <Text className="font-body text-xs text-ink-muted">
-                {memberCount(members.length)}
+                {`Tu es ${roleLabel(team.myRole).toLowerCase()}`}
+              </Text>
+              <Text selectable className="font-body text-xs text-ink-muted">
+                {team.handle}
               </Text>
             </View>
           </View>
         </View>
+        <View className="flex-row items-center gap-2">
+          <FacePile
+            faces={members.map((member) => ({
+              id: member.playerId,
+              name: member.displayName ?? '?',
+              photoUri: apiUrl(member.photoUrl),
+            }))}
+            max={8}
+            size={28}
+          />
+          <Text className="font-body text-xs text-ink-muted">{memberCount(members.length)}</Text>
+        </View>
         {/* The actions under the name, so it keeps the whole width. */}
         {managing ? null : (
-          <View className="flex-row flex-wrap gap-2">
+          // #289: side by side, the same width, on one line whatever the phone.
+          <View className="flex-row gap-2">
             {canManage ? (
-              <Button
-                label="Gérer l’équipe"
-                icon="settings"
-                size="sm"
-                onPress={() => go(team.id!, 'manage')}
-              />
+              <View className="flex-1">
+                <Button
+                  label={wide ? 'Gérer l’équipe' : 'Gérer'}
+                  icon="settings"
+                  size="sm"
+                  onPress={() => go(team.id!, 'manage')}
+                />
+              </View>
             ) : null}
-            <Button
-              label="Défier une autre équipe"
-              icon="shield"
-              variant="secondary"
-              size="sm"
-              onPress={() =>
-                router.push({ pathname: '/challenge', params: { team: team.id ?? '' } })
-              }
-            />
+            <View className="flex-1">
+              <Button
+                label={wide ? 'Défier une autre équipe' : 'Défier'}
+                accessibilityLabel="Défier une autre équipe"
+                icon="shield"
+                variant="secondary"
+                size="sm"
+                onPress={() =>
+                  router.push({ pathname: '/challenge', params: { team: team.id ?? '' } })
+                }
+              />
+            </View>
           </View>
         )}
       </View>
