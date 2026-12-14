@@ -7,7 +7,7 @@ import { positionLabel } from '@/features/sport';
 import type { components } from '@/shared/api/schema';
 import { apiUrl } from '@/shared/config';
 import { useTheme, type ColorToken } from '@/shared/theme';
-import { Avatar, FlipCard, Icon, Notice, type IconName } from '@/shared/ui';
+import { Avatar, FlipCard, Icon, Notice, type IconName, zoomFrom } from '@/shared/ui';
 
 import { cardAtout, footLabel, formatRating, gaugeRatio } from '../model/cardDisplay';
 import { DEFAULT_PERIOD, isOneMatch } from '../model/cardPeriod';
@@ -623,9 +623,10 @@ function BestMatchTicket({ best }: { best: BestMatch }) {
     <Pressable
       accessibilityRole="link"
       accessibilityLabel={best.spoken}
-      onPress={() =>
-        router.navigate({ pathname: '/match-card', params: { matchId: best.matchId } })
-      }
+      onPress={(event) => {
+        zoomFrom(event);
+        router.navigate({ pathname: '/match-card', params: { matchId: best.matchId } });
+      }}
       className="gap-2 rounded-2xl border border-highlight/40 bg-canvas px-3 pb-2.5 pt-2 active:opacity-70"
     >
       <View className="flex-row items-center justify-between gap-2">

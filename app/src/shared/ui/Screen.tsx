@@ -9,11 +9,12 @@ import {
   type ComponentRef,
   type ReactNode,
 } from 'react';
-import { Animated, ScrollView, type View } from 'react-native';
+import { Animated, Dimensions, ScrollView, type View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { NATIVE_DRIVER, PAGE_EASING, PAGE_MS, PAGE_SPRING, useReducedMotion } from './motion';
 import { PageMotionContext, RISE, RISING } from './pageMotion';
+import { takeZoom, zoomEntrance } from './zoomOrigin';
 import { AnchorContext, type AnchorRegistry } from './ScrollAnchor';
 import { anchorScrollY } from './scrollFocus';
 import { useWideLayout } from './useWideLayout';
@@ -63,6 +64,7 @@ export function Screen({
     }
     if (reduced) {
       arrived.current = true;
+      takeZoom();
       enter.setValue(1);
       offset.setValue({ x: 0, y: 0 });
       scale.setValue(1);
@@ -70,7 +72,10 @@ export function Screen({
     }
     if (arrived.current) return;
     arrived.current = true;
-    const entrance = motion?.arrive(pathname) ?? RISING;
+    // #291: opened by tapping a card, a row, a player: the page grows from where the tap was.
+    const tap = takeZoom();
+    const usual = motion?.arrive(pathname) ?? RISING;
+    const entrance = tap ? zoomEntrance(tap, Dimensions.get('window')) : usual;
     offset.setValue({ x: entrance.x, y: entrance.y });
     scale.setValue(entrance.scale);
     enter.setValue(0);

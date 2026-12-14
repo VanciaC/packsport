@@ -3,7 +3,7 @@ import { type ReactNode, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { apiUrl } from '@/shared/config';
-import { Crest, FacePile, FinalBadge, ScoreBox, ScoreBoxes } from '@/shared/ui';
+import { Crest, FacePile, FinalBadge, ScoreBox, ScoreBoxes, zoomFrom } from '@/shared/ui';
 
 import type { MyMatch } from '../api/useMyMatches';
 import { matchStatus, matchWhen, outcome, sideLabel, totals } from '../model/matchDisplay';
@@ -195,9 +195,11 @@ export function MatchCard({
       onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
       accessibilityRole={onPress ? 'button' : 'link'}
       accessibilityLabel={`Le match du ${matchWhen(match.playedAt)}`}
-      onPress={
-        onPress ?? (() => router.push({ pathname: '/match', params: { id: match.id ?? '' } }))
-      }
+      onPress={(event) => {
+        zoomFrom(event);
+        if (onPress) onPress();
+        else router.push({ pathname: '/match', params: { id: match.id ?? '' } });
+      }}
       className="h-full gap-3 rounded-2xl border border-line bg-surface p-4 active:border-brand active:bg-raised"
     >
       {compact ? (

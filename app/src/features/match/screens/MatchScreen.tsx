@@ -42,14 +42,17 @@ import { useMyMatches, type MyMatch } from '../api/useMyMatches';
 import { GuestClaimsPanel } from '../components/GuestClaimsPanel';
 import { LineupPanel } from '../components/LineupPanel';
 import { MatchInvitePanel } from '../components/MatchInvitePanel';
+import { StatBudget, StatCounter } from '../components/StatEntry';
 import { ValidationNote } from '../components/ValidationNote';
 import { matchStatus, matchWhen, outcome, sideLabel } from '../model/matchDisplay';
 import {
   changedStats,
   scoreProblem,
   sideGoals,
+  statBudget,
   statLabel,
   statMax,
+  statShortLabel,
   statsProblem,
   type ScoreDraft,
   type Side,
@@ -320,10 +323,6 @@ function Sheet({
     const managed = manages.has(side) && !locked;
     // Steppers to enter the stats, or the numbers once entered.
     const editable = managed && savedScore !== null;
-    const column = editable ? STAT_COLUMN_EDIT : STAT_COLUMN;
-    // On a phone, two steppers leave the name no room: they go on a line under it, still in
-    // the columns of the heading.
-    const stacked = editable && !wide;
     const problem = managed ? statsProblem(lines, side, savedScore) : null;
     const changes = changedStats(lines, savedStats, side);
     const scored = savedScore ? (side === 'A' ? savedScore.a : savedScore.b) : null;
@@ -335,28 +334,42 @@ function Sheet({
         hint={
           scored === null
             ? 'Stats après le score.'
-            : `${sideGoals(lines, side)} / ${scored} buts répartis`
+            : editable
+              ? 'Qui a marqué, qui a fait la passe ?'
+              : `${sideGoals(lines, side)} / ${scored} buts répartis`
         }
       >
-        <View className="gap-1">
-          {/* The stats' names once, above the rows (#45), not repeated on each player. */}
-          <View className="flex-row items-center gap-2 px-2">
-            <View className="min-w-0 flex-1" />
-            {statCodes.map(({ code, name }) => (
-              <View key={code} className={column}>
-                <Text className="font-body-bold text-[9px] uppercase tracking-widest text-ink-muted">
-                  {statLabel(code, name)}
-                </Text>
-              </View>
-            ))}
-          </View>
+        <View className={editable ? 'gap-2' : 'gap-1'}>
+          {/* #294: while entering, what is left to share out of the side's goals. */}
+          {editable && scored !== null ? (
+            <StatBudget
+              budget={statBudget(lines, side, scored)}
+              labelOf={(code) =>
+                statLabel(code, statCodes.find((stat) => stat.code === code)?.name)
+              }
+            />
+          ) : null}
+          {/* The stats' names once, above the rows (#45), not repeated on each player. While
+              entering, each counter carries its own name instead (#294). */}
+          {editable ? null : (
+            <View className="flex-row items-center gap-2 px-2">
+              <View className="min-w-0 flex-1" />
+              {statCodes.map(({ code, name }) => (
+                <View key={code} className={STAT_COLUMN}>
+                  <Text className="font-body-bold text-[9px] uppercase tracking-widest text-ink-muted">
+                    {statLabel(code, name)}
+                  </Text>
+                </View>
+              ))}
+            </View>
+          )}
           {(view?.players ?? []).map((player) => {
             const line = lines.find((candidate) => candidate.playerId === player.id);
             return (
               <View
                 key={player.id}
-                className={`gap-2 rounded-lg border border-line bg-canvas px-2 py-1 ${
-                  stacked ? '' : 'flex-row items-center'
+                className={`rounded-lg border border-line bg-canvas ${
+                  editable ? 'gap-2 p-2' : 'flex-row items-center gap-2 px-2 py-1'
                 }`}
               >
                 <PlayerLink
@@ -382,25 +395,32 @@ function Sheet({
                     </Text>
                   </View>
                 </PlayerLink>
-                <View className={`flex-row items-center gap-2 ${stacked ? 'justify-end' : ''}`}>
-                  {statCodes.map(({ code, name }) => (
-                    <View key={code} className={column}>
-                      {editable ? (
-                        <Stepper
-                          label={`${statLabel(code, name)} de ${player.displayName}`}
-                          value={line?.stats[code] ?? null}
-                          onChange={(value) => setStat(player.id ?? '', code, value)}
-                          max={statMax(code, lines, player.id ?? '', scored ?? 0)}
-                          size="sm"
-                        />
-                      ) : (
+                {editable ? (
+                  // #294: one labelled tile per stat, side by side under the name.
+                  <View className="flex-row gap-2">
+                    {statCodes.map(({ code, name }) => (
+                      <StatCounter
+                        key={code}
+                        code={code}
+                        label={statShortLabel(code, name)}
+                        player={player.displayName ?? ''}
+                        value={line?.stats[code] ?? null}
+                        onChange={(value) => setStat(player.id ?? '', code, value)}
+                        max={statMax(code, lines, player.id ?? '', scored ?? 0)}
+                      />
+                    ))}
+                  </View>
+                ) : (
+                  <View className="flex-row items-center gap-2">
+                    {statCodes.map(({ code }) => (
+                      <View key={code} className={STAT_COLUMN}>
                         <Text className="font-display text-xl text-ink">
                           {savedStats[player.id ?? '']?.[code] ?? '–'}
                         </Text>
-                      )}
-                    </View>
-                  ))}
-                </View>
+                      </View>
+                    ))}
+                  </View>
+                )}
               </View>
             );
           })}
@@ -505,5 +525,4 @@ function Sheet({
  * enough for a stepper while the stats are entered, for a number and its heading otherwise, so
  * the names keep their room on a phone.
  */
-const STAT_COLUMN_EDIT = 'w-[112px] items-center';
 const STAT_COLUMN = 'w-20 items-center';

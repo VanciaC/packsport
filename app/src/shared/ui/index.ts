@@ -53,3 +53,4 @@ export { isWide, useWideLayout, WIDE_MIN_WIDTH } from './useWideLayout';
 export { ToastProvider, useErrorToast, useToast } from './ToastProvider';
 export { ScrollAnchor } from './ScrollAnchor';
 export { focusParams } from './scrollFocus';
+export { zoomFrom } from './zoomOrigin';

@@ -19,6 +19,31 @@ export function statLabel(code: string, apiName?: string): string {
   return { GOALS: 'Buts', ASSISTS: 'Passes déc.' }[code] ?? apiName ?? code;
 }
 
+/** A stat's name short enough for a player's counter on a phone (#294): "P. déc.". */
+export function statShortLabel(code: string, apiName?: string): string {
+  return code === ASSISTS ? 'P. déc.' : statLabel(code, apiName);
+}
+
+/** The icon of a stat, for its counter and its gauge (#294); null for a stat without one. */
+export function statIcon(code: string): 'ball' | 'boot' | null {
+  return ({ GOALS: 'ball', ASSISTS: 'boot' }[code] as 'ball' | 'boot' | null) ?? null;
+}
+
+/**
+ * How much of the side's goals its players' stats already account for (#294): goals given to
+ * players, and assists, each out of the goals the side scored.
+ */
+export function statBudget(
+  lines: readonly StatLine[],
+  side: Side,
+  scored: number,
+): { code: string; used: number; total: number }[] {
+  return [
+    { code: GOALS, used: sideGoals(lines, side), total: scored },
+    { code: ASSISTS, used: sideAssists(lines, side), total: scored },
+  ];
+}
+
 /** Why the score can't be saved, or null. */
 export function scoreProblem(score: ScoreDraft): string | null {
   if (score.a === null || score.b === null) return 'Indique les buts des deux équipes.';

@@ -3,7 +3,7 @@ import { Pressable, Text, View } from 'react-native';
 
 import { apiUrl } from '@/shared/config';
 import { teamColor, useTheme } from '@/shared/theme';
-import { Button, Crest, FacePile, Icon } from '@/shared/ui';
+import { Button, Crest, FacePile, Icon, zoomFrom } from '@/shared/ui';
 
 import { useTeamStats } from '../api/useTeamManagement';
 import type { TeamDetails } from '../api/useTeams';
@@ -41,7 +41,10 @@ export function TeamCard({ team }: { team: TeamDetails }) {
       <View style={{ height: 6, backgroundColor: swatch?.fill ?? colors.brand }} />
       <View className="gap-3 p-4">
         <Pressable
-          onPress={open}
+          onPress={(event) => {
+            zoomFrom(event);
+            open();
+          }}
           accessibilityRole="link"
           accessibilityLabel={`Voir ${team.name}, tu es ${roleLabel(team.myRole).toLowerCase()}`}
           className="flex-row items-center gap-3 rounded-xl active:opacity-70"
