@@ -6,7 +6,7 @@ import { apiUrl } from '@/shared/config';
 import { Crest, FacePile, FinalBadge, ScoreBox, ScoreBoxes } from '@/shared/ui';
 
 import type { MyMatch } from '../api/useMyMatches';
-import { matchWhen, outcome, sideLabel, totals } from '../model/matchDisplay';
+import { matchStatus, matchWhen, outcome, sideLabel, totals } from '../model/matchDisplay';
 
 /** Below this card width (a phone), the compact layout: see `MatchCard`. */
 const COMPACT_WIDTH = 480;
@@ -171,6 +171,15 @@ export function MatchCard({
     compact && !sum ? status : null,
     // Validated (#45): the score can no longer change, the same badge as on its page.
     match.validatedAt ? <FinalBadge key="final" /> : null,
+    // #289: scored, not validated yet: when it will be, like on its page.
+    !match.validatedAt && sum ? (
+      <Text
+        key="pending"
+        className="rounded-md border border-line px-2 py-0.5 font-display-bold text-sm uppercase text-ink-muted"
+      >
+        {matchStatus(match).label.replace('Validation auto', 'Validation')}
+      </Text>
+    ) : null,
     result ? (
       <Text
         key="result"

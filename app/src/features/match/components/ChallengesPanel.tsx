@@ -11,7 +11,7 @@ import {
 import { apiUrl } from '@/shared/config';
 import { Button, Crest, Panel, useErrorToast, useWideLayout } from '@/shared/ui';
 
-import { sentStatusText } from '../model/challenge';
+import { challengeBadge, sentStatusText } from '../model/challenge';
 import { matchWhen } from '../model/matchDisplay';
 
 /**
@@ -46,6 +46,7 @@ export function ChallengesPanel({ showSent = false }: { showSent?: boolean }) {
         <Row
           key={challenge.id}
           challenge={challenge}
+          received
           title={`${challenge.challenger?.name} défie ${challenge.challenged?.name}`}
           detail={challenge.sentByName ? `Envoyé par ${challenge.sentByName}` : null}
         >
@@ -60,37 +61,44 @@ export function ChallengesPanel({ showSent = false }: { showSent?: boolean }) {
             disabled={busy}
             onPress={async () => setError(await decline.mutateAsync(challenge.id!))}
           />
-          <Button
-            label="Accepter"
-            size="sm"
-            disabled={busy}
-            onPress={() => onAccept(challenge.id!)}
-          />
+          <View className={wide ? '' : 'flex-1'}>
+            <Button
+              label="Accepter"
+              size="sm"
+              disabled={busy}
+              onPress={() => onAccept(challenge.id!)}
+            />
+          </View>
         </Row>
       ))}
       {sent.map((challenge) => (
         <Row
           key={challenge.id}
           challenge={challenge}
+          received={false}
           title={`${challenge.challenger?.name} contre ${challenge.challenged?.name}`}
           detail={sentStatusText(challenge.status, challenge.challenged?.name ?? 'L’équipe')}
         >
           {challenge.status === 'PENDING' ? (
-            <Button
-              label="Annuler"
-              variant="secondary"
-              size="sm"
-              disabled={busy}
-              onPress={async () => setError(await decline.mutateAsync(challenge.id!))}
-            />
+            <View className={wide ? '' : 'flex-1'}>
+              <Button
+                label="Annuler"
+                variant="secondary"
+                size="sm"
+                disabled={busy}
+                onPress={async () => setError(await decline.mutateAsync(challenge.id!))}
+              />
+            </View>
           ) : challenge.status === 'ACCEPTED' && challenge.matchId ? (
-            <Button
-              label="Voir le match"
-              size="sm"
-              onPress={() =>
-                router.push({ pathname: '/match', params: { id: challenge.matchId! } })
-              }
-            />
+            <View className={wide ? '' : 'flex-1'}>
+              <Button
+                label="Voir le match"
+                size="sm"
+                onPress={() =>
+                  router.push({ pathname: '/match', params: { id: challenge.matchId! } })
+                }
+              />
+            </View>
           ) : null}
         </Row>
       ))}
@@ -100,11 +108,14 @@ export function ChallengesPanel({ showSent = false }: { showSent?: boolean }) {
 
 function Row({
   challenge,
+  received,
   title,
   detail,
   children,
 }: {
   challenge: Challenge;
+  /** Received by my team, to answer; else sent by it. */
+  received: boolean;
   title: string;
   detail: string | null;
   children: ReactNode;
@@ -117,35 +128,54 @@ function Row({
   const meta = `${matchWhen(challenge.playedAt)}${challenge.location ? ` · ${challenge.location}` : ''} · ${challenge.playersPerSide}\u00a0c.\u00a0${challenge.playersPerSide}`;
 
   if (!wide) {
-    // #289: on a phone, like a match card: one line per team with its crest, then when and
-    // where, then the buttons on the right.
-    const team = (side: Challenge['challenger'], challenger: boolean) => (
-      <View className="flex-row items-center gap-2">
-        {crest(side, 22)}
-        <Text className="min-w-0 flex-1 font-display-bold text-base uppercase leading-5 text-ink">
-          {side?.name}
+    // #289: on a phone, a face-off: where it stands and when on top, both crests facing each
+    // other around "VS" with the names under them, where it is played, then the buttons.
+    const badge = challengeBadge(challenge.status, received);
+    const side = (team: Challenge['challenger']) => (
+      <View className="min-w-0 flex-1 items-center gap-1.5">
+        {crest(team, 48)}
+        <Text className="text-center font-display-bold text-base uppercase leading-5 text-ink">
+          {team?.name}
         </Text>
-        {challenger ? (
-          <Text className="font-body-bold text-[10px] uppercase tracking-wider text-ink-muted">
-            Défie
-          </Text>
-        ) : null}
       </View>
     );
     return (
       <View
         accessibilityLabel={title}
-        className="gap-2 rounded-xl border border-line bg-canvas px-3 py-3"
+        className="gap-3 overflow-hidden rounded-2xl border border-line bg-canvas p-4"
       >
-        <View className="gap-1.5">
-          {team(challenge.challenger, true)}
-          {team(challenge.challenged, false)}
+        <View className="flex-row items-center justify-between gap-2">
+          <Text
+            className={`rounded-full px-2.5 font-body-bold text-[10px] uppercase leading-5 tracking-wider ${BADGE[badge.tone]}`}
+          >
+            {badge.label}
+          </Text>
+          <Text className="font-body-semibold text-xs text-ink-muted">
+            {matchWhen(challenge.playedAt)}
+          </Text>
         </View>
-        <View className="gap-0.5">
-          <Text className="font-body text-xs text-ink-muted">{meta}</Text>
-          {detail ? <Text className="font-body text-xs text-ink-muted">{detail}</Text> : null}
+        <View className="flex-row items-start gap-2">
+          {side(challenge.challenger)}
+          <View style={{ height: 48 }} className="justify-center">
+            <Text
+              style={{ transform: [{ skewX: '-12deg' }] }}
+              className="rounded-md bg-brand px-2 font-display-bold text-base leading-6 text-on-brand"
+            >
+              VS
+            </Text>
+          </View>
+          {side(challenge.challenged)}
         </View>
-        <View className="flex-row justify-end gap-2">{children}</View>
+        <View className="items-center gap-0.5">
+          <Text className="text-center font-body text-xs text-ink-muted">
+            {challenge.location ? `${challenge.location} · ` : ''}
+            {`${challenge.playersPerSide}\u00a0c.\u00a0${challenge.playersPerSide}`}
+          </Text>
+          {detail ? (
+            <Text className="text-center font-body text-xs text-ink-muted">{detail}</Text>
+          ) : null}
+        </View>
+        <View className="flex-row gap-2">{children}</View>
       </View>
     );
   }
@@ -168,3 +198,11 @@ function Row({
     </View>
   );
 }
+
+/** The badge's colours, by how the challenge stands. */
+const BADGE = {
+  brand: 'bg-brand text-on-brand',
+  success: 'bg-success-soft text-success',
+  danger: 'bg-danger-soft text-danger',
+  muted: 'bg-raised text-ink-muted',
+} as const;
