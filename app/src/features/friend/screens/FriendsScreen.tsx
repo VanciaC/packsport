@@ -3,14 +3,20 @@ import { ActivityIndicator, Text } from 'react-native';
 
 import { MyAvatarLink } from '@/features/account';
 import { HandleLookup } from '@/features/player';
+import { apiUrl } from '@/shared/config';
 import { agree } from '@/shared/grammar';
 import { useTheme } from '@/shared/theme';
 import {
+  Avatar,
   Button,
   ConfirmButton,
+  DeclineButton,
   PageHeader,
   Panel,
   PeopleScroll,
+  PlayerLink,
+  RequestCard,
+  RequestSubject,
   Screen,
   ScrollAnchor,
   TextField,
@@ -215,7 +221,6 @@ export function FriendsContent({
 
 /** The friend requests received (#86), to accept or decline; nothing when there are none. */
 export function FriendRequests() {
-  const wide = useWideLayout();
   const friends = useFriends();
   const add = useAddFriend();
   const remove = useRemoveFriend();
@@ -228,25 +233,40 @@ export function FriendRequests() {
     <ScrollAnchor id="friend-requests">
       <Panel title="Demandes d’amis" hint="Ces joueurs veulent être tes amis">
         {incoming.map((friend) => (
-          <FriendRow key={friend.playerId} friend={friend}>
-            {/* #289: a cross beside "Accepter" on a phone, so both fit beside the name. */}
-            <Button
-              label="Refuser"
-              accessibilityLabel={`Refuser la demande de ${friend.displayName ?? ''}`}
-              icon={wide ? undefined : 'close'}
-              iconOnly={!wide}
-              variant="secondary"
-              size="sm"
-              onPress={async () => setError(await remove.mutateAsync(friend.playerId!))}
-              disabled={busy}
-            />
-            <Button
-              label="Accepter"
-              size="sm"
-              onPress={async () => setError(await add.mutateAsync(friend.playerId!))}
-              disabled={busy}
-            />
-          </FriendRow>
+          <RequestCard
+            key={friend.playerId}
+            decline={
+              <DeclineButton
+                label="Refuser"
+                accessibilityLabel={`Refuser la demande de ${friend.displayName ?? ''}`}
+                disabled={busy}
+                onPress={async () => setError(await remove.mutateAsync(friend.playerId!))}
+              />
+            }
+            action={
+              <Button
+                label="Accepter"
+                size="sm"
+                disabled={busy}
+                onPress={async () => setError(await add.mutateAsync(friend.playerId!))}
+              />
+            }
+          >
+            {/* The photo and the name open the player's profile (US-61). */}
+            <PlayerLink playerId={friend.playerId} name={friend.displayName ?? ''}>
+              <RequestSubject
+                picture={
+                  <Avatar
+                    name={friend.displayName || '?'}
+                    photoUri={apiUrl(friend.photoUrl)}
+                    size={44}
+                  />
+                }
+                title={friend.displayName ?? ''}
+                detail={friend.handle ? `@${friend.handle}` : null}
+              />
+            </PlayerLink>
+          </RequestCard>
         ))}
       </Panel>
     </ScrollAnchor>
