@@ -14,7 +14,7 @@ import {
   Panel,
   ScoreBox,
   useErrorToast,
-  useWideLayout,
+  RequestCard,
 } from '@/shared/ui';
 
 import {
@@ -37,18 +37,17 @@ export function OpponentRequests() {
   return (
     <Panel title="Matchs à confirmer" hint="Ton équipe a été déclarée comme adversaire">
       {list.map((request) => (
-        <RequestCard key={request.match.id} request={request} />
+        <OpponentRequestCard key={request.match.id} request={request} />
       ))}
     </Panel>
   );
 }
 
-function RequestCard({ request }: { request: OpponentRequest }) {
+function OpponentRequestCard({ request }: { request: OpponentRequest }) {
   const { match } = request;
   const answer = useAnswerOpponentRequest();
   const setError = useErrorToast();
   const [ticking, setTicking] = useState(false);
-  const wide = useWideLayout();
   const sum = totals(match.score?.periods);
   const mine = match.sideB.name ?? 'Ton équipe';
   const them = sideLabel(match.sideA.name, 'A');
@@ -58,15 +57,30 @@ function RequestCard({ request }: { request: OpponentRequest }) {
   };
 
   return (
-    <View className="gap-3 rounded-2xl border border-line bg-canvas p-4">
-      <View className="flex-row flex-wrap items-center justify-between gap-2">
-        <Text className="rounded-full bg-brand px-2.5 font-body-bold text-[10px] uppercase leading-5 tracking-wider text-on-brand">
-          À confirmer
-        </Text>
-        <Text className="font-body-semibold text-xs text-ink-muted">
-          {answerByText(request.answerBy, matchWhen)}
-        </Text>
-      </View>
+    <RequestCard
+      tag="À confirmer"
+      aside={answerByText(request.answerBy, matchWhen)}
+      decline={
+        <ConfirmButton
+          label="Pas nous"
+          icon="close"
+          variant="secondary"
+          size="sm"
+          title="Refuser ce match ?"
+          message={`${mine} ne sera pas dans ce match : le côté restera composé à la main, et le match « non vérifié ».`}
+          confirmLabel="Refuser"
+          onConfirm={decline}
+        />
+      }
+      action={
+        <Button
+          label="Cocher qui a joué"
+          size="sm"
+          disabled={answer.isPending}
+          onPress={() => setTicking(true)}
+        />
+      }
+    >
       <View className="gap-1.5">
         {[
           { key: 'them', name: them, goals: sum?.a, other: sum?.b, crest: null },
@@ -97,30 +111,8 @@ function RequestCard({ request }: { request: OpponentRequest }) {
         {match.location ? ` · ${match.location}` : ''} · enregistré par{' '}
         {request.createdByName ?? 'un joueur'}
       </Text>
-      {/* A phone gives the main action the rest of the row; a wide window keeps both buttons at
-          their size, on the right, under the date like the matches' own actions. */}
-      <View className={`flex-row gap-2 ${wide ? 'justify-end' : ''}`}>
-        <ConfirmButton
-          label="Pas nous"
-          icon="close"
-          variant="secondary"
-          size="sm"
-          title="Refuser ce match ?"
-          message={`${mine} ne sera pas dans ce match : le côté restera composé à la main, et le match « non vérifié ».`}
-          confirmLabel="Refuser"
-          onConfirm={decline}
-        />
-        <View className={wide ? '' : 'flex-1'}>
-          <Button
-            label="Cocher qui a joué"
-            size="sm"
-            disabled={answer.isPending}
-            onPress={() => setTicking(true)}
-          />
-        </View>
-      </View>
       {ticking ? <TickPlayers request={request} onClose={() => setTicking(false)} /> : null}
-    </View>
+    </RequestCard>
   );
 }
 

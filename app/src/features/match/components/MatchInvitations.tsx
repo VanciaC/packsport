@@ -1,8 +1,14 @@
 import { router } from 'expo-router';
-import { View } from 'react-native';
-
-import { PersonRow } from '@/features/friend';
-import { Button, Panel, useErrorToast, useWideLayout } from '@/shared/ui';
+import { apiUrl } from '@/shared/config';
+import {
+  Avatar,
+  Button,
+  DeclineButton,
+  Panel,
+  RequestCard,
+  RequestSubject,
+  useErrorToast,
+} from '@/shared/ui';
 
 import { useAnswerMatchInvitation, useMatchInvitations } from '../api/useMatchInvitations';
 import { matchWhen, sideLabel } from '../model/matchDisplay';
@@ -17,7 +23,6 @@ export function MatchInvitations() {
   const invitations = useMatchInvitations();
   const answer = useAnswerMatchInvitation();
   const setError = useErrorToast();
-  const wide = useWideLayout();
   const list = invitations.data ?? [];
   if (list.length === 0) return null;
 
@@ -35,36 +40,39 @@ export function MatchInvitations() {
         const side = sideLabel(invitation.sideName, invitation.side ?? 'A');
         const by = invitation.invitedByName ?? 'Un joueur';
         return (
-          <PersonRow
+          <RequestCard
             key={invitation.matchId}
-            name={`${invitation.played ? 'As-tu joué ce match ? ' : ''}${matchWhen(invitation.playedAt)}${invitation.location ? ` · ${invitation.location}` : ''}`}
-            detail={
-              invitation.played
-                ? `${by} t’a mis dans ${side}${invitation.expiresAt ? ` · réponds avant ${matchWhen(invitation.expiresAt)}` : ''}`
-                : `${by} t’invite · ${side}`
+            tag={invitation.played ? 'As-tu joué ?' : 'Invitation'}
+            aside={
+              invitation.played && invitation.expiresAt
+                ? `Réponds avant ${matchWhen(invitation.expiresAt)}`
+                : null
             }
-            photoUrl={invitation.invitedByPhotoUrl}
-          >
-            <View className="flex-row gap-2">
-              {/* #289: a cross on a phone, so both fit beside the invitation. */}
-              <Button
+            decline={
+              <DeclineButton
                 label={invitation.played ? 'Non' : 'Pas dispo'}
                 accessibilityLabel={invitation.played ? 'Non, je n’ai pas joué' : 'Pas dispo'}
-                icon={wide ? undefined : 'close'}
-                iconOnly={!wide}
-                variant="secondary"
-                size="sm"
                 disabled={answer.isPending}
                 onPress={() => reply(invitation.matchId!, false)}
               />
+            }
+            action={
               <Button
                 label={invitation.played ? 'Oui, j’ai joué' : 'Je viens'}
                 size="sm"
                 disabled={answer.isPending}
                 onPress={() => reply(invitation.matchId!, true)}
               />
-            </View>
-          </PersonRow>
+            }
+          >
+            <RequestSubject
+              picture={
+                <Avatar name={by} photoUri={apiUrl(invitation.invitedByPhotoUrl)} size={44} />
+              }
+              title={`${matchWhen(invitation.playedAt)}${invitation.location ? ` · ${invitation.location}` : ''}`}
+              detail={invitation.played ? `${by} t’a mis dans ${side}` : `${by} t’invite · ${side}`}
+            />
+          </RequestCard>
         );
       })}
     </Panel>
