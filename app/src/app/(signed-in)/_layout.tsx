@@ -4,6 +4,7 @@ import { useMemo } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 
 import { SideNavProfile, useAuth } from '@/features/account';
+import { badgeNews, useMyBadges } from '@/features/badge';
 import { useFriends } from '@/features/friend';
 import { useMatchInvitations, useOpponentRequests } from '@/features/match';
 import { useCardNewsLabel, useLeftToRate } from '@/features/rating';
@@ -29,8 +30,7 @@ import {
  *
  * Expo Router's headless tabs give the routing (each TabTrigger is a route of this folder) and
  * leave the look to us: the bottom tab bar of the phone mock-ups, or on a wide window the
- * sidebar of the desktop mock-up (#123). Both list the same routes. Sections whose screens
- * don't exist yet show but stay inactive (#37, #56, #28). "Mes matchs" counts the challenges and
+ * sidebar of the desktop mock-up (#123). Both list the same routes. "Mes matchs" counts the challenges and
  * match invitations to answer. "Noter" shows how many teammates
  * are left to rate (#128), "Mon Pack" a "NEW" sticker when ratings or a new card arrived since the last look (#188).
  * "Mes équipes" and "Mes amis" (#233): one "Social" tab on a phone, two entries right above the
@@ -55,6 +55,9 @@ export default function SignedInLayout() {
     (useChallenges(status === 'signedIn').data?.received?.length ?? 0) +
     (useMatchInvitations(status === 'signedIn').data?.length ?? 0) +
     (useOpponentRequests(status === 'signedIn').data?.length ?? 0);
+  // #56: the badges unlocked since the last look at them.
+  const newBadges =
+    badgeNews(useMyBadges(DEFAULT_SPORT, status === 'signedIn').data ?? [])?.count ?? 0;
   const sport = useSport(DEFAULT_SPORT);
   const pathname = usePathname();
   const motion = useMemo(
@@ -121,14 +124,15 @@ export default function SignedInLayout() {
               <TabTrigger name="matches" href="/matches" asChild>
                 <SideNavItem label="Mes matchs" icon="calendar" badge={matchNews} />
               </TabTrigger>
-              <SideNavItem label="Badges" icon="trophy" soon />
+              <TabTrigger name="badges" href="/badges" asChild>
+                <SideNavItem label="Mes badges" icon="trophy" badge={newBadges} />
+              </TabTrigger>
               <TabTrigger name="profile" href="/profile" style={HIDDEN} />
               <TabTrigger name="self-assessment" href="/self-assessment" style={HIDDEN} />
               <TabTrigger name="new-match" href="/new-match" style={HIDDEN} />
               <TabTrigger name="challenge" href="/challenge" style={HIDDEN} />
               <TabTrigger name="match" href="/match" style={HIDDEN} />
               <TabTrigger name="card-history" href="/card-history" style={HIDDEN} />
-              <TabTrigger name="badges" href="/badges" style={HIDDEN} />
               <TabTrigger name="match-card" href="/match-card" style={HIDDEN} />
               <TabTrigger name="social" href="/social" style={HIDDEN} />
               <TabTrigger name="teams" href="/teams" style={HIDDEN} />
@@ -168,7 +172,7 @@ export default function SignedInLayout() {
             <TabTrigger name="card" href="/card" asChild>
               <Tab label="Mon Pack" icon="card" news={cardNews} />
             </TabTrigger>
-            {/* #233: the teams and the friends share one tab on a phone; badges will go in the card. */}
+            {/* #233: the teams and the friends share one tab on a phone; badges sit in "Mon Pack" (#56). */}
             <TabTrigger name="social" href="/social" asChild>
               <Tab label="Social" icon="team" badge={teamInvitations + friendRequests} />
             </TabTrigger>
@@ -200,7 +204,16 @@ const HIDDEN = { display: 'none' } as const;
 
 /** The tab pages in their order on screen: a page comes in from the side of the tab pressed. */
 const TAB_BAR_ORDER = ['/', '/matches', '/rate', '/card', '/social'];
-const SIDEBAR_ORDER = ['/', '/card', '/rate', '/matches', '/teams', '/friends', '/profile'];
+const SIDEBAR_ORDER = [
+  '/',
+  '/card',
+  '/rate',
+  '/matches',
+  '/badges',
+  '/teams',
+  '/friends',
+  '/profile',
+];
 
 /**
  * The tab each other page belongs under (#289): a swipe turns from it, and a tab comes in from
@@ -226,7 +239,6 @@ const SIDEBAR_PARENTS = {
   '/new-match': '/matches',
   '/challenge': '/matches',
   '/card-history': '/card',
-  '/badges': '/card',
   '/self-assessment': '/card',
   '/team': '/teams',
   '/new-team': '/teams',
