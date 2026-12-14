@@ -20,6 +20,7 @@ import {
   Icon,
   Logo,
   Notice,
+  PageHeader,
   Screen,
   Segmented,
   ShareLinkButton,
@@ -51,10 +52,11 @@ export function PlayerProfileScreen() {
     return <Redirect href={{ pathname: '/player', params: { id } }} />;
   }
 
+  const canGoBack = inTabs || router.canGoBack();
   const back = (
     <View className="flex-row items-center justify-between">
       {/* In the app, always the way back (home when the profile was opened first). */}
-      {inTabs || router.canGoBack() ? <BackButton /> : <Logo />}
+      {canGoBack ? <BackButton /> : <Logo />}
       {signedIn ? null : (
         <Button
           label="Se connecter"
@@ -98,22 +100,26 @@ export function PlayerProfileScreen() {
 
   return (
     <Screen wideColumn insideTabs={inTabs}>
-      {back}
-      {/* #289: the name with sharing in its corner; under it where I stand with this player
-          (a pill "Ton ami", or the button to ask). On a phone, sharing is its icon alone. */}
+      {/* A visitor without the app: the logo and "Se connecter" above the name. */}
+      {signedIn && canGoBack ? null : back}
+      {/* #289: like every page, the back arrow beside the name and sharing at the end of the
+          line; under them where I stand with this player (a pill "Ton ami", or the button to
+          ask). On a phone, sharing is its icon alone. */}
       <View className="gap-3">
-        <View className="flex-row items-start gap-3">
-          <View className="min-w-0 flex-1">
-            <Title subtitle={profile.handle ? `@${profile.handle}` : undefined}>{name}</Title>
-          </View>
-          <ShareLinkButton
-            path={`/players/${id}`}
-            title={mine ? 'Mon profil sur PackSport' : `Le profil de ${name} sur PackSport`}
-            label={mine ? 'Partager mon profil' : 'Partager'}
-            accessibilityLabel={mine ? 'Partager mon profil' : `Partager le profil de ${name}`}
-            iconOnly={!wide}
-          />
-        </View>
+        <PageHeader
+          leading={signedIn && canGoBack ? <BackButton /> : undefined}
+          action={
+            <ShareLinkButton
+              path={`/players/${id}`}
+              title={mine ? 'Mon profil sur PackSport' : `Le profil de ${name} sur PackSport`}
+              label={mine ? 'Partager mon profil' : 'Partager'}
+              accessibilityLabel={mine ? 'Partager mon profil' : `Partager le profil de ${name}`}
+              iconOnly={!wide}
+            />
+          }
+        >
+          <Title subtitle={profile.handle ? `@${profile.handle}` : undefined}>{name}</Title>
+        </PageHeader>
         {mine ? (
           <Text className="font-body text-sm text-ink-muted">
             C’est ton profil, tel que les autres le voient.
