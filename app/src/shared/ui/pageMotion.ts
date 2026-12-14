@@ -5,18 +5,27 @@ import { createContext } from 'react';
  * it settles in place. Tabs slide in from the side of the tab pressed, a page opened from
  * another one rises, a page you come back to only fades in. The background, the header and the
  * tab bar never move: only the content does. #289: further, with a zoom on pages that rise or
- * come back, and a spring that lands with a slight bounce.
+ * come back. #56: softer again, the player found it too strong, with no bounce; and the sections
+ * of one page (the tabs of "Mon Pack") slide in sideways, like turning a page.
  */
 export type Entrance = { x: number; y: number; scale: number };
 
-/** How far a tab's content slides in from the side of the tab pressed (#289: was 10, too shy). */
-export const SLIDE = 40;
+/** How far a tab's content slides in from the side of the tab pressed (#289: 10 too shy, 40 too strong). */
+export const SLIDE = 24;
 /** How far a page opened from another one rises. */
-export const RISE = 28;
+export const RISE = 14;
 /** A page opened from another one grows from this size, like a card put on the table. */
-export const RISE_SCALE = 0.96;
-/** A page you come back to: a slight zoom along with the fade, so the change still reads. */
-export const RETURN_SCALE = 0.98;
+export const RISE_SCALE = 0.985;
+/** A page you come back to: a hint of zoom along with the fade, so the change still reads. */
+export const RETURN_SCALE = 0.995;
+/** How far a section of the same page slides in sideways, from the side of its tab (#56). */
+export const SECTION_SLIDE = 48;
+
+/**
+ * Pages shown as the tabs of one page, in their order on screen: "Ma carte · Historique ·
+ * Badges" in "Mon Pack". Going from one to another slides sideways, on a phone and a desktop.
+ */
+export type Sections = readonly (readonly string[])[];
 
 /** The entrance of a page opened from another one, or of the first page shown. */
 export const RISING: Entrance = { x: 0, y: RISE, scale: RISE_SCALE };
@@ -65,7 +74,15 @@ export function pageEntrance(
   tabs: readonly string[],
   axis: TabAxis,
   parents: TabParents = {},
+  sections: Sections = [],
 ): Entrance {
+  const section = sections.find(
+    (pages) => from !== null && pages.includes(from) && pages.includes(to),
+  );
+  if (section && from !== to) {
+    const shift = section.indexOf(to) > section.indexOf(from!) ? SECTION_SLIDE : -SECTION_SLIDE;
+    return { x: shift, y: 0, scale: 1 };
+  }
   const target = tabs.indexOf(to);
   if (from === null || target < 0) return RISING;
   const origin = tabs.indexOf(tabOf(from, tabs, parents) ?? '');
@@ -81,11 +98,12 @@ export function pageMotion(
   tabs: readonly string[],
   axis: TabAxis,
   parents: TabParents = {},
+  sections: Sections = [],
 ): PageMotion {
   let previous: string | null = null;
   return {
     arrive: (path) => {
-      const entrance = pageEntrance(previous, path, tabs, axis, parents);
+      const entrance = pageEntrance(previous, path, tabs, axis, parents, sections);
       previous = path;
       return entrance;
     },

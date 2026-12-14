@@ -6,6 +6,7 @@ import { NATIVE_DRIVER, PAGE_SPRING, useReducedMotion } from './motion';
 import { swipeTab, type TabParents } from './pageMotion';
 import { TabSwipeContext, type TabSwipe } from './tabSwipe';
 import { useSwipe } from './useSwipe';
+import { useWheelSwipe } from './wheelSwipe';
 
 /** How much of the fingers' move the page follows while swiping: a hint, not a drag. */
 const FOLLOW = 0.35;
@@ -18,6 +19,8 @@ const FOLLOW_MAX = 64;
  * little, and springs back when the swipe stops short. A page under a tab ("/match") turns from
  * its tab. One finger is left to the pages (scroll, sliders, cards that flip). A screen whose own
  * two-finger swipe means something else holds this one while it shows (`useHoldTabSwipe`).
+ * #56: on the web, two fingers on a trackpad too, which the browser sends as a sideways scroll;
+ * the layout gives the pages to swipe through, on a desktop only the tabs of "Mon Pack".
  */
 export function TabSwipeArea({
   tabs,
@@ -49,6 +52,9 @@ export function TabSwipeArea({
     const target = swipeTab(pathname, step, tabs, parents);
     if (target) router.navigate(target as never);
   };
+  useWheelSwipe((step) => {
+    if (holds.current === 0) turn(step);
+  });
   const swipe = useSwipe({
     oneFinger: false,
     twoFingers: true,

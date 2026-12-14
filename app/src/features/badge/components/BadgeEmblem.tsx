@@ -68,6 +68,13 @@ export function BadgeEmblem({ badge, size = 64 }: { badge: Badge; size?: number 
           ) : null}
           {steel ? (
             <>
+              {/* The crest stands off the plate: its shadow just under it. */}
+              <Path
+                d={SHIELD}
+                transform="translate(0 3)"
+                fill={colors['on-highlight']}
+                fillOpacity={0.35}
+              />
               <Path
                 d={SHIELD}
                 fill={`url(#${fill})`}
@@ -76,6 +83,15 @@ export function BadgeEmblem({ badge, size = 64 }: { badge: Badge; size?: number 
                 strokeWidth={legend ? 5 : 3.5}
               />
               <Path d={SHIELD} fill={`url(#${shine})`} />
+              {/* A bevel catching the light along the top edge. */}
+              <Path
+                d="M11 19.5 L50 7 L89 19.5"
+                fill="none"
+                stroke={steel.hi}
+                strokeOpacity={0.95}
+                strokeWidth={2.5}
+                strokeLinecap="round"
+              />
               <Path
                 d={SHIELD_INNER}
                 fill="none"
@@ -118,6 +134,7 @@ export function BadgeEmblem({ badge, size = 64 }: { badge: Badge; size?: number 
       <Svg width={size} height={size} viewBox="0 0 100 100">
         {unlocked ? (
           <>
+            <Circle cx={50} cy={53} r={46} fill={colors['on-highlight']} fillOpacity={0.4} />
             <Circle cx={50} cy={50} r={46} fill={colors['on-highlight']} />
             <Circle cx={50} cy={50} r={44} fill="none" stroke={colors.highlight} strokeWidth={6} />
             <Circle

@@ -65,8 +65,8 @@ export default function SignedInLayout() {
   const motion = useMemo(
     () =>
       wide
-        ? pageMotion(SIDEBAR_ORDER, 'y', SIDEBAR_PARENTS)
-        : pageMotion(TAB_BAR_ORDER, 'x', TAB_BAR_PARENTS),
+        ? pageMotion(SIDEBAR_ORDER, 'y', SIDEBAR_PARENTS, [PACK_PATHS])
+        : pageMotion(TAB_BAR_ORDER, 'x', TAB_BAR_PARENTS, [PACK_PATHS]),
     [wide],
   );
   if (status === 'loading') {
@@ -142,7 +142,10 @@ export default function SignedInLayout() {
               <TabTrigger name="new-team" href="/new-team" style={HIDDEN} />
             </SideNav>
           </TabList>
-          <TabSlot style={SLOT} />
+          {/* #56: two fingers turn the tabs of "Mon Pack" on a desktop too (a trackpad). */}
+          <TabSwipeArea tabs={PACK_PATHS} parents={{}}>
+            <TabSlot style={SLOT} />
+          </TabSwipeArea>
         </Tabs>
       </PageMotionContext.Provider>
     );
@@ -155,7 +158,7 @@ export default function SignedInLayout() {
         style={{ flex: 1, backgroundColor: colors.canvas }}
       >
         {/* #289: two fingers swiping sideways turn to the tab beside. */}
-        <TabSwipeArea tabs={TAB_BAR_ORDER} parents={TAB_BAR_PARENTS}>
+        <TabSwipeArea tabs={SWIPE_ORDER} parents={TAB_BAR_PARENTS}>
           <TabSlot style={SLOT} />
         </TabSwipeArea>
         <TabList asChild>
@@ -239,6 +242,12 @@ const SIDEBAR_PARENTS = {
 
 /** The tabs of "Mon Pack" (#56): its entry shows as the current one on each. */
 const PACK_PATHS = ['/card', '/card-history', '/badges'];
+
+/**
+ * What two fingers swipe through on a phone (#289, #56): the tab bar, with the tabs of "Mon Pack"
+ * in their place, so a swipe goes Ma carte → Historique → Badges, then on to "Social".
+ */
+const SWIPE_ORDER = ['/', '/matches', '/rate', ...PACK_PATHS, '/social'];
 
 /** The pages under "Mes équipes" in the sidebar: the entry shows as the current one there. */
 const TEAM_PATHS = ['/teams', '/team', '/new-team'];

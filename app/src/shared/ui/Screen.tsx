@@ -19,6 +19,9 @@ import { AnchorContext, type AnchorRegistry } from './ScrollAnchor';
 import { anchorScrollY } from './scrollFocus';
 import { useWideLayout } from './useWideLayout';
 
+/** How close to the bottom of the page, in px, a long list starts showing its next part. */
+const NEAR_END = 600;
+
 /**
  * The frame of every screen: safe areas (notch, home bar), the page background, and the
  * content column. `insideTabs`: the tab bar under the screen already keeps clear of the home
@@ -38,11 +41,17 @@ export function Screen({
   children,
   insideTabs = false,
   wideColumn = false,
+  onNearEnd,
 }: {
   children: ReactNode;
   insideTabs?: boolean;
   /** Outside the tabs, the wide column all the same on a wide window. */
   wideColumn?: boolean;
+  /**
+   * The bottom of the page is in sight or close (#56): a long list shows its next part, so the
+   * page loads only what is seen. Also called while the page is shorter than the window.
+   */
+  onNearEnd?: () => void;
 }) {
   const wide = useWideLayout() && (insideTabs || wideColumn);
   const reduced = useReducedMotion();
@@ -96,6 +105,10 @@ export function Screen({
   const { focus, at } = useLocalSearchParams<{ focus?: string; at?: string }>();
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const scrollY = useRef(0);
+  const viewport = useRef(0);
+  const nearEnd = (contentHeight: number) => {
+    if (onNearEnd && contentHeight - (scrollY.current + viewport.current) < NEAR_END) onNearEnd();
+  };
   const anchors = useRef(new Map<string, ComponentRef<typeof View>>());
   // The section a link asked for and not reached yet: it may still be loading.
   const pending = useRef<string | null>(null);
@@ -149,7 +162,13 @@ export function Screen({
         ref={scroll}
         onScroll={(event) => {
           scrollY.current = event.nativeEvent.contentOffset.y;
+          viewport.current = event.nativeEvent.layoutMeasurement.height;
+          nearEnd(event.nativeEvent.contentSize.height);
         }}
+        onLayout={(event) => {
+          viewport.current = event.nativeEvent.layout.height;
+        }}
+        onContentSizeChange={(_width, height) => nearEnd(height)}
         scrollEventThrottle={32}
         contentContainerClassName={`grow ${
           wide ? 'px-8 py-8' : insideTabs ? 'px-4 pb-6 pt-4' : 'px-4 py-8'

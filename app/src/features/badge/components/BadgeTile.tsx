@@ -6,8 +6,16 @@ import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { useTheme } from '@/shared/theme';
 import { usePressScale } from '@/shared/ui';
 
-import { levelText, progressRatio, progressText, TIER_LABELS, type Badge } from '../model/badges';
+import {
+  levelText,
+  progressRatio,
+  progressText,
+  TIERS,
+  TIER_LABELS,
+  type Badge,
+} from '../model/badges';
 import { BadgeEmblem } from './BadgeEmblem';
+import { Brushed, Facets, Shine, Sparkles, usePulse } from './BadgeEffects';
 import { metal, svgId } from './tierColors';
 
 const RADIUS = 18;
@@ -15,7 +23,9 @@ const RADIUS = 18;
 /**
  * One badge of the showcase (#56), a tile of the grid that opens its details.
  * - A badge with levels, once unlocked, is a plate in its metal from edge to edge, its crest on
- *   it, the level's name and six notches, as many filled as levels reached.
+ *   it, the level's name and six notches, as many filled as levels reached. Each level is finer
+ *   than the one before: brushed from silver, a sweep of light and a halo from gold, sparkles
+ *   from platinum, cut facets from diamond, and for the legend a gold rim and a breathing aura.
  * - A badge with one level, once unlocked, stays night blue with a yellow edge and its round
  *   medal: told apart from the metals at a glance.
  * - Locked, it is dimmed with a padlock, and says how far along I am.
@@ -30,9 +40,34 @@ export function BadgeTile({ badge, onOpen }: { badge: Badge; onOpen: (badge: Bad
   const progress = progressText(badge);
   const plate = svgId(id, 'plate');
   const ink = steel ? 'text-on-highlight' : unlocked ? 'text-ink' : 'text-ink-muted';
+  // 0 for bronze up to 5 for legend: what the plate gets on top of the metal.
+  const rank = steel && badge.tier ? TIERS.indexOf(badge.tier) : -1;
+  const legend = rank === 5;
+  const pulse = usePulse();
+  // From gold, a halo of the metal's own colour around the plate; the legend's breathes.
+  const halo =
+    steel && rank >= 2
+      ? `0 6px ${10 + rank * 5}px ${legend ? colors.legend : steel.base}${rank >= 4 ? '99' : '66'}`
+      : steel
+        ? `0 3px 8px ${colors['on-highlight']}40`
+        : unlocked
+          ? `0 0 14px ${colors.highlight}33`
+          : undefined;
 
   return (
     <Animated.View style={[press.style, { flex: 1 }]}>
+      {legend ? (
+        <Animated.View
+          pointerEvents="none"
+          style={{
+            position: 'absolute',
+            inset: -3,
+            borderRadius: RADIUS + 3,
+            opacity: pulse,
+            boxShadow: `0 0 26px 4px ${colors.legend}, 0 0 10px ${colors.gold}`,
+          }}
+        />
+      ) : null}
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`${badge.title}, ${levelText(badge)}${progress ? `, ${progress}` : ''}${
@@ -41,7 +76,15 @@ export function BadgeTile({ badge, onOpen }: { badge: Badge; onOpen: (badge: Bad
         accessibilityHint="Ouvre le détail du badge"
         onPress={() => onOpen(badge)}
         {...press.handlers}
-        style={{ borderRadius: RADIUS, overflow: 'hidden', flex: 1 }}
+        style={{
+          borderRadius: RADIUS,
+          overflow: 'hidden',
+          flex: 1,
+          boxShadow: halo,
+          ...(steel
+            ? { borderWidth: legend ? 2.5 : 1.5, borderColor: legend ? colors.gold : steel.hi }
+            : null),
+        }}
         className={
           steel
             ? ''
@@ -62,6 +105,14 @@ export function BadgeTile({ badge, onOpen }: { badge: Badge; onOpen: (badge: Bad
             </Defs>
             <Rect x="0" y="0" width="100%" height="100%" fill={`url(#${plate})`} />
           </Svg>
+        ) : null}
+        {steel && rank >= 1 ? <Brushed color={steel.hi} /> : null}
+        {steel && rank >= 4 ? <Facets color={steel.hi} /> : null}
+        {steel && rank >= 2 ? (
+          <Shine color={steel.hi} every={[0, 0, 5200, 4200, 3200, 2400][rank]} />
+        ) : null}
+        {steel && rank >= 3 ? (
+          <Sparkles color={legend ? colors.gold : steel.hi} count={[0, 0, 0, 2, 4, 6][rank]} />
         ) : null}
         <View
           className={`flex-1 items-center gap-2 px-3 pb-3.5 pt-4 ${unlocked ? '' : 'opacity-60'}`}

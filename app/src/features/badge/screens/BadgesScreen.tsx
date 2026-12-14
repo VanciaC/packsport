@@ -33,6 +33,9 @@ import {
 
 /** The narrowest a tile gets: two side by side on the smallest phone, five on a wide window. */
 const TILE_MIN = 150;
+/** Rows of tiles shown at first, and added each time the bottom of the page gets close. */
+const FIRST_ROWS = 4;
+const MORE_ROWS = 3;
 
 /**
  * "Badges", a tab of "Mon Pack" (US-35, #56): a showcase of every badge, mine lit and the others
@@ -45,6 +48,8 @@ export function BadgesScreen() {
   const badges = useMyBadges(DEFAULT_SPORT);
   const { mutate: markSeen } = useMarkBadgesSeen(DEFAULT_SPORT);
   const [filter, setFilter] = useState<BadgeFilter>('ALL');
+  // #56: the grid shows a few rows, then more as the page scrolls down.
+  const [rows, setRows] = useState(FIRST_ROWS);
   const [open, setOpen] = useState<Badge | null>(null);
   const [width, setWidth] = useState(0);
   const list = badges.data;
@@ -82,18 +87,39 @@ export function BadgesScreen() {
 
   const columns = Math.max(2, Math.floor((width + 12) / (TILE_MIN + 12)));
   const shown = showcase(list, filter);
+  const visible = shown.slice(0, rows * columns);
+  const more = visible.length < shown.length;
   return (
-    <Screen insideTabs>
+    <Screen
+      insideTabs
+      onNearEnd={() => {
+        if (more) setRows((current) => current + MORE_ROWS);
+      }}
+    >
       {header}
       <Summary badges={list} />
-      <Filters badges={list} value={filter} onChange={setFilter} />
+      <Filters
+        badges={list}
+        value={filter}
+        onChange={(next) => {
+          setFilter(next);
+          setRows(FIRST_ROWS);
+        }}
+      />
       <View onLayout={(event) => setWidth(event.nativeEvent.layout.width)}>
         {width > 0 ? (
           <EqualGrid columns={columns}>
-            {shown.map((badge, index) => (
+            {visible.map((badge, index) => (
               <BadgeTile key={badge.code ?? `secret-${index}`} badge={badge} onOpen={setOpen} />
             ))}
           </EqualGrid>
+        ) : null}
+        {more ? (
+          <ActivityIndicator
+            color={colors['ink-muted']}
+            accessibilityLabel="Chargement des badges suivants"
+            className="mt-4"
+          />
         ) : null}
       </View>
       {open ? <BadgeDetail badge={open} onClose={() => setOpen(null)} /> : null}
