@@ -1293,7 +1293,7 @@
               "mode": "raw",
               "raw": "{\n  \"atoutCode\": \"WALL\"\n}"
             },
-            "description": "US-56 (#102): one of the atouts of GET /api/sports/FOOTBALL the player unlocked (starter ones for now). The card shows its title."
+            "description": "US-56 (#102): one of the atouts of GET /api/sports/FOOTBALL the player unlocked (a starter one, or one their badges unlocked, #56), or a badge they unlocked as the title of their card, {\"atoutCode\": \"badge:PEAK\"} (#307). The card shows its title, and a badge's level as atoutTier."
           },
           "event": [
             {
@@ -4970,6 +4970,47 @@
                 "exec": [
                   "pm.test(\"status 400\", () => pm.response.to.have.status(400));",
                   "pm.test(\"says why\", () => pm.expect(pm.response.json().detail).to.eql(\"Unknown atout SLAM_DUNK in FOOTBALL\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Set a badge I have not unlocked as my title",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/atouts/FOOTBALL",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "atouts",
+                "FOOTBALL"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"atoutCode\": \"badge:NOPE\"\n}"
+            },
+            "description": "#307: a badge as the title of the card must be one the player unlocked; 400 otherwise."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"says why\", () => pm.expect(pm.response.json().detail).to.eql(\"The badge NOPE is not unlocked\"));"
                 ]
               }
             }

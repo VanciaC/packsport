@@ -1901,6 +1901,7 @@ export interface components {
     PlayerCardResponse: {
       anonymousWaiting?: boolean;
       atout?: string;
+      atoutTier?: string;
       categories?: components['schemas']['CategoryResponse'][];
       displayName?: string;
       earlier?: components['schemas']['EarlierResponse'];
@@ -1995,6 +1996,7 @@ export interface components {
     };
     PublicCardResponse: {
       atout?: string;
+      atoutTier?: string;
       categories?: components['schemas']['CategoryResponse'][];
       displayName?: string;
       fairPlay?: components['schemas']['FairPlayResponse'];

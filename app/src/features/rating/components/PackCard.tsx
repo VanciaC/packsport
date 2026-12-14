@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from '
 import { Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
+import { asBadgeTier, TierTitle, type BadgeTier } from '@/features/badge';
 import { positionLabel } from '@/features/sport';
 import type { components } from '@/shared/api/schema';
 import { apiUrl } from '@/shared/config';
@@ -163,42 +164,53 @@ function Face({
 }
 
 /**
- * The "atout" (US-56) as a signature under the name: the title in the brand colour between two
- * gold lines that fade towards the edges, so nothing comes close to the frame.
+ * The "atout" (US-56) as a signature under the name, between two lines that fade towards the
+ * edges, so nothing comes close to the frame. An atout is written in the brand colour between
+ * gold lines; a badge (#307) on a plate of its level's metal, as rare as it looks, the lines in
+ * that metal.
  */
-function Atout({ title }: { title: string }) {
+function Atout({ title, tier }: { title: string; tier: BadgeTier | null }) {
+  const { colors } = useTheme();
+  const line = tier ? colors[TIER_TOKEN[tier]] : colors.highlight;
   return (
     <View className="flex-row items-center gap-3">
-      <FadingLine towards="left" />
-      <Text
-        numberOfLines={1}
-        className="shrink font-display-bold text-xl uppercase tracking-[2px] text-brand"
-      >
-        {title}
-      </Text>
-      <FadingLine towards="right" />
+      <FadingLine towards="left" color={line} />
+      {tier ? (
+        <View className="shrink">
+          <TierTitle title={title} tier={tier} />
+        </View>
+      ) : (
+        <Text
+          numberOfLines={1}
+          className="shrink font-display-bold text-xl uppercase tracking-[2px] text-brand"
+        >
+          {title}
+        </Text>
+      )}
+      <FadingLine towards="right" color={line} />
     </View>
   );
 }
 
-function FadingLine({ towards }: { towards: 'left' | 'right' }) {
-  const { colors } = useTheme();
-  const id = `atout-line-${towards}`;
+/** A level's colour token, for the lines on both sides of its title. */
+const TIER_TOKEN = {
+  BRONZE: 'bronze',
+  SILVER: 'silver',
+  GOLD: 'gold',
+  PLATINUM: 'platinum',
+  DIAMOND: 'diamond',
+  LEGEND: 'legend',
+} as const satisfies Record<BadgeTier, ColorToken>;
+
+function FadingLine({ towards, color }: { towards: 'left' | 'right'; color: string }) {
+  const id = `atout-line-${towards}-${color.replace(/\W/g, '')}`;
   return (
     <View className="h-0.5 min-w-4 flex-1">
       <Svg width="100%" height="100%">
         <Defs>
           <LinearGradient id={id} x1="0" y1="0" x2="1" y2="0">
-            <Stop
-              offset="0"
-              stopColor={colors.highlight}
-              stopOpacity={towards === 'left' ? 0 : 0.9}
-            />
-            <Stop
-              offset="1"
-              stopColor={colors.highlight}
-              stopOpacity={towards === 'left' ? 0.9 : 0}
-            />
+            <Stop offset="0" stopColor={color} stopOpacity={towards === 'left' ? 0 : 0.9} />
+            <Stop offset="1" stopColor={color} stopOpacity={towards === 'left' ? 0.9 : 0} />
           </LinearGradient>
         </Defs>
         <Rect width="100%" height="100%" fill={`url(#${id})`} />
@@ -247,7 +259,7 @@ function Front({ card, onFlip }: { card: PlayerCard; onFlip: () => void }) {
         ) : null}
       </View>
 
-      {atout ? <Atout title={atout} /> : null}
+      {atout ? <Atout title={atout} tier={asBadgeTier(card.atoutTier)} /> : null}
 
       {/* The six ratings, once: two columns, the best one starred in the brand colour. */}
       <View className="flex-row flex-wrap gap-x-6 gap-y-3">

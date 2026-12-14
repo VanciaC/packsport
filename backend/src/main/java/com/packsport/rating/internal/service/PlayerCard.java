@@ -26,7 +26,10 @@ import java.util.UUID;
  *                      empty if unknown
  * @param categories    radar categories in display order (RG-12)
  * @param fairPlay      rated apart from the radar (§4.1); null if the sport has no fair-play category
- * @param atout         the title of the atout the player shows (US-56), e.g. "Le mur"; null if none or hidden
+ * @param atout         the title of the atout the player shows (US-56), e.g. "Le mur", or of a badge
+ *                      (#307), e.g. "Sommet"; null if none or hidden
+ * @param atoutTier     #307: the tier of that badge, BRONZE to LEGEND; null for an atout or a badge
+ *                      with a single level
  * @param matchesPlayed matches of the period the player played in, rated or not (US-33)
  * @param statTotals    each stat of the sport added up over those matches, e.g. GOALS → 7 (US-33)
  * @param manOfTheMatch how many of those matches the player was man of the match in (US-25); null if
@@ -53,6 +56,7 @@ public record PlayerCard(
         List<Line> categories,
         Line fairPlay,
         String atout,
+        String atoutTier,
         int matchesPlayed,
         Map<String, Integer> statTotals,
         Integer manOfTheMatch,

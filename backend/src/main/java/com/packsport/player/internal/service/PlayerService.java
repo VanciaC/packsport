@@ -4,6 +4,7 @@ import com.packsport.media.CropArea;
 import com.packsport.media.ImageFormat;
 import com.packsport.media.ImageLibrary;
 import com.packsport.media.StoredImage;
+import com.packsport.player.BadgeTitles;
 import com.packsport.player.HandleTakenException;
 import com.packsport.player.InvalidAtoutException;
 import com.packsport.player.InvalidPositionException;
@@ -52,10 +53,12 @@ public class PlayerService {
      * players through this module, so asking for it in the constructor would be a cycle.
      */
     private final ObjectProvider<UnlockedAtouts> unlockedAtouts;
+    /** #307: the badges shown as titles, looked up late for the same reason. */
+    private final ObjectProvider<BadgeTitles> badgeTitles;
 
     public PlayerService(PlayerRepository players, TagGenerator tags, ImageLibrary images, SportCatalog sports,
             GuestClaimRepository guestClaims, ApplicationEventPublisher events,
-            ObjectProvider<UnlockedAtouts> unlockedAtouts) {
+            ObjectProvider<UnlockedAtouts> unlockedAtouts, ObjectProvider<BadgeTitles> badgeTitles) {
         this.players = players;
         this.tags = tags;
         this.images = images;
@@ -63,6 +66,7 @@ public class PlayerService {
         this.guestClaims = guestClaims;
         this.events = events;
         this.unlockedAtouts = unlockedAtouts;
+        this.badgeTitles = badgeTitles;
     }
 
     /**
@@ -249,7 +253,13 @@ public class PlayerService {
     @Transactional
     public boolean changeAtout(UUID playerId, String sportCode, String atoutCode) {
         SportConfig sport = sports.findActive(sportCode).orElseThrow(() -> new UnknownSportException(sportCode));
-        if (atoutCode != null) {
+        Optional<String> badge = BadgeTitles.badgeCode(atoutCode);
+        if (badge.isPresent()) {
+            // #307: a badge as the title, one the player unlocked.
+            if (badgeTitles.getObject().of(playerId, sport.code(), badge.get()).isEmpty()) {
+                throw new InvalidAtoutException("The badge " + badge.get() + " is not unlocked");
+            }
+        } else if (atoutCode != null) {
             SportConfig.Atout atout = sport.atout(atoutCode).orElseThrow(() ->
                     new InvalidAtoutException("Unknown atout " + atoutCode + " in " + sport.code()));
             if (!atout.starter() && !unlockedAtouts.getObject().of(playerId, sport.code()).contains(atout.code())) {

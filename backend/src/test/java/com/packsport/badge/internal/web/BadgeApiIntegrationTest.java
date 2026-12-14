@@ -162,6 +162,46 @@ class BadgeApiIntegrationTest {
                 .hasStatus(HttpStatus.BAD_REQUEST);
     }
 
+    @Test
+    void anUnlockedBadgeIsTheCardTitleWithItsTier() {
+        validate();
+        MvcTestResult mine = get(alice, "/api/me/badges?sportCode=FOOTBALL");
+        // A badge with levels Alice reached (a first win, a first match…), and one without.
+        List<String> tiered = JsonPath.read(body(mine), "$[?(@.level > 0 && @.tier != null)].code");
+        List<String> tiers = JsonPath.read(body(mine), "$[?(@.level > 0 && @.tier != null)].tier");
+        List<String> titles = JsonPath.read(body(mine), "$[?(@.level > 0 && @.tier != null)].title");
+        assertThat(tiered).isNotEmpty();
+
+        assertThat(send(mvc.put().uri("/api/me/atouts/FOOTBALL"), alice,
+                "{\"atoutCode\": \"badge:%s\"}".formatted(tiered.getFirst()))).hasStatus2xxSuccessful();
+        MvcTestResult card = get(alice, "/api/players/" + alice + "/card?sportCode=FOOTBALL");
+        assertThat(card).hasStatusOk();
+        assertThat(card).bodyJson().extractingPath("$.atout").isEqualTo(titles.getFirst());
+        assertThat(card).bodyJson().extractingPath("$.atoutTier").isEqualTo(tiers.getFirst());
+        // The same title on the public card.
+        assertThat(mvc.get().uri("/api/public/players/" + alice + "/card?sportCode=FOOTBALL").exchange())
+                .bodyJson().extractingPath("$.atoutTier").isEqualTo(tiers.getFirst());
+
+        // An atout has no tier.
+        assertThat(send(mvc.put().uri("/api/me/atouts/FOOTBALL"), alice, "{\"atoutCode\": \"WALL\"}"))
+                .hasStatus2xxSuccessful();
+        assertThat(get(alice, "/api/players/" + alice + "/card?sportCode=FOOTBALL")).bodyJson()
+                .extractingPath("$.atoutTier").isNull();
+    }
+
+    @Test
+    void aBadgeTitleMustBeUnlocked() {
+        validate();
+        get(bob, "/api/me/badges?sportCode=FOOTBALL");
+        // Bob did not give 5 assists; nobody has a badge that does not exist.
+        assertThat(send(mvc.put().uri("/api/me/atouts/FOOTBALL"), bob, "{\"atoutCode\": \"badge:PLAYMAKER\"}"))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(send(mvc.put().uri("/api/me/atouts/FOOTBALL"), bob, "{\"atoutCode\": \"badge:NOPE\"}"))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(send(mvc.put().uri("/api/me/atouts/FOOTBALL"), bob, "{\"atoutCode\": \"badge:\"}"))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+    }
+
     private void validate() {
         assertThat(mvc.post().uri("/api/matches/" + match + "/validation")
                 .header(HttpHeaders.AUTHORIZATION, testPlayers.bearer(alice)).exchange()).hasStatus2xxSuccessful();
