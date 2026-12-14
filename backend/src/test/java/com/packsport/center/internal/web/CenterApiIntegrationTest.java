@@ -80,8 +80,17 @@ class CenterApiIntegrationTest {
     }
 
     @Test
-    void aOneLetterSearchFindsNothing() throws Exception {
+    void underThreeLettersFindsNothing() throws Exception {
         assertThat(names(search("t"))).isEmpty();
+        assertThat(names(search("to"))).isEmpty();
+    }
+
+    @Test
+    void theStartOfANameComesFirstAndTyposAreForgiven() throws Exception {
+        // #292: "urban" starts the UrbanSoccer names; Évry's comes after Toulouse's by name.
+        assertThat(names(search("urban"))).containsExactly("UrbanSoccer Évry", "UrbanSoccer Toulouse Sept Deniers");
+        assertThat(names(search("urbansocer tolouse"))).containsExactly("UrbanSoccer Toulouse Sept Deniers");
+        assertThat(names(search("le fiv"))).first().isEqualTo("Le Five Toulouse");
     }
 
     @Test
