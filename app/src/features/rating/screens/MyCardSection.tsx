@@ -11,8 +11,9 @@ import { useCardHistory } from '../api/useCardHistory';
 import { useCardNews, useMarkCardSeen } from '../api/useCardNews';
 import { LockedMatchNotice } from '../components/LockedMatchNotice';
 import { NewCardCeremony } from '../components/NewCardCeremony';
+import { PackCard } from '../components/PackCard';
+import { DEFAULT_SKIN } from '../model/cardSkin';
 import { usePlayerCard } from '../api/usePlayerCard';
-import { BigCard } from '../components/BigCard';
 import { CardBody } from '../components/CardBody';
 import { formatRating } from '../model/cardDisplay';
 import { lockOf } from '../model/cardLock';
@@ -104,10 +105,13 @@ export function MyCardSection({
   // US-36: what went up, what to work on, the stats that stand out; one match keeps its signers.
   const tracking = followUp(card.data, period);
   const matchDate = card.data.periodStart;
+  // #304: the card's look, the default one until the player can choose (#300).
+  const skin = DEFAULT_SKIN;
   // The ceremony of a new match card (#188), once the "Dernier match" card is loaded.
   const ceremony =
     card.data.period === 'LAST_MATCH' ? (
       <NewCardCeremony
+        skin={skin}
         visible={!ceremonyClosed && (newMatchCard || ceremonyRevealed)}
         subtitle={matchDate ? `Ton match du ${shortDate(matchDate)}` : undefined}
         rating={card.data.overall == null ? null : formatRating(card.data.overall)}
@@ -119,7 +123,7 @@ export function MyCardSection({
         }}
         onClose={() => setCeremonyClosed(true)}
       >
-        <BigCard card={card.data} selected={selected} onSelect={setSelected} />
+        <PackCard card={card.data} best={best} followUp={tracking} skin={skin} />
       </NewCardCeremony>
     ) : null;
   return (

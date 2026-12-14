@@ -1,11 +1,4 @@
-import {
-  cardAtout,
-  cardSubtitle,
-  formatRating,
-  gaugeRatio,
-  HIDDEN_VALUE,
-  statTotals,
-} from './cardDisplay';
+import { cardAtout, formatRating, gaugeRatio, HIDDEN_VALUE, statTotals } from './cardDisplay';
 
 describe('formatRating', () => {
   test.each([
@@ -35,24 +28,6 @@ describe('cardAtout', () => {
     expect(cardAtout(null)).toBeNull();
     expect(cardAtout(undefined)).toBeNull();
     expect(cardAtout('   ')).toBeNull();
-  });
-});
-
-describe('cardSubtitle', () => {
-  test('the handle, then the position in French', () => {
-    expect(cardSubtitle('Zizou#K7Q', 'MIDFIELDER')).toBe('@Zizou#K7Q · Milieu');
-  });
-
-  test('then the strong foot', () => {
-    expect(cardSubtitle('Zizou#K7Q', 'MIDFIELDER', 'LEFT')).toBe(
-      '@Zizou#K7Q · Milieu · Pied gauche',
-    );
-    expect(cardSubtitle('Zizou#K7Q', null, 'BOTH')).toBe('@Zizou#K7Q · Deux pieds');
-  });
-
-  test('either one alone', () => {
-    expect(cardSubtitle('Zizou#K7Q', null)).toBe('@Zizou#K7Q');
-    expect(cardSubtitle(null, 'GOALKEEPER')).toBe('Gardien');
   });
 });
 

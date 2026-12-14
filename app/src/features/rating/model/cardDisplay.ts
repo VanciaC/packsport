@@ -1,5 +1,3 @@
-import { positionLabel } from '@/features/sport';
-
 /**
  * How the card shows a rating: out of 10 with one decimal ("7.1"), like the mock-ups. The API
  * sends each value twice, rounded and raw; the app formats the raw one itself.
@@ -37,24 +35,6 @@ const FOOT_LABELS: Record<string, string> = {
 /** "RIGHT" → "Pied droit"; null when the player hides it or the code is unknown. */
 export function footLabel(strongFoot: string | null | undefined): string | null {
   return strongFoot ? (FOOT_LABELS[strongFoot] ?? null) : null;
-}
-
-/**
- * "@Zizou#K7Q · Milieu · Pied gauche": the handle, then the favourite position and the strong
- * foot (US-03) when the player chose them and shows them (the API sends null otherwise).
- */
-export function cardSubtitle(
-  handle?: string | null,
-  position?: string | null,
-  strongFoot?: string | null,
-): string {
-  return [
-    handle ? `@${handle}` : null,
-    position ? positionLabel(position) : null,
-    footLabel(strongFoot),
-  ]
-    .filter(Boolean)
-    .join(' · ');
 }
 
 /** How the card shows a stat total (US-33, #54): French name and icon, by code. */

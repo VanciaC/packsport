@@ -4,19 +4,8 @@ import { Animated, Easing, Modal, Pressable, Text, View } from 'react-native';
 import { palette, ThemeScope, useTheme } from '@/shared/theme';
 import { Icon, NATIVE_DRIVER, useReducedMotion } from '@/shared/ui';
 
-/** Sparks thrown out by the burst: one every 20°, at two distances so the ring looks alive. */
-const SPARKS = Array.from({ length: 18 }, (_, index) => {
-  const angle = (index * 20 * Math.PI) / 180;
-  const distance = index % 2 === 0 ? 200 : 150;
-  return {
-    x: Math.cos(angle) * distance,
-    y: Math.sin(angle) * distance,
-    size: index % 3 === 0 ? 12 : 7,
-  };
-});
-
-/** Light rays behind the card: each bar crosses the centre, so 12 bars give 24 rays. */
-const RAYS = Array.from({ length: 12 }, (_, index) => index * 15);
+import { DEFAULT_SKIN, rayAngles, sparks, type CardSkin } from '../model/cardSkin';
+import { cardFrame, InnerFrame } from './CardFrame';
 
 /** A layer over the whole stage, centred: the rays and sparks hang from its middle. */
 const CENTRE = {
@@ -32,8 +21,8 @@ const CENTRE = {
 const FILL = { position: 'absolute', top: 0, bottom: 0, left: 0, right: 0 } as const;
 
 /**
- * The foil shine sweeping across the card: white, like light on a holographic trading card.
- * The card is the same yellow in both themes, so the shine is too: the light theme's surface.
+ * The foil shine sweeping across the card: white, like light on a holographic trading card,
+ * the same in both themes: the light theme's surface.
  */
 const SHINE = palette.light.surface;
 
@@ -78,7 +67,9 @@ function Shine({
 
 /**
  * The arrival of a new match card (US-59, #188), on its own stage over the app: the card
- * floats face down in a halo, rays turning behind it. Tap it: it shakes as it charges, a flash
+ * floats face down in a halo, rays turning behind it. The card is the player's own, the one of
+ * "Mon Pack", and the stage, its light, rays and sparks come from its skin (#304): a new skin
+ * brings its own reveal. Tap it: it shakes as it charges, a flash
  * bursts with sparks, the card turns over with a bounce, then the overall ring fills up, the
  * rating lands like a stamp that a glint crosses now and then, and a "Nouvelle carte" banner
  * slides in; "Voir ma carte" or a tap beside the card closes. With reduced motion, the card is
@@ -94,9 +85,12 @@ export function NewCardCeremony({
   rating,
   onReveal,
   onClose,
+  skin = DEFAULT_SKIN,
   children,
 }: {
   visible: boolean;
+  /** The card's look, which the whole reveal follows. */
+  skin?: CardSkin;
   /** Under the banner, e.g. "Ton match du 25 nov.". */
   subtitle?: string;
   /** The overall rating of the match, as the card writes it ("7.4"); null while hidden (RG-09). */
@@ -105,12 +99,14 @@ export function NewCardCeremony({
   onReveal: () => void;
   /** "Voir ma carte": back to the page. */
   onClose: () => void;
-  /** The card's face. */
+  /** The card's face: the card of "Mon Pack". */
   children: ReactNode;
 }) {
   const { colors } = useTheme();
   const reduced = useReducedMotion();
   const [phase, setPhase] = useState<Phase>('waiting');
+  const [rays] = useState(() => rayAngles(skin.reveal.rays));
+  const [burst] = useState(() => sparks(skin.reveal.sparks));
   const [faceUp, setFaceUp] = useState(false);
   const [values] = useState(() => ({
     float: new Animated.Value(0),
@@ -302,8 +298,10 @@ export function NewCardCeremony({
     });
   };
 
-  const highlight = colors.highlight;
-  const stage = colors['on-highlight'];
+  const highlight = colors[skin.reveal.light];
+  const stage = colors[skin.reveal.stage];
+  const radius = skin.frame.radius;
+  const frame = cardFrame(skin, colors);
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
@@ -334,7 +332,7 @@ export function NewCardCeremony({
                 ],
               }}
             >
-              {RAYS.map((angle) => (
+              {rays.map((angle) => (
                 <View
                   key={angle}
                   style={{
@@ -376,7 +374,7 @@ export function NewCardCeremony({
                   ],
                 }}
               />
-              {SPARKS.map((spark, index) => (
+              {burst.map((spark, index) => (
                 <Animated.View
                   key={index}
                   style={{
@@ -419,8 +417,9 @@ export function NewCardCeremony({
 
           <Animated.View
             style={{
-              width: 320,
-              maxWidth: '86%',
+              // The width of the card on "Mon Pack" on a phone: the same card, at the same size.
+              width: 360,
+              maxWidth: '90%',
               transform: [
                 {
                   translateY: values.float.interpolate({
@@ -460,7 +459,7 @@ export function NewCardCeremony({
                 bottom: -18,
                 left: -18,
                 right: -18,
-                borderRadius: 42,
+                borderRadius: radius + 18,
                 backgroundColor: highlight,
                 opacity: values.glow.interpolate({ inputRange: [0, 1], outputRange: [0.25, 0.55] }),
                 shadowColor: highlight,
@@ -476,53 +475,68 @@ export function NewCardCeremony({
               pointerEvents={faceUp ? 'auto' : 'none'}
             >
               {children}
-              {faceUp ? <Shine sweep={values.foil} opacity={0.55} /> : null}
+              {faceUp ? (
+                <Shine sweep={values.foil} opacity={skin.reveal.foil} radius={radius} />
+              ) : null}
             </View>
             {faceUp ? null : (
+              // The back: the same frame as the card's faces, so it is one card turning over.
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={`Nouvelle carte${subtitle ? `, ${subtitle}` : ''}. Touche pour la révéler`}
                 onPress={reveal}
-                style={[FILL, { backgroundColor: highlight, borderColor: stage }]}
-                className="items-center justify-center gap-3 overflow-hidden rounded-[28px] border-4 p-6"
+                style={[FILL, frame.style]}
+                className={`items-center justify-center gap-3 overflow-hidden p-6 ${frame.className}`}
               >
-                {/* Diagonal stripes, like the back of a trading card. */}
+                {skin.back.pattern === 'stripes' ? (
+                  // Diagonal stripes in the skin's light, like the back of a trading card.
+                  <View
+                    pointerEvents="none"
+                    style={{
+                      position: 'absolute',
+                      top: -120,
+                      bottom: -120,
+                      left: -120,
+                      right: -120,
+                      transform: [{ rotate: '-24deg' }],
+                    }}
+                  >
+                    {Array.from({ length: 24 }, (_, index) => (
+                      <View
+                        key={index}
+                        style={{
+                          height: 12,
+                          marginBottom: 20,
+                          backgroundColor: highlight,
+                          opacity: 0.07,
+                        }}
+                      />
+                    ))}
+                  </View>
+                ) : null}
+                <InnerFrame skin={skin} />
                 <View
-                  pointerEvents="none"
+                  className="h-24 w-24 items-center justify-center rounded-full"
                   style={{
-                    position: 'absolute',
-                    top: -120,
-                    bottom: -120,
-                    left: -120,
-                    right: -120,
-                    transform: [{ rotate: '-24deg' }],
+                    backgroundColor: highlight,
+                    shadowColor: highlight,
+                    shadowOpacity: 0.6,
+                    shadowRadius: 22,
+                    shadowOffset: { width: 0, height: 0 },
                   }}
                 >
-                  {Array.from({ length: 24 }, (_, index) => (
-                    <View
-                      key={index}
-                      style={{ height: 12, marginBottom: 20, backgroundColor: stage, opacity: 0.1 }}
-                    />
-                  ))}
-                </View>
-                <View
-                  className="h-20 w-20 items-center justify-center rounded-full"
-                  style={{ backgroundColor: stage }}
-                >
-                  <Icon name="trophy" size={40} color={highlight} />
+                  <Icon name={skin.back.emblem} size={46} color={stage} />
                 </View>
                 <Text
                   className="text-center font-display text-4xl uppercase leading-9 tracking-widest"
-                  style={{ color: stage }}
+                  style={{ color: highlight }}
                 >
                   {'Nouvelle\ncarte'}
                 </Text>
                 {subtitle ? (
-                  <Text className="font-body-semibold text-sm" style={{ color: stage }}>
-                    {subtitle}
-                  </Text>
+                  <Text className="font-body-semibold text-sm text-ink-muted">{subtitle}</Text>
                 ) : null}
-                <Shine sweep={values.shimmer} opacity={0.4} />
+                <Shine sweep={values.shimmer} opacity={0.18} radius={radius} />
               </Pressable>
             )}
 
