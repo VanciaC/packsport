@@ -20,6 +20,7 @@ export function ShareLinkButton({
   size = 'sm',
   accessibilityLabel,
   iconOnly = false,
+  block = false,
 }: {
   /** The page, e.g. "/players/123". */
   path: string;
@@ -34,6 +35,8 @@ export function ShareLinkButton({
    * said in a toast, as there is no room under it for a notice.
    */
   iconOnly?: boolean;
+  /** The main action of a window: filled, the whole width (a guest's link, #289). */
+  block?: boolean;
 }) {
   if (iconOnly) {
     return (
@@ -52,6 +55,7 @@ export function ShareLinkButton({
       label={label}
       size={size}
       accessibilityLabel={accessibilityLabel}
+      block={block}
     />
   );
 }
@@ -91,23 +95,25 @@ function ShareWithNotice({
   label,
   size,
   accessibilityLabel,
+  block,
 }: {
   path: string;
   title: string;
   label: string;
   size: 'sm' | 'md';
   accessibilityLabel?: string;
+  block: boolean;
 }) {
   const [result, setResult] = useState<Shared | null>(null);
   const url = Linking.createURL(path);
 
   return (
     <View className="gap-2">
-      <View className="self-start">
+      <View className={block ? '' : 'self-start'}>
         <Button
           label={label}
           icon="share"
-          variant="secondary"
+          variant={block ? 'primary' : 'secondary'}
           size={size}
           accessibilityLabel={accessibilityLabel}
           onPress={async () => setResult(await share(url, title))}
