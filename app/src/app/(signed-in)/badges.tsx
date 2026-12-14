@@ -1,1 +1,1 @@
-export { BadgesScreen as default } from '@/features/badge';
+export { PackBadgesRedirect as default } from '@/features/pack';

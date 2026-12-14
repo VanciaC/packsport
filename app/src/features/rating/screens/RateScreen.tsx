@@ -1,4 +1,4 @@
-import { useIsFocused, useRouter } from 'expo-router';
+import { useRouter } from 'expo-router';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Animated, Platform, Pressable, Text, View } from 'react-native';
 
@@ -25,13 +25,14 @@ import {
   Scoreboard,
   ScoreBoxes,
   Screen,
+  SectionSlide,
   SectionStage,
   sheetState,
   SportTabs,
   Title,
   Toggle,
   useReducedMotion,
-  useHoldTabSwipe,
+  useSectionSwipe,
   useSwipe,
   useWideLayout,
 } from '@/shared/ui';
@@ -457,21 +458,18 @@ function RateMatch({
   };
 
   // Swiping the page changes section: with one finger outside the teammate's sheet (which swipes
-  // from teammate to teammate) and its sliders, with two fingers anywhere.
-  const step = (by: -1 | 1) => {
-    const next = SECTIONS[SECTIONS.indexOf(tab) + by];
-    if (!next) return;
-    setError(null);
-    setSaved(null);
-    setTab(next);
-  };
-  const sectionSwipe = useSwipe({
-    onPrevious: () => step(-1),
-    onNext: () => step(1),
-    twoFingers: true,
-  });
+  // from teammate to teammate) and its sliders, with two fingers anywhere, or the trackpad (#56).
   // #289: here two fingers change section, not tab.
-  useHoldTabSwipe(useIsFocused());
+  const sectionSwipe = useSectionSwipe({
+    sections: SECTIONS,
+    current: tab,
+    onChange: (next) => {
+      setError(null);
+      setSaved(null);
+      setTab(next);
+    },
+    oneFinger: true,
+  });
 
   // An arrow back and the title, "Changer de match" on the right; the match as a big
   // scoreboard under them, the deadline on its corner; then the two tabs (#45).
@@ -642,43 +640,6 @@ function RateMatch({
 
 const SECTIONS = ['rate', 'motm', 'team'] as const;
 type Section = (typeof SECTIONS)[number];
-
-/** A section of the page coming in from the side the player is going to, like the teammates. */
-function SectionSlide({ direction, children }: { direction: 1 | -1; children: ReactNode }) {
-  const wide = useWideLayout();
-  const reduced = useReducedMotion();
-  const [enter] = useState(() => new Animated.Value(reduced ? 1 : 0));
-  useEffect(() => {
-    // Reduced motion is known after the first render: the section then simply shows.
-    if (reduced) {
-      enter.setValue(1);
-      return;
-    }
-    const spring = Animated.spring(enter, {
-      toValue: 1,
-      speed: 16,
-      bounciness: 4,
-      useNativeDriver: NATIVE_DRIVER,
-    });
-    spring.start();
-    return () => spring.stop();
-  }, [enter, reduced]);
-  return (
-    <Animated.View
-      style={{
-        gap: wide ? 24 : 20,
-        opacity: enter,
-        transform: [
-          {
-            translateX: enter.interpolate({ inputRange: [0, 1], outputRange: [32 * direction, 0] }),
-          },
-        ],
-      }}
-    >
-      {children}
-    </Animated.View>
-  );
-}
 
 /**
  * The sheet of one teammate (#153), like a player picked in a sports game: on the left their

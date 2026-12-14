@@ -121,7 +121,7 @@ export function HomeScreen() {
       </Columns>
 
       {/* US-31: the overall rating, or one category, match after match. */}
-      <ProgressPanel sportCode={DEFAULT_SPORT} historyHref="/card-history" />
+      <ProgressPanel sportCode={DEFAULT_SPORT} historyHref="/card?section=history" />
     </Screen>
   );
 }

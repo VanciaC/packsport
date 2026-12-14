@@ -2,7 +2,7 @@
  * Public API of the rating feature: rating the teammates of a match (#128), the player card
  * built from the ratings, and its screen with the radar chart.
  */
-export { useCardNewsLabel } from './api/useCardNews';
+export { useCardNews, useCardNewsLabel } from './api/useCardNews';
 export { useCardComparison } from './api/useCardComparison';
 export { useLeftToRate, useLeftToRateSexes, useMatchesToRate } from './api/useMatchesToRate';
 export { ratingKeys, usePlayerCard, usePublicCard } from './api/usePlayerCard';
@@ -11,9 +11,10 @@ export { CardPreview } from './components/CardPreview';
 export { ProgressPanel } from './components/ProgressPanel';
 export { formatRating } from './model/cardDisplay';
 export { HISTORY_PERIODS, type HistoryPeriod } from './model/cardPeriod';
+export { hasNews } from './model/cardNews';
 export { radarLines, strongestIndex } from './model/myCard';
-export { CardHistoryScreen } from './screens/CardHistoryScreen';
+export { CardHistorySection } from './screens/CardHistorySection';
 export { MatchCardScreen } from './screens/MatchCardScreen';
-export { MyCardScreen } from './screens/MyCardScreen';
+export { MyCardSection } from './screens/MyCardSection';
 export { RateScreen } from './screens/RateScreen';
 export { SelfAssessmentScreen } from './screens/SelfAssessmentScreen';

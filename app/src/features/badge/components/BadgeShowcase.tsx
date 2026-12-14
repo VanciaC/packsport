@@ -26,7 +26,7 @@ export function BadgeShowcase({ playerId, mine }: { playerId: string; mine: bool
             label="Tous mes badges"
             variant="secondary"
             size="xs"
-            onPress={() => router.push('/badges')}
+            onPress={() => router.push('/card?section=badges')}
           />
         ) : undefined
       }

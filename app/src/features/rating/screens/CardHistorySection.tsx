@@ -1,30 +1,18 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator } from 'react-native';
 
-import { MyAvatarLink } from '@/features/account';
-import { PackTabs } from '@/features/badge';
 import { MatchCard, useMyMatches } from '@/features/match';
 import { DEFAULT_SPORT } from '@/shared/config';
 import { useTheme } from '@/shared/theme';
-import {
-  EqualGrid,
-  Notice,
-  PageHeader,
-  Screen,
-  Segmented,
-  Title,
-  useWideLayout,
-} from '@/shared/ui';
+import { EqualGrid, Notice, Segmented, useWideLayout } from '@/shared/ui';
 
 import { useCardHistory } from '../api/useCardHistory';
-import { useCardNews } from '../api/useCardNews';
 import { CardRatingFooter } from '../components/CardRatingFooter';
 import { HistoryRowItem } from '../components/HistoryRowItem';
 import { HistorySummary } from '../components/HistorySummary';
 import { historyRow, historySummary, ratingChanges } from '../model/cardHistory';
 import { HISTORY_PERIODS, type HistoryPeriod } from '../model/cardPeriod';
-import { hasNews } from '../model/cardNews';
 
 /**
  * The card history (US-18): every match the player was rated in over the period, latest first.
@@ -32,32 +20,20 @@ import { hasNews } from '../model/cardNews';
  * home page);
  * then each match as the same card as in "Mes matchs" and "Noter", its card rating in the footer
  * with the change against the match before. Tapping one opens its card; a locked one (RG-04)
- * leads to "Noter". A tab of "Mon Pack" (#56), opened on the card's period (`?period=`).
+ * leads to "Noter". "Historique", a section of "Mon Pack" (#56), opened on `period` (the card's).
  */
-export function CardHistoryScreen() {
+export function CardHistorySection({ period: initial }: { period?: string }) {
   const { colors } = useTheme();
   const wide = useWideLayout();
-  const params = useLocalSearchParams<{ period?: string }>();
-  const [period, setPeriod] = useState<HistoryPeriod>(asHistoryPeriod(params.period));
+  const [period, setPeriod] = useState<HistoryPeriod>(asHistoryPeriod(initial));
   const history = useCardHistory(DEFAULT_SPORT, period);
-  const news = useCardNews(DEFAULT_SPORT);
   // The match cards need the sides and faces, which "Mes matchs" already loads.
   const myMatches = useMyMatches();
   const entries = history.data?.matches ?? [];
   const changes = ratingChanges(entries);
 
   return (
-    <Screen
-      insideTabs
-      top={
-        <>
-          <PageHeader action={<MyAvatarLink />}>
-            <Title>Mon Pack</Title>
-          </PageHeader>
-          <PackTabs current="history" cardNews={hasNews(news.data)} />
-        </>
-      }
-    >
+    <>
       <Segmented options={HISTORY_PERIODS} value={period} onChange={setPeriod} label="Période" />
 
       {history.isPending ? (
@@ -106,7 +82,7 @@ export function CardHistoryScreen() {
           </EqualGrid>
         </>
       )}
-    </Screen>
+    </>
   );
 }
 

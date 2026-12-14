@@ -57,3 +57,6 @@ export { focusParams } from './scrollFocus';
 export { zoomFrom } from './zoomOrigin';
 export { SectionStage } from './SectionStage';
 export { useScreenScroll, type ScreenScroll } from './screenScroll';
+export { SectionSlide } from './SectionSlide';
+export { useSectionSwipe } from './useSectionSwipe';
+export { useNearEnd } from './screenScroll';

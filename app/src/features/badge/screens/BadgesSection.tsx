@@ -10,24 +10,20 @@ import {
   View,
 } from 'react-native';
 
-import { MyAvatarLink } from '@/features/account';
 import { DEFAULT_SPORT } from '@/shared/config';
 import { useTheme } from '@/shared/theme';
 import {
   EqualGrid,
   NATIVE_DRIVER,
   Notice,
-  PageHeader,
-  Screen,
   THIN_SCROLLBAR,
-  Title,
+  useNearEnd,
   useWideLayout,
 } from '@/shared/ui';
 
 import { useMarkBadgesSeen, useMyBadges } from '../api/useBadges';
 import { BadgeDetail } from '../components/BadgeDetail';
 import { BadgeTile, BadgeTileSkeleton, TILE_HEIGHT } from '../components/BadgeTile';
-import { PackTabs } from '../components/PackTabs';
 import { TIER_FILL } from '../components/tierColors';
 import {
   filterCounts,
@@ -56,12 +52,12 @@ const ARRIVAL_MS = 320;
 const REVEAL_MS = 220;
 
 /**
- * "Badges", a tab of "Mon Pack" (US-35, #56): a showcase of every badge, mine lit and the others
+ * "Badges", a section of "Mon Pack" (US-35, #56): a showcase of every badge, mine lit and the others
  * dimmed with how far along I am. On top, how many I have and at which levels; then a filter by
  * family and the grid, mine first. A tile opens the badge up close. The ones unlocked since my
- * last visit say "Nouveau" for the whole visit; they stop being news when I leave the page.
+ * last visit say "Nouveau" for the whole visit; they stop being news when I leave the section.
  */
-export function BadgesScreen() {
+export function BadgesSection() {
   const { colors } = useTheme();
   const badges = useMyBadges(DEFAULT_SPORT);
   const { mutate: markSeen } = useMarkBadgesSeen(DEFAULT_SPORT);
@@ -79,8 +75,8 @@ export function BadgesScreen() {
     },
     [],
   );
-  // Placeholders while the page first slides in, then the badges fade in (#56). The grid then
-  // stays: unmounting it on leaving would weigh on the page arriving instead.
+  // Placeholders while the section slides in, then the badges fade in (#56): the slide stays
+  // light, the tiles with their gradients and effects come once it has landed.
   const [ready, setReady] = useState(false);
   const [reveal] = useState(() => new Animated.Value(0));
   useFocusEffect(
@@ -102,7 +98,7 @@ export function BadgesScreen() {
   const list = badges.data;
   const anyNew = list ? newBadges(list).length > 0 : false;
 
-  // They stay "Nouveau" for the whole visit, and stop being news once I leave the page.
+  // They stay "Nouveau" for the whole visit, and stop being news once I leave the section.
   useFocusEffect(
     useCallback(() => {
       if (!anyNew) return undefined;
@@ -110,45 +106,34 @@ export function BadgesScreen() {
     }, [anyNew, markSeen]),
   );
 
-  const header = (
-    <>
-      <PageHeader action={<MyAvatarLink />}>
-        <Title>Mon Pack</Title>
-      </PageHeader>
-      <PackTabs current="badges" />
-    </>
-  );
+  const columns = Math.max(2, Math.floor((width + 12) / (TILE_MIN + 12)));
+  const shown = list ? showcase(list, filter) : [];
+  const visible = shown.slice(0, rows * columns);
+  const more = visible.length < shown.length;
+  useNearEnd(() => {
+    if (!more || timer.current) return;
+    setLoading(true);
+    timer.current = setTimeout(() => {
+      timer.current = null;
+      setRows((current) => current + MORE_ROWS);
+      setLoading(false);
+    }, LOADING_MS);
+  });
 
   if (!list) {
     return (
-      <Screen insideTabs top={header}>
+      <>
         {badges.isError ? (
           <Notice tone="error" message="Tes badges n’ont pas pu être chargés. Réessaie." />
         ) : (
           <ActivityIndicator color={colors.brand} accessibilityLabel="Chargement" />
         )}
-      </Screen>
+      </>
     );
   }
 
-  const columns = Math.max(2, Math.floor((width + 12) / (TILE_MIN + 12)));
-  const shown = showcase(list, filter);
-  const visible = shown.slice(0, rows * columns);
-  const more = visible.length < shown.length;
   return (
-    <Screen
-      insideTabs
-      top={header}
-      onNearEnd={() => {
-        if (!more || timer.current) return;
-        setLoading(true);
-        timer.current = setTimeout(() => {
-          timer.current = null;
-          setRows((current) => current + MORE_ROWS);
-          setLoading(false);
-        }, LOADING_MS);
-      }}
-    >
+    <>
       <Summary badges={list} />
       <Filters
         badges={list}
@@ -205,7 +190,7 @@ export function BadgesScreen() {
         ) : null}
       </View>
       {open ? <BadgeDetail badge={open} onClose={() => setOpen(null)} /> : null}
-    </Screen>
+    </>
   );
 }
 

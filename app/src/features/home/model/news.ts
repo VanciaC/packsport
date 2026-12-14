@@ -75,7 +75,7 @@ export function homeNews(input: NewsInput): NewsItem[] {
       label: input.badgeNews.label,
       detail: input.badgeNews.detail,
       badge: input.badgeNews.count > 1 ? input.badgeNews.count : 0,
-      href: '/badges',
+      href: '/card?section=badges',
     });
   }
   if (input.challengesReceived > 0) {

@@ -1,11 +1,10 @@
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
 
-import { MyAvatarLink, useMe } from '@/features/account';
-import { PackTabs } from '@/features/badge';
+import { useMe } from '@/features/account';
 import { DEFAULT_SPORT } from '@/shared/config';
 import { useTheme } from '@/shared/theme';
-import { Icon, Notice, PageHeader, Screen, Segmented, Title } from '@/shared/ui';
+import { Icon, Notice, Segmented } from '@/shared/ui';
 
 import { useCardComparison } from '../api/useCardComparison';
 import { useCardHistory } from '../api/useCardHistory';
@@ -32,12 +31,17 @@ import { followUp } from '../model/followUp';
 import { bestMatch } from '../model/packCard';
 
 /**
- * "Mon Pack" (#281, after the mock-up): the card that turns over, the season on one line, the
- * period (RG-18, it filters the matches the card counts), "Mon profil" and "Bilan" folded. The
- * history and the badges are the other tabs of "Mon Pack" (#56). The back of the card shows the best match of the period, from
- * the same history (US-18). On a wide window (#123), the card next to the radar panel.
+ * "Ma carte", the first section of "Mon Pack" (#281, after the mock-up; #56): the card that turns
+ * over, the season on one line, the period (RG-18, it filters the matches the card counts), "Mon
+ * profil" and "Bilan" folded. The back of the card shows the best match of the period, from the
+ * same history (US-18). On a wide window (#123), the card next to the radar panel.
+ * `onHistoryPeriod` hears the card's period as a history period, so "Historique" opens on it.
  */
-export function MyCardScreen() {
+export function MyCardSection({
+  onHistoryPeriod,
+}: {
+  onHistoryPeriod?: (period: HistoryPeriod) => void;
+}) {
   const { colors } = useTheme();
   const me = useMe();
   // Null until the player picks a period: a new match card opens on "Dernier match" (#188).
@@ -51,6 +55,9 @@ export function MyCardScreen() {
   // US-18: the history over the same period; one match leads to every match.
   const historyPeriod: HistoryPeriod = isOneMatch(period) ? 'ALL_TIME' : period;
   const history = useCardHistory(DEFAULT_SPORT, historyPeriod);
+  useEffect(() => {
+    onHistoryPeriod?.(historyPeriod);
+  }, [historyPeriod, onHistoryPeriod]);
   // Null until the player picks a branch: the strongest one is selected meanwhile (#142).
   const [picked, setSelected] = useState<number | null>(null);
   // US-59 (#188): looking at the card clears what reached it since the last look.
@@ -65,30 +72,11 @@ export function MyCardScreen() {
     if (period === 'LAST_MATCH' && newRatings > 0 && !newMatchCard) clearNews();
   }, [period, newRatings, newMatchCard, clearNews]);
 
-  // The page's name, as on every tab; no subtitle since #281: the card and the period say it.
-  // Under it, the sections of "Mon Pack" (#56), the history on the card's own period.
-  const header = (
-    <>
-      <PageHeader action={<MyAvatarLink />}>
-        <Title>Mon Pack</Title>
-      </PageHeader>
-      <PackTabs current="card" historyPeriod={historyPeriod} />
-    </>
-  );
-
   if (card.isPending) {
-    return (
-      <Screen insideTabs top={header}>
-        <ActivityIndicator color={colors.brand} accessibilityLabel="Chargement de ta carte" />
-      </Screen>
-    );
+    return <ActivityIndicator color={colors.brand} accessibilityLabel="Chargement de ta carte" />;
   }
   if (card.isError || !card.data) {
-    return (
-      <Screen insideTabs top={header}>
-        <Notice tone="error" message="Ta carte n’a pas pu être chargée. Réessaie plus tard." />
-      </Screen>
-    );
+    return <Notice tone="error" message="Ta carte n’a pas pu être chargée. Réessaie plus tard." />;
   }
 
   // The comparison only adds the dashed outline: if it fails, the card still shows.
@@ -135,7 +123,7 @@ export function MyCardScreen() {
       </NewCardCeremony>
     ) : null;
   return (
-    <Screen insideTabs top={header}>
+    <>
       {ceremony}
       <CardBody
         card={card.data}
@@ -147,7 +135,7 @@ export function MyCardScreen() {
         best={best}
         followUp={tracking}
       />
-    </Screen>
+    </>
   );
 }
 

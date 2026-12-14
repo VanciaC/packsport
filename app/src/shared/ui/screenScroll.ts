@@ -1,4 +1,4 @@
-import { createContext, useContext, type ComponentRef } from 'react';
+import { createContext, useContext, useEffect, useRef, type ComponentRef } from 'react';
 import type { View } from 'react-native';
 
 /**
@@ -12,12 +12,33 @@ export type ScreenScroll = {
   scrollTo: (y: number) => void;
   /** Where to scroll for `view` to show at the top of the window, with a small margin. */
   topOf: (view: ComponentRef<typeof View> | null, then: (y: number) => void) => void;
+  /** Calls `listener` whenever the bottom of the page is in sight or close; returns the unsubscribe. */
+  listenNearEnd: (listener: () => void) => () => void;
+  /** Checks again whether the bottom is close, after a part of the page changed. */
+  checkNearEnd: () => void;
 };
 
 export const ScreenScrollContext = createContext<ScreenScroll | null>(null);
 
 export function useScreenScroll(): ScreenScroll | null {
   return useContext(ScreenScrollContext);
+}
+
+/**
+ * The bottom of the page is in sight or close (#56): a long list shows its next part, so the page
+ * loads only what is seen. Also called while the page is shorter than the window.
+ */
+export function useNearEnd(handler: () => void): void {
+  const screen = useScreenScroll();
+  const latest = useRef(handler);
+  useEffect(() => {
+    latest.current = handler;
+  });
+  useEffect(() => screen?.listenNearEnd(() => latest.current()), [screen]);
+  // After each render of the part that listens: it may have grown, or still not fill the window.
+  useEffect(() => {
+    screen?.checkNearEnd();
+  });
 }
 
 /**

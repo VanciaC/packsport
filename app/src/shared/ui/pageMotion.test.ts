@@ -3,7 +3,6 @@ import {
   pageMotion,
   RETURN_SCALE,
   RISING,
-  SECTION_SLIDE,
   SLIDE,
   swipeTab,
   tabOf,
@@ -99,32 +98,5 @@ describe('swipeTab', () => {
     expect(swipeTab('/', -1, TABS)).toBeNull();
     expect(swipeTab('/social', 1, TABS)).toBeNull();
     expect(swipeTab('/profile', 1, TABS, PARENTS)).toBeNull();
-  });
-});
-
-describe('sections of one page (#56)', () => {
-  const PACK = ['/card', '/card-history', '/badges'];
-
-  it('slides sideways from the side of the section, on a phone and a desktop', () => {
-    expect(pageEntrance('/card', '/badges', TABS, 'y', PARENTS, [PACK])).toEqual({
-      x: SECTION_SLIDE,
-      y: 0,
-      scale: 1,
-      section: true,
-    });
-    expect(pageEntrance('/badges', '/card-history', TABS, 'x', PARENTS, [PACK])).toEqual({
-      x: -SECTION_SLIDE,
-      y: 0,
-      scale: 1,
-      section: true,
-    });
-  });
-
-  it('keeps the usual entrance from outside the sections', () => {
-    expect(pageEntrance('/', '/card', TABS, 'x', PARENTS, [PACK])).toEqual({
-      x: SLIDE,
-      y: 0,
-      scale: 1,
-    });
   });
 });
