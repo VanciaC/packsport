@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { View } from 'react-native';
 
 import { PersonRow } from '@/features/friend';
-import { Button, Panel, useErrorToast } from '@/shared/ui';
+import { Button, Panel, useErrorToast, useWideLayout } from '@/shared/ui';
 
 import { useAnswerMatchInvitation, useMatchInvitations } from '../api/useMatchInvitations';
 import { matchWhen, sideLabel } from '../model/matchDisplay';
@@ -17,6 +17,7 @@ export function MatchInvitations() {
   const invitations = useMatchInvitations();
   const answer = useAnswerMatchInvitation();
   const setError = useErrorToast();
+  const wide = useWideLayout();
   const list = invitations.data ?? [];
   if (list.length === 0) return null;
 
@@ -45,8 +46,12 @@ export function MatchInvitations() {
             photoUrl={invitation.invitedByPhotoUrl}
           >
             <View className="flex-row gap-2">
+              {/* #289: a cross on a phone, so both fit beside the invitation. */}
               <Button
                 label={invitation.played ? 'Non' : 'Pas dispo'}
+                accessibilityLabel={invitation.played ? 'Non, je n’ai pas joué' : 'Pas dispo'}
+                icon={wide ? undefined : 'close'}
+                iconOnly={!wide}
                 variant="secondary"
                 size="sm"
                 disabled={answer.isPending}

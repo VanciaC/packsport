@@ -177,7 +177,7 @@ export function FriendsContent({
                     shown.map((friend) => (
                       // #289: on a phone, one "…" beside the name keeps the row one line
                       // high; it opens a window naming the actions.
-                      <FriendRow key={friend.playerId} friend={friend} inlineActions={!wide}>
+                      <FriendRow key={friend.playerId} friend={friend}>
                         {wide ? (
                           <>
                             {friendAction?.(friend)}
@@ -215,6 +215,7 @@ export function FriendsContent({
 
 /** The friend requests received (#86), to accept or decline; nothing when there are none. */
 export function FriendRequests() {
+  const wide = useWideLayout();
   const friends = useFriends();
   const add = useAddFriend();
   const remove = useRemoveFriend();
@@ -228,8 +229,12 @@ export function FriendRequests() {
       <Panel title="Demandes d’amis" hint="Ces joueurs veulent être tes amis">
         {incoming.map((friend) => (
           <FriendRow key={friend.playerId} friend={friend}>
+            {/* #289: a cross beside "Accepter" on a phone, so both fit beside the name. */}
             <Button
               label="Refuser"
+              accessibilityLabel={`Refuser la demande de ${friend.displayName ?? ''}`}
+              icon={wide ? undefined : 'close'}
+              iconOnly={!wide}
               variant="secondary"
               size="sm"
               onPress={async () => setError(await remove.mutateAsync(friend.playerId!))}
@@ -248,18 +253,9 @@ export function FriendRequests() {
   );
 }
 
-function FriendRow({
-  friend,
-  children,
-  inlineActions,
-}: {
-  friend: Friend;
-  children: ReactNode;
-  inlineActions?: boolean;
-}) {
+function FriendRow({ friend, children }: { friend: Friend; children: ReactNode }) {
   return (
     <PersonRow
-      inlineActions={inlineActions}
       name={friend.displayName ?? ''}
       detail={friend.handle ? `@${friend.handle}` : null}
       photoUrl={friend.photoUrl}

@@ -2,10 +2,13 @@ import type { ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { apiUrl } from '@/shared/config';
-import { Avatar, PlayerLink, useWideLayout } from '@/shared/ui';
+import { Avatar, PlayerLink } from '@/shared/ui';
 
-/** The photo's size; on a phone the buttons start after it, under the name. */
+/** The photo's size. */
 const AVATAR = 38;
+
+/** The least room kept for the photo and the name before the buttons go under them. */
+const IDENTITY_MIN = 130;
 
 /**
  * One player in a list of friends, members or invited players (#86): the photo, the name, a line
@@ -21,7 +24,6 @@ export function PersonRow({
   onPress,
   pressLabel,
   children,
-  inlineActions = false,
 }: {
   name: string;
   /** The handle, or "Invité · en attente"; nothing when null. */
@@ -35,11 +37,6 @@ export function PersonRow({
   pressLabel?: string;
   /** The buttons, on the right. */
   children?: ReactNode;
-  /**
-   * The buttons stay on the right on a phone too, instead of going under the name: for small
-   * ones (icons) that leave the name its room, so the row stays one line high (#289).
-   */
-  inlineActions?: boolean;
 }) {
   const identity = (
     <View className="min-w-0 flex-1 flex-row items-center gap-3">
@@ -57,47 +54,33 @@ export function PersonRow({
       </View>
     </View>
   );
-  const wide = useWideLayout();
-  const beside = wide || inlineActions;
   return (
-    // On a wide window the buttons sit on the right; on a phone under the name, from its left
-    // edge, so the name keeps the whole width.
-    <View className="gap-2 rounded-xl border border-line bg-canvas px-3 py-2">
-      <View className="flex-row items-center gap-3">
-        <View className="min-w-0 flex-1">
-          {!profileId && onPress ? (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={pressLabel ?? name}
-              onPress={onPress}
-              onLongPress={onPress}
-              delayLongPress={350}
-              className="min-w-0 flex-1 active:opacity-70"
-            >
-              {identity}
-            </Pressable>
-          ) : (
-            <PlayerLink
-              playerId={profileId}
-              name={name}
-              className="min-w-0 flex-1 flex-row items-center gap-3"
-            >
-              {identity}
-            </PlayerLink>
-          )}
-        </View>
-        {children && beside ? (
-          <View className="flex-row items-center gap-2">{children}</View>
-        ) : null}
+    // #289: one line, the buttons on the right of the name whenever they fit; when they don't
+    // (a narrow phone, several buttons), they wrap under it, still on the right.
+    <View className="flex-row flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-line bg-canvas px-3 py-2">
+      <View style={{ flexBasis: IDENTITY_MIN, flexGrow: 1 }} className="min-w-0">
+        {!profileId && onPress ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={pressLabel ?? name}
+            onPress={onPress}
+            onLongPress={onPress}
+            delayLongPress={350}
+            className="min-w-0 flex-1 active:opacity-70"
+          >
+            {identity}
+          </Pressable>
+        ) : (
+          <PlayerLink
+            playerId={profileId}
+            name={name}
+            className="min-w-0 flex-1 flex-row items-center gap-3"
+          >
+            {identity}
+          </PlayerLink>
+        )}
       </View>
-      {children && !beside ? (
-        <View
-          style={{ paddingLeft: AVATAR + 12 }}
-          className="flex-row flex-wrap items-center gap-2"
-        >
-          {children}
-        </View>
-      ) : null}
+      {children ? <View className="ml-auto flex-row items-center gap-2">{children}</View> : null}
     </View>
   );
 }

@@ -1,7 +1,7 @@
 import { Text, View } from 'react-native';
 
 import { apiUrl } from '@/shared/config';
-import { Button, Crest, Panel, useErrorToast } from '@/shared/ui';
+import { Button, Crest, Panel, useErrorToast, useWideLayout } from '@/shared/ui';
 
 import { useAnswerTeamInvitation, useTeamInvitations } from '../api/useTeams';
 import { memberCount } from '../model/teams';
@@ -14,6 +14,7 @@ export function TeamInvitations() {
   const invitations = useTeamInvitations();
   const answer = useAnswerTeamInvitation();
   const setError = useErrorToast();
+  const wide = useWideLayout();
   const list = invitations.data ?? [];
   if (list.length === 0) return null;
 
@@ -23,7 +24,7 @@ export function TeamInvitations() {
         // #175: the team's crest, the face of who invited being in the line under it.
         <View
           key={invitation.teamId}
-          className="flex-row flex-wrap items-center gap-3 rounded-xl border border-line bg-canvas px-3 py-2"
+          className="flex-row flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-line bg-canvas px-3 py-2"
         >
           <Crest
             name={invitation.teamName ?? ''}
@@ -31,17 +32,22 @@ export function TeamInvitations() {
             color={invitation.color}
             size={40}
           />
-          <View className="min-w-[160px] flex-1">
-            <Text numberOfLines={1} className="font-body-semibold text-sm text-ink">
+          <View style={{ flexBasis: 110, flexGrow: 1 }} className="min-w-0">
+            {/* The team's name, never cut (#289). */}
+            <Text className="font-body-semibold text-sm leading-5 text-ink">
               {invitation.teamName}
             </Text>
-            <Text numberOfLines={1} className="font-body text-xs text-ink-muted">
+            <Text className="font-body text-xs text-ink-muted">
               {`${invitation.invitedByName ?? 'Une équipe'} t’invite · ${memberCount(invitation.memberCount ?? 0)}`}
             </Text>
           </View>
-          <View className="flex-row gap-2">
+          {/* #289: beside the name when they fit, a cross for "Refuser" on a phone. */}
+          <View className="ml-auto flex-row gap-2">
             <Button
               label="Refuser"
+              accessibilityLabel={`Refuser l’invitation de ${invitation.teamName ?? ''}`}
+              icon={wide ? undefined : 'close'}
+              iconOnly={!wide}
               variant="secondary"
               size="sm"
               disabled={answer.isPending}
