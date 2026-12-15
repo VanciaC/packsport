@@ -1,6 +1,14 @@
 import { useFocusEffect } from 'expo-router';
+import { X } from 'lucide-react-native';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Animated, Text, useWindowDimensions, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Animated,
+  Pressable,
+  Text,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 
 import { DEFAULT_SPORT } from '@/shared/config';
 import { useTheme } from '@/shared/theme';
@@ -11,14 +19,17 @@ import {
   SectionStage,
   Segmented,
   useNearEnd,
+  useScreenScroll,
   useWideLayout,
 } from '@/shared/ui';
 
 import { useMarkBadgesSeen, useMyBadges } from '../api/useBadges';
+import { BadgeCeremony } from '../components/BadgeCeremony';
 import { BadgeDetail } from '../components/BadgeDetail';
 import { BadgeTile, BadgeTileSkeleton, TILE_HEIGHT } from '../components/BadgeTile';
 import { TIER_FILL } from '../components/tierColors';
 import {
+  emptyTierText,
   filterCounts,
   newBadges,
   showcase,
@@ -27,7 +38,9 @@ import {
   TIER_LABELS,
   type Badge,
   type BadgeFilter,
+  type TierFilter,
 } from '../model/badges';
+import { unlockKey } from '../model/ceremony';
 
 /** The narrowest a tile gets: two side by side on the smallest phone, five on a wide window. */
 const TILE_MIN = 150;
@@ -48,7 +61,7 @@ const REVEAL_MS = 220;
  * "Badges", a section of "Mon Pack" (US-35, #56): a showcase of every badge, mine lit and the others
  * dimmed with how far along I am. On top, how many I have and at which levels; then a filter by
  * family and the grid, mine first. A tile opens the badge up close. The ones unlocked since my
- * last visit say "Nouveau" for the whole visit; they stop being news when I leave the section.
+ * last visit are revealed by a ceremony as I arrive (#315); the levels of the summary filter too.
  */
 export function BadgesSection() {
   const { colors } = useTheme();
@@ -90,18 +103,33 @@ export function BadgesSection() {
   const [open, setOpen] = useState<Badge | null>(null);
   const [width, setWidth] = useState(0);
   const list = badges.data;
-  const anyNew = list ? newBadges(list).length > 0 : false;
+  const [tier, setTier] = useState<TierFilter | null>(null);
+  const screen = useScreenScroll();
+  // What the ceremony already showed: it stays news until the API has answered.
+  const [celebrated, setCelebrated] = useState<readonly string[]>([]);
+  const [here, setHere] = useState(false);
+  const fresh = list
+    ? newBadges(list).filter((badge) => !celebrated.includes(unlockKey(badge)))
+    : [];
 
-  // They stay "Nouveau" for the whole visit, and stop being news once I leave the section.
+  // The ceremony plays on this page only, never over another one after a refresh.
   useFocusEffect(
     useCallback(() => {
-      if (!anyNew) return undefined;
-      return () => markSeen();
-    }, [anyNew, markSeen]),
+      setHere(true);
+      return () => setHere(false);
+    }, []),
   );
 
+  // Another list comes in: from its first rows.
+  const restart = () => {
+    setRows(firstRows);
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = null;
+    setLoading(false);
+  };
+
   const columns = Math.max(2, Math.floor((width + 12) / (TILE_MIN + 12)));
-  const shown = list ? showcase(list, filter) : [];
+  const shown = list ? showcase(list, filter, tier) : [];
   const visible = shown.slice(0, rows * columns);
   const more = visible.length < shown.length;
   useNearEnd(() => {
@@ -128,25 +156,36 @@ export function BadgesSection() {
 
   return (
     <>
-      <Summary badges={list} />
+      <Summary
+        badges={list}
+        tier={tier}
+        onTier={(next) => {
+          screen?.keepSteady();
+          setTier(next);
+          restart();
+        }}
+      />
       {/* The page stays put when a smaller family comes in, like the filters of "Mes matchs". */}
       <SectionStage
-        section={filter}
+        section={`${filter}-${tier}`}
         gap={wide ? 24 : 20}
         header={
           <Filters
             badges={list}
+            tier={tier}
             value={filter}
             onChange={(next) => {
               setFilter(next);
-              setRows(firstRows);
-              if (timer.current) clearTimeout(timer.current);
-              timer.current = null;
-              setLoading(false);
+              restart();
             }}
           />
         }
       >
+        {tier && shown.length === 0 ? (
+          <Text className="py-6 text-center font-body text-base leading-6 text-ink-muted">
+            {emptyTierText(tier, filter)}
+          </Text>
+        ) : null}
         <View onLayout={(event) => setWidth(event.nativeEvent.layout.width)}>
           {width > 0 ? (
             ready ? (
@@ -195,13 +234,33 @@ export function BadgesSection() {
           ) : null}
         </View>
       </SectionStage>
+      {here && ready && fresh.length > 0 ? (
+        <BadgeCeremony
+          badges={fresh}
+          onClose={(shownBadges) => {
+            setCelebrated((current) => [...current, ...shownBadges.map(unlockKey)]);
+            markSeen();
+          }}
+        />
+      ) : null}
       {open ? <BadgeDetail badge={open} onClose={() => setOpen(null)} /> : null}
     </>
   );
 }
 
-/** How many badges I have out of all, and how many at each level: what my collection weighs. */
-function Summary({ badges }: { badges: Badge[] }) {
+/**
+ * How many badges I have out of all, and how many at each level: what my collection weighs. A
+ * level is also a filter of the grid (#315): a tap shows only its badges, another one all of them.
+ */
+function Summary({
+  badges,
+  tier: chosen,
+  onTier,
+}: {
+  badges: Badge[];
+  tier: TierFilter | null;
+  onTier: (tier: TierFilter | null) => void;
+}) {
   const unlocked = badges.filter((badge) => badge.level > 0).length;
   const { tiers, single } = tierCounts(badges);
   return (
@@ -219,45 +278,74 @@ function Summary({ badges }: { badges: Badge[] }) {
         />
       </View>
       <View className="flex-row flex-wrap gap-2">
-        {TIERS.map((tier) => (
-          <View
+        {[...TIERS, 'SINGLE' as const].map((tier) => (
+          <TierPill
             key={tier}
-            accessible
-            accessibilityLabel={`${tiers[tier]} en ${TIER_LABELS[tier]}`}
-            className={`flex-row items-center gap-1.5 rounded-full bg-raised px-2.5 py-1 ${
-              tiers[tier] === 0 ? 'opacity-50' : ''
-            }`}
-          >
-            <View className={`h-3 w-3 rounded-full ${TIER_FILL[tier]}`} />
-            <Text className="font-body-semibold text-xs text-ink">
-              {TIER_LABELS[tier]} {tiers[tier]}
-            </Text>
-          </View>
+            tier={tier}
+            count={tier === 'SINGLE' ? single : tiers[tier]}
+            selected={chosen === tier}
+            onPress={() => onTier(chosen === tier ? null : tier)}
+          />
         ))}
-        <View
-          accessible
-          accessibilityLabel={`${single} badges sans palier`}
-          className="flex-row items-center gap-1.5 rounded-full bg-raised px-2.5 py-1"
-        >
-          <View className="h-3 w-3 rounded-full border-2 border-highlight bg-on-highlight" />
-          <Text className="font-body-semibold text-xs text-ink">Sans palier {single}</Text>
-        </View>
       </View>
       <Text className="font-body text-sm leading-5 text-ink-muted">
-        Ils se débloquent tout seuls à chaque match validé. Touche un badge pour voir comment
-        l’obtenir.
+        Touche un rang pour ne voir que ses badges, et un badge pour voir comment l’obtenir.
       </Text>
     </View>
+  );
+}
+
+/** A level with how many badges I have there; chosen, it lights up and shows how to undo it. */
+function TierPill({
+  tier,
+  count,
+  selected,
+  onPress,
+}: {
+  tier: TierFilter;
+  count: number;
+  selected: boolean;
+  onPress: () => void;
+}) {
+  const { colors } = useTheme();
+  const label = tier === 'SINGLE' ? 'Sans palier' : TIER_LABELS[tier];
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${label}, ${count} badge${count > 1 ? 's' : ''}`}
+      accessibilityHint={selected ? 'Montre tous les rangs' : 'Ne montre que ce rang'}
+      accessibilityState={{ selected }}
+      onPress={onPress}
+      className={`min-h-9 flex-row items-center gap-1.5 rounded-full border px-3 ${
+        selected ? 'border-brand bg-brand' : 'border-line bg-raised active:border-brand'
+      } ${count === 0 && !selected ? 'opacity-60' : ''}`}
+    >
+      <View
+        className={`h-3 w-3 rounded-full ${
+          tier === 'SINGLE'
+            ? 'border-2 border-highlight bg-on-highlight'
+            : selected
+              ? `border border-on-highlight ${TIER_FILL[tier]}`
+              : TIER_FILL[tier]
+        }`}
+      />
+      <Text className={`font-body-semibold text-xs ${selected ? 'text-on-brand' : 'text-ink'}`}>
+        {label} {count}
+      </Text>
+      {selected ? <X size={13} color={colors['on-brand']} strokeWidth={3} /> : null}
+    </Pressable>
   );
 }
 
 /** Every badge, or one family, each with how many I have of it. */
 function Filters({
   badges,
+  tier,
   value,
   onChange,
 }: {
   badges: Badge[];
+  tier: TierFilter | null;
   value: BadgeFilter;
   onChange: (filter: BadgeFilter) => void;
 }) {
@@ -269,10 +357,10 @@ function Filters({
       value={value}
       onChange={onChange}
       fit="content"
-      options={filterCounts(badges).map((option) => ({
+      options={filterCounts(badges, tier).map((option) => ({
         value: option.filter,
         label: option.label,
-        detail: `${option.unlocked}/${option.total}`,
+        detail: tier ? String(option.unlocked) : `${option.unlocked}/${option.total}`,
       }))}
     />
   );

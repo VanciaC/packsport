@@ -2,9 +2,9 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Animated, Easing, Modal, Pressable, Text, View } from 'react-native';
 
 import { palette, ThemeScope, useTheme } from '@/shared/theme';
-import { Icon, NATIVE_DRIVER, useReducedMotion } from '@/shared/ui';
+import { Icon, NATIVE_DRIVER, rayAngles, sparks, useReducedMotion } from '@/shared/ui';
 
-import { DEFAULT_SKIN, rayAngles, sparks, type CardSkin } from '../model/cardSkin';
+import { DEFAULT_SKIN, type CardSkin } from '../model/cardSkin';
 import { cardFrame, InnerFrame } from './CardFrame';
 
 /** A layer over the whole stage, centred: the rays and sparks hang from its middle. */

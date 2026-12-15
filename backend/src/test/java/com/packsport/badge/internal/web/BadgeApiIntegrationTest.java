@@ -118,6 +118,23 @@ class BadgeApiIntegrationTest {
     }
 
     @Test
+    void anUnlockedBadgeSaysWhyAndCommentsIt() {
+        validate();
+
+        MvcTestResult mine = get(alice, "/api/me/badges?sportCode=FOOTBALL");
+        assertThat(mine).bodyJson().extractingPath("$[?(@.code == 'FIRST_MATCH')].reason").asArray()
+                .containsExactly("Tu as joué ton premier match validé.");
+        assertThat(mine).bodyJson().extractingPath("$[?(@.code == 'FIRST_MATCH')].comment").asArray()
+                .doesNotContainNull();
+        // Nothing before it is unlocked: a secret badge would give itself away.
+        assertThat(mine).bodyJson().extractingPath("$[?(@.level == 0)].reason").asArray().containsOnlyNulls();
+        assertThat(mine).bodyJson().extractingPath("$[?(@.level == 0)].comment").asArray().containsOnlyNulls();
+        // It speaks to the player: not to who visits their profile.
+        assertThat(mvc.get().uri("/api/public/players/" + alice + "/badges?sportCode=FOOTBALL").exchange())
+                .bodyJson().extractingPath("$[*].reason").asArray().containsOnlyNulls();
+    }
+
+    @Test
     void lookingAtThemMakesThemSeen() {
         validate();
         get(alice, "/api/me/badges?sportCode=FOOTBALL");

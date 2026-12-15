@@ -17,6 +17,8 @@ function badge(overrides: Partial<Badge>): Badge {
     atout: null,
     unlockedAt: '2026-12-01T10:00:00Z',
     isNew: false,
+    reason: null,
+    comment: null,
     ...overrides,
   };
 }

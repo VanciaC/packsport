@@ -28,6 +28,9 @@ export type Badge = {
   atout: string | null;
   unlockedAt: string | null;
   isNew: boolean;
+  /** Why I have it, and what the app says about it (#315); null while locked, or on a profile. */
+  reason: string | null;
+  comment: string | null;
 };
 
 export const FAMILY_LABELS: Record<BadgeFamily, string> = {
@@ -101,8 +104,17 @@ export const TIERS: readonly BadgeTier[] = [
   'LEGEND',
 ];
 
+/** The filter by level (#315): one level, or the unlocked badges that have none. */
+export type TierFilter = BadgeTier | 'SINGLE';
+
+/** An unlocked badge of that level; every badge, locked ones included, without a filter. */
+export function ofTier(badge: Badge, tier: TierFilter | null): boolean {
+  if (tier === null) return true;
+  return badge.level > 0 && (badge.tier ?? 'SINGLE') === tier;
+}
+
 /** How high a badge stands: 0 locked, 1 unlocked with one level, then 2 (bronze) to 7 (legend). */
-function rank(badge: Badge): number {
+export function rank(badge: Badge): number {
   if (badge.level === 0) return 0;
   return badge.tier ? TIERS.indexOf(badge.tier) + 2 : 1;
 }
@@ -112,11 +124,15 @@ function rank(badge: Badge): number {
  * then the ones to unlock, the closest first, the secrets still hidden last. The catalogue's own
  * order breaks the ties, so the grid doesn't reshuffle from one visit to the next.
  */
-export function showcase(badges: Badge[], filter: BadgeFilter): Badge[] {
+export function showcase(
+  badges: Badge[],
+  filter: BadgeFilter,
+  tier: TierFilter | null = null,
+): Badge[] {
   const order = new Map(badges.map((badge, index) => [badge, index]));
   const closeness = (badge: Badge) => (badge.secret ? -1 : (progressRatio(badge) ?? 0));
   return badges
-    .filter((badge) => filter === 'ALL' || badge.family === filter)
+    .filter((badge) => (filter === 'ALL' || badge.family === filter) && ofTier(badge, tier))
     .sort(
       (a, b) =>
         rank(b) - rank(a) ||
@@ -125,12 +141,16 @@ export function showcase(badges: Badge[], filter: BadgeFilter): Badge[] {
     );
 }
 
-/** The filters with how many I unlocked out of how many there are: "Progression 7 / 11". */
+/**
+ * The filters with how many I unlocked out of how many there are: "Progression 7 / 11"; with a
+ * level chosen (#315), how many I have at that level.
+ */
 export function filterCounts(
   badges: Badge[],
+  tier: TierFilter | null = null,
 ): { filter: BadgeFilter; label: string; unlocked: number; total: number }[] {
   const count = (list: Badge[]) => ({
-    unlocked: list.filter((badge) => badge.level > 0).length,
+    unlocked: list.filter((badge) => badge.level > 0 && ofTier(badge, tier)).length,
     total: list.length,
   });
   return [
@@ -156,6 +176,13 @@ export function tierCounts(badges: Badge[]): { tiers: Record<BadgeTier, number>;
 }
 
 export const newBadges = (badges: Badge[]) => badges.filter((badge) => badge.isNew);
+
+/** "Aucun badge Diamant dans Progression.": a level I have nothing at yet. */
+export function emptyTierText(tier: TierFilter, filter: BadgeFilter): string {
+  const level = tier === 'SINGLE' ? 'sans palier' : TIER_LABELS[tier];
+  const where = filter === 'ALL' ? '' : ` dans ${FAMILY_LABELS[filter]}`;
+  return `Pas encore de badge ${level}${where}. Il ne tient qu’à toi.`;
+}
 
 /** The row of "Du nouveau !": "Nouveau badge !" with its name, or how many. */
 export function badgeNews(

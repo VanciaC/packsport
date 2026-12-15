@@ -79,7 +79,22 @@ export function BadgeDetail({ badge, onClose }: { badge: Badge; onClose: () => v
               </View>
             ) : null}
 
-            <Text className="text-center font-body text-base leading-6 text-ink">{goal}</Text>
+            {badge.reason && badge.comment ? (
+              // What the ceremony said when it was unlocked (#315), to read again.
+              <View className="w-full gap-1 rounded-2xl bg-raised px-4 py-3">
+                <Text className="text-center font-body-semibold text-sm leading-5 text-ink">
+                  {badge.reason}
+                </Text>
+                <Text className="text-center font-body text-sm leading-5 text-ink-muted">
+                  {badge.comment}
+                </Text>
+              </View>
+            ) : null}
+
+            {/* A badge with one level, once unlocked, has nothing left to aim for. */}
+            {badge.reason && badge.levels === 1 ? null : (
+              <Text className="text-center font-body text-base leading-6 text-ink">{goal}</Text>
+            )}
 
             {ratio !== null ? (
               <View className="w-full gap-1.5">
