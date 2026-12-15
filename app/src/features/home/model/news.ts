@@ -18,6 +18,8 @@ export type NewsInput = {
   cardNews: 'nouvelle carte' | 'nouvelles notes' | null;
   /** #56: badges unlocked since the last visit to "Mes badges", as a row; null for none. */
   badgeNews: { label: string; detail: string; count: number } | null;
+  /** #300: card rewards unlocked since the last visit to "Personnaliser ma carte"; null for none. */
+  rewardNews: { label: string; detail: string; count: number } | null;
   matchInvitations: number;
   challengesReceived: number;
   /** #270: matches where a team I manage was declared the opponent, to confirm. */
@@ -76,6 +78,16 @@ export function homeNews(input: NewsInput): NewsItem[] {
       detail: input.badgeNews.detail,
       badge: input.badgeNews.count > 1 ? input.badgeNews.count : 0,
       href: '/card?section=badges',
+    });
+  }
+  if (input.rewardNews) {
+    items.push({
+      key: 'rewards',
+      icon: 'card',
+      label: input.rewardNews.label,
+      detail: input.rewardNews.detail,
+      badge: input.rewardNews.count > 1 ? input.rewardNews.count : 0,
+      href: '/card-look',
     });
   }
   if (input.challengesReceived > 0) {

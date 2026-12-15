@@ -1,20 +1,63 @@
-import { cardSkin, CARD_SKINS, DEFAULT_SKIN, rayAngles, sparks } from './cardSkin';
+import { contrastRatio, palette, toRgbChannels, type ColorToken } from '@/shared/theme/palette';
+
+import {
+  ACCENTS,
+  BACKGROUNDS,
+  cardSkin,
+  DEFAULT_SKIN,
+  FRAMES,
+  rayAngles,
+  sparks,
+} from './cardSkin';
 
 describe('cardSkin', () => {
-  it('finds a skin by its id', () => {
-    expect(cardSkin('classic')).toBe(CARD_SKINS.classic);
+  it('puts together the pieces the player picked', () => {
+    const skin = cardSkin({ background: 'NET', frame: 'LEGEND', accent: 'BLUE' });
+    expect(skin.background).toBe(BACKGROUNDS.NET);
+    expect(skin.frame).toBe(FRAMES.LEGEND);
+    expect(skin.accent).toBe(ACCENTS.BLUE);
+    // The ceremony takes the light of the frame.
+    expect(skin.reveal.light).toBe('legend');
   });
 
-  it('falls back to the default skin for an unknown or missing id', () => {
-    expect(cardSkin('gold-2031')).toBe(DEFAULT_SKIN);
-    expect(cardSkin(null)).toBe(DEFAULT_SKIN);
-    expect(cardSkin(undefined)).toBe(DEFAULT_SKIN);
-    // Not a key of any object: "toString" is no skin.
-    expect(cardSkin('toString')).toBe(DEFAULT_SKIN);
+  it('falls back to the default piece for an unknown or missing code', () => {
+    expect(cardSkin(null)).toEqual(DEFAULT_SKIN);
+    expect(cardSkin({ background: 'MOON', frame: 'GOLD' })).toEqual(cardSkin({ frame: 'GOLD' }));
+    // Not a key of any object: "toString" is no frame.
+    expect(cardSkin({ frame: 'toString' })).toEqual(DEFAULT_SKIN);
+  });
+});
+
+/** `token` printed at `opacity` over the card, as a hex value. */
+function printed(colors: Record<ColorToken, string>, token: ColorToken, opacity: number): string {
+  const over = toRgbChannels(colors[token]).split(' ').map(Number);
+  const under = toRgbChannels(colors.surface).split(' ').map(Number);
+  return `#${under
+    .map((channel, index) => Math.round(channel * (1 - opacity) + over[index]! * opacity))
+    .map((channel) => channel.toString(16).padStart(2, '0'))
+    .join('')}`;
+}
+
+describe.each(['light', 'dark'] as const)('the card stays readable, %s theme', (scheme) => {
+  const colors = palette[scheme];
+  const texts: ColorToken[] = [
+    'ink',
+    'ink-muted',
+    ...Object.values(ACCENTS).map((accent) => accent.text),
+  ];
+
+  test.each(Object.entries(BACKGROUNDS))('every text on the background %s', (_code, look) => {
+    for (const token of look.tokens) {
+      for (const text of texts) {
+        expect(
+          contrastRatio(colors[text], printed(colors, token, look.opacity)),
+        ).toBeGreaterThanOrEqual(4.5);
+      }
+    }
   });
 
-  it('gives every skin its own id', () => {
-    for (const [id, skin] of Object.entries(CARD_SKINS)) expect(skin.id).toBe(id);
+  test.each(Object.entries(ACCENTS))('the overall rating on the accent %s', (_code, accent) => {
+    expect(contrastRatio(colors[accent.onBlock], colors[accent.block])).toBeGreaterThanOrEqual(4.5);
   });
 });
 

@@ -13,16 +13,19 @@ export function Avatar({
   photoUri,
   size = 40,
   ring = 'brand',
+  ringColor,
 }: {
   name: string;
   photoUri?: string | null;
   size?: number;
   ring?: 'brand' | 'on-highlight' | 'surface';
+  /** A ring in a colour chosen by the player (a theme colour), over `ring`'s. */
+  ringColor?: string;
 }) {
   return (
     <View
       accessibilityLabel={name}
-      style={{ width: size, height: size }}
+      style={{ width: size, height: size, ...(ringColor ? { borderColor: ringColor } : null) }}
       className={`items-center justify-center overflow-hidden rounded-full bg-raised ${RING[ring]}`}
     >
       {photoUri ? (

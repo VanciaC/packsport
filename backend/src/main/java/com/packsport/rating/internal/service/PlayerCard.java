@@ -1,5 +1,6 @@
 package com.packsport.rating.internal.service;
 
+import com.packsport.player.CardLooks.CardLook;
 import com.packsport.player.PlayerProfile;
 import com.packsport.rating.internal.model.CardPeriod;
 
@@ -43,6 +44,7 @@ import java.util.UUID;
  *                      for another one before it counts, so signing never reveals it
  * @param earlier       US-36: the matches the card is compared with (RG-17), for the follow-up on
  *                      its back; null for a one-match card
+ * @param look          #300: the background, frame and accent colour the player picked
  */
 public record PlayerCard(
         PlayerProfile player,
@@ -64,7 +66,8 @@ public record PlayerCard(
         Lock lock,
         List<SignedRating> signedRatings,
         boolean anonymousWaiting,
-        Earlier earlier) {
+        Earlier earlier,
+        CardLook look) {
 
     /**
      * US-36: what the player did in the matches the card is compared with, the same window as the

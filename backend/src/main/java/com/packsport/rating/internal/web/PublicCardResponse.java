@@ -1,5 +1,6 @@
 package com.packsport.rating.internal.web;
 
+import com.packsport.player.CardLooks.CardLook;
 import com.packsport.player.Sex;
 import com.packsport.player.StrongFoot;
 import com.packsport.rating.internal.model.CardPeriod;
@@ -43,7 +44,8 @@ record PublicCardResponse(
         List<StatTotalResponse> stats,
         Integer manOfTheMatch,
         RecordResponse record,
-        Sex sex) {
+        Sex sex,
+        CardLook look) {
 
     static PublicCardResponse from(PlayerCard card) {
         // The logged-in card seen by another player: it already leaves out what is the player's own.
@@ -52,6 +54,6 @@ record PublicCardResponse(
                 seen.position(), seen.strongFoot(), seen.sportCode(), seen.period(), seen.periodStart(),
                 seen.ratedBy(), seen.matchesRated(), seen.overall(), seen.overallValue(), seen.overallChange(),
                 seen.categories(), seen.fairPlay(), seen.atout(), seen.atoutTier(), seen.matchesPlayed(), seen.stats(),
-                seen.manOfTheMatch(), seen.record(), seen.sex());
+                seen.manOfTheMatch(), seen.record(), seen.sex(), seen.look());
     }
 }

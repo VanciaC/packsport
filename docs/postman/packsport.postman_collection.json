@@ -3768,6 +3768,120 @@
           }
         },
         {
+          "name": "My card rewards",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('the default pieces are unlocked', () => pm.expect(pm.response.json().rewards.filter((reward) => reward.code === 'CLASSIC' && reward.unlocked).length).to.eql(3));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/card-rewards?sportCode=FOOTBALL",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "card-rewards"
+              ],
+              "query": [
+                {
+                  "key": "sportCode",
+                  "value": "FOOTBALL"
+                }
+              ]
+            },
+            "description": "US-62 (#300): the look of your card and every reward that customises it, with what each one takes. From your badges as last read: send \"My badges\" first."
+          }
+        },
+        {
+          "name": "Change the look of my card",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/card-look/FOOTBALL",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "card-look",
+                "FOOTBALL"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"background\": \"PITCH\",\n  \"frame\": \"BRONZE\",\n  \"accent\": \"CLASSIC\"\n}"
+            },
+            "description": "US-62 (#300): the background, the frame and the accent colour, among the rewards you unlocked; CLASSIC for the default ones. Everyone sees it on your card. In the demo data, Alice has the bronze frame from her badges."
+          }
+        },
+        {
+          "name": "I looked at my card rewards",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/card-rewards/seen?sportCode=FOOTBALL",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "card-rewards",
+                "seen"
+              ],
+              "query": [
+                {
+                  "key": "sportCode",
+                  "value": "FOOTBALL"
+                }
+              ]
+            },
+            "description": "#300: none of your rewards is new any more (\"Du nouveau !\")."
+          }
+        },
+        {
           "name": "A player's badges, without a token",
           "event": [
             {
@@ -5015,6 +5129,47 @@
               }
             }
           ]
+        },
+        {
+          "name": "Wear a card reward I have not unlocked",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 400', () => pm.response.to.have.status(400));",
+                  "pm.test('says why', () => pm.expect(pm.response.json().detail).to.eql('The frame NOPE does not exist or is not unlocked'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/card-look/FOOTBALL",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "card-look",
+                "FOOTBALL"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"background\": \"CLASSIC\",\n  \"frame\": \"NOPE\",\n  \"accent\": \"CLASSIC\"\n}"
+            },
+            "description": "#300: each piece must exist and be unlocked; 400 otherwise."
+          }
         },
         {
           "name": "Change my identity without a name",

@@ -1,5 +1,6 @@
 package com.packsport.badge.internal.service;
 
+import com.packsport.badge.BadgeDirectory;
 import com.packsport.badge.internal.model.BadgeTier;
 import com.packsport.badge.internal.model.PlayerBadge;
 import com.packsport.badge.internal.repository.PlayerBadgeRepository;
@@ -133,6 +134,26 @@ public class BadgeService {
                 .findFirst()
                 .map(badge -> new BadgeTitles.BadgeTitle(found.title(),
                         BadgeTier.of(badge.getLevel(), found.thresholds().size()).map(Enum::name).orElse(null))));
+    }
+
+    /** #300: the badges the player unlocked, from what is stored; a badge gone from the catalogue is left out. */
+    @Transactional(readOnly = true)
+    public List<BadgeDirectory.UnlockedBadge> unlocked(UUID playerId, String sportCode) {
+        Map<String, BadgeRule> byCode = catalogue.stream()
+                .collect(Collectors.toMap(BadgeRule::code, Function.identity()));
+        return badges.findByPlayerIdAndSportCode(playerId, sportCode).stream()
+                .filter(badge -> byCode.containsKey(badge.getCode()))
+                .map(badge -> {
+                    BadgeRule rule = byCode.get(badge.getCode());
+                    return new BadgeDirectory.UnlockedBadge(rule.code(), rule.family().name(),
+                            BadgeTier.of(badge.getLevel(), rule.thresholds().size()).map(Enum::name).orElse(null));
+                })
+                .toList();
+    }
+
+    /** #300: the name of a badge of the catalogue. */
+    public Optional<String> titleOf(String badgeCode) {
+        return catalogue.stream().filter(rule -> rule.code().equals(badgeCode)).map(BadgeRule::title).findFirst();
     }
 
     /** The order of the badges inside a family, as spec §5 lists them. */

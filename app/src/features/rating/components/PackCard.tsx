@@ -10,8 +10,9 @@ import { apiUrl } from '@/shared/config';
 import { useTheme, type ColorToken } from '@/shared/theme';
 import { Avatar, FlipCard, Icon, Notice, type IconName, zoomFrom } from '@/shared/ui';
 
-import { CardSkinContext, cardFrame, InnerFrame, useCardSkin } from './CardFrame';
-import { DEFAULT_SKIN, type CardSkin } from '../model/cardSkin';
+import { CardBackground } from './CardBackground';
+import { CardSkinContext, cardFrame, InnerFrame, useAccent, useCardSkin } from './CardFrame';
+import { cardSkin } from '../model/cardSkin';
 import { cardAtout, footLabel, formatRating, gaugeRatio } from '../model/cardDisplay';
 import { DEFAULT_PERIOD, isOneMatch } from '../model/cardPeriod';
 import { radarLines } from '../model/myCard';
@@ -55,11 +56,8 @@ export function PackCard({
   best,
   ownCard = true,
   followUp,
-  skin = DEFAULT_SKIN,
 }: {
   card: PlayerCard;
-  /** The card's look (#304); the default one until the player can choose (#300). */
-  skin?: CardSkin;
   /** "Ton meilleur match" on the back; left out on someone else's card or one match. */
   best?: BestMatch | null;
   /** "Mon suivi" on the back (US-36): only on the player's own card. */
@@ -68,6 +66,8 @@ export function PackCard({
   ownCard?: boolean;
 }) {
   const [flipped, setFlipped] = useState(false);
+  // #300: the look its player picked, for whoever opens the card.
+  const skin = cardSkin(card.look);
   const frame = useRef<ComponentRef<typeof View>>(null);
 
   useEffect(() => {
@@ -148,6 +148,7 @@ function Face({
       className={`flex-1 gap-5 px-6 pb-4 pt-7 ${frame.className}`}
       style={frame.style}
     >
+      <CardBackground look={skin.background} radius={skin.frame.radius - 4} />
       <InnerFrame skin={skin} />
       {children}
       <Pressable
@@ -171,7 +172,8 @@ function Face({
  */
 function Atout({ title, tier }: { title: string; tier: BadgeTier | null }) {
   const { colors } = useTheme();
-  const line = tier ? colors[TIER_TOKEN[tier]] : colors.highlight;
+  const accent = useAccent();
+  const line = tier ? colors[TIER_TOKEN[tier]] : accent.block;
   return (
     <View className="flex-row items-center gap-3">
       <FadingLine towards="left" color={line} />
@@ -182,7 +184,8 @@ function Atout({ title, tier }: { title: string; tier: BadgeTier | null }) {
       ) : (
         <Text
           numberOfLines={1}
-          className="shrink font-display-bold text-xl uppercase tracking-[2px] text-brand"
+          className="shrink font-display-bold text-xl uppercase tracking-[2px]"
+          style={{ color: accent.text }}
         >
           {title}
         </Text>
@@ -220,7 +223,7 @@ function FadingLine({ towards, color }: { towards: 'left' | 'right'; color: stri
 }
 
 function Front({ card, onFlip }: { card: PlayerCard; onFlip: () => void }) {
-  const { colors } = useTheme();
+  const accent = useAccent();
   const lines = radarLines(card);
   const star = bestIndex(lines);
   const atout = cardAtout(card.atout);
@@ -245,8 +248,8 @@ function Front({ card, onFlip }: { card: PlayerCard; onFlip: () => void }) {
 
       {/* The photo overlaps the row above: the block and the position frame it. */}
       <View className="-mt-7 items-center gap-1">
-        <View className="rounded-full border border-highlight/30 p-1.5">
-          <Avatar name={name} photoUri={apiUrl(card.photoUrl)} size={100} ring="brand" />
+        <View className="rounded-full border p-1.5" style={{ borderColor: `${accent.block}4D` }}>
+          <Avatar name={name} photoUri={apiUrl(card.photoUrl)} size={100} ringColor={accent.text} />
         </View>
         <Text
           numberOfLines={1}
@@ -280,18 +283,18 @@ function Front({ card, onFlip }: { card: PlayerCard; onFlip: () => void }) {
             >
               <Text
                 numberOfLines={1}
-                className={`min-w-0 flex-1 font-display-bold text-base uppercase tracking-wide ${
-                  starred ? 'text-brand' : 'text-ink-muted'
-                }`}
+                className="min-w-0 flex-1 font-display-bold text-base uppercase tracking-wide text-ink-muted"
+                style={starred ? { color: accent.text } : undefined}
               >
                 {line.name}
               </Text>
               <View className="flex-row items-center gap-1">
-                {starred ? <Icon name="star" size={15} color={colors.brand} /> : null}
+                {starred ? <Icon name="star" size={15} color={accent.text} /> : null}
                 <Text
                   className={`font-display-bold text-[22px] ${
-                    starred ? 'text-brand' : line.shown ? 'text-ink' : 'text-ink-muted'
+                    line.shown ? 'text-ink' : 'text-ink-muted'
                   }`}
+                  style={starred ? { color: accent.text } : undefined}
                 >
                   {formatRating(line.value)}
                 </Text>
@@ -351,14 +354,19 @@ function TrendLegend({ trend }: { trend: Trend }) {
  */
 function OverallBlock({ value, trend }: { value: number | null | undefined; trend: Trend | null }) {
   const ratio = gaugeRatio(value);
+  const accent = useAccent();
   return (
     <View
       accessible
       accessibilityLabel={`Note globale : ${
         value === null || value === undefined ? 'pas encore assez de notes' : formatRating(value)
       }${trend?.badge ? `, ${trend.spoken.toLowerCase()}` : ''}`}
-      className="ml-1.5 h-[88px] w-[88px] items-center justify-center rounded-xl border-b-4 border-on-highlight/25 bg-highlight pb-2"
-      style={{ transform: [{ skewX: SLANT }] }}
+      className="ml-1.5 h-[88px] w-[88px] items-center justify-center rounded-xl border-b-4 pb-2"
+      style={{
+        transform: [{ skewX: SLANT }],
+        backgroundColor: accent.block,
+        borderBottomColor: `${accent.onBlock}40`,
+      }}
     >
       {/* No sticker when nothing moved: the legend says so. */}
       {trend?.badge && trend.tone !== 'steady' ? (
@@ -370,13 +378,27 @@ function OverallBlock({ value, trend }: { value: number | null | undefined; tren
         </View>
       ) : null}
       <View className="items-center" style={{ transform: [{ skewX: UNSLANT }] }}>
-        <Text className="font-display-bold text-[46px] leading-[44px] text-on-highlight">
+        <Text
+          className="font-display-bold text-[46px] leading-[44px]"
+          style={{ color: accent.onBlock }}
+        >
           {formatRating(value)}
         </Text>
-        <Text className="font-body-bold text-[9px] tracking-[2px] text-on-highlight">GLOBALE</Text>
+        <Text
+          className="font-body-bold text-[9px] tracking-[2px]"
+          style={{ color: accent.onBlock }}
+        >
+          GLOBALE
+        </Text>
       </View>
-      <View className="absolute bottom-2 left-2.5 right-2.5 h-1 overflow-hidden rounded-sm bg-on-highlight/20">
-        <View className="h-full rounded-sm bg-on-highlight" style={{ width: `${ratio * 100}%` }} />
+      <View
+        className="absolute bottom-2 left-2.5 right-2.5 h-1 overflow-hidden rounded-sm"
+        style={{ backgroundColor: `${accent.onBlock}33` }}
+      >
+        <View
+          className="h-full rounded-sm"
+          style={{ width: `${ratio * 100}%`, backgroundColor: accent.onBlock }}
+        />
       </View>
     </View>
   );
@@ -457,6 +479,7 @@ function BackTabs({
   onChange: (tab: BackTab) => void;
   signedCount: number;
 }) {
+  const accent = useAccent();
   const tabs: { value: BackTab; label: string; count?: number }[] = [
     { value: 'signed', label: 'Avis du vestiaire', count: signedCount },
     { value: 'tracking', label: 'Mon suivi' },
@@ -479,22 +502,19 @@ function BackTabs({
             <View className="flex-row items-center gap-1.5">
               <Text
                 numberOfLines={1}
-                className={`font-display-bold text-[17px] uppercase tracking-wide ${
-                  selected ? 'text-brand' : 'text-ink-muted'
-                }`}
+                className="font-display-bold text-[17px] uppercase tracking-wide text-ink-muted"
+                style={selected ? { color: accent.text } : undefined}
               >
                 {item.label}
               </Text>
               {item.count !== undefined ? (
                 <View
-                  className={`min-w-5 items-center rounded-md px-1 ${
-                    selected ? 'bg-highlight' : 'bg-raised'
-                  }`}
+                  className="min-w-5 items-center rounded-md bg-raised px-1"
+                  style={selected ? { backgroundColor: accent.block } : undefined}
                 >
                   <Text
-                    className={`font-body-bold text-[11px] leading-4 ${
-                      selected ? 'text-on-highlight' : 'text-ink-muted'
-                    }`}
+                    className="font-body-bold text-[11px] leading-4 text-ink-muted"
+                    style={selected ? { color: accent.onBlock } : undefined}
                   >
                     {item.count}
                   </Text>
@@ -502,8 +522,11 @@ function BackTabs({
               ) : null}
             </View>
             <View
-              className={`h-[3px] rounded-full ${selected ? 'bg-highlight' : 'bg-transparent'}`}
-              style={{ transform: [{ skewX: '-20deg' }] }}
+              className="h-[3px] rounded-full"
+              style={{
+                transform: [{ skewX: '-20deg' }],
+                backgroundColor: selected ? accent.block : 'transparent',
+              }}
             />
           </Pressable>
         );
@@ -630,7 +653,7 @@ function RemarkRow({ remark }: { remark: Remark }) {
  * player did as chips, the rating.
  */
 function BestMatchTicket({ best }: { best: BestMatch }) {
-  const { colors } = useTheme();
+  const accent = useAccent();
   return (
     <Pressable
       accessibilityRole="link"
@@ -639,36 +662,43 @@ function BestMatchTicket({ best }: { best: BestMatch }) {
         zoomFrom(event);
         router.navigate({ pathname: '/match-card', params: { matchId: best.matchId } });
       }}
-      className="gap-2 rounded-2xl border border-highlight/40 bg-canvas px-3 pb-2.5 pt-2 active:opacity-70"
+      className="gap-2 rounded-2xl border bg-canvas px-3 pb-2.5 pt-2 active:opacity-70"
+      style={{ borderColor: `${accent.block}66` }}
     >
       <View className="flex-row items-center justify-between gap-2">
         <View className="shrink flex-row items-center gap-1">
-          <Icon name="star" size={13} color={colors.brand} strokeWidth={2.4} />
+          <Icon name="star" size={13} color={accent.text} strokeWidth={2.4} />
           <Text
             numberOfLines={1}
-            className="font-body-bold text-[11px] uppercase tracking-wide text-brand"
+            className="font-body-bold text-[11px] uppercase tracking-wide"
+            style={{ color: accent.text }}
           >
             Ton meilleur match
           </Text>
         </View>
         <View className="flex-row items-center">
-          <Text className="font-body-semibold text-[11px] text-brand">Carte du match</Text>
-          <Icon name="chevron-right" size={14} color={colors.brand} strokeWidth={2.4} />
+          <Text className="font-body-semibold text-[11px]" style={{ color: accent.text }}>
+            Carte du match
+          </Text>
+          <Icon name="chevron-right" size={14} color={accent.text} strokeWidth={2.4} />
         </View>
       </View>
       <View className="flex-row items-center gap-2.5">
         <View
-          className="h-[50px] w-[42px] items-center justify-center rounded-lg bg-highlight"
-          style={{ transform: [{ skewX: '-8deg' }] }}
+          className="h-[50px] w-[42px] items-center justify-center rounded-lg"
+          style={{ backgroundColor: accent.block, transform: [{ skewX: '-8deg' }] }}
         >
           <View className="items-center" style={{ transform: [{ skewX: '8deg' }] }}>
-            <Text className="font-display-bold text-xl leading-5 text-on-highlight">
+            <Text className="font-display-bold text-xl leading-5" style={{ color: accent.onBlock }}>
               {best.day}
             </Text>
-            <Text className="font-display-bold text-[11px] uppercase leading-3 text-on-highlight">
+            <Text
+              className="font-display-bold text-[11px] uppercase leading-3"
+              style={{ color: accent.onBlock }}
+            >
               {best.month}
             </Text>
-            <Text className="font-body-bold text-[9px] leading-3 text-on-highlight">
+            <Text className="font-body-bold text-[9px] leading-3" style={{ color: accent.onBlock }}>
               {best.year}
             </Text>
           </View>
@@ -688,7 +718,9 @@ function BestMatchTicket({ best }: { best: BestMatch }) {
           ) : null}
         </View>
         <View className="items-center">
-          <Text className="font-display-bold text-[28px] leading-7 text-brand">{best.rating}</Text>
+          <Text className="font-display-bold text-[28px] leading-7" style={{ color: accent.text }}>
+            {best.rating}
+          </Text>
           <Text className="font-body text-[10px] text-ink-muted">de moyenne</Text>
         </View>
       </View>
@@ -715,8 +747,12 @@ function ListFade() {
 }
 
 function BackTitle({ children }: { children: string }) {
+  const accent = useAccent();
   return (
-    <Text className="font-display-bold text-[17px] uppercase tracking-wide text-brand">
+    <Text
+      className="font-display-bold text-[17px] uppercase tracking-wide"
+      style={{ color: accent.text }}
+    >
       {children}
     </Text>
   );
@@ -745,6 +781,7 @@ function Tile({
 
 /** A signer, the overall they gave, and their rating per category in small columns, all of them seen. */
 function SignedRow({ rating }: { rating: SignedRating }) {
+  const accent = useAccent();
   const name = rating.raterName ?? '';
   const scores = signedScoreRows(rating);
   return (
@@ -773,8 +810,8 @@ function SignedRow({ rating }: { rating: SignedRating }) {
           </View>
         ) : null}
       </View>
-      <View className="rounded-lg bg-highlight px-2 py-0.5">
-        <Text className="font-display-bold text-lg text-on-highlight">
+      <View className="rounded-lg px-2 py-0.5" style={{ backgroundColor: accent.block }}>
+        <Text className="font-display-bold text-lg" style={{ color: accent.onBlock }}>
           {formatRating(rating.overall)}
         </Text>
       </View>

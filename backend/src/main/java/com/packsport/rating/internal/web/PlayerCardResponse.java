@@ -1,5 +1,6 @@
 package com.packsport.rating.internal.web;
 
+import com.packsport.player.CardLooks.CardLook;
 import com.packsport.player.StrongFoot;
 import com.packsport.rating.internal.model.CardPeriod;
 import com.packsport.rating.internal.service.CardScale;
@@ -48,6 +49,8 @@ import java.util.UUID;
  * @param earlier       US-36: what the player did in the matches the card is compared with (the
  *                      window of {@code overallChange}), for the follow-up on the back of their
  *                      own card; null on someone else's card and on a one-match card
+ * @param look          #300: the codes of the background, frame and accent colour the player picked,
+ *                      CLASSIC for the default ones
  */
 record PlayerCardResponse(
         UUID playerId,
@@ -77,7 +80,8 @@ record PlayerCardResponse(
         LockedMatchResponse lockedMatch,
         List<SignedRatingResponse> signedRatings,
         boolean anonymousWaiting,
-        EarlierResponse earlier) {
+        EarlierResponse earlier,
+        CardLook look) {
 
     /**
      * @param matchesPlayed matches played in the compared window, rated or not
@@ -147,7 +151,8 @@ record PlayerCardResponse(
                 ownCard && card.lock() != null ? lockedMatch(card.lock()) : null,
                 ownCard ? card.signedRatings().stream().map(PlayerCardResponse::signedRating).toList() : List.of(),
                 ownCard && card.anonymousWaiting(),
-                ownCard && card.earlier() != null ? earlier(card.earlier()) : null);
+                ownCard && card.earlier() != null ? earlier(card.earlier()) : null,
+                card.look());
     }
 
     private static List<StatTotalResponse> totals(Map<String, Integer> totals) {
