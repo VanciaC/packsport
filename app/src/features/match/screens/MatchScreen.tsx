@@ -43,6 +43,7 @@ import { GuestClaimsPanel } from '../components/GuestClaimsPanel';
 import { LineupPanel } from '../components/LineupPanel';
 import { MatchInvitePanel } from '../components/MatchInvitePanel';
 import { OpponentNote } from '../components/OpponentNote';
+import { ScoreContestNote } from '../components/ScoreContestNote';
 import { StatBudget, StatCounter } from '../components/StatEntry';
 import { ValidationNote } from '../components/ValidationNote';
 import { matchStatus, matchWhen, outcome, sideLabel } from '../model/matchDisplay';
@@ -192,11 +193,15 @@ function Sheet({
     validatedAt: stored.validatedAt,
     validatesAt: stored.validatesAt,
     score: stored.score?.periods,
+    scoreContest: match.scoreContest,
   });
   const locked = status.tone === 'done';
-  // The score and the stats can be entered by a manager, from kickoff until the match is validated.
+  // #297: both teams disagree on the score: it and the stats wait for their agreement.
+  const contested = status.tone === 'contested';
+  // The score can be entered by a manager, from kickoff until the match is validated; against a
+  // confirmed team, the opponent contests it instead of correcting it (#297).
   const upcoming = isUpcoming(match);
-  const editing = manages.size > 0 && !locked && !upcoming;
+  const editing = match.canEnterScore === true;
   const scoreChanged = savedScore?.a !== score.a || savedScore?.b !== score.b;
 
   const doValidate = async () => {
@@ -323,7 +328,7 @@ function Sheet({
 
   const statsOf = (side: Side) => {
     const view = side === 'A' ? match.sideA : match.sideB;
-    const managed = manages.has(side) && !locked;
+    const managed = manages.has(side) && !locked && !contested;
     // Steppers to enter the stats, or the numbers once entered.
     const editable = managed && savedScore !== null;
     const problem = managed ? statsProblem(lines, side, savedScore) : null;
@@ -458,7 +463,7 @@ function Sheet({
   // locks the result, deleting removes the match with its stats and the ratings given on it.
   const creatorActions = match.createdByMe ? (
     <View className="flex-row flex-wrap items-center gap-2">
-      {!locked && !upcoming ? (
+      {!locked && !upcoming && !contested ? (
         <ConfirmButton
           label="Valider le match"
           title="Valider le match ?"
@@ -508,8 +513,13 @@ function Sheet({
       {/* Under the board, where the score and the stats are entered (#45). */}
       {/* #270: the opponent team picked by its code, or why the match is not verified. */}
       <OpponentNote match={stored} />
-      {upcoming ? null : (
-        <ValidationNote stage={locked ? 'validated' : 'open'} validatesAt={stored.validatesAt} />
+      {/* #297: contesting the score, answering, or waiting for the other team. */}
+      <ScoreContestNote match={match} />
+      {upcoming || contested ? null : (
+        <ValidationNote
+          stage={locked ? 'validated' : match.scoreAgreed ? 'agreed' : 'open'}
+          validatesAt={stored.validatesAt}
+        />
       )}
       <Columns>
         <>{statsOf(leftKey)}</>

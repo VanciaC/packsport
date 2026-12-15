@@ -1,9 +1,9 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react';
-import { Animated, Pressable, ScrollView, Text, View } from 'react-native';
+import { Animated, Pressable, Text, View } from 'react-native';
 
 import { agree, agreeAll, type Sex } from '@/shared/grammar';
 import { useTheme } from '@/shared/theme';
-import { Avatar, Icon, NATIVE_DRIVER, useReducedMotion } from '@/shared/ui';
+import { Avatar, Icon, NATIVE_DRIVER, useReducedMotion, SideScroll } from '@/shared/ui';
 
 import type { TeammateStatus } from '../model/rateMatch';
 
@@ -69,7 +69,7 @@ export function ProgressAvatars({
   const opponents = players.slice(opponentFrom);
   return (
     <View className="flex-row flex-wrap items-center justify-between gap-3">
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} className="flex-shrink">
+      <SideScroll className="max-w-full shrink">
         {/* Each group has its title above its tiles, so both titles sit on the same line. */}
         <View className="flex-row gap-3 px-1 pb-2">
           <SquadGroup
@@ -93,7 +93,7 @@ export function ProgressAvatars({
             </>
           ) : null}
         </View>
-      </ScrollView>
+      </SideScroll>
       {action}
     </View>
   );

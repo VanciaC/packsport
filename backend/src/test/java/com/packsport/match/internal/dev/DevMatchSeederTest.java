@@ -40,12 +40,13 @@ class DevMatchSeederTest {
 
     /**
      * The recent matches of this seeder: not the one waiting for its opponent team
-     * (DevOpponentRequestSeeder, #270), nor Alice's older season (#56).
+     * (DevOpponentRequestSeeder, #270), the contested one (DevScoreContestSeeder, #297), nor Alice's older season (#56).
      */
     private List<Match> seeded() {
         Instant seasonEnd = Instant.now().minus(Duration.ofDays(110));
         return matches.findAll().stream()
-                .filter(match -> !match.isAwaitingOpponent() && match.getPlayedAt().isAfter(seasonEnd))
+                .filter(match -> !match.isAwaitingOpponent() && !match.isScoreContested())
+                .filter(match -> match.getPlayedAt().isAfter(seasonEnd))
                 .toList();
     }
 
@@ -124,9 +125,10 @@ class DevMatchSeederTest {
 
     @Test
     void doesNothingWhenMatchesExist() {
-        // Its 7 matches, Alice's older season (#56), and the demo opponent request (#270).
+        // Its 7 matches, Alice's older season (#56), the demo opponent request (#270) and
+        // the demo score contest (#297).
         seeder.run(new DefaultApplicationArguments());
 
-        assertThat(matchService.count()).isEqualTo(8 + DevMatchSeeder.ARCHIVE_WEEKS);
+        assertThat(matchService.count()).isEqualTo(9 + DevMatchSeeder.ARCHIVE_WEEKS);
     }
 }

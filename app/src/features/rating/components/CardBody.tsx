@@ -14,7 +14,7 @@ import { cardSkin } from '../model/cardSkin';
 import { evolutionText, type CardPeriod } from '../model/cardPeriod';
 import type { FollowUp } from '../model/followUp';
 import { formatGap, hasSelfView, type RadarLine } from '../model/myCard';
-import { profileLine, recordLine, type BestMatch } from '../model/packCard';
+import { profileLines, recordLine, type BestMatch } from '../model/packCard';
 import { recordSummary } from '../model/record';
 
 type PlayerCard = components['schemas']['PlayerCardResponse'];
@@ -22,11 +22,11 @@ type PlayerCard = components['schemas']['PlayerCardResponse'];
 /**
  * The body of a card page, shared by "Mon Pack", a match card from the history (US-18) and a
  * player's profile opened from a link (US-61). Since #281: the card that turns over (its back:
- * fair-play, voters, signed ratings or the follow-up, best match), the season on one line, `top` (the period
- * selector), then two folding sections: the profile (the radar chart, US-48, with the player's
+ * fair-play, voters, signed ratings or the follow-up, best match), under `top` (the period selector)
+ * and the season's stats on one line, which it filters; then two folding sections: the profile (the radar chart, US-48, with the player's
  * own view, US-30, and the chosen branch's details, RG-17) and "Bilan". `bottom` closes the page
  * (the way to the card history). On a wide window (#123, #140) the card stays on the left and the
- * radar panel, open, on the right. The page keeps the selected branch so other views follow it.
+ * season line, the radar and "Bilan", open, on the right: the whole page without scrolling. The page keeps the selected branch so other views follow it.
  */
 export function CardBody({
   card,
@@ -74,9 +74,9 @@ export function CardBody({
       <PackCard card={card} best={best} ownCard={ownCard} followUp={followUp} />
       <AnonymousWaitingNotice card={card} />
       {action}
-      <StatTotals card={card} tone="surface" withMatches />
     </>
   );
+  const season = <StatTotals card={card} tone="surface" withMatches />;
   const radar = (size?: number) => (
     <>
       <RadarChart
@@ -103,6 +103,7 @@ export function CardBody({
           {bottom}
         </View>
         <View className="min-w-[340px] flex-[1.4] gap-4 rounded-[28px] border border-line bg-surface p-6">
+          <View className="border-b border-line pb-4">{season}</View>
           {radar(280)}
           <RecordPanel card={card} />
         </View>
@@ -112,10 +113,11 @@ export function CardBody({
 
   return (
     <>
-      {cardFace}
       {top}
+      {season}
+      {cardFace}
       <View className="gap-3">
-        <Fold title={title} summary={profileLine(lines)}>
+        <Fold title={title} summary={profileLines(lines)}>
           {radar()}
         </Fold>
         <Fold title="Bilan" summary={recordLine(recordSummary(card))}>

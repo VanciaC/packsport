@@ -1,6 +1,6 @@
 /**
  * The two tabs of "Mes matchs", without React: "À venir" (challenges and matches before kickoff)
- * and "Joués" (matches to confirm and the history). What belongs to which is decided by the date
+ * and "Joués" (matches to confirm, contested scores and the history). What belongs to which is decided by the date
  * alone, so a match goes from one to the other at kickoff.
  */
 
@@ -58,6 +58,7 @@ export function focusTab(
     case 'challenges':
       return 'upcoming';
     case 'opponent-requests':
+    case 'score-contests':
       return 'played';
     case 'match-invitations':
       return invitations.length > 0 && invitations.every((invitation) => invitation.played)

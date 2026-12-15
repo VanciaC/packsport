@@ -32,12 +32,13 @@ record MatchResponse(
         Instant validatesAt,
         Instant createdAt,
         boolean verified,
-        Instant opponentAnswerBy) {
+        Instant opponentAnswerBy,
+        ScoreContest scoreContest) {
 
     /*
      * verified (#270): the opponent is an app team that confirmed it played; only then does the
      * match count in the teams' records. opponentAnswerBy: while side B's team has not answered,
-     * when its request expires; null otherwise.
+     * when its request expires; null otherwise. scoreContest (#297): null unless the score is contested.
      */
 
     /**
@@ -51,6 +52,24 @@ record MatchResponse(
      */
     record SideResponse(String name, List<UUID> playerIds, UUID referentId, UUID teamId, String crestUrl,
             String color) {
+    }
+
+    /**
+     * #297: a contested score, until both teams agree.
+     *
+     * @param proposed   the score proposed, to accept or answer with another
+     * @param answerSide the side that must answer: A is the creator, B the opponent team
+     * @param answerBy   without an agreement by then, the match is deleted
+     */
+    record ScoreContest(List<PeriodScore> proposed, Side answerSide, Instant answerBy) {
+
+        /** Null when the score is not contested. */
+        static ScoreContest of(Match match) {
+            return match.proposedScore()
+                    .map(score -> new ScoreContest(score.periods(), match.scoreAnswerSide(),
+                            match.contestEndsAt().orElseThrow()))
+                    .orElse(null);
+        }
     }
 
     /** Null in the response until somebody enters the score. */
@@ -82,7 +101,8 @@ record MatchResponse(
                 match.validatesAt(),
                 match.getCreatedAt(),
                 match.isVerified(),
-                match.opponentAnswerBy().orElse(null));
+                match.opponentAnswerBy().orElse(null),
+                ScoreContest.of(match));
     }
 
     private static SideResponse side(Match match, Side side, Map<UUID, TeamLook> looks) {

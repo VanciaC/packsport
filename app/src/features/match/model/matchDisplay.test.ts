@@ -39,6 +39,12 @@ describe('matchStatus', () => {
     );
   });
 
+  test('no countdown while the score is contested (#297)', () => {
+    expect(
+      matchStatus({ score: [{}], scoreContest: {}, validatesAt: '2026-12-03T11:30:00Z' }, now),
+    ).toEqual({ label: 'Score contesté', tone: 'contested' });
+  });
+
   test('how long until it validates itself', () => {
     expect(matchStatus({ score: [{}], validatesAt: '2026-12-03T11:30:00Z' }, now)).toEqual({
       label: 'Validation auto dans 48 h',

@@ -333,7 +333,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    post: operations['accept_3'];
+    post: operations['accept_4'];
     delete?: never;
     options?: never;
     head?: never;
@@ -414,6 +414,54 @@ export interface paths {
     get?: never;
     put: operations['skip'];
     post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/matches/{matchId}/score-contest': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['contest'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/matches/{matchId}/score-contest/accept': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['accept_3'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/matches/{matchId}/score-contest/proposal': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['propose'];
     delete?: never;
     options?: never;
     head?: never;
@@ -879,6 +927,22 @@ export interface paths {
     put: operations['changePosition'];
     post?: never;
     delete: operations['removePosition'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/me/score-contests': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['toAnswer'];
+    put?: never;
+    post?: never;
+    delete?: never;
     options?: never;
     head?: never;
     patch?: never;
@@ -1817,6 +1881,7 @@ export interface components {
       /** Format: int32 */
       playersPerSide?: number;
       score?: components['schemas']['ScoreResponse'];
+      scoreContest?: components['schemas']['ScoreContest'];
       sideA?: components['schemas']['SideResponse'];
       sideB?: components['schemas']['SideResponse'];
       sportCode?: string;
@@ -1910,7 +1975,9 @@ export interface components {
       rewards?: components['schemas']['CardRewardResponse'][];
     };
     MyMatchResponse: {
+      canContestScore?: boolean;
       canEditLineup?: ('A' | 'B')[];
+      canEnterScore?: boolean;
       canInvite?: boolean;
       canManage?: ('A' | 'B')[];
       /** Format: date-time */
@@ -1928,6 +1995,8 @@ export interface components {
       /** Format: int32 */
       playersPerSide?: number;
       score?: components['schemas']['PeriodScore'][];
+      scoreAgreed?: boolean;
+      scoreContest?: components['schemas']['ScoreContest'];
       sideA?: components['schemas']['SideView'];
       sideB?: components['schemas']['SideView'];
       sportCode?: string;
@@ -2237,6 +2306,17 @@ export interface components {
       password: string;
       /** @enum {string} */
       sex?: 'MAN' | 'WOMAN';
+    };
+    ScoreContest: {
+      /** Format: date-time */
+      answerBy?: string;
+      /** @enum {string} */
+      answerSide?: 'A' | 'B';
+      proposed?: components['schemas']['PeriodScore'][];
+    };
+    ScoreContestToAnswerResponse: {
+      match?: components['schemas']['MatchResponse'];
+      proposedByName?: string;
     };
     ScoreResponse: {
       /** Format: date-time */
@@ -3063,7 +3143,7 @@ export interface operations {
       };
     };
   };
-  accept_3: {
+  accept_4: {
     parameters: {
       query?: never;
       header?: never;
@@ -3201,6 +3281,80 @@ export interface operations {
           [name: string]: unknown;
         };
         content?: never;
+      };
+    };
+  };
+  contest: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        matchId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['RecordScoreRequest'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['MatchResponse'];
+        };
+      };
+    };
+  };
+  accept_3: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        matchId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['MatchResponse'];
+        };
+      };
+    };
+  };
+  propose: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        matchId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['RecordScoreRequest'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['MatchResponse'];
+        };
       };
     };
   };
@@ -3966,6 +4120,26 @@ export interface operations {
           [name: string]: unknown;
         };
         content?: never;
+      };
+    };
+  };
+  toAnswer: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ScoreContestToAnswerResponse'][];
+        };
       };
     };
   };

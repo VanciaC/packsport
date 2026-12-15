@@ -1,6 +1,6 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, ScrollView, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 
 import { MyAvatarLink, useMe } from '@/features/account';
 import { PackCard, usePlayerCard } from '@/features/rating';
@@ -15,6 +15,7 @@ import {
   Title,
   useToast,
   useWideLayout,
+  SideScroll,
 } from '@/shared/ui';
 
 import { useCardRewards, useChangeCardLook, useMarkCardRewardsSeen } from '../api/useCardRewards';
@@ -104,16 +105,14 @@ export function CardLookScreen() {
           {tiles}
         </View>
       ) : (
-        <ScrollView
+        <SideScroll
           key={kind}
-          horizontal
           accessibilityRole="radiogroup"
-          showsHorizontalScrollIndicator={false}
           className="-mx-4"
-          contentContainerClassName="gap-3 px-4"
+          contentClassName="gap-3 px-4"
         >
           {tiles}
-        </ScrollView>
+        </SideScroll>
       )}
     </View>
   );

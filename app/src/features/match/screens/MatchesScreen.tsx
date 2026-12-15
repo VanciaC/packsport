@@ -24,11 +24,13 @@ import { useMatchDraft, useWriteMatchDraft } from '../api/useMatchDraft';
 import { useMatchInvitations } from '../api/useMatchInvitations';
 import { useMyMatches } from '../api/useMyMatches';
 import { useOpponentRequests } from '../api/useOpponentRequests';
+import { useScoreContests } from '../api/useScoreContests';
 import { ChallengesReceived, ChallengesSent } from '../components/ChallengesPanel';
 import { MatchCard } from '../components/MatchCard';
 import { MatchInvitations } from '../components/MatchInvitations';
 import { OpponentRequests } from '../components/OpponentRequests';
 import { PlayedMatches } from '../components/PlayedMatches';
+import { ScoreContests } from '../components/ScoreContests';
 import { draftSummary } from '../model/draft';
 import {
   firstTab,
@@ -43,7 +45,7 @@ import {
 /**
  * "Mes matchs" (US-13, #32), in two tabs so what is to come never mixes with what was played:
  * "À venir", the challenges (US-53), the invitations and the next matches, soonest first; "Joués",
- * the matches my team must confirm (#270) and the history. Each tab counts what waits for an
+ * the matches my team must confirm (#270), the contested scores (#297) and the history. Each tab counts what waits for an
  * answer in it. Above both, "Enregistrer un match" for one already played, "Défier une équipe" for
  * one to come. A link to a section (`?focus=`) opens its tab.
  */
@@ -55,6 +57,7 @@ export function MatchesScreen() {
   const challenges = useChallenges();
   const invitations = useMatchInvitations();
   const requests = useOpponentRequests();
+  const contests = useScoreContests();
   const me = useMe();
   const draft = useMatchDraft(me.data?.playerId);
   const write = useWriteMatchDraft(me.data?.playerId);
@@ -70,13 +73,17 @@ export function MatchesScreen() {
   const nextInvitations = invited.filter((invitation) => !invitation.played);
   const toAnswer = {
     upcoming: received.length + nextInvitations.length,
-    played: (requests.data?.length ?? 0) + playedInvitations.length,
+    played: (requests.data?.length ?? 0) + (contests.data?.length ?? 0) + playedInvitations.length,
   };
 
   // The tab picked by hand, until a new link (another `at`) opens the page at a section.
   const [picked, setPicked] = useState<{ tab: MatchTab; at: string | undefined } | null>(null);
   const loading =
-    matches.isPending || challenges.isPending || invitations.isPending || requests.isPending;
+    matches.isPending ||
+    challenges.isPending ||
+    invitations.isPending ||
+    requests.isPending ||
+    contests.isPending;
   const linked = picked?.at === at ? null : focusTab(focus, invited);
   const tab = linked ?? picked?.tab ?? null;
   // Nothing picked: chosen once everything is there, then kept, so answering the last challenge
@@ -92,21 +99,32 @@ export function MatchesScreen() {
       </PageHeader>
       {draft.data ? (
         // A match being entered (#153): resumed where the player left it, or thrown away.
-        <View className="gap-3 rounded-2xl border-2 border-dashed border-brand bg-raised p-4">
-          <View className="gap-0.5">
-            <Text className="font-display-bold text-lg uppercase text-brand">
+        // Centred on a phone, the buttons sharing the line; on one line on a wide window.
+        <View
+          className={`rounded-2xl border-2 border-dashed border-brand bg-raised p-4 ${
+            wide ? 'flex-row items-center gap-4' : 'gap-4'
+          }`}
+        >
+          <View className={`gap-0.5 ${wide ? 'min-w-0 flex-1' : 'items-center'}`}>
+            <Text className="font-display-bold text-xl uppercase text-brand">
               Brouillon de match
             </Text>
-            <Text className="font-body text-sm text-ink-muted">{draftSummary(draft.data)}</Text>
+            <Text className={`font-body text-sm text-ink-muted ${wide ? '' : 'text-center'}`}>
+              {draftSummary(draft.data)}
+            </Text>
           </View>
-          <View className="flex-row flex-wrap gap-2">
-            <Button label="Reprendre" size="sm" onPress={() => router.push('/new-match')} />
-            <Button
-              label="Supprimer"
-              variant="danger"
-              size="sm"
-              onPress={() => write.mutate(null)}
-            />
+          <View className="flex-row gap-3">
+            <View className={wide ? '' : 'flex-1'}>
+              <Button
+                label="Supprimer"
+                variant="danger"
+                size="sm"
+                onPress={() => write.mutate(null)}
+              />
+            </View>
+            <View className={wide ? '' : 'flex-1'}>
+              <Button label="Reprendre" size="sm" onPress={() => router.push('/new-match')} />
+            </View>
           </View>
         </View>
       ) : (
@@ -179,6 +197,11 @@ export function MatchesScreen() {
                 {(requests.data?.length ?? 0) > 0 ? (
                   <ScrollAnchor id="opponent-requests">
                     <OpponentRequests />
+                  </ScrollAnchor>
+                ) : null}
+                {(contests.data?.length ?? 0) > 0 ? (
+                  <ScrollAnchor id="score-contests">
+                    <ScoreContests />
                   </ScrollAnchor>
                 ) : null}
                 {playedInvitations.length > 0 ? (

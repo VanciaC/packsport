@@ -50,12 +50,15 @@ export function matchStatus(
     validatedAt?: string | null;
     validatesAt?: string | null;
     score?: readonly unknown[] | null;
+    /** #297: set while both teams disagree on the score: no validation until they agree. */
+    scoreContest?: object | null;
   },
   now: Date = new Date(),
-): { label: string; tone: 'done' | 'pending' | 'todo' } {
+): { label: string; tone: 'done' | 'pending' | 'todo' | 'contested' } {
   // "Score définitif" rather than "Match validé" (#45): it says what can no longer change.
   if (match.validatedAt) return { label: 'Score définitif', tone: 'done' };
   if (!match.score || match.score.length === 0) return { label: 'Score à saisir', tone: 'todo' };
+  if (match.scoreContest) return { label: 'Score contesté', tone: 'contested' };
   const hours = match.validatesAt
     ? Math.max(0, Math.ceil((Date.parse(match.validatesAt) - now.getTime()) / 3_600_000))
     : null;

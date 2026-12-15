@@ -2,11 +2,13 @@ package com.packsport.match.internal.web;
 
 import com.packsport.match.TeamLook;
 import com.packsport.match.TeamLooks;
+import com.packsport.match.TeamRosters;
 import com.packsport.account.CurrentPlayer;
 import com.packsport.match.internal.model.Match;
 import com.packsport.match.internal.model.MatchInvitation;
 import com.packsport.match.internal.service.MatchInvitationService;
 import com.packsport.match.internal.service.MatchService;
+import com.packsport.match.internal.service.ScoreContestService;
 import com.packsport.player.PlayerDirectory;
 import com.packsport.player.PlayerProfile;
 import com.packsport.player.Sex;
@@ -17,8 +19,10 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.time.Instant;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Stream;
 
@@ -34,19 +38,30 @@ class MyMatchesController {
     private final MatchInvitationService invitations;
     private final PlayerDirectory players;
     private final TeamLooks teamLooks;
+    private final TeamRosters rosters;
+    private final ScoreContestService contests;
 
     MyMatchesController(MatchService matches, MatchInvitationService invitations, PlayerDirectory players,
-            TeamLooks teamLooks) {
+            TeamLooks teamLooks, TeamRosters rosters, ScoreContestService contests) {
+        this.contests = contests;
+        this.rosters = rosters;
         this.teamLooks = teamLooks;
         this.matches = matches;
         this.invitations = invitations;
         this.players = players;
     }
 
-    /** The matches the player played in or created, latest played first. */
+    /**
+     * The matches the player played in or created, latest played first, with those whose score they
+     * can contest for their team without having played (#297).
+     */
     @GetMapping("/api/me/matches")
     List<MyMatchResponse> myMatches(@CurrentPlayer UUID playerId) {
-        List<Match> found = matches.findPlayedOrCreatedBy(playerId);
+        List<Match> found = Stream.concat(matches.findPlayedOrCreatedBy(playerId).stream(),
+                        contests.followedBy(playerId).stream())
+                .distinct()
+                .sorted(Comparator.comparing(Match::getPlayedAt).thenComparing(Match::getCreatedAt).reversed())
+                .toList();
         Map<UUID, List<MatchInvitation>> pending = invitations.pendingOf(found);
         // One query for every player of every match, invited ones included, not one per player.
         Map<UUID, PlayerProfile> profiles = players.findProfiles(Stream.concat(
@@ -60,10 +75,11 @@ class MyMatchesController {
                 .flatMap(match -> Stream.of(match.teamId(Side.A), match.teamId(Side.B)))
                 .filter(java.util.Objects::nonNull)
                 .toList());
+        Set<UUID> managedTeams = Set.copyOf(rosters.managedBy(playerId));
         Instant now = Instant.now();
         return found.stream()
                 .map(match -> MyMatchResponse.from(match, playerId, profiles,
-                        pending.getOrDefault(match.getId(), List.of()), looks, now))
+                        pending.getOrDefault(match.getId(), List.of()), looks, managedTeams, now))
                 .toList();
     }
 
@@ -81,6 +97,12 @@ class MyMatchesController {
      * @param canInvite the match is not played yet and the player created it or plays in it
      * @param canEditLineup the sides whose line-up the player edits now (#210): the ones they
      *                  manage, until kickoff
+     * @param canEnterScore the player enters or corrects the score now: not once it is contested or
+     *                  agreed on, nor for the opponent team once it is entered (#297)
+     * @param canContestScore the player captains or manages the opponent team, and can contest the
+     *                  score with the real one (#297)
+     * @param scoreContest the contest in progress (#297); null without one
+     * @param scoreAgreed both teams agreed on a contested score: it can no longer change (#297)
      */
     record MyMatchResponse(
             UUID id,
@@ -99,10 +121,15 @@ class MyMatchesController {
             Instant createdAt,
             int maxPlayersPerSide,
             boolean canInvite,
-            List<Side> canEditLineup) {
+            List<Side> canEditLineup,
+            boolean canEnterScore,
+            boolean canContestScore,
+            MatchResponse.ScoreContest scoreContest,
+            boolean scoreAgreed) {
 
         static MyMatchResponse from(Match match, UUID playerId, Map<UUID, PlayerProfile> profiles,
-                List<MatchInvitation> pending, Map<UUID, TeamLook> looks, Instant now) {
+                List<MatchInvitation> pending, Map<UUID, TeamLook> looks, Set<UUID> managedTeams,
+                    Instant now) {
             List<Side> canManage = Stream.of(Side.A, Side.B).filter(side -> match.manages(playerId, side)).toList();
             return new MyMatchResponse(match.getId(), match.getSportCode(), match.getPlayedAt(), match.getLocation(),
                     match.getPlayersPerSide(), side(match, Side.A, profiles, pending, looks),
@@ -112,7 +139,11 @@ class MyMatchesController {
                     match.getCreatedBy().equals(playerId), match.validatedAt(Instant.now()).orElse(null),
                     match.validatesAt(), match.getCreatedAt(), match.maxPlayersPerSide(),
                     match.isUpcoming(now) && (match.getCreatedBy().equals(playerId) || match.attended(playerId)),
-                    match.isUpcoming(now) ? canManage : List.of());
+                    match.isUpcoming(now) ? canManage : List.of(),
+                    match.canEnterScore(playerId, now),
+                    match.canContestScore(now) && managedTeams.contains(match.teamId(Side.B)),
+                    MatchResponse.ScoreContest.of(match),
+                    match.getScoreAgreedAt() != null);
         }
 
         private static SideView side(Match match, Side side, Map<UUID, PlayerProfile> profiles,

@@ -16,14 +16,16 @@ public interface MatchRepository extends JpaRepository<Match, UUID> {
     /**
      * Matches with a score the player attended, validated after {@code since} by their creator,
      * or not validated by hand and created after {@code createdAfter} (they validate themselves
-     * {@code VALIDATION_DELAY} after their creation), latest played first. Like an Eloquent
+     * {@code VALIDATION_DELAY} after their creation, or later when a contested score was agreed on,
+     * #297), latest played first. Like an Eloquent
      * {@code whereHas('players', ...)} on the match_player table. The caller keeps those whose
      * validation is past.
      */
     @Query("""
             select distinct m from Match m join m.players p
             where p.playerId = :playerId and m.scoreEnteredAt is not null
-              and (m.validatedAt > :since or (m.validatedAt is null and m.createdAt > :createdAfter))
+              and (m.validatedAt > :since or (m.validatedAt is null
+                and (m.createdAt > :createdAfter or m.scoreAgreedAt > :createdAfter)))
             order by m.playedAt desc
             """)
     List<Match> findAttendedValidatedWithScoreAfter(UUID playerId, Instant since, Instant createdAfter);
@@ -55,6 +57,34 @@ public interface MatchRepository extends JpaRepository<Match, UUID> {
 
     /** #270: the opponent requests sent before this time and still unanswered: they expired. */
     List<Match> findByOpponentPendingSinceBefore(Instant sentBefore);
+
+    /**
+     * #297: the contested scores this player must answer: as the creator for side A, as a captain
+     * or manager of one of these teams for side B; the first to end first.
+     */
+    @Query("""
+            select m from Match m
+            where m.scoreContestedAt is not null
+              and ((m.scoreAnswerSide = com.packsport.sport.Side.A and m.createdBy = :playerId)
+                or (m.scoreAnswerSide = com.packsport.sport.Side.B and m.sideBTeamId in :teamIds))
+            order by m.scoreContestedAt
+            """)
+    List<Match> findContestsToAnswer(UUID playerId, Collection<UUID> teamIds);
+
+    /**
+     * #297: the matches these teams confirmed as the opponent, with a score, created after this
+     * time or whose score is contested or was agreed on after it.
+     */
+    @Query("""
+            select m from Match m
+            where m.sideBTeamId in :teamIds and m.opponentPendingSince is null
+              and m.validatedAt is null and m.scoreEnteredAt is not null
+              and (m.createdAt > :after or m.scoreContestedAt is not null or m.scoreAgreedAt > :after)
+            """)
+    List<Match> findScoredAgainst(Collection<UUID> teamIds, Instant after);
+
+    /** #297: the scores contested before this time and still not agreed on: their time is over. */
+    List<Match> findByScoreContestedAtLessThanEqual(Instant contestedBefore);
 
     /** The demo request of #270 was already seeded. */
     boolean existsBySideANameAndCreatedBy(String sideAName, UUID createdBy);
