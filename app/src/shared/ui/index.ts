@@ -36,6 +36,7 @@ export { sheetState } from './sheetState';
 export { Segmented, type SegmentedOption } from './Segmented';
 export { ShareLinkButton } from './ShareLinkButton';
 export { SideNav, SideNavItem } from './SideNav';
+export { SideScroll } from './SideScroll';
 export { Slider } from './Slider';
 export { SportTabs, type SportTab } from './SportTabs';
 export { Stepper } from './Stepper';

@@ -5,6 +5,7 @@ import { useTheme } from '@/shared/theme';
 
 import { NATIVE_DRIVER, useReducedMotion } from './motion';
 import { useScreenScroll } from './screenScroll';
+import { SideScroll } from './SideScroll';
 
 /**
  * `dot`: a small red dot after the label, for news on that option (a new match card). `detail`:
@@ -187,7 +188,7 @@ type Place = { x: number; width: number };
 
 /**
  * The same pill with options at their own width (#56): stretched to fill the row, or the row
- * scrolling sideways; the highlight slides and stretches to the chosen one, brought to the middle.
+ * scrolling sideways, with an arrow on the side that goes on (`SideScroll`); the highlight slides and stretches to the chosen one, brought to the middle.
  */
 function ScrollingSegmented<T extends string>({
   viewWidth,
@@ -237,15 +238,13 @@ function ScrollingSegmented<T extends string>({
   return (
     <View
       onLayout={onLayout}
-      className={`rounded-full border border-line bg-surface ${disabled ? 'opacity-60' : ''}`}
+      // Clipped to the pill: scrolled, the highlight never sticks out of its round ends.
+      className={`overflow-hidden rounded-full border border-line bg-surface ${disabled ? 'opacity-60' : ''}`}
     >
-      <ScrollView
-        ref={scroll}
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        // No scrollbar inside the pill: the option cut at its edge shows the row goes on.
-        className="[scrollbar-width:none]"
-        contentContainerClassName="min-w-full flex-row p-1"
+      <SideScroll
+        scrollRef={scroll}
+        on="surface"
+        contentClassName="min-w-full flex-row p-1"
         accessibilityRole="radiogroup"
         accessibilityLabel={label}
       >
@@ -292,7 +291,7 @@ function ScrollingSegmented<T extends string>({
             </Pressable>
           );
         })}
-      </ScrollView>
+      </SideScroll>
     </View>
   );
 }
