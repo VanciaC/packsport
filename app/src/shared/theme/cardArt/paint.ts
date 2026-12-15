@@ -22,7 +22,7 @@ import {
 } from './canvas';
 import { crest } from './crest';
 import { EFFECTS } from './effects';
-import { BRIGHTEST_GROUND, crestHeight, type CardArt } from './pieces';
+import { BRIGHTEST_GROUND, cardInk, crestHeight, type CardArt } from './pieces';
 import { rating } from './rating';
 import { aura } from './shader';
 import { SHADER_H, SHADER_W } from './matter.glsl';
@@ -394,12 +394,58 @@ export function paintCard(
   over(ready(canvases.over, scale), art, scale, t, live, value);
 }
 
-/** A whole card on one canvas, still and without the player's texts: to choose a piece from. */
-export function paintSample(canvas: HTMLCanvasElement, art: CardArt, scale: number) {
+/** What a small card shows of its player. */
+export type SampleFace = {
+  name: string;
+  /** The overall rating, as it is written. */
+  value: string;
+  title: string | null;
+  photo: HTMLImageElement | null;
+};
+
+/**
+ * A whole card on one canvas, still, to choose a piece from: the player's own, with what can be
+ * read at that size, their photo, name, title and overall rating.
+ */
+export function paintSample(
+  canvas: HTMLCanvasElement,
+  art: CardArt,
+  scale: number,
+  face: SampleFace,
+) {
   ink.frame++;
   const c = ready(canvas, scale);
-  under(c, art, scale, STILL_AT, false, null);
-  over(c, art, scale, STILL_AT, false, null);
+  under(c, art, scale, STILL_AT, false, face.title !== null);
+  player(c, art, face);
+  over(c, art, scale, STILL_AT, false, face.value);
+}
+
+const NAMES = 'BarlowCondensed_700Bold, sans-serif';
+
+function player(c: Ctx, art: CardArt, { name, title, photo }: SampleFace) {
+  const write = (text: string, y: number, size: number, width: number, colour: string) => {
+    c.font = `${size}px ${NAMES}`;
+    c.fillStyle = colour;
+    c.fillText(text.toUpperCase(), 0, y, width);
+  };
+  const r = PHOTO.r - 3;
+  c.save();
+  c.textAlign = 'center';
+  c.textBaseline = 'middle';
+  if (photo && photo.naturalWidth > 0) {
+    c.save();
+    c.beginPath();
+    c.arc(0, PHOTO.y, r, 0, Math.PI * 2);
+    c.clip();
+    // Covering the circle, like on the card.
+    const k = (2 * r) / Math.min(photo.naturalWidth, photo.naturalHeight);
+    const [w, h] = [photo.naturalWidth * k, photo.naturalHeight * k];
+    c.drawImage(photo, -w / 2, PHOTO.y - h / 2, w, h);
+    c.restore();
+  } else write(name.slice(0, 1), PHOTO.y + 4, 52, 2 * r, WHITE);
+  write(name, 254, 42, 280, WHITE);
+  if (title !== null) write(title, (BAND.top + BAND.bottom) / 2 + 1, 23, 170, cardInk(art).onBlock);
+  c.restore();
 }
 
 /** The other side: the same outline, dark and quiet under the texts of the back. */

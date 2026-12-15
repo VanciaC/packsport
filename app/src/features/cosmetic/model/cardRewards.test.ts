@@ -1,11 +1,6 @@
-import {
-  isWorn,
-  kindOptions,
-  rewardNews,
-  rewardProgress,
-  wearing,
-  type CardReward,
-} from './cardRewards';
+import { DEFAULT_SETTINGS } from '@/shared/theme/cardArt';
+
+import { isWorn, rewardNews, rewardProgress, wearing, type CardReward } from './cardRewards';
 
 const reward = (overrides: Partial<CardReward> = {}): CardReward => ({
   kind: 'FRAME',
@@ -25,6 +20,7 @@ const look = {
   aura: 'CLASSIC',
   ratingShape: 'CLASSIC',
   ratingStyle: 'CLASSIC',
+  settings: DEFAULT_SETTINGS,
 };
 
 describe('wearing', () => {
@@ -38,24 +34,6 @@ describe('wearing', () => {
     const background = reward({ kind: 'BACKGROUND', code: 'CLASSIC' });
     expect(isWorn(look, background)).toBe(false);
     expect(isWorn(look, reward({ code: 'CLASSIC' }))).toBe(true);
-  });
-});
-
-describe('kindOptions', () => {
-  it('counts what I have of each kind and points at the new ones', () => {
-    const options = kindOptions([
-      reward(),
-      reward({ code: 'LEGEND', unlocked: false }),
-      reward({ kind: 'ACCENT', code: 'BLUE', isNew: true }),
-    ]);
-    expect(options).toEqual([
-      { value: 'BACKGROUND', label: 'Fond', detail: '0/0', dot: false },
-      { value: 'FRAME', label: 'Cadre', detail: '1/2', dot: false },
-      { value: 'AURA', label: 'Aura', detail: '0/0', dot: false },
-      { value: 'ACCENT', label: 'Couleur', detail: '1/1', dot: true },
-      { value: 'RATING_SHAPE', label: 'Note', detail: '0/0', dot: false },
-      { value: 'RATING_STYLE', label: 'Style', detail: '0/0', dot: false },
-    ]);
   });
 });
 

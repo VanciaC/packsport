@@ -30,7 +30,35 @@ export type IconName =
   | 'eye-off'
   | 'trend-up'
   | 'target'
-  | 'pin';
+  | 'pin'
+  | 'frame'
+  | 'picture'
+  | 'aura'
+  | 'drop'
+  | 'plate'
+  | 'crest'
+  | 'spark'
+  | 'undo'
+  | 'shuffle'
+  | 'pause'
+  | 'play';
+
+/** The icons made of one line: the card editor's (#319). */
+const LINES: Partial<Record<IconName, string>> = {
+  frame: 'M5 3h14l2 3v12l-9 4-9-4V6zM8 7h8v8l-4 2-4-2z',
+  picture: 'M3 4h18v16H3zM3 16l5-5 4 4 3-3 6 5M15.5 8.5h.01',
+  aura: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3M4.6 4.6l2.1 2.1M17.3 17.3l2.1 2.1M4.6 19.4l2.1-2.1M17.3 6.7l2.1-2.1',
+  drop: 'M12 2.5s7 7.5 7 12a7 7 0 0 1-14 0c0-4.500 7-12 7-12z',
+  plate: 'M4 5h17l-3 14H1zM10 9l-1 6M14 9l-1 6',
+  crest:
+    'M12 2l8 3v7c0 5-4 8-8 10-4-2-8-5-8-10V5zM12 7.5l1.3 2.7 3 .4-2.2 2 .6 3-2.700-1.500-2.700 1.500.6-3-2.200-2 3-.4z',
+  spark:
+    'M12 2l2.600 6.600L21.500 9l-5.300 4.500L18 20.500 12 16.700 6 20.500l1.800-7L2.500 9l6.900-.4z',
+  undo: 'M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3',
+  shuffle: 'M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5',
+  pause: 'M8 5v14M16 5v14',
+  play: 'M7 4l12 8-12 8z',
+};
 
 export function Icon({
   name,
@@ -52,6 +80,7 @@ export function Icon({
   };
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" aria-hidden>
+      {LINES[name] ? <Path {...stroke} d={LINES[name]} /> : null}
       {name === 'eye-off' ? (
         // An eye crossed out: a player not seen enough to be rated (US-21).
         <Path

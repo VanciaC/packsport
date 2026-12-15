@@ -70,14 +70,6 @@ export const BACKGROUND_LIGHTS: Record<string, Light> = {
   CHAMPIONS_TUNNEL: { fx: 'caustic', pal: ['#4DFFB8', '#0FA39A', '#E9FFF6'], myth: true },
 };
 
-/** The mythic set each mythic background belongs to: the code of its frame and of its aura. */
-const SET_OF: Record<string, string> = {
-  STAR_BIRTH: 'SUPERNOVA',
-  GRAND_FINAL: 'NUMBER_TEN',
-  ETERNAL_SHIRTS: 'TIMELESS',
-  CHAMPIONS_TUNNEL: 'UNBEATEN',
-};
-
 /** A look as the API sends it: an unknown code (a newer server) falls back on the default piece. */
 export type ArtLook = {
   background?: string | null;
@@ -96,6 +88,48 @@ export type ArtLook = {
     teamColour2?: string;
   } | null;
 };
+
+/** The settings of a card nobody touched, as on the server. */
+export const DEFAULT_SETTINGS = {
+  opacity: 90,
+  veil: true,
+  crest: true,
+  animated: true,
+  shirtNumber: 10,
+  teamColour1: '#4F8BFF',
+  teamColour2: '#FF3B5C',
+};
+
+/** The shirt colours offered for the team's aura. */
+export const SHIRT_COLOURS = [
+  { name: 'Bleu', value: '#4F8BFF' },
+  { name: 'Rouge', value: '#FF3B5C' },
+  { name: 'Bleu ciel', value: '#8AD4FF' },
+  { name: 'Turquoise', value: '#2FD6C8' },
+  { name: 'Vert', value: '#2EBD59' },
+  { name: 'Citron', value: '#C4EB45' },
+  { name: 'Jaune', value: '#FFD23F' },
+  { name: 'Orange', value: '#FF8A2E' },
+  { name: 'Rose', value: '#FF7AC2' },
+  { name: 'Violet', value: '#9A63FF' },
+  { name: 'Bordeaux', value: '#9E1F45' },
+  { name: 'Marine', value: '#2B3FA8' },
+  { name: 'Blanc', value: '#FFFFFF' },
+  { name: 'Gris', value: '#7C87A6' },
+];
+
+/** The pieces of each mythic set: its frame and its aura share their code. */
+export const MYTHIC_SETS = [
+  { code: 'SUPERNOVA', background: 'STAR_BIRTH' },
+  { code: 'NUMBER_TEN', background: 'GRAND_FINAL' },
+  { code: 'TIMELESS', background: 'ETERNAL_SHIRTS' },
+  { code: 'UNBEATEN', background: 'CHAMPIONS_TUNNEL' },
+];
+
+/** The mythic set each mythic background belongs to: the code of its frame and of its aura. */
+const SET_OF: Record<string, string> = Object.fromEntries(
+  MYTHIC_SETS.map(({ code, background }) => [background, code]),
+);
 
 /** Everything the painter needs to know about one card. */
 export type CardArt = {
@@ -134,7 +168,7 @@ export function cardArt(look?: ArtLook | null, badge?: CrestBadge | null): CardA
   const auraCode = known(AURAS, look?.aura);
   const aura = AURAS[auraCode];
   const colour = COLOURS[known(COLOURS, look?.accent)];
-  const settings = look?.settings;
+  const settings = { ...DEFAULT_SETTINGS, ...look?.settings };
   const own = aura === 'none' || aura === 'frame';
   const light: Light =
     aura === 'background'
@@ -142,7 +176,7 @@ export function cardArt(look?: ArtLook | null, badge?: CrestBadge | null): CardA
       : aura === 'team'
         ? {
             fx: 'flare',
-            pal: [settings?.teamColour1 ?? '#4F8BFF', settings?.teamColour2 ?? '#FF3B5C'],
+            pal: [settings.teamColour1, settings.teamColour2],
           }
         : typeof aura === 'string'
           ? frame
@@ -159,7 +193,7 @@ export function cardArt(look?: ArtLook | null, badge?: CrestBadge | null): CardA
       auraCode === SET_OF[background] ||
       (own && frameCode === SET_OF[background]));
   const mythic = set !== null || badge?.tier === 'MYTHIC';
-  const crest = settings?.crest === false ? null : (badge ?? null);
+  const crest = settings.crest ? (badge ?? null) : null;
   return {
     key: JSON.stringify([look, crest]),
     frameCode,
@@ -174,9 +208,9 @@ export function cardArt(look?: ArtLook | null, badge?: CrestBadge | null): CardA
     ratingFx: set ? (AURAS[set] as Light).fx : null,
     ratingShape: look?.ratingShape ?? 'CLASSIC',
     ratingStyle: look?.ratingStyle ?? 'CLASSIC',
-    opacity: (settings?.opacity ?? 90) / 100,
-    veil: settings?.veil ?? true,
-    shirtNumber: settings?.shirtNumber ?? 10,
+    opacity: settings.opacity / 100,
+    veil: settings.veil,
+    shirtNumber: settings.shirtNumber,
     crest,
   };
 }

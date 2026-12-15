@@ -28,12 +28,26 @@ import { NewBadge } from './NewBadge';
  * #254: the tabs before the central action and those after it fill two halves of equal width, so
  * the action stays in the middle of the bar while the active tab grows on either side.
  */
-export function TabBar({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
+export function TabBar({
+  children,
+  style,
+  hidden = false,
+}: {
+  children: ReactNode;
+  style?: StyleProp<ViewStyle>;
+  /** A page that needs the whole window (the card editor, #319), with its own way back. */
+  hidden?: boolean;
+}) {
   const { colors } = useTheme();
   const items = Children.toArray(children);
   const middle = items.findIndex(isActionTrigger);
   return (
-    <SafeAreaView edges={['bottom', 'left', 'right']} className="bg-canvas px-3 pb-2 pt-1">
+    <SafeAreaView
+      edges={['bottom', 'left', 'right']}
+      className="bg-canvas px-3 pb-2 pt-1"
+      // Still there: it declares the routes.
+      style={hidden ? { display: 'none' } : undefined}
+    >
       <View
         accessibilityRole="tablist"
         style={[

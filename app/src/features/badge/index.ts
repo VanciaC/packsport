@@ -1,6 +1,6 @@
 export { useMyBadges } from './api/useBadges';
 export { BadgeShowcase } from './components/BadgeShowcase';
-export { badgeNews, newBadges, type Badge } from './model/badges';
+export { badgeNews, newBadges, TIER_LABELS, type Badge } from './model/badges';
 export { BadgesSection } from './screens/BadgesSection';
 export { TierTitle } from './components/TierTitle';
 export {
@@ -11,4 +11,5 @@ export {
   titleDetail,
   type BadgeTitle,
 } from './model/titles';
-export type { BadgeTier } from './model/badges';
+export type { BadgeFamily, BadgeTier } from './model/badges';
+export { BadgeEmblem } from './components/BadgeEmblem';

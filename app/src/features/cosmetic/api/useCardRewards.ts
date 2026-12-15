@@ -4,6 +4,7 @@ import { useMyBadges } from '@/features/badge';
 import { ratingKeys } from '@/features/rating';
 import { api } from '@/shared/api/client';
 import type { components } from '@/shared/api/schema';
+import { DEFAULT_SETTINGS } from '@/shared/theme/cardArt';
 
 import type { CardReward, MyCardLook, MyCardRewards, RewardKind } from '../model/cardRewards';
 
@@ -48,7 +49,7 @@ export function useCardRewards(sportCode: string) {
           aura: data.look?.aura ?? DEFAULT,
           ratingShape: data.look?.ratingShape ?? DEFAULT,
           ratingStyle: data.look?.ratingStyle ?? DEFAULT,
-          settings: data.look?.settings,
+          settings: { ...DEFAULT_SETTINGS, ...data.look?.settings },
         },
         rewards: (data.rewards ?? []).map(filled),
       };
@@ -56,7 +57,7 @@ export function useCardRewards(sportCode: string) {
   });
 }
 
-/** Saves the look as soon as a piece is picked: the card changes at once, and back if it fails. */
+/** Saves the look of my card: everything that shows it changes at once, and back if it fails. */
 export function useChangeCardLook(sportCode: string) {
   const queryClient = useQueryClient();
   const key = cosmeticKeys.mine(sportCode);

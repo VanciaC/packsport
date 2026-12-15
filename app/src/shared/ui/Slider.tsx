@@ -16,6 +16,13 @@ type Props = SliderScale & {
   disabled?: boolean;
 };
 
+const KEYS: Record<string, 1 | -1> = {
+  ArrowRight: 1,
+  ArrowUp: 1,
+  ArrowLeft: -1,
+  ArrowDown: -1,
+};
+
 const FILL = { brand: 'bg-brand', 'fair-play': 'bg-fair-play' } as const;
 
 /**
@@ -72,6 +79,13 @@ export function Slider({
       onAccessibilityAction={(event) =>
         onChange(stepped(value, event.nativeEvent.actionName === 'increment' ? 1 : -1, scale))
       }
+      // On the web, the arrow keys move it too: React Native Web gives it the focus, not the keys.
+      onKeyDown={(event) => {
+        const move = KEYS[event.nativeEvent.key];
+        if (!move || disabled) return;
+        event.preventDefault();
+        onChange(stepped(value, move, scale));
+      }}
       onLayout={(event: LayoutChangeEvent) => setWidth(event.nativeEvent.layout.width)}
       // The track owns every touch, even locked: a sideways drag aimed at it never becomes a
       // swipe of the page or of the sheet around it. Locked, it then simply does nothing.

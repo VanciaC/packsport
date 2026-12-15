@@ -65,6 +65,7 @@ export function PackCard({
   best,
   ownCard = true,
   followUp,
+  width: given,
 }: {
   card: PlayerCard;
   /** "Ton meilleur match" on the back; left out on someone else's card or one match. */
@@ -73,6 +74,8 @@ export function PackCard({
   followUp?: FollowUp | null;
   /** "Ton meilleur match" or a third person's words. */
   ownCard?: boolean;
+  /** Its width in px, when the page works it out (the editor, #319); else all there is. */
+  width?: number;
 }) {
   const [flipped, setFlipped] = useState(false);
   // #300: the look its player picked, for whoever opens the card.
@@ -82,7 +85,8 @@ export function PackCard({
     card.atoutFamily ? { family: card.atoutFamily, tier: card.atoutTier ?? null } : null,
   );
   const box = cardBox(art);
-  const [width, setWidth] = useState(UNMEASURED);
+  const [measured, setMeasured] = useState(UNMEASURED);
+  const width = given ?? measured;
   const scale = width / box.width;
   const frame = useRef<ComponentRef<typeof View>>(null);
 
@@ -110,7 +114,8 @@ export function PackCard({
       <CardInkContext.Provider value={cardInk(art)}>
         <View
           ref={frame}
-          onLayout={(event) => setWidth(event.nativeEvent.layout.width || UNMEASURED)}
+          style={given ? { width: given } : undefined}
+          onLayout={(event) => setMeasured(event.nativeEvent.layout.width || UNMEASURED)}
         >
           <FlipCard
             flipped={flipped}
