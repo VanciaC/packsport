@@ -6,6 +6,7 @@ const nothing: NewsInput = {
   mySex: 'MAN',
   cardNews: null,
   badgeNews: null,
+  rewardNews: null,
   matchInvitations: 0,
   challengesReceived: 0,
   opponentRequests: 0,
@@ -103,5 +104,17 @@ describe('new badges (#56)', () => {
       badge: 3,
       href: '/card?section=badges',
     });
+  });
+});
+
+describe('card rewards (#300)', () => {
+  it('come after the badges that unlock them, to "Personnaliser ma carte"', () => {
+    const items = homeNews({
+      ...nothing,
+      badgeNews: { label: 'Nouveau badge !', detail: 'Triplé', count: 1 },
+      rewardNews: { label: 'Nouvelle récompense !', detail: 'Cadre · Or', count: 1 },
+    });
+    expect(items.map((item) => item.key)).toEqual(['badges', 'rewards']);
+    expect(items[1]).toMatchObject({ badge: 0, href: '/card-look' });
   });
 });

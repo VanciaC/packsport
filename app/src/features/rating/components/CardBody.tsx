@@ -36,6 +36,7 @@ export function CardBody({
   bottom,
   best,
   followUp,
+  action,
   ownCard = true,
   title = 'Mon profil',
 }: {
@@ -50,6 +51,8 @@ export function CardBody({
   best?: BestMatch | null;
   /** "Ton suivi" on the back of the card (US-36, "Mon Pack" only). */
   followUp?: FollowUp | null;
+  /** What can be done with the card, right under it: customise it (#300, "Mon Pack" only). */
+  action?: ReactNode;
   /** False on someone else's profile: the card speaks of them, not to them. */
   ownCard?: boolean;
   /** The profile section: "Mon profil", or "Son profil" on someone else's (US-61). */
@@ -67,6 +70,7 @@ export function CardBody({
     <>
       <PackCard card={card} best={best} ownCard={ownCard} followUp={followUp} />
       <AnonymousWaitingNotice card={card} />
+      {action}
       <StatTotals card={card} tone="surface" withMatches />
     </>
   );

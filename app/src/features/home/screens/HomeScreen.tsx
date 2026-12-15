@@ -4,6 +4,7 @@ import { Pressable, Text, View } from 'react-native';
 import { MyAvatarLink, useMe, useResendConfirmation } from '@/features/account';
 import { useFriends } from '@/features/friend';
 import { badgeNews, useMyBadges } from '@/features/badge';
+import { rewardNews, useCardRewards } from '@/features/cosmetic';
 import { useMatchInvitations, useOpponentRequests } from '@/features/match';
 import {
   CardPreview,
@@ -52,6 +53,7 @@ export function HomeScreen() {
   const friendRequests = useFriends().data?.incoming?.length ?? 0;
   const cardNews = useCardNewsLabel(DEFAULT_SPORT);
   const myBadges = useMyBadges(DEFAULT_SPORT).data;
+  const cardRewards = useCardRewards(DEFAULT_SPORT).data?.rewards;
   const matchInvitations = useMatchInvitations().data?.length ?? 0;
   const challengesReceived = useChallenges().data?.received?.length ?? 0;
   const opponentRequests = useOpponentRequests().data?.length ?? 0;
@@ -62,6 +64,7 @@ export function HomeScreen() {
     mySex: me.data?.sex,
     cardNews: cardNews as NewsInput['cardNews'],
     badgeNews: myBadges ? badgeNews(myBadges) : null,
+    rewardNews: cardRewards ? rewardNews(cardRewards) : null,
     matchInvitations,
     challengesReceived,
     opponentRequests,

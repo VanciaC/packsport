@@ -8,6 +8,9 @@ export { useLeftToRate, useLeftToRateSexes, useMatchesToRate } from './api/useMa
 export { ratingKeys, usePlayerCard, usePublicCard } from './api/usePlayerCard';
 export { CardBody } from './components/CardBody';
 export { CardPreview } from './components/CardPreview';
+export { CardSample } from './components/CardSample';
+export { PackCard } from './components/PackCard';
+export type { CardLook } from './model/cardSkin';
 export { ProgressPanel } from './components/ProgressPanel';
 export { formatRating } from './model/cardDisplay';
 export { HISTORY_PERIODS, type HistoryPeriod } from './model/cardPeriod';

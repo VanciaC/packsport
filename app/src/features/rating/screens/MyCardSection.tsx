@@ -1,10 +1,11 @@
+import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
 
 import { useMe } from '@/features/account';
 import { DEFAULT_SPORT } from '@/shared/config';
 import { useTheme } from '@/shared/theme';
-import { Icon, Notice, Segmented } from '@/shared/ui';
+import { Button, Icon, Notice, Segmented } from '@/shared/ui';
 
 import { useCardComparison } from '../api/useCardComparison';
 import { useCardHistory } from '../api/useCardHistory';
@@ -12,7 +13,7 @@ import { useCardNews, useMarkCardSeen } from '../api/useCardNews';
 import { LockedMatchNotice } from '../components/LockedMatchNotice';
 import { NewCardCeremony } from '../components/NewCardCeremony';
 import { PackCard } from '../components/PackCard';
-import { DEFAULT_SKIN } from '../model/cardSkin';
+import { cardSkin } from '../model/cardSkin';
 import { usePlayerCard } from '../api/usePlayerCard';
 import { CardBody } from '../components/CardBody';
 import { formatRating } from '../model/cardDisplay';
@@ -105,8 +106,8 @@ export function MyCardSection({
   // US-36: what went up, what to work on, the stats that stand out; one match keeps its signers.
   const tracking = followUp(card.data, period);
   const matchDate = card.data.periodStart;
-  // #304: the card's look, the default one until the player can choose (#300).
-  const skin = DEFAULT_SKIN;
+  // #304: the reveal follows the look the player picked (#300).
+  const skin = cardSkin(card.data.look);
   // The ceremony of a new match card (#188), once the "Dernier match" card is loaded.
   const ceremony =
     card.data.period === 'LAST_MATCH' ? (
@@ -123,7 +124,7 @@ export function MyCardSection({
         }}
         onClose={() => setCeremonyClosed(true)}
       >
-        <PackCard card={card.data} best={best} followUp={tracking} skin={skin} />
+        <PackCard card={card.data} best={best} followUp={tracking} />
       </NewCardCeremony>
     ) : null;
   return (
@@ -138,6 +139,14 @@ export function MyCardSection({
         top={periods}
         best={best}
         followUp={tracking}
+        action={
+          <Button
+            label="Personnaliser ma carte"
+            variant="secondary"
+            size="sm"
+            onPress={() => router.push('/card-look')}
+          />
+        }
       />
     </>
   );

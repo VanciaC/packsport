@@ -5,6 +5,7 @@ import com.packsport.match.MatchResult;
 import com.packsport.match.MatchSummary;
 import com.packsport.match.PlayedMatch;
 import com.packsport.player.BadgeTitles;
+import com.packsport.player.CardLooks;
 import com.packsport.player.PlayerDirectory;
 import com.packsport.player.PlayerProfile;
 import com.packsport.rating.internal.model.CardPeriod;
@@ -65,10 +66,14 @@ public class PlayerCardService {
      */
     private final ObjectProvider<BadgeTitles> badgeTitles;
 
+    /** #300: how the card looks; looked up when drawn, for the same reason. */
+    private final ObjectProvider<CardLooks> cardLooks;
+
     public PlayerCardService(PlayerRatingRepository ratings, PlayerDirectory players, SportCatalog sports,
             MatchDirectory matches, ManOfTheMatchService manOfTheMatch, RatingWindows windows,
-            ObjectProvider<BadgeTitles> badgeTitles) {
+            ObjectProvider<BadgeTitles> badgeTitles, ObjectProvider<CardLooks> cardLooks) {
         this.badgeTitles = badgeTitles;
+        this.cardLooks = cardLooks;
         this.ratings = ratings;
         this.windows = windows;
         this.players = players;
@@ -159,7 +164,8 @@ public class PlayerCardService {
                     !period.spansMatches() && counted.withheld().contains(selection.matchId()),
                     period.spansMatches()
                             ? earlier(sport, playerId, playedEarlier(playedInSport, period, selection, now), showTitles)
-                            : null);
+                            : null,
+                    cardLooks.getObject().of(playerId, sport.code()));
         });
     }
 

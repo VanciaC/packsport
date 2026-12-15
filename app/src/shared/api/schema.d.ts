@@ -379,7 +379,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    get: operations['mine_3'];
+    get: operations['mine_4'];
     put?: never;
     post?: never;
     delete?: never;
@@ -507,7 +507,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    get: operations['mine_2'];
+    get: operations['mine_3'];
     put?: never;
     post?: never;
     delete?: never;
@@ -524,7 +524,7 @@ export interface paths {
       cookie?: never;
     };
     get?: never;
-    put: operations['seen_1'];
+    put: operations['seen_2'];
     post?: never;
     delete?: never;
     options?: never;
@@ -541,6 +541,54 @@ export interface paths {
     };
     get?: never;
     put: operations['changeCardDisplay'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/me/card-look/{sportCode}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put: operations['changeLook'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/me/card-rewards': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['mine_2'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/me/card-rewards/seen': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put: operations['seen_1'];
     post?: never;
     delete?: never;
     options?: never;
@@ -1450,10 +1498,32 @@ export interface components {
       /** Format: date-time */
       periodStart?: string;
     };
+    CardLook: {
+      accent?: string;
+      background?: string;
+      frame?: string;
+    };
+    CardLookRequest: {
+      accent: string;
+      background: string;
+      frame: string;
+    };
     CardNewsResponse: {
       newMatchCard?: boolean;
       /** Format: int32 */
       newRatings?: number;
+    };
+    CardRewardResponse: {
+      code?: string;
+      goal?: string;
+      isNew?: boolean;
+      kind?: string;
+      /** Format: int32 */
+      measure?: number;
+      /** Format: int32 */
+      target?: number;
+      title?: string;
+      unlocked?: boolean;
     };
     Category: {
       code?: string;
@@ -1835,6 +1905,10 @@ export interface components {
       /** @enum {string} */
       sex?: 'MAN' | 'WOMAN';
     };
+    MyCardRewardsResponse: {
+      look?: components['schemas']['CardLook'];
+      rewards?: components['schemas']['CardRewardResponse'][];
+    };
     MyMatchResponse: {
       canEditLineup?: ('A' | 'B')[];
       canInvite?: boolean;
@@ -1909,6 +1983,7 @@ export interface components {
       guest?: boolean;
       handle?: string;
       lockedMatch?: components['schemas']['LockedMatchResponse'];
+      look?: components['schemas']['CardLook'];
       /** Format: int32 */
       manOfTheMatch?: number;
       /** Format: int32 */
@@ -2001,6 +2076,7 @@ export interface components {
       displayName?: string;
       fairPlay?: components['schemas']['FairPlayResponse'];
       handle?: string;
+      look?: components['schemas']['CardLook'];
       /** Format: int32 */
       manOfTheMatch?: number;
       /** Format: int32 */
@@ -3058,7 +3134,7 @@ export interface operations {
       };
     };
   };
-  mine_3: {
+  mine_4: {
     parameters: {
       query?: never;
       header?: never;
@@ -3268,7 +3344,7 @@ export interface operations {
       };
     };
   };
-  mine_2: {
+  mine_3: {
     parameters: {
       query: {
         sportCode: string;
@@ -3290,7 +3366,7 @@ export interface operations {
       };
     };
   };
-  seen_1: {
+  seen_2: {
     parameters: {
       query: {
         sportCode: string;
@@ -3322,6 +3398,72 @@ export interface operations {
         'application/json': components['schemas']['CardDisplayRequest'];
       };
     };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  changeLook: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        sportCode: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CardLookRequest'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  mine_2: {
+    parameters: {
+      query: {
+        sportCode: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['MyCardRewardsResponse'];
+        };
+      };
+    };
+  };
+  seen_1: {
+    parameters: {
+      query: {
+        sportCode: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
     responses: {
       /** @description OK */
       200: {

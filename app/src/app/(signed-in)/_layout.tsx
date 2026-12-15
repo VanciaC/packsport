@@ -129,6 +129,7 @@ export default function SignedInLayout() {
               <TabTrigger name="badges" href="/badges" style={HIDDEN} />
               <TabTrigger name="profile" href="/profile" style={HIDDEN} />
               <TabTrigger name="self-assessment" href="/self-assessment" style={HIDDEN} />
+              <TabTrigger name="card-look" href="/card-look" style={HIDDEN} />
               <TabTrigger name="new-match" href="/new-match" style={HIDDEN} />
               <TabTrigger name="challenge" href="/challenge" style={HIDDEN} />
               <TabTrigger name="match" href="/match" style={HIDDEN} />
@@ -178,6 +179,7 @@ export default function SignedInLayout() {
             </TabTrigger>
             <TabTrigger name="profile" href="/profile" style={HIDDEN} />
             <TabTrigger name="self-assessment" href="/self-assessment" style={HIDDEN} />
+            <TabTrigger name="card-look" href="/card-look" style={HIDDEN} />
             <TabTrigger name="new-match" href="/new-match" style={HIDDEN} />
             <TabTrigger name="challenge" href="/challenge" style={HIDDEN} />
             <TabTrigger name="match" href="/match" style={HIDDEN} />
@@ -218,6 +220,7 @@ const TAB_BAR_PARENTS = {
   '/card-history': '/card',
   '/badges': '/card',
   '/self-assessment': '/card',
+  '/card-look': '/card',
   '/teams': '/social',
   '/friends': '/social',
   '/team': '/social',
@@ -232,13 +235,14 @@ const SIDEBAR_PARENTS = {
   '/card-history': '/card',
   '/badges': '/card',
   '/self-assessment': '/card',
+  '/card-look': '/card',
   '/team': '/teams',
   '/new-team': '/teams',
   '/player': '/friends',
 };
 
 /** The tabs of "Mon Pack" (#56): its entry shows as the current one on each. */
-const PACK_PATHS = ['/card', '/card-history', '/badges'];
+const PACK_PATHS = ['/card', '/card-history', '/badges', '/card-look'];
 
 /** The pages under "Mes équipes" in the sidebar: the entry shows as the current one there. */
 const TEAM_PATHS = ['/teams', '/team', '/new-team'];
