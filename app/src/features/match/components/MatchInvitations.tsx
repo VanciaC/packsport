@@ -10,21 +10,25 @@ import {
   useErrorToast,
 } from '@/shared/ui';
 
-import { useAnswerMatchInvitation, useMatchInvitations } from '../api/useMatchInvitations';
+import { useAnswerMatchInvitation, type useMatchInvitations } from '../api/useMatchInvitations';
 import { matchWhen, sideLabel } from '../model/matchDisplay';
 
 /**
  * The invitations to a match the player can still answer (US-54): when and where, which side,
  * who invited them; "Je viens" puts them on the side, "Pas dispo" frees the spot. For a match
  * already played (#269), the question is whether they played it: "Oui, j’ai joué" puts them in
- * it, "Non" leaves them out; it expires after two days. Nothing when there are none.
+ * it, "Non" leaves them out; it expires after two days. The page shows each kind in its own tab.
  */
-export function MatchInvitations() {
-  const invitations = useMatchInvitations();
+export function MatchInvitations({
+  invitations,
+  played = false,
+}: {
+  invitations: NonNullable<ReturnType<typeof useMatchInvitations>['data']>;
+  /** They are about matches already played; else about matches to come. */
+  played?: boolean;
+}) {
   const answer = useAnswerMatchInvitation();
   const setError = useErrorToast();
-  const list = invitations.data ?? [];
-  if (list.length === 0) return null;
 
   const reply = async (matchId: string, accept: boolean) => {
     const message = await answer.mutateAsync({ matchId, accept });
@@ -35,8 +39,15 @@ export function MatchInvitations() {
   };
 
   return (
-    <Panel title="Invitations à un match" hint="Une place t’attend">
-      {list.map((invitation) => {
+    <Panel
+      title={played ? 'As-tu joué ce match ?' : 'Invitations à un match'}
+      hint={
+        played
+          ? 'Un joueur t’a mis dans un match déjà joué. Réponds pour qu’il compte pour toi.'
+          : 'Une place t’attend dans un match à venir.'
+      }
+    >
+      {invitations.map((invitation) => {
         const side = sideLabel(invitation.sideName, invitation.side ?? 'A');
         const by = invitation.invitedByName ?? 'Un joueur';
         return (

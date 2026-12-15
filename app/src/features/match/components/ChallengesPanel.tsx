@@ -2,12 +2,7 @@ import { router } from 'expo-router';
 import { type ReactNode } from 'react';
 import { Text, View } from 'react-native';
 
-import {
-  useAcceptChallenge,
-  useChallenges,
-  useDeclineChallenge,
-  type Challenge,
-} from '@/features/team';
+import { useAcceptChallenge, useDeclineChallenge, type Challenge } from '@/features/team';
 import { apiUrl } from '@/shared/config';
 import {
   Button,
@@ -24,18 +19,14 @@ import { challengeBadge, sentStatusText } from '../model/challenge';
 import { matchWhen } from '../model/matchDisplay';
 
 /**
- * The challenges between teams (US-53). Received: another team challenges one of mine, and any of
- * its members accepts (the match is created, and opens) or declines. With `showSent`, also the
- * challenges my teams sent and what became of them. Nothing when there are none.
+ * The challenges my teams received (US-53), to answer before kickoff: any member accepts (the
+ * match is created, and opens) or declines. The hint says what accepting does, as it is not the
+ * confirmation of a match already played (`OpponentRequests`).
  */
-export function ChallengesPanel({ showSent = false }: { showSent?: boolean }) {
-  const challenges = useChallenges();
+export function ChallengesReceived({ challenges }: { challenges: readonly Challenge[] }) {
   const accept = useAcceptChallenge();
   const decline = useDeclineChallenge();
   const setError = useErrorToast();
-  const received = challenges.data?.received ?? [];
-  const sent = showSent ? (challenges.data?.sent ?? []) : [];
-  if (received.length === 0 && sent.length === 0) return null;
   const busy = accept.isPending || decline.isPending;
 
   const onAccept = async (id: string) => {
@@ -49,8 +40,11 @@ export function ChallengesPanel({ showSent = false }: { showSent?: boolean }) {
   };
 
   return (
-    <Panel title="Défis" hint="Entre équipes, pour un match à venir">
-      {received.map((challenge) => (
+    <Panel
+      title={challenges.length > 1 ? 'Défis reçus' : 'Défi reçu'}
+      hint="Une équipe te propose un match à venir. Si tu acceptes, il est créé et tu composes ton équipe jusqu’au coup d’envoi."
+    >
+      {challenges.map((challenge) => (
         <Row
           key={challenge.id}
           challenge={challenge}
@@ -75,7 +69,23 @@ export function ChallengesPanel({ showSent = false }: { showSent?: boolean }) {
           }
         />
       ))}
-      {sent.map((challenge) => (
+    </Panel>
+  );
+}
+
+/**
+ * The challenges my teams sent for a date to come, and what became of them (`sentToShow`). An
+ * accepted one only shows to a member who is not in its match: the others have the match itself.
+ */
+export function ChallengesSent({ challenges }: { challenges: readonly Challenge[] }) {
+  const cancel = useDeclineChallenge();
+  const setError = useErrorToast();
+  return (
+    <Panel
+      title={challenges.length > 1 ? 'Défis envoyés' : 'Défi envoyé'}
+      hint="Le match est créé dès que l’autre équipe accepte."
+    >
+      {challenges.map((challenge) => (
         <Row
           key={challenge.id}
           challenge={challenge}
@@ -88,16 +98,8 @@ export function ChallengesPanel({ showSent = false }: { showSent?: boolean }) {
                 label="Annuler"
                 variant="secondary"
                 size="sm"
-                disabled={busy}
-                onPress={async () => setError(await decline.mutateAsync(challenge.id!))}
-              />
-            ) : challenge.status === 'ACCEPTED' && challenge.matchId ? (
-              <Button
-                label="Voir le match"
-                size="sm"
-                onPress={() =>
-                  router.push({ pathname: '/match', params: { id: challenge.matchId! } })
-                }
+                disabled={cancel.isPending}
+                onPress={async () => setError(await cancel.mutateAsync(challenge.id!))}
               />
             ) : null
           }

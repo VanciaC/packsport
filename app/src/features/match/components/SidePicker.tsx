@@ -14,8 +14,10 @@ import {
   Crest,
   Icon,
   Panel,
+  PeopleScroll,
   Segmented,
   TextField,
+  THIN_SCROLLBAR,
   type TextFieldInput,
 } from '@/shared/ui';
 
@@ -223,7 +225,11 @@ export function SidePicker({
                 />
               ) : null}
               <View className="overflow-hidden rounded-2xl border border-line">
-                <ScrollView style={{ maxHeight: TEAM_ROWS_SHOWN * 57 }} nestedScrollEnabled>
+                <ScrollView
+                  style={{ maxHeight: TEAM_ROWS_SHOWN * 57 }}
+                  nestedScrollEnabled
+                  className={THIN_SCROLLBAR}
+                >
                   {shownTeams.map((team, index) => (
                     <TeamChoice
                       key={team.id}
@@ -412,56 +418,49 @@ export function SidePicker({
                       autoCorrect={false}
                     />
                   ) : null}
-                  <ScrollView style={{ maxHeight: 5 * 54 }} nestedScrollEnabled>
-                    <View className="gap-1.5">
-                      {results.length === 0 ? (
-                        <Text className="font-body text-sm text-ink-muted">
-                          Personne de ce nom. Pas sur l’app ? Ajoute-le comme invité.
-                        </Text>
-                      ) : null}
-                      {results.map((player) => (
-                        <Pressable
-                          key={player.playerId}
-                          accessibilityRole="button"
-                          accessibilityLabel={`Ajouter ${player.handle ?? player.displayName}`}
-                          onPress={() =>
-                            add({
-                              id: player.playerId!,
-                              displayName: player.displayName ?? '',
-                              photoUrl: player.photoUrl,
-                              sex: player.sex,
-                              guest: player.guest,
-                            })
-                          }
-                          className="flex-row items-center gap-3 rounded-xl border border-line bg-surface px-3 py-2 active:border-brand active:bg-raised"
-                        >
-                          <Avatar
-                            name={player.displayName ?? '?'}
-                            photoUri={apiUrl(player.photoUrl)}
-                            size={32}
-                          />
-                          <View className="min-w-0 flex-1">
-                            <Text numberOfLines={1} className="font-body-semibold text-sm text-ink">
-                              {player.displayName}
-                            </Text>
-                            <Text numberOfLines={1} className="font-body text-xs text-ink-muted">
-                              {player.guest
-                                ? `Sans l’app · ${player.from}`
-                                : `@${player.handle} · ${player.from}`}
-                            </Text>
-                          </View>
-                          <View className="h-8 w-8 items-center justify-center rounded-lg bg-brand">
-                            <Icon
-                              name="plus"
-                              size={16}
-                              strokeWidth={3}
-                              color={colors['on-brand']}
-                            />
-                          </View>
-                        </Pressable>
-                      ))}
-                    </View>
-                  </ScrollView>
+                  <PeopleScroll>
+                    {results.length === 0 ? (
+                      <Text className="font-body text-sm text-ink-muted">
+                        Personne de ce nom. Pas sur l’app ? Ajoute-le comme invité.
+                      </Text>
+                    ) : null}
+                    {results.map((player) => (
+                      <Pressable
+                        key={player.playerId}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Ajouter ${player.handle ?? player.displayName}`}
+                        onPress={() =>
+                          add({
+                            id: player.playerId!,
+                            displayName: player.displayName ?? '',
+                            photoUrl: player.photoUrl,
+                            sex: player.sex,
+                            guest: player.guest,
+                          })
+                        }
+                        className="flex-row items-center gap-3 rounded-xl border border-line bg-surface px-3 py-2 active:border-brand active:bg-raised"
+                      >
+                        <Avatar
+                          name={player.displayName ?? '?'}
+                          photoUri={apiUrl(player.photoUrl)}
+                          size={32}
+                        />
+                        <View className="min-w-0 flex-1">
+                          <Text numberOfLines={1} className="font-body-semibold text-sm text-ink">
+                            {player.displayName}
+                          </Text>
+                          <Text numberOfLines={1} className="font-body text-xs text-ink-muted">
+                            {player.guest
+                              ? `Sans l’app · ${player.from}`
+                              : `@${player.handle} · ${player.from}`}
+                          </Text>
+                        </View>
+                        <View className="h-8 w-8 items-center justify-center rounded-lg bg-brand">
+                          <Icon name="plus" size={16} strokeWidth={3} color={colors['on-brand']} />
+                        </View>
+                      </Pressable>
+                    ))}
+                  </PeopleScroll>
                 </>
               ) : null}
             </View>

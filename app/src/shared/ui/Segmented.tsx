@@ -4,6 +4,7 @@ import { Animated, Pressable, ScrollView, Text, View, type LayoutChangeEvent } f
 import { useTheme } from '@/shared/theme';
 
 import { NATIVE_DRIVER, useReducedMotion } from './motion';
+import { useScreenScroll } from './screenScroll';
 
 /**
  * `dot`: a small red dot after the label, for news on that option (a new match card). `detail`:
@@ -25,12 +26,14 @@ const TIGHT_SEGMENT = 96;
 /**
  * A row of mutually exclusive choices in one pill, e.g. the period of the card. Read as a
  * group of radio buttons by screen readers. The filled highlight slides to the chosen option
- * (#138), so the eye follows the change; nothing is highlighted while no option matches.
+ * (#138), so the eye follows the change; nothing is highlighted while no option matches. What the
+ * choice shows may be shorter: the page is held steady while it changes (`keepSteady`), wherever
+ * the pill is, so the scroll never snaps.
  */
 export function Segmented<T extends string>({
   options,
   value,
-  onChange,
+  onChange: onPick,
   label,
   disabled = false,
   fit = 'equal',
@@ -53,6 +56,11 @@ export function Segmented<T extends string>({
   const reduced = useReducedMotion();
   const [width, setWidth] = useState(0);
   const [offset] = useState(() => new Animated.Value(0));
+  const screen = useScreenScroll();
+  const onChange = (next: T) => {
+    if (next !== value) screen?.keepSteady();
+    onPick(next);
+  };
   const index = options.findIndex((option) => option.value === value);
   const segment = options.length > 0 ? (width - INSET * 2) / options.length : 0;
   // Four options on a phone: a word cut ("Dernie…") is worse than a second line.

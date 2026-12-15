@@ -16,6 +16,12 @@ export type ScreenScroll = {
   listenNearEnd: (listener: () => void) => () => void;
   /** Checks again whether the bottom is close, after a part of the page changed. */
   checkNearEnd: () => void;
+  /**
+   * Call right before a change that may shorten the page: it keeps its height while the new
+   * content comes in, then scrolls up smoothly, only as much as needed, and lets go. Otherwise the
+   * browser snaps the scroll up in one frame.
+   */
+  keepSteady: () => void;
 };
 
 export const ScreenScrollContext = createContext<ScreenScroll | null>(null);

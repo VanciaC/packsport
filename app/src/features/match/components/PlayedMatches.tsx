@@ -1,0 +1,154 @@
+import { useState } from 'react';
+import { Pressable, Text, View } from 'react-native';
+
+import { useTheme } from '@/shared/theme';
+import {
+  EqualGrid,
+  Icon,
+  Notice,
+  SectionSlide,
+  SectionStage,
+  Segmented,
+  useWideLayout,
+} from '@/shared/ui';
+
+import type { MyMatch } from '../api/useMyMatches';
+import {
+  filterDirection,
+  filterMatches,
+  filterOptions,
+  groupByMonth,
+  type HistoryFilter,
+  type MonthGroup,
+} from '../model/matchHistory';
+import { MatchCard } from './MatchCard';
+
+/**
+ * The history of "Mes matchs": the matches already played (`matches`, latest first) by month,
+ * each month folding, under a filter by result. On a wide window, two cards per row.
+ */
+export function PlayedMatches({ matches }: { matches: readonly MyMatch[] }) {
+  const wide = useWideLayout();
+  const [filter, setFilter] = useState<HistoryFilter>('all');
+  // Which way the list slides in: from the side of the filter chosen.
+  const [direction, setDirection] = useState<1 | -1>(1);
+  const choose = (next: HistoryFilter) => {
+    setDirection(filterDirection(filter, next));
+    setFilter(next);
+  };
+  // The months whose state differs from the default (the latest open, the others folded), under
+  // each filter: the default is not the same, so a month opened in "Tous" must not fold elsewhere.
+  const [toggled, setToggled] = useState<ReadonlySet<string>>(new Set());
+  const months = groupByMonth(filterMatches(matches, filter));
+  const toggle = (key: string) =>
+    setToggled((previous) => {
+      const next = new Set(previous);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+
+  if (matches.length === 0) {
+    return (
+      <Notice
+        tone="info"
+        message="Aucun match joué pour l’instant. Enregistre le premier : la date, le lieu et qui a joué."
+      />
+    );
+  }
+  return (
+    // The page keeps its height while a shorter list comes in, then scrolls up smoothly to the
+    // filters at most: it never snaps to the top.
+    <SectionStage
+      section={filter}
+      gap={16}
+      header={
+        <Segmented
+          label="Filtrer les matchs"
+          value={filter}
+          onChange={choose}
+          fit="content"
+          options={filterOptions(matches)}
+        />
+      }
+    >
+      <SectionSlide key={filter} direction={direction}>
+        <View className="gap-4">
+          {months.length === 0 ? (
+            <Text className="font-body text-sm text-ink-muted">Aucun match pour ce filtre.</Text>
+          ) : null}
+          {months.map((month, index) => {
+            // The latest month opens by itself; with a filter on, every month does.
+            const byDefault = filter !== 'all' || index === 0;
+            const key = `${filter}:${month.key}`;
+            const open = toggled.has(key) ? !byDefault : byDefault;
+            return (
+              <View key={month.key} className="gap-3">
+                <MonthHeader month={month} open={open} onPress={() => toggle(key)} />
+                {open ? (
+                  // Two equal columns on a wide window: every card has the same size (#45).
+                  <EqualGrid columns={wide ? 2 : 1}>
+                    {month.matches.map((match) => (
+                      <MatchCard key={match.id} match={match} />
+                    ))}
+                  </EqualGrid>
+                ) : null}
+              </View>
+            );
+          })}
+        </View>
+      </SectionSlide>
+    </SectionStage>
+  );
+}
+
+/**
+ * A month's title, which folds or opens its matches: the month in big letters, how many matches,
+ * and the record of the month as small coloured blocks ("2 V", "1 N", "1 D").
+ */
+function MonthHeader({
+  month,
+  open,
+  onPress,
+}: {
+  month: MonthGroup<unknown>;
+  open: boolean;
+  onPress: () => void;
+}) {
+  const { colors } = useTheme();
+  const count = month.matches.length;
+  const { win, draw, loss } = month.record;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ expanded: open }}
+      accessibilityLabel={`${month.label}, ${count} match${count > 1 ? 's' : ''}, ${win} victoire${win > 1 ? 's' : ''}, ${draw} nul${draw > 1 ? 's' : ''}, ${loss} défaite${loss > 1 ? 's' : ''}`}
+      onPress={onPress}
+      className="flex-row items-center gap-3 rounded-2xl border border-line bg-surface px-4 py-3 active:border-brand"
+    >
+      <View style={{ transform: [{ rotate: open ? '90deg' : '0deg' }] }}>
+        <Icon name="chevron-right" size={20} color={colors.brand} strokeWidth={2.6} />
+      </View>
+      <View className="min-w-0 flex-1 flex-row flex-wrap items-baseline gap-x-3">
+        <Text className="font-display text-2xl uppercase leading-7 text-ink">{month.label}</Text>
+        <Text className="font-body text-sm text-ink-muted">
+          {count} match{count > 1 ? 's' : ''}
+        </Text>
+      </View>
+      <View className="flex-row gap-1">
+        <RecordPill value={win} letter="V" tone="bg-success-soft text-success" />
+        <RecordPill value={draw} letter="N" tone="bg-raised text-ink-muted" />
+        <RecordPill value={loss} letter="D" tone="bg-danger-soft text-danger" />
+      </View>
+    </Pressable>
+  );
+}
+
+function RecordPill({ value, letter, tone }: { value: number; letter: string; tone: string }) {
+  if (value === 0) return null;
+  return (
+    <Text className={`rounded-md px-2 py-0.5 font-display-bold text-sm uppercase ${tone}`}>
+      {value} {letter}
+    </Text>
+  );
+}
