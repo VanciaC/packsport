@@ -30,10 +30,23 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
  * Modal is put at the end of the page, out of ThemeProvider's view, where `bg-surface` and the
  * other classes would find no colour.
  */
-export function ThemeScope({ children }: { children: ReactNode }) {
-  const { scheme } = useTheme();
+export function ThemeScope({
+  children,
+  scheme: forced,
+}: {
+  children: ReactNode;
+  /** Always these colours, whatever the player's theme: a ceremony takes place at night (#315). */
+  scheme?: Scheme;
+}) {
+  const current = useTheme();
+  const scheme = forced ?? current.scheme;
   const variables = useMemo(() => vars(cssVariables(palette[scheme])), [scheme]);
-  return <View style={[{ flex: 1 }, variables]}>{children}</View>;
+  const theme = useMemo(() => ({ scheme, colors: palette[scheme] }), [scheme]);
+  return (
+    <ThemeContext.Provider value={theme}>
+      <View style={[{ flex: 1 }, variables]}>{children}</View>
+    </ThemeContext.Provider>
+  );
 }
 
 /**

@@ -30,6 +30,8 @@ const filled = (raw: Raw): Badge => ({
   atout: raw.atout ?? null,
   unlockedAt: raw.unlockedAt ?? null,
   isNew: raw.isNew ?? false,
+  reason: raw.reason ?? null,
+  comment: raw.comment ?? null,
 });
 
 /**

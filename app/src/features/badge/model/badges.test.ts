@@ -1,6 +1,7 @@
 import {
   badgeNews,
   byFamily,
+  emptyTierText,
   filterCounts,
   levelText,
   progressRatio,
@@ -25,6 +26,8 @@ const badge = (change: Partial<Badge>): Badge => ({
   atout: null,
   unlockedAt: null,
   isNew: false,
+  reason: null,
+  comment: null,
   ...change,
 });
 
@@ -139,5 +142,27 @@ describe('the showcase', () => {
     expect(counts.tiers.GOLD).toBe(1);
     expect(counts.tiers.BRONZE).toBe(1);
     expect(counts.tiers.LEGEND).toBe(0);
+  });
+
+  it('filters by level, together with the family (#315)', () => {
+    expect(showcase(all, 'ALL', 'GOLD')).toEqual([gold]);
+    expect(showcase(all, 'ALL', 'SINGLE')).toEqual([single]);
+    expect(showcase(all, 'PERFORMANCE', 'BRONZE')).toEqual([bronze]);
+    expect(showcase(all, 'PERFORMANCE', 'GOLD')).toEqual([]);
+    expect(showcase(all, 'ALL', null)).toHaveLength(all.length);
+  });
+
+  it('counts the families at the level chosen', () => {
+    const counts = filterCounts(all, 'BRONZE');
+    expect(counts.find((f) => f.filter === 'ALL')?.unlocked).toBe(1);
+    expect(counts.find((f) => f.filter === 'PERFORMANCE')?.unlocked).toBe(1);
+    expect(counts.find((f) => f.filter === 'REGULARITY')?.unlocked).toBe(0);
+  });
+
+  it('says so when there is nothing at that level', () => {
+    expect(emptyTierText('DIAMOND', 'PROGRESSION')).toBe(
+      'Pas encore de badge Diamant dans Progression. Il ne tient qu’à toi.',
+    );
+    expect(emptyTierText('SINGLE', 'ALL')).toContain('badge sans palier.');
   });
 });

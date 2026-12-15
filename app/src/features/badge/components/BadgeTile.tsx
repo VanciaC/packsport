@@ -73,9 +73,7 @@ export function BadgeTile({ badge, onOpen }: { badge: Badge; onOpen: (badge: Bad
       ) : null}
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`${badge.title}, ${levelText(badge)}${progress ? `, ${progress}` : ''}${
-          badge.isNew ? ', nouveau' : ''
-        }`}
+        accessibilityLabel={`${badge.title}, ${levelText(badge)}${progress ? `, ${progress}` : ''}`}
         accessibilityHint="Ouvre le détail du badge"
         onPress={() => onOpen(badge)}
         {...press.handlers}
@@ -164,11 +162,6 @@ export function BadgeTile({ badge, onOpen }: { badge: Badge; onOpen: (badge: Bad
             <Lock size={14} color={colors['ink-muted']} strokeWidth={2.4} />
           </View>
         )}
-        {badge.isNew ? (
-          <Text className="absolute right-2 top-2 rounded-full bg-danger px-2 font-body-bold text-[10px] uppercase leading-5 tracking-wider text-canvas">
-            Nouveau
-          </Text>
-        ) : null}
       </Pressable>
     </Animated.View>
   );
