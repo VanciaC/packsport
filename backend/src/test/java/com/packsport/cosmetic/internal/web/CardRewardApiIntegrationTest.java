@@ -4,6 +4,7 @@ import com.jayway.jsonpath.JsonPath;
 import com.packsport.TestPlayers;
 import com.packsport.TestcontainersConfiguration;
 import com.packsport.account.internal.service.TokenService;
+import com.packsport.cosmetic.internal.model.Family;
 import com.packsport.player.PlayerDirectory;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -20,6 +21,7 @@ import org.springframework.test.web.servlet.assertj.MvcTestResult;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -67,7 +69,9 @@ class CardRewardApiIntegrationTest {
         assertThat(mine).hasStatusOk();
         assertThat(mine).bodyJson().extractingPath("$.look.frame").isEqualTo("CLASSIC");
         assertThat(mine).bodyJson().extractingPath("$.rewards[?(@.unlocked == true)].code").asArray()
-                .containsExactly("CLASSIC", "CLASSIC", "CLASSIC");
+                .containsExactly("CLASSIC", "CLASSIC", "CLASSIC", "YELLOW", "RED", "SKY", "CHALK", "CLASSIC",
+                        "FRAME", "BACKGROUND", "SPOTLIGHTS", "CLASSIC", "SHIELD", "HEXAGON", "MEDAL", "NONE",
+                        "CLASSIC", "PLAIN", "NIGHT", "GLASS");
         assertThat(mine).bodyJson().extractingPath("$.rewards[*].isNew").asArray()
                 .containsOnly(false);
         assertThat(mine).bodyJson().extractingPath("$.rewards[?(@.code == 'BLUE')].goal").asArray()
@@ -122,7 +126,7 @@ class CardRewardApiIntegrationTest {
         assertThat(change(alice, "CLASSIC", "DIAMOND", "CLASSIC")).hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(change(alice, "NOPE", "GOLD", "CLASSIC")).hasStatus(HttpStatus.BAD_REQUEST);
         // A frame is no accent.
-        assertThat(change(alice, "CLASSIC", "CLASSIC", "GOLD")).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(change(alice, "CLASSIC", "CLASSIC", "SILVER")).hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(send(mvc.put().uri(LOOK), alice, "{\"frame\": \"GOLD\"}")).hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(send(mvc.put().uri("/api/me/card-look/CHESS"), alice, look("CLASSIC", "CLASSIC", "CLASSIC")))
                 .hasStatus(HttpStatus.BAD_REQUEST);
@@ -150,7 +154,7 @@ class CardRewardApiIntegrationTest {
     @Test
     void everyRewardSaysWhatItTakes() {
         List<String> goals = JsonPath.read(body(get(alice, REWARDS)), "$.rewards[*].goal");
-        assertThat(goals).hasSize(22).allSatisfy(goal -> assertThat(goal).isNotBlank());
+        assertThat(goals).hasSize(77).allSatisfy(goal -> assertThat(goal).isNotBlank());
     }
 
     private void unlock(String player, String code, int level) {
@@ -190,5 +194,75 @@ class CardRewardApiIntegrationTest {
         } catch (Exception e) {
             throw new IllegalStateException(e);
         }
+    }
+
+    @Test
+    void theNewPiecesSayWhatTheyTake() {
+        MvcTestResult mine = get(alice, REWARDS);
+        assertThat(goalOf(mine, "BLAZE")).isEqualTo(
+                "Avoir 2 badges Légende en Performances, ou monter le badge « Imbattable » au niveau Légende");
+        assertThat(goalOf(mine, "VINTAGE")).isEqualTo(
+                "Débloquer le badge « Vieux briscard » et monter le badge « Bête de terrain » au niveau Diamant");
+        assertThat(goalOf(mine, "STAR_BIRTH"))
+                .isEqualTo("Débloquer le badge « Légende vivante » ou « Dans le secret »");
+        assertThat(goalOf(mine, "COLD_BLOOD")).isEqualTo("Avoir 10 badges Diamant ou mieux");
+    }
+
+    /** #317: a feat, and the whole card it dresses, with its settings. */
+    @Test
+    void aMythicSetAndItsSettingsShowOnTheCard() {
+        unlock(alice, "THOUSAND_GOALS", 1);
+
+        assertThat(send(mvc.put().uri(LOOK), alice, """
+                {"background": "GRAND_FINAL", "frame": "NUMBER_TEN", "accent": "RED", "aura": "NUMBER_TEN",
+                 "ratingShape": "SHIELD", "ratingStyle": "HOLOGRAPHIC",
+                 "settings": {"opacity": 70, "veil": false, "crest": false, "animated": false, "shirtNumber": 7,
+                              "teamColour1": "#112233", "teamColour2": "#AABBCC"}}
+                """)).hasStatus(HttpStatus.NO_CONTENT);
+
+        assertThat(mvc.get().uri(card("/api/public/players/")).exchange()).bodyJson().extractingPath("$.look")
+                .asMap().containsEntry("frame", "NUMBER_TEN").containsEntry("aura", "NUMBER_TEN")
+                .containsEntry("ratingShape", "SHIELD").containsEntry("ratingStyle", "HOLOGRAPHIC")
+                .containsEntry("settings", Map.of("opacity", 70, "veil", false, "crest", false, "animated", false,
+                        "shirtNumber", 7, "teamColour1", "#112233", "teamColour2", "#AABBCC"));
+    }
+
+    @Test
+    void anAppFromBeforeTheNewPiecesStillSavesALook() {
+        assertThat(change(alice, "CLASSIC", "CLASSIC", "CLASSIC")).hasStatus(HttpStatus.NO_CONTENT);
+        MvcTestResult mine = get(alice, REWARDS);
+        assertThat(mine).bodyJson().extractingPath("$.look.aura").isEqualTo("CLASSIC");
+        assertThat(mine).bodyJson().extractingPath("$.look.settings.opacity").isEqualTo(90);
+    }
+
+    @Test
+    void aLockedAuraOrASettingOutOfRangeIsRefused() {
+        assertThat(withMore("\"aura\": \"SHINY\"")).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(withMore("\"ratingStyle\": \"HOLOGRAPHIC\"")).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(withMore("\"settings\": {\"opacity\": 5}")).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(withMore("\"settings\": {\"shirtNumber\": 100}")).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(withMore("\"settings\": {\"teamColour1\": \"red\"}")).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(withMore("\"aura\": \"SPOTLIGHTS\"")).hasStatus(HttpStatus.NO_CONTENT);
+    }
+
+    /** #317: the sizes of the families are written down in this module: they must follow the catalogue. */
+    @Test
+    void aWholeFamilyIsAsLargeAsTheCatalogueSays() {
+        MvcTestResult badges = get(alice, "/api/me/badges?sportCode=FOOTBALL");
+        for (Family family : Family.values()) {
+            List<Object> codes = JsonPath.read(body(badges),
+                    "$[?(@.family == '" + family + "' && @.tier != 'MYTHIC')].title");
+            assertThat(codes).as(family.name()).hasSize(family.size());
+        }
+    }
+
+    private MvcTestResult withMore(String field) {
+        return send(mvc.put().uri(LOOK), alice,
+                "{\"background\": \"CLASSIC\", \"frame\": \"CLASSIC\", \"accent\": \"CLASSIC\", " + field + "}");
+    }
+
+    private static String goalOf(MvcTestResult rewards, String code) {
+        List<String> goals = JsonPath.read(body(rewards), "$.rewards[?(@.code == '" + code + "')].goal");
+        return goals.getFirst();
     }
 }

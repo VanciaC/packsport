@@ -8,6 +8,7 @@ import {
   Inter_600SemiBold,
   Inter_700Bold,
 } from '@expo-google-fonts/inter';
+import { SairaCondensed_900Black } from '@expo-google-fonts/saira-condensed';
 
 /**
  * The fonts of the app, for `useFonts` in the root layout. The names are the ones the
@@ -21,4 +22,6 @@ export const fonts = {
   Inter_700Bold,
   BarlowCondensed_700Bold,
   BarlowCondensed_800ExtraBold,
+  // The overall rating on the card (#317), drawn by cardArt.
+  SairaCondensed_900Black,
 };

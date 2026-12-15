@@ -156,7 +156,9 @@ public class PlayerCardService {
             return new PlayerCard(profile, sport.code(), period, selection.periodStart(), ratedBy, matchesRated,
                     overall, RatingCalculator.change(overall, earlier.summary().overall()), categories, fairPlay,
                     title.map(BadgeTitles.BadgeTitle::title).orElse(null),
-                    title.map(BadgeTitles.BadgeTitle::tier).orElse(null), played.size(), statTotals(sport, played),
+                    title.map(BadgeTitles.BadgeTitle::tier).orElse(null),
+                    title.map(BadgeTitles.BadgeTitle::code).orElse(null),
+                    title.map(BadgeTitles.BadgeTitle::family).orElse(null), played.size(), statTotals(sport, played),
                     showTitles ? titles(playerId, played) : null,
                     record(played),
                     locks.isEmpty() ? null : locks.get(0),
@@ -475,7 +477,11 @@ public class PlayerCardService {
         if (badge.isPresent()) {
             return badgeTitles.getObject().of(playerId, sport.code(), badge.get());
         }
-        return sport.atout(atoutCode).map(atout -> new BadgeTitles.BadgeTitle(atout.title(), null));
+        // An atout a badge unlocks has that badge's code: the card shows its crest too (#317).
+        Optional<BadgeTitles.BadgeTitle> source = badgeTitles.getObject().of(playerId, sport.code(), atoutCode);
+        return sport.atout(atoutCode).map(atout -> new BadgeTitles.BadgeTitle(atout.title(), null,
+                source.map(BadgeTitles.BadgeTitle::code).orElse(null),
+                source.map(BadgeTitles.BadgeTitle::family).orElse(null)));
     }
 
     private static Optional<SportConfig.Category> fairPlayCategory(SportConfig sport) {

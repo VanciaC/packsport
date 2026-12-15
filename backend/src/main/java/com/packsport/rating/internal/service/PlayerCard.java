@@ -31,6 +31,8 @@ import java.util.UUID;
  *                      (#307), e.g. "Phénomène"; null if none or hidden
  * @param atoutTier     #307: the tier of that badge, BRONZE to LEGEND or MYTHIC; null for an atout or a badge
  *                      with a single level
+ * @param atoutBadge    #317: the code of that badge, and its family: the crest on the frame is drawn
+ *                      from them; null for an atout
  * @param matchesPlayed matches of the period the player played in, rated or not (US-33)
  * @param statTotals    each stat of the sport added up over those matches, e.g. GOALS → 7 (US-33)
  * @param manOfTheMatch how many of those matches the player was man of the match in (US-25); null if
@@ -44,7 +46,7 @@ import java.util.UUID;
  *                      for another one before it counts, so signing never reveals it
  * @param earlier       US-36: the matches the card is compared with (RG-17), for the follow-up on
  *                      its back; null for a one-match card
- * @param look          #300: the background, frame and accent colour the player picked
+ * @param look          #300, #317: the pieces and settings the player picked for their card
  */
 public record PlayerCard(
         PlayerProfile player,
@@ -59,6 +61,8 @@ public record PlayerCard(
         Line fairPlay,
         String atout,
         String atoutTier,
+        String atoutBadge,
+        String atoutFamily,
         int matchesPlayed,
         Map<String, Integer> statTotals,
         Integer manOfTheMatch,

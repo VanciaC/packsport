@@ -146,7 +146,8 @@ public class BadgeService {
                 .filter(badge -> badge.getCode().equals(badgeCode))
                 .findFirst()
                 .map(badge -> new BadgeTitles.BadgeTitle(found.title(),
-                        found.tier(badge.getLevel()).map(Enum::name).orElse(null))));
+                        found.tier(badge.getLevel()).map(Enum::name).orElse(null), found.code(),
+                        found.family().name())));
     }
 
     /** #300: the badges the player unlocked, from what is stored; a badge gone from the catalogue is left out. */

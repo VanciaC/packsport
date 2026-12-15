@@ -2,25 +2,16 @@ import { createContext, useContext } from 'react';
 import { View } from 'react-native';
 
 import { useTheme, type Colors } from '@/shared/theme';
+import { cardArt, cardInk, type CardInk } from '@/shared/theme/cardArt';
 
-import { DEFAULT_SKIN, type CardSkin } from '../model/cardSkin';
+import type { CardSkin } from '../model/cardSkin';
 
-/** The skin of the card being drawn (#304): both faces and the ceremony's back read it. */
-export const CardSkinContext = createContext<CardSkin>(DEFAULT_SKIN);
+/** The colours written on the card being drawn (#317), from its palette: both faces read them. */
+export const CardInkContext = createContext<CardInk>(cardInk(cardArt()));
 
-export function useCardSkin(): CardSkin {
-  return useContext(CardSkinContext);
-}
-
-/** The card's accent colour (#300), ready for the styles: class names cannot follow a choice. */
-export function useAccent(): { text: string; block: string; onBlock: string } {
-  const { colors } = useTheme();
-  const { accent } = useCardSkin();
-  return {
-    text: colors[accent.text],
-    block: colors[accent.block],
-    onBlock: colors[accent.onBlock],
-  };
+/** The card's accent colours (#300), ready for the styles: class names cannot follow a choice. */
+export function useAccent(): CardInk {
+  return useContext(CardInkContext);
 }
 
 /**

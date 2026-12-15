@@ -19,6 +19,14 @@ const CENTRE = {
 } as const;
 
 const FILL = { position: 'absolute', top: 0, bottom: 0, left: 0, right: 0 } as const;
+/** Where the card's edges are in the room its drawing takes (see `cardBox` in cardArt). */
+const CARD_EDGES = {
+  position: 'absolute',
+  left: '4.5%',
+  right: '4.5%',
+  top: '9%',
+  bottom: '3.5%',
+} as const;
 
 /**
  * The foil shine sweeping across the card: white, like light on a holographic trading card,
@@ -121,7 +129,6 @@ export function NewCardCeremony({
     gleam: new Animated.Value(0),
     banner: new Animated.Value(0),
     shimmer: new Animated.Value(0),
-    foil: new Animated.Value(0),
     wave: new Animated.Value(0),
   }));
 
@@ -240,24 +247,6 @@ export function NewCardCeremony({
           easing: Easing.out(Easing.quad),
           useNativeDriver: NATIVE_DRIVER,
         }),
-        // The foil catches the light twice once the card is still.
-        Animated.sequence([
-          Animated.delay(700),
-          Animated.timing(values.foil, {
-            toValue: 1,
-            duration: 650,
-            easing: Easing.inOut(Easing.quad),
-            useNativeDriver: NATIVE_DRIVER,
-          }),
-          Animated.timing(values.foil, { toValue: 0, duration: 0, useNativeDriver: NATIVE_DRIVER }),
-          Animated.delay(250),
-          Animated.timing(values.foil, {
-            toValue: 1,
-            duration: 650,
-            easing: Easing.inOut(Easing.quad),
-            useNativeDriver: NATIVE_DRIVER,
-          }),
-        ]),
         Animated.timing(values.burst, {
           toValue: 1,
           duration: 900,
@@ -450,23 +439,24 @@ export function NewCardCeremony({
               ],
             }}
           >
-            {/* The halo, breathing. */}
-            <Animated.View
-              pointerEvents="none"
-              style={{
-                position: 'absolute',
-                top: -18,
-                bottom: -18,
-                left: -18,
-                right: -18,
-                borderRadius: radius + 18,
-                backgroundColor: highlight,
-                opacity: values.glow.interpolate({ inputRange: [0, 1], outputRange: [0.25, 0.55] }),
-                shadowColor: highlight,
-                shadowOpacity: 1,
-                shadowRadius: 48,
-              }}
-            />
+            {/* The halo, breathing: until the card is out, which has its own light. */}
+            {faceUp ? null : (
+              <Animated.View
+                pointerEvents="none"
+                style={{
+                  ...CARD_EDGES,
+                  borderRadius: radius,
+                  backgroundColor: highlight,
+                  opacity: values.glow.interpolate({
+                    inputRange: [0, 1],
+                    outputRange: [0.25, 0.55],
+                  }),
+                  shadowColor: highlight,
+                  shadowOpacity: 1,
+                  shadowRadius: 48,
+                }}
+              />
+            )}
             {/* Mounted again when it turns over: the overall ring fills up then, in view, rather
                 than behind the back of the card. */}
             <View
@@ -475,9 +465,6 @@ export function NewCardCeremony({
               pointerEvents={faceUp ? 'auto' : 'none'}
             >
               {children}
-              {faceUp ? (
-                <Shine sweep={values.foil} opacity={skin.reveal.foil} radius={radius} />
-              ) : null}
             </View>
             {faceUp ? null : (
               // The back: the same frame as the card's faces, so it is one card turning over.
@@ -485,7 +472,7 @@ export function NewCardCeremony({
                 accessibilityRole="button"
                 accessibilityLabel={`Nouvelle carte${subtitle ? `, ${subtitle}` : ''}. Touche pour la révéler`}
                 onPress={reveal}
-                style={[FILL, frame.style]}
+                style={[CARD_EDGES, frame.style]}
                 className={`items-center justify-center gap-3 overflow-hidden p-6 ${frame.className}`}
               >
                 {skin.back.pattern === 'stripes' ? (

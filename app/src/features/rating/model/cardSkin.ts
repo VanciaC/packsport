@@ -1,4 +1,5 @@
 import type { ColorToken } from '@/shared/theme';
+import type { ArtLook } from '@/shared/theme/cardArt';
 
 /**
  * The look of a player card (#304, #300): its background, frame and accent colour, its back and
@@ -55,8 +56,6 @@ export type CardFrameLook = {
     rays: number;
     /** How many sparks the burst throws out. */
     sparks: number;
-    /** How bright the foil shine sweeping the card once turned over is, 0 to 1. */
-    foil: number;
   };
 };
 
@@ -64,11 +63,7 @@ export type CardFrameLook = {
 export type CardAccent = { text: ColorToken; block: ColorToken; onBlock: ColorToken };
 
 /** The codes of the pieces, as the API sends them with a card. */
-export type CardLook = {
-  background?: string | null;
-  frame?: string | null;
-  accent?: string | null;
-};
+export type CardLook = ArtLook;
 
 const PRINT = 0.12;
 
@@ -96,7 +91,7 @@ export const FRAMES: Record<string, CardFrameLook> = {
     radius: 24,
     glow: null,
     gems: null,
-    reveal: { light: 'highlight', rays: 12, sparks: 18, foil: 0.55 },
+    reveal: { light: 'highlight', rays: 12, sparks: 18 },
   },
   BRONZE: {
     className: 'border-[3px] border-bronze bg-surface',
@@ -104,7 +99,7 @@ export const FRAMES: Record<string, CardFrameLook> = {
     radius: 24,
     glow: null,
     gems: null,
-    reveal: { light: 'bronze', rays: 12, sparks: 18, foil: 0.55 },
+    reveal: { light: 'bronze', rays: 12, sparks: 18 },
   },
   SILVER: {
     className: 'border-[3px] border-silver bg-surface',
@@ -112,7 +107,7 @@ export const FRAMES: Record<string, CardFrameLook> = {
     radius: 22,
     glow: null,
     gems: null,
-    reveal: { light: 'silver', rays: 12, sparks: 20, foil: 0.6 },
+    reveal: { light: 'silver', rays: 12, sparks: 20 },
   },
   GOLD: {
     className: 'border-4 border-gold bg-surface',
@@ -120,7 +115,7 @@ export const FRAMES: Record<string, CardFrameLook> = {
     radius: 20,
     glow: 'gold',
     gems: null,
-    reveal: { light: 'gold', rays: 14, sparks: 22, foil: 0.65 },
+    reveal: { light: 'gold', rays: 14, sparks: 22 },
   },
   PLATINUM: {
     className: 'border-4 border-platinum bg-surface',
@@ -128,7 +123,7 @@ export const FRAMES: Record<string, CardFrameLook> = {
     radius: 16,
     glow: 'platinum',
     gems: null,
-    reveal: { light: 'platinum', rays: 16, sparks: 26, foil: 0.7 },
+    reveal: { light: 'platinum', rays: 16, sparks: 26 },
   },
   DIAMOND: {
     className: 'border-4 border-diamond bg-surface',
@@ -136,7 +131,7 @@ export const FRAMES: Record<string, CardFrameLook> = {
     radius: 10,
     glow: 'diamond',
     gems: 'diamond',
-    reveal: { light: 'diamond', rays: 18, sparks: 30, foil: 0.75 },
+    reveal: { light: 'diamond', rays: 18, sparks: 30 },
   },
   LEGEND: {
     className: 'border-4 border-legend bg-surface',
@@ -144,9 +139,28 @@ export const FRAMES: Record<string, CardFrameLook> = {
     radius: 24,
     glow: 'legend',
     gems: 'gold',
-    reveal: { light: 'legend', rays: 20, sparks: 36, foil: 0.85 },
+    reveal: { light: 'legend', rays: 20, sparks: 36 },
   },
 };
+
+/**
+ * The shaped frames of #317, drawn by `shared/theme/cardArt`. Here, the light they are revealed in
+ * and, until the mobile app draws them, the plain frame closest to each.
+ */
+Object.assign(FRAMES, {
+  VINTAGE: FRAMES.BRONZE,
+  TROPHY: FRAMES.GOLD,
+  BLAZE: FRAMES.GOLD,
+  HIVE: FRAMES.PLATINUM,
+  MATCH_NIGHT: FRAMES.DIAMOND,
+  TOP_CORNER: FRAMES.PLATINUM,
+  FLIGHT: FRAMES.PLATINUM,
+  WALL: FRAMES.LEGEND,
+  SUPERNOVA: FRAMES.LEGEND,
+  NUMBER_TEN: FRAMES.DIAMOND,
+  TIMELESS: FRAMES.GOLD,
+  UNBEATEN: FRAMES.PLATINUM,
+});
 
 /** A series colour is dark on the light theme and light on the dark one: `surface` reads on it. */
 const series = (text: ColorToken): CardAccent => ({ text, block: text, onBlock: 'surface' });
@@ -159,6 +173,12 @@ export const ACCENTS: Record<string, CardAccent> = {
   VIOLET: series('series-2'),
   TEAL: series('series-3'),
   PINK: series('series-5'),
+  YELLOW: { text: 'brand', block: 'highlight', onBlock: 'on-highlight' },
+  RED: series('danger'),
+  SKY: series('series-1'),
+  CHALK: { text: 'ink', block: 'ink', onBlock: 'surface' },
+  GOLD: { text: 'brand', block: 'highlight', onBlock: 'on-highlight' },
+  BRONZE: series('series-4'),
 };
 
 /** The piece of that code; the default one for an unknown code (an older app) or none. */

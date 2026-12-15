@@ -18,7 +18,14 @@ const reward = (overrides: Partial<CardReward> = {}): CardReward => ({
   isNew: false,
   ...overrides,
 });
-const look = { background: 'NET', frame: 'CLASSIC', accent: 'CLASSIC' };
+const look = {
+  background: 'NET',
+  frame: 'CLASSIC',
+  accent: 'CLASSIC',
+  aura: 'CLASSIC',
+  ratingShape: 'CLASSIC',
+  ratingStyle: 'CLASSIC',
+};
 
 describe('wearing', () => {
   it('changes only the piece of that kind', () => {
@@ -44,7 +51,10 @@ describe('kindOptions', () => {
     expect(options).toEqual([
       { value: 'BACKGROUND', label: 'Fond', detail: '0/0', dot: false },
       { value: 'FRAME', label: 'Cadre', detail: '1/2', dot: false },
+      { value: 'AURA', label: 'Aura', detail: '0/0', dot: false },
       { value: 'ACCENT', label: 'Couleur', detail: '1/1', dot: true },
+      { value: 'RATING_SHAPE', label: 'Note', detail: '0/0', dot: false },
+      { value: 'RATING_STYLE', label: 'Style', detail: '0/0', dot: false },
     ]);
   });
 });

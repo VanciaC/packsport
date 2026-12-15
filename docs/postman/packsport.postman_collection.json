@@ -3779,7 +3779,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('status 200', () => pm.response.to.have.status(200));",
-                  "pm.test('the default pieces are unlocked', () => pm.expect(pm.response.json().rewards.filter((reward) => reward.code === 'CLASSIC' && reward.unlocked).length).to.eql(3));"
+                  "pm.test('the default pieces are unlocked', () => pm.expect(pm.response.json().rewards.filter((reward) => reward.code === 'CLASSIC' && reward.unlocked).length).to.eql(6));"
                 ]
               }
             }
@@ -3842,9 +3842,9 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"background\": \"PITCH\",\n  \"frame\": \"BRONZE\",\n  \"accent\": \"CLASSIC\"\n}"
+              "raw": "{\n  \"background\": \"PITCH\",\n  \"frame\": \"BRONZE\",\n  \"accent\": \"SKY\",\n  \"aura\": \"SPOTLIGHTS\",\n  \"ratingShape\": \"SHIELD\",\n  \"ratingStyle\": \"NIGHT\",\n  \"settings\": {\n    \"opacity\": 70,\n    \"veil\": true,\n    \"crest\": true,\n    \"animated\": true,\n    \"shirtNumber\": 10,\n    \"teamColour1\": \"#4F8BFF\",\n    \"teamColour2\": \"#FF3B5C\"\n  }\n}"
             },
-            "description": "US-62 (#300): the background, the frame and the accent colour, among the rewards you unlocked; CLASSIC for the default ones. Everyone sees it on your card. In the demo data, Alice has the bronze frame from her badges."
+            "description": "US-62 (#300), US-65 (#317): the background, the frame, the colour, the aura and the rating's plate, among the rewards you unlocked; CLASSIC for the default ones. The aura, the plate and the settings are optional: left out, they go back to their default. Everyone sees it on your card. In the demo data, Alice has the bronze frame from her badges."
           }
         },
         {
