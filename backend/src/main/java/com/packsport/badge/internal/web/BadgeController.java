@@ -4,6 +4,7 @@ import com.packsport.account.CurrentPlayer;
 import com.packsport.badge.internal.model.BadgeTier;
 import com.packsport.badge.internal.service.BadgeService;
 import com.packsport.badge.internal.service.BadgeView;
+import com.packsport.badge.internal.service.UnlockWords;
 import com.packsport.badge.internal.service.rule.BadgeRule;
 import com.packsport.sport.UnknownSportException;
 import org.springframework.http.HttpStatus;
@@ -50,10 +51,13 @@ class BadgeController {
      * @param next      the next threshold; null at the top level, or on another's profile
      * @param atout     the code of the atout it unlocks for the card (US-56), or null
      * @param isNew     unlocked since you last looked ("Nouveau badge !"); false on another's profile
+     * @param reason    why you have it, the level reached ("Tu as marqué 100 buts.", #315); null while
+     *                  locked, or on another's profile
+     * @param comment   the app's comment on that badge at that level; null like {@code reason}
      */
     record BadgeResponse(String code, String title, String family, int level, int levels, String tier,
             String unit, String goal, Integer measure, Integer next, boolean secret, String atout,
-            Instant unlockedAt, boolean isNew) {
+            Instant unlockedAt, boolean isNew, String reason, String comment) {
 
         static BadgeResponse mine(BadgeView view) {
             BadgeRule rule = view.rule();
@@ -64,7 +68,9 @@ class BadgeController {
                     rule.family().name(), view.level(), rule.thresholds().size(), tier(view), rule.unit().name(),
                     hidden ? SECRET_GOAL : rule.goal(shownThreshold), hidden ? null : view.measure(),
                     hidden ? null : next, rule.secret(), hidden ? null : rule.atout(), view.unlockedAt(),
-                    view.isNew());
+                    view.isNew(),
+                    view.unlocked() ? UnlockWords.reason(rule, view.level()) : null,
+                    view.unlocked() ? UnlockWords.comment(rule, view.level()) : null);
         }
 
         static BadgeResponse theirs(BadgeView view) {
@@ -72,8 +78,7 @@ class BadgeController {
             int threshold = rule.thresholds().get(view.level() - 1);
             return new BadgeResponse(rule.code(), rule.title(), rule.family().name(), view.level(),
                     rule.thresholds().size(), tier(view), rule.unit().name(), rule.goal(threshold), null, null,
-                    rule.secret(),
-                    rule.atout(), view.unlockedAt(), false);
+                    rule.secret(), rule.atout(), view.unlockedAt(), false, null, null);
         }
 
         private static String tier(BadgeView view) {

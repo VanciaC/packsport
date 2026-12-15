@@ -1501,6 +1501,7 @@ export interface components {
     BadgeResponse: {
       atout?: string;
       code?: string;
+      comment?: string;
       family?: string;
       goal?: string;
       isNew?: boolean;
@@ -1512,6 +1513,7 @@ export interface components {
       measure?: number;
       /** Format: int32 */
       next?: number;
+      reason?: string;
       secret?: boolean;
       tier?: string;
       title?: string;
