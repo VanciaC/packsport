@@ -1,11 +1,11 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { ActivityIndicator, Text, useWindowDimensions, View } from 'react-native';
 
 import { useMe } from '@/features/account';
 import { DEFAULT_SPORT } from '@/shared/config';
 import { useTheme } from '@/shared/theme';
-import { Button, Icon, Notice, Segmented } from '@/shared/ui';
+import { Button, Icon, Notice, Segmented, useWideLayout } from '@/shared/ui';
 
 import { useCardComparison } from '../api/useCardComparison';
 import { useCardHistory } from '../api/useCardHistory';
@@ -32,6 +32,9 @@ import { radarLines, strongestIndex } from '../model/myCard';
 import { followUp } from '../model/followUp';
 import { bestMatch } from '../model/packCard';
 
+/** From this window width, the card's column holds the four periods side by side, on one line. */
+const ROOMY_WINDOW = 1260;
+
 /**
  * "Ma carte", the first section of "Mon Pack" (#281, after the mock-up; #56): the card that turns
  * over, the season on one line, the period (RG-18, it filters the matches the card counts), "Mon
@@ -45,6 +48,8 @@ export function MyCardSection({
   onHistoryPeriod?: (period: HistoryPeriod) => void;
 }) {
   const { colors } = useTheme();
+  const wide = useWideLayout();
+  const { width } = useWindowDimensions();
   const me = useMe();
   // Null until the player picks a period: a new match card opens on "Dernier match" (#188).
   const [pickedPeriod, setPeriod] = useState<CardPeriod | null>(null);
@@ -96,6 +101,9 @@ export function MyCardSection({
         value={period}
         onChange={setPeriod}
         label="Période"
+        // "Dernier match" whole: at its own width when the card's column has the room, else on
+        // two lines in equal parts.
+        fit={width >= ROOMY_WINDOW ? 'content' : 'equal'}
       />
       {range ? <PeriodDates range={range} /> : null}
       {lock ? <LockedMatchNotice lock={lock} /> : null}
@@ -140,12 +148,15 @@ export function MyCardSection({
         best={best}
         followUp={tracking}
         action={
-          <Button
-            label="Personnaliser ma carte"
-            variant="secondary"
-            size="sm"
-            onPress={() => router.push('/card-look')}
-          />
+          // On a wide window it is in the page's header (PackScreen): the card ends its column.
+          wide ? null : (
+            <Button
+              label="Personnaliser ma carte"
+              variant="secondary"
+              size="sm"
+              onPress={() => router.push('/card-look')}
+            />
+          )
         }
       />
     </>

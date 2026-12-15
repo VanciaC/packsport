@@ -6,6 +6,7 @@ import { MyAvatarLink } from '@/features/account';
 import { BadgesSection } from '@/features/badge';
 import { CardHistorySection, MyCardSection, type HistoryPeriod } from '@/features/rating';
 import {
+  Button,
   PageHeader,
   Screen,
   SectionSlide,
@@ -44,7 +45,21 @@ export function PackScreen() {
   return (
     <Screen insideTabs>
       <View className={`grow ${wide ? 'gap-6' : 'gap-5'}`} {...swipe}>
-        <PageHeader action={<MyAvatarLink />}>
+        <PageHeader
+          action={
+            // #300: on a phone the button stays right under the card.
+            wide && section === 'card' ? (
+              <Button
+                label="Personnaliser ma carte"
+                variant="secondary"
+                size="sm"
+                onPress={() => router.push('/card-look')}
+              />
+            ) : (
+              <MyAvatarLink />
+            )
+          }
+        >
           <Title>Mon Pack</Title>
         </PageHeader>
         <SectionStage

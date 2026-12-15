@@ -26,7 +26,7 @@ type PlayerCard = components['schemas']['PlayerCardResponse'];
  * selector), then two folding sections: the profile (the radar chart, US-48, with the player's
  * own view, US-30, and the chosen branch's details, RG-17) and "Bilan". `bottom` closes the page
  * (the way to the card history). On a wide window (#123, #140) the card stays on the left and the
- * radar panel, open, on the right. The page keeps the selected branch so other views follow it.
+ * season line, the radar and "Bilan", open, on the right: the whole page without scrolling. The page keeps the selected branch so other views follow it.
  */
 export function CardBody({
   card,
@@ -74,9 +74,9 @@ export function CardBody({
       <PackCard card={card} best={best} ownCard={ownCard} followUp={followUp} />
       <AnonymousWaitingNotice card={card} />
       {action}
-      <StatTotals card={card} tone="surface" withMatches />
     </>
   );
+  const season = <StatTotals card={card} tone="surface" withMatches />;
   const radar = (size?: number) => (
     <>
       <RadarChart
@@ -103,6 +103,7 @@ export function CardBody({
           {bottom}
         </View>
         <View className="min-w-[340px] flex-[1.4] gap-4 rounded-[28px] border border-line bg-surface p-6">
+          <View className="border-b border-line pb-4">{season}</View>
           {radar(280)}
           <RecordPanel card={card} />
         </View>
@@ -113,6 +114,7 @@ export function CardBody({
   return (
     <>
       {cardFace}
+      {season}
       {top}
       <View className="gap-3">
         <Fold title={title} summary={profileLine(lines)}>
