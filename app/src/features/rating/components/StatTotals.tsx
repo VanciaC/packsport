@@ -63,7 +63,8 @@ export function StatTotals({
           key={item.key}
           accessible
           accessibilityLabel={`${item.total} ${item.label}`}
-          className="min-w-0 flex-1 gap-1"
+          // Centred in its column, so the row is centred on the page whatever the numbers.
+          className={`min-w-0 flex-1 gap-1 ${withMatches ? 'items-center' : ''}`}
         >
           <View className="flex-row items-center gap-1.5">
             {/* 36 px, not 40: on a phone, a third of the card leaves the name its room ("PASSES"). */}
@@ -80,7 +81,7 @@ export function StatTotals({
                 />
               </View>
             </View>
-            <View className="min-w-0 flex-1">
+            <View className={withMatches ? '' : 'min-w-0 flex-1'}>
               <CountUp
                 value={item.total}
                 className={`font-display text-4xl leading-10 ${number}`}
@@ -95,7 +96,7 @@ export function StatTotals({
           </View>
           {/* Four columns on a phone: under the icon too, the name has the whole column. */}
           {withMatches ? (
-            <Text numberOfLines={2} className={labelClass}>
+            <Text numberOfLines={2} className={`text-center ${labelClass}`}>
               {item.label}
             </Text>
           ) : null}

@@ -99,21 +99,32 @@ export function MatchesScreen() {
       </PageHeader>
       {draft.data ? (
         // A match being entered (#153): resumed where the player left it, or thrown away.
-        <View className="gap-3 rounded-2xl border-2 border-dashed border-brand bg-raised p-4">
-          <View className="gap-0.5">
-            <Text className="font-display-bold text-lg uppercase text-brand">
+        // Centred on a phone, the buttons sharing the line; on one line on a wide window.
+        <View
+          className={`rounded-2xl border-2 border-dashed border-brand bg-raised p-4 ${
+            wide ? 'flex-row items-center gap-4' : 'gap-4'
+          }`}
+        >
+          <View className={`gap-0.5 ${wide ? 'min-w-0 flex-1' : 'items-center'}`}>
+            <Text className="font-display-bold text-xl uppercase text-brand">
               Brouillon de match
             </Text>
-            <Text className="font-body text-sm text-ink-muted">{draftSummary(draft.data)}</Text>
+            <Text className={`font-body text-sm text-ink-muted ${wide ? '' : 'text-center'}`}>
+              {draftSummary(draft.data)}
+            </Text>
           </View>
-          <View className="flex-row flex-wrap gap-2">
-            <Button label="Reprendre" size="sm" onPress={() => router.push('/new-match')} />
-            <Button
-              label="Supprimer"
-              variant="danger"
-              size="sm"
-              onPress={() => write.mutate(null)}
-            />
+          <View className="flex-row gap-3">
+            <View className={wide ? '' : 'flex-1'}>
+              <Button
+                label="Supprimer"
+                variant="danger"
+                size="sm"
+                onPress={() => write.mutate(null)}
+              />
+            </View>
+            <View className={wide ? '' : 'flex-1'}>
+              <Button label="Reprendre" size="sm" onPress={() => router.push('/new-match')} />
+            </View>
           </View>
         </View>
       ) : (
