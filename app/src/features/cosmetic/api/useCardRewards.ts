@@ -45,6 +45,10 @@ export function useCardRewards(sportCode: string) {
           background: data.look?.background ?? DEFAULT,
           frame: data.look?.frame ?? DEFAULT,
           accent: data.look?.accent ?? DEFAULT,
+          aura: data.look?.aura ?? DEFAULT,
+          ratingShape: data.look?.ratingShape ?? DEFAULT,
+          ratingStyle: data.look?.ratingStyle ?? DEFAULT,
+          settings: data.look?.settings,
         },
         rewards: (data.rewards ?? []).map(filled),
       };

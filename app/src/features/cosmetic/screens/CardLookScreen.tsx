@@ -23,7 +23,7 @@ import { RewardTile } from '../components/RewardTile';
 import { kindOptions, wearing, type RewardKind } from '../model/cardRewards';
 
 /**
- * "Personnaliser ma carte" (US-62, #300): a background, a frame and a colour, unlocked by badges.
+ * "Personnaliser ma carte" (US-62, #300, #317): the pieces of my card, unlocked by badges.
  * One kind at a time; a tap puts the piece on the card and saves it. The card shows the result at
  * once: under the choices on a phone, where they scroll sideways, on their left on a wide window.
  * The new ones say "Nouveau" until I leave the page.
@@ -52,7 +52,7 @@ export function CardLookScreen() {
       <View className="flex-row items-center gap-3">
         <BackButton fallback="/card" />
         <View className="min-w-0 flex-1">
-          <Title subtitle="Tes badges débloquent des fonds, des cadres et des couleurs">
+          <Title subtitle="Tes badges débloquent des fonds, des cadres, des auras et plus encore">
             Personnaliser ma carte
           </Title>
         </View>
@@ -99,6 +99,7 @@ export function CardLookScreen() {
         value={kind}
         onChange={setKind}
         options={kindOptions(rewards)}
+        fit="content"
       />
       {wide ? (
         <View accessibilityRole="radiogroup" className="flex-row flex-wrap gap-3">

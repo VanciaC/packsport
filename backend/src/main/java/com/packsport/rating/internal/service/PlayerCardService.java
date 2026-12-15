@@ -477,7 +477,11 @@ public class PlayerCardService {
         if (badge.isPresent()) {
             return badgeTitles.getObject().of(playerId, sport.code(), badge.get());
         }
-        return sport.atout(atoutCode).map(atout -> new BadgeTitles.BadgeTitle(atout.title(), null, null, null));
+        // An atout a badge unlocks has that badge's code: the card shows its crest too (#317).
+        Optional<BadgeTitles.BadgeTitle> source = badgeTitles.getObject().of(playerId, sport.code(), atoutCode);
+        return sport.atout(atoutCode).map(atout -> new BadgeTitles.BadgeTitle(atout.title(), null,
+                source.map(BadgeTitles.BadgeTitle::code).orElse(null),
+                source.map(BadgeTitles.BadgeTitle::family).orElse(null)));
     }
 
     private static Optional<SportConfig.Category> fairPlayCategory(SportConfig sport) {

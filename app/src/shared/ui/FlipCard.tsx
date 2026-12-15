@@ -30,12 +30,15 @@ export function FlipCard({
   onFlip,
   front,
   back,
+  lit = true,
 }: {
   flipped: boolean;
   /** A swipe turned the card: true for the back. */
   onFlip: (flipped: boolean) => void;
   front: ReactNode;
   back: ReactNode;
+  /** The light that crosses it while it turns; not on a card that is no plain rectangle (#317). */
+  lit?: boolean;
 }) {
   const reduced = useReducedMotion();
   const frame = useRef<ComponentRef<typeof View>>(null);
@@ -147,7 +150,7 @@ export function FlipCard({
     };
   };
 
-  const light = reduced ? null : <TurnLight half={half} />;
+  const light = reduced || !lit ? null : <TurnLight half={half} />;
   return (
     <View
       ref={frame}

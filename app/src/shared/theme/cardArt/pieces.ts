@@ -1,0 +1,242 @@
+import { mix, WHITE } from './canvas';
+import type { CrestBadge } from './crest';
+import { FRAMES } from './frames';
+import type { EffectName, FrameArt, Palette } from './types';
+
+/**
+ * The pieces of a card by the codes the API sends (#300, #317), and what they give put together.
+ * No drawing here: the colours of a card are known without a canvas, so the texts laid on it and
+ * the tests can read them.
+ */
+
+/** The player's colour: it dyes the whole card. The default keeps the colours of its pieces. */
+export const COLOURS: Record<string, Palette | null> = {
+  CLASSIC: null,
+  YELLOW: ['#FFD23F', '#FF9F2E'],
+  ORANGE: ['#FF8A3A', '#F0342A'],
+  RED: ['#FF4D42', '#C9103F'],
+  PINK: ['#FF7AC2', '#E0348F'],
+  VIOLET: ['#B27BFF', '#6A3BFF'],
+  BLUE: ['#6A86FF', '#2B35E0'],
+  SKY: ['#8AD4FF', '#3A9BF0'],
+  TEAL: ['#4DF0E0', '#129FB8'],
+  GREEN: ['#8BE04E', '#2E9E3F'],
+  CHALK: ['#EEF2FF', '#95A6D6'],
+  GOLD: ['#FFCE4A', '#C9780F', '#FFF0B0'],
+  BRONZE: ['#E8A878', '#8E4F2A'],
+};
+
+type Light = { fx: EffectName; pal: Palette; myth?: boolean };
+
+/** Where an aura takes its movement and colours: its own, the frame's or the background's. */
+export const AURAS: Record<string, Light | 'none' | 'frame' | 'background' | 'team'> = {
+  CLASSIC: 'none',
+  FRAME: 'frame',
+  BACKGROUND: 'background',
+  TEAM: 'team',
+  SPOTLIGHTS: { fx: 'spots', pal: ['#FFD23F', '#FF9F2E'] },
+  DERBY: { fx: 'fire', pal: ['#FF4D42', '#D3124B'] },
+  SACRED_GRASS: { fx: 'grass', pal: ['#8BE04E', '#2E9E3F'] },
+  COUNTER: { fx: 'speed', pal: ['#3FF0E0', '#1C8DF0'] },
+  COLD_BLOOD: { fx: 'frost', pal: ['#9AD8FF', '#4C8DFF'] },
+  BIG_NIGHT: { fx: 'stars', pal: ['#6A7BFF', '#3A2BE0'] },
+  STOPPAGE_TIME: { fx: 'ecg', pal: ['#B27BFF', '#6A3BFF'] },
+  CROWNING: { fx: 'shine', pal: ['#FFCE4A', '#E58A12', '#FFF0B0'] },
+  SHINY: { fx: 'foil', pal: ['#7DEBFF', '#B08CFF', '#FF8FD2'] },
+  SUPERNOVA: { fx: 'galaxy', pal: ['#FF7AD9', '#8A5BFF', '#FFC64A'], myth: true },
+  NUMBER_TEN: { fx: 'genie', pal: ['#7FDCFF', '#3F5BFF', '#FFD76A'], myth: true },
+  TIMELESS: { fx: 'laurel', pal: ['#F2C877', '#8E4F22', '#FFF1CF'], myth: true },
+  UNBEATEN: { fx: 'caustic', pal: ['#4DFFB8', '#0FA39A', '#E9FFF6'], myth: true },
+};
+
+/** What an aura matching the background takes from it. */
+export const BACKGROUND_LIGHTS: Record<string, Light> = {
+  CLASSIC: { fx: 'none', pal: ['#FFD23F', '#4A63C8'] },
+  PITCH: { fx: 'grass', pal: ['#4FE88A', '#12B37A'] },
+  NET: { fx: 'impact', pal: ['#C9D1E0', '#8390A8'] },
+  CONFETTI: { fx: 'flare', pal: ['#FFD23F', '#FF7AC2'] },
+  FLOODLIGHTS: { fx: 'spots', pal: ['#FFD98A', '#F0A030'] },
+  JERSEY: { fx: 'speed', pal: ['#6FB4FF', '#2F5BFF'] },
+  CHECKERS: { fx: 'shield', pal: ['#A98BFF', '#5B6BFF'] },
+  AURORA: { fx: 'foil', pal: ['#4FE8B0', '#7A5BFF'] },
+  STANDS: { fx: 'flare', pal: ['#FF7A3A', '#E0243A'] },
+  ALBUM: { fx: 'film', pal: ['#E8D5A3', '#8A6536'] },
+  TOP_CORNER: { fx: 'impact', pal: ['#7DF09A', '#1FC7A0'] },
+  NIGHT_PITCH: { fx: 'grass', pal: ['#4FE88A', '#12B37A'] },
+  LEGEND_SKY: { fx: 'stars', pal: ['#8FB8FF', '#5A4BFF'] },
+  STAR_BIRTH: { fx: 'galaxy', pal: ['#FF7AD9', '#8A5BFF', '#FFC64A'], myth: true },
+  GRAND_FINAL: { fx: 'shine', pal: ['#FFD76A', '#3F6BFF'], myth: true },
+  ETERNAL_SHIRTS: { fx: 'laurel', pal: ['#F2C877', '#8E4F22', '#FFF1CF'], myth: true },
+  CHAMPIONS_TUNNEL: { fx: 'caustic', pal: ['#4DFFB8', '#0FA39A', '#E9FFF6'], myth: true },
+};
+
+/** The mythic set each mythic background belongs to: the code of its frame and of its aura. */
+const SET_OF: Record<string, string> = {
+  STAR_BIRTH: 'SUPERNOVA',
+  GRAND_FINAL: 'NUMBER_TEN',
+  ETERNAL_SHIRTS: 'TIMELESS',
+  CHAMPIONS_TUNNEL: 'UNBEATEN',
+};
+
+/** A look as the API sends it: an unknown code (a newer server) falls back on the default piece. */
+export type ArtLook = {
+  background?: string | null;
+  frame?: string | null;
+  accent?: string | null;
+  aura?: string | null;
+  ratingShape?: string | null;
+  ratingStyle?: string | null;
+  settings?: {
+    opacity?: number;
+    veil?: boolean;
+    crest?: boolean;
+    animated?: boolean;
+    shirtNumber?: number;
+    teamColour1?: string;
+    teamColour2?: string;
+  } | null;
+};
+
+/** Everything the painter needs to know about one card. */
+export type CardArt = {
+  /** Same key, same drawing. */
+  key: string;
+  frameCode: string;
+  frame: FrameArt;
+  background: string;
+  palette: Palette;
+  fx: EffectName;
+  /** The colours of the background: null for its own. */
+  tint: Palette | null;
+  dyed: boolean;
+  /** The aura is mythic: its colours turn into one another. */
+  turning: boolean;
+  mythic: boolean;
+  /** The effect around a mythic rating. */
+  ratingFx: EffectName | null;
+  ratingShape: string;
+  ratingStyle: string;
+  opacity: number;
+  veil: boolean;
+  shirtNumber: number;
+  /** Null without a badge as the title, or when the player hides it. */
+  crest: CrestBadge | null;
+};
+
+const known = <T>(pieces: Record<string, T>, code: string | null | undefined): string =>
+  code && Object.hasOwn(pieces, code) ? code : 'CLASSIC';
+
+export function cardArt(look?: ArtLook | null, badge?: CrestBadge | null): CardArt {
+  const frameCode = known(FRAMES, look?.frame);
+  const frame = FRAMES[frameCode];
+  const background = known(BACKGROUND_LIGHTS, look?.background);
+  const behind = BACKGROUND_LIGHTS[background];
+  const auraCode = known(AURAS, look?.aura);
+  const aura = AURAS[auraCode];
+  const colour = COLOURS[known(COLOURS, look?.accent)];
+  const settings = look?.settings;
+  const own = aura === 'none' || aura === 'frame';
+  const light: Light =
+    aura === 'background'
+      ? behind
+      : aura === 'team'
+        ? {
+            fx: 'flare',
+            pal: [settings?.teamColour1 ?? '#4F8BFF', settings?.teamColour2 ?? '#FF3B5C'],
+          }
+        : typeof aura === 'string'
+          ? frame
+            ? { fx: aura === 'none' ? 'none' : frame.fx, pal: frame.pal }
+            : behind
+          : aura;
+  const palette = colour ?? light.pal;
+  const set = frame.myth ? frameCode : (SET_OF[background] ?? (isMythic(aura) ? auraCode : null));
+  // A mythic background keeps its colours next to the pieces of its set.
+  const atHome =
+    !colour &&
+    behind.myth &&
+    (aura === 'background' ||
+      auraCode === SET_OF[background] ||
+      (own && frameCode === SET_OF[background]));
+  const mythic = set !== null || badge?.tier === 'MYTHIC';
+  const crest = settings?.crest === false ? null : (badge ?? null);
+  return {
+    key: JSON.stringify([look, crest]),
+    frameCode,
+    frame,
+    background,
+    palette,
+    fx: light.fx,
+    tint: atHome ? null : palette,
+    dyed: !!colour,
+    turning: isMythic(aura),
+    mythic,
+    ratingFx: set ? (AURAS[set] as Light).fx : null,
+    ratingShape: look?.ratingShape ?? 'CLASSIC',
+    ratingStyle: look?.ratingStyle ?? 'CLASSIC',
+    opacity: (settings?.opacity ?? 90) / 100,
+    veil: settings?.veil ?? true,
+    shirtNumber: settings?.shirtNumber ?? 10,
+    crest,
+  };
+}
+
+/** Where the crest sits: on the top edge, where the outline is at its middle. */
+export const crestHeight = (F: FrameArt) =>
+  F.cy ?? Math.min(...F.o.filter(([x]) => x < 60).map(([, y]) => y)) + (F.myth ? 26 : 16);
+
+/** How far above its place the crest goes, by level: the feats have the highest stars. */
+const crestReach = (tier: string | null) => (tier === 'MYTHIC' ? 102 : tier === 'LEGEND' ? 82 : 50);
+
+export type CardBox = { left: number; top: number; width: number; height: number };
+
+/**
+ * The room a card takes on a page, in its world: its whole outline and its crest. The widest
+ * points may go a little into the page's margins, so the ratings stay large; the aura is let over.
+ */
+export function cardBox({ frame: F, crest }: CardArt): CardBox {
+  const across = Math.max(...F.o.map((point) => point[point.length - 2]), F.reach ?? 0);
+  const heights = F.o.map((point) => point[point.length - 1]);
+  const half = Math.max(200, across * 0.9);
+  const top = Math.min(
+    ...heights,
+    crestHeight(F) - (crest ? crestReach(crest.tier) : F.num || F.board ? 40 : 0),
+  );
+  return {
+    left: -half,
+    top: top - 10,
+    width: 2 * half,
+    height: Math.max(...heights) + 14 - (top - 10),
+  };
+}
+
+function isMythic(aura: Light | string): boolean {
+  return typeof aura === 'object' && !!aura.myth;
+}
+
+/** The colours of what is written on the card, in its palette: light enough for its dark ground. */
+export type CardInk = {
+  text: string;
+  block: string;
+  onBlock: string;
+  /** The back's ground near its foot, which the list there fades into. */
+  back: string;
+};
+
+export function cardInk(art: CardArt): CardInk {
+  const [main] = art.palette;
+  return {
+    text: mix(main, WHITE, 0.5),
+    block: mix(main, WHITE, 0.4),
+    onBlock: ON_BAND,
+    back: mix(main, BACK_GROUND, 0.88),
+  };
+}
+
+/** The brightest a background may be under the texts: they all pass 4.5:1 on it. */
+export const BRIGHTEST_GROUND = '#40445A';
+
+const BACK_GROUND = '#04050E';
+
+/** Written on the light band of the title. */
+const ON_BAND = '#0B1230';

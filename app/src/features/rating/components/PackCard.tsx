@@ -1,19 +1,27 @@
 import { router } from 'expo-router';
-import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
-import { asBadgeTier, TierTitle, type BadgeTier } from '@/features/badge';
 import { positionLabel } from '@/features/sport';
 import type { components } from '@/shared/api/schema';
 import { apiUrl } from '@/shared/config';
-import { useTheme, type ColorToken } from '@/shared/theme';
+import { ThemeScope, useTheme, type ColorToken } from '@/shared/theme';
+import {
+  BAND,
+  cardArt,
+  cardBox,
+  cardInk,
+  PHOTO,
+  type CardArt,
+  type CardBox,
+} from '@/shared/theme/cardArt';
 import { Avatar, FlipCard, Icon, Notice, type IconName, zoomFrom } from '@/shared/ui';
 
-import { CardBackground } from './CardBackground';
-import { CardSkinContext, cardFrame, InnerFrame, useAccent, useCardSkin } from './CardFrame';
-import { cardSkin } from '../model/cardSkin';
-import { cardAtout, footLabel, formatRating, gaugeRatio } from '../model/cardDisplay';
+import { CardInkContext, useAccent } from './CardFrame';
+import { CardReverse, CardStage } from './CardStage';
+import { cardSkin, type CardSkin } from '../model/cardSkin';
+import { cardAtout, footLabel, formatRating } from '../model/cardDisplay';
 import { DEFAULT_PERIOD, isOneMatch } from '../model/cardPeriod';
 import { radarLines } from '../model/myCard';
 import {
@@ -29,9 +37,8 @@ import { signedRatingTitle, signedScoreRows } from '../model/signedRatings';
 type PlayerCard = components['schemas']['PlayerCardResponse'];
 type SignedRating = components['schemas']['SignedRatingResponse'];
 
-/** The slant of the yellow blocks, like the app's buttons and the numbers on a jersey. */
-const SLANT = '-8deg';
-const UNSLANT = '8deg';
+/** Before the card is measured: about a phone's. */
+const UNMEASURED = 358;
 
 /**
  * The signers' scrollbar on the web: a 4 px rounded line without arrows, in room kept for it so
@@ -41,15 +48,17 @@ const FINE_SCROLLBAR =
   '[scrollbar-gutter:stable] [&::-webkit-scrollbar]:w-1 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-line supports-[not_selector(::-webkit-scrollbar)]:[scrollbar-width:thin]';
 
 /**
- * The player card of "Mon Pack" (#281), a trading card that turns over. The front: the overall
- * rating in a square slanted yellow block with its gauge and trend, the position and strong foot,
- * the photo, the name, the "atout" (US-56) as a signature between two gold lines, and the six ratings once, the best
- * one starred. A tap anywhere, or a swipe left or right, turns it over. The back, without a title:
- * fair-play, voters, matches rated, the signed ratings (US-58) on one match, or on "Mon Pack"
- * over a period the follow-up with tips (US-36), and the best match. On the web, Escape or a click beside the card turns it back, like closing a dialog.
+ * The player card of "Mon Pack" (#281), a trading card that turns over. Its drawing (#317) is
+ * `CardStage`'s: the frame, the background, the aura, the crest and the overall rating, in the
+ * pieces the player picked. Its texts are here. The front: the position and strong foot, the
+ * photo, the name, the title (US-56, #307) and the six ratings once, the best one starred. A tap
+ * anywhere, or a swipe left or right, turns it over. The back, without a title: fair-play, voters,
+ * matches rated, the signed ratings (US-58) on one match, or on "Mon Pack" over a period the
+ * follow-up with tips (US-36), and the best match. On the web, Escape or a click beside the card
+ * turns it back, like closing a dialog.
  *
  * Also the card of a match from the history and of a player's profile (US-61), without the best
- * match. The new-card ceremony (#304) reveals this same card, drawn from the same skin.
+ * match. The new-card ceremony (#304) reveals this same card.
  */
 export function PackCard({
   card,
@@ -68,6 +77,13 @@ export function PackCard({
   const [flipped, setFlipped] = useState(false);
   // #300: the look its player picked, for whoever opens the card.
   const skin = cardSkin(card.look);
+  const art = cardArt(
+    card.look,
+    card.atoutFamily ? { family: card.atoutFamily, tier: card.atoutTier ?? null } : null,
+  );
+  const box = cardBox(art);
+  const [width, setWidth] = useState(UNMEASURED);
+  const scale = width / box.width;
   const frame = useRef<ComponentRef<typeof View>>(null);
 
   useEffect(() => {
@@ -89,24 +105,43 @@ export function PackCard({
   }, [flipped]);
 
   return (
-    <CardSkinContext.Provider value={skin}>
-      <View ref={frame}>
-        <FlipCard
-          flipped={flipped}
-          onFlip={setFlipped}
-          front={<Front card={card} onFlip={() => setFlipped(true)} />}
-          back={
-            <Back
-              card={card}
-              best={best}
-              ownCard={ownCard}
-              followUp={followUp}
-              onFlip={() => setFlipped(false)}
-            />
-          }
-        />
-      </View>
-    </CardSkinContext.Provider>
+    // The card is always a night one, whatever the player's theme: its drawings are.
+    <ThemeScope scheme="dark">
+      <CardInkContext.Provider value={cardInk(art)}>
+        <View
+          ref={frame}
+          onLayout={(event) => setWidth(event.nativeEvent.layout.width || UNMEASURED)}
+        >
+          <FlipCard
+            flipped={flipped}
+            onFlip={setFlipped}
+            lit={false}
+            front={
+              <Front
+                card={card}
+                look={{ art, skin, scale }}
+                box={box}
+                still={flipped}
+                onFlip={() => setFlipped(true)}
+              />
+            }
+            back={
+              <CardReverse art={art} skin={skin} scale={scale}>
+                <Back
+                  card={card}
+                  best={best}
+                  ownCard={ownCard}
+                  followUp={followUp}
+                  box={box}
+                  scale={scale}
+                  onFlip={() => setFlipped(false)}
+                />
+              </CardReverse>
+            }
+          />
+        </View>
+      </CardInkContext.Provider>
+    </ThemeScope>
   );
 }
 
@@ -125,191 +160,201 @@ export function AnonymousWaitingNotice({ card }: { card: PlayerCard }) {
 }
 
 /**
- * Both faces: a raised frame, its edge in the card's yellow, a fine frame inside like a printed
- * card, and a shadow under it. The whole face turns the card over; the hint at its foot is the
- * button screen readers find, so they still read the face line by line.
+ * Where the front's texts go, in the card's world (see `cardArt`): the same place on every screen,
+ * enlarged or reduced as a whole with the drawing around them.
  */
-function Face({
+const placed = (box: CardBox) => (left: number, top: number, width: number) => ({
+  position: 'absolute' as const,
+  left: left - box.left,
+  top: top - box.top,
+  width,
+});
+
+function Front({
+  card,
+  look,
+  box,
+  still,
   onFlip,
-  hint,
-  children,
 }: {
+  card: PlayerCard;
+  look: { art: CardArt; skin: CardSkin; scale: number };
+  box: CardBox;
+  /** The card is turned over: nothing to move on this side. */
+  still: boolean;
   onFlip: () => void;
-  hint: string;
-  children: ReactNode;
 }) {
-  const { colors } = useTheme();
-  const skin = useCardSkin();
-  const frame = cardFrame(skin, colors);
-  return (
-    <Pressable
-      accessible={false}
-      onPress={onFlip}
-      className={`flex-1 gap-5 px-6 pb-4 pt-7 ${frame.className}`}
-      style={frame.style}
-    >
-      <CardBackground look={skin.background} radius={skin.frame.radius - 4} />
-      <InnerFrame skin={skin} />
-      {children}
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={hint}
-        onPress={onFlip}
-        className="min-h-9 flex-row items-center justify-center gap-1.5 self-center px-3"
-      >
-        <Icon name="flip" size={16} color={colors['ink-muted']} />
-        <Text className="font-body text-xs text-ink-muted">{hint}</Text>
-      </Pressable>
-    </Pressable>
-  );
-}
-
-/**
- * The "atout" (US-56) as a signature under the name, between two lines that fade towards the
- * edges, so nothing comes close to the frame. An atout is written in the brand colour between
- * gold lines; a badge (#307) on a plate of its level's metal, as rare as it looks, the lines in
- * that metal.
- */
-function Atout({ title, tier }: { title: string; tier: BadgeTier | null }) {
-  const { colors } = useTheme();
   const accent = useAccent();
-  const line = tier ? colors[TIER_TOKEN[tier]] : accent.block;
-  return (
-    <View className="flex-row items-center gap-3">
-      <FadingLine towards="left" color={line} />
-      {tier ? (
-        <View className="shrink">
-          <TierTitle title={title} tier={tier} />
-        </View>
-      ) : (
-        <Text
-          numberOfLines={1}
-          className="shrink font-display-bold text-xl uppercase tracking-[2px]"
-          style={{ color: accent.text }}
-        >
-          {title}
-        </Text>
-      )}
-      <FadingLine towards="right" color={line} />
-    </View>
-  );
-}
-
-/** A level's colour token, for the lines on both sides of its title. */
-const TIER_TOKEN = {
-  BRONZE: 'bronze',
-  SILVER: 'silver',
-  GOLD: 'gold',
-  PLATINUM: 'platinum',
-  DIAMOND: 'diamond',
-  LEGEND: 'legend',
-  MYTHIC: 'mythic',
-} as const satisfies Record<BadgeTier, ColorToken>;
-
-function FadingLine({ towards, color }: { towards: 'left' | 'right'; color: string }) {
-  const id = `atout-line-${towards}-${color.replace(/\W/g, '')}`;
-  return (
-    <View className="h-0.5 min-w-4 flex-1">
-      <Svg width="100%" height="100%">
-        <Defs>
-          <LinearGradient id={id} x1="0" y1="0" x2="1" y2="0">
-            <Stop offset="0" stopColor={color} stopOpacity={towards === 'left' ? 0 : 0.9} />
-            <Stop offset="1" stopColor={color} stopOpacity={towards === 'left' ? 0.9 : 0} />
-          </LinearGradient>
-        </Defs>
-        <Rect width="100%" height="100%" fill={`url(#${id})`} />
-      </Svg>
-    </View>
-  );
-}
-
-function Front({ card, onFlip }: { card: PlayerCard; onFlip: () => void }) {
-  const accent = useAccent();
+  const { colors } = useTheme();
   const lines = radarLines(card);
   const stars = bestIndexes(lines);
-  const atout = cardAtout(card.atout);
+  const title = cardAtout(card.atout);
   const position = card.position ? positionLabel(card.position) : null;
   const foot = footLabel(card.strongFoot);
   const name = card.displayName ?? '';
   const trend = overallTrend(card.overallValue, card.overallChange, card.period ?? DEFAULT_PERIOD);
+  const at = placed(box);
+  const world = {
+    width: box.width,
+    height: box.height,
+    transform: [{ scale: look.scale }],
+    transformOrigin: 'top left',
+  };
 
   return (
-    <Face onFlip={onFlip} hint="Touche ou glisse pour retourner">
-      <View className="flex-row items-start justify-between">
-        <OverallBlock value={card.overallValue} trend={trend} />
-        {position || foot ? (
-          <View className="items-end gap-0.5 pt-1">
-            {position ? (
-              <Text className="font-display-bold text-xl uppercase text-ink">{position}</Text>
-            ) : null}
-            {foot ? <Text className="font-body text-xs text-ink-muted">{foot}</Text> : null}
+    <Pressable accessible={false} onPress={onFlip}>
+      <CardStage
+        {...look}
+        value={formatRating(card.overallValue)}
+        titled={title !== null}
+        animated={!still && card.look?.settings?.animated !== false}
+      >
+        <View style={world}>
+          {position || foot ? (
+            <View className="items-end" style={at(60, 66, 84)}>
+              {position ? (
+                <Text
+                  numberOfLines={1}
+                  className="font-display-bold text-[19px] uppercase leading-6 text-ink"
+                >
+                  {position}
+                </Text>
+              ) : null}
+              {foot ? (
+                <Text numberOfLines={1} className="font-body text-xs text-ink-muted">
+                  {foot}
+                </Text>
+              ) : null}
+            </View>
+          ) : null}
+
+          <View style={at(-PHOTO.r + 2, PHOTO.y - PHOTO.r + 2, 2 * PHOTO.r - 4)}>
+            <Avatar
+              name={name}
+              photoUri={apiUrl(card.photoUrl)}
+              size={2 * PHOTO.r - 4}
+              ringColor="transparent"
+            />
           </View>
-        ) : null}
-      </View>
+          <View className="items-center" style={at(-146, 227, 292)}>
+            <Text
+              numberOfLines={1}
+              className="font-display-bold text-[42px] uppercase leading-[46px] text-ink"
+            >
+              {name}
+            </Text>
+            {card.handle ? (
+              <Text numberOfLines={1} className="font-body text-[13px] leading-4 text-ink-muted">
+                @{card.handle}
+              </Text>
+            ) : null}
+          </View>
 
-      {/* The photo overlaps the row above: the block and the position frame it. */}
-      <View className="-mt-7 items-center gap-1">
-        <View className="rounded-full border p-1.5" style={{ borderColor: `${accent.block}4D` }}>
-          <Avatar name={name} photoUri={apiUrl(card.photoUrl)} size={100} ringColor={accent.text} />
-        </View>
-        <Text
-          numberOfLines={1}
-          className="mt-1 font-display-bold text-[40px] uppercase leading-[42px] text-ink"
-        >
-          {name}
-        </Text>
-        {card.handle ? (
-          <Text className="font-body text-[13px] text-ink-muted">@{card.handle}</Text>
-        ) : null}
-      </View>
-
-      {atout ? <Atout title={atout} tier={asBadgeTier(card.atoutTier)} /> : null}
-
-      {/* The six ratings, once: two columns, the best one starred in the brand colour, or every one
-          that shares the best rating. */}
-      <View className="flex-row flex-wrap gap-x-6 gap-y-3">
-        {lines.map((line, index) => {
-          const starred = stars.includes(index);
-          return (
+          {/* The title, an atout (US-56) or a badge (#307), on the band the drawing lays for it. */}
+          {title ? (
             <View
-              key={line.code}
-              accessible
-              accessibilityLabel={`${line.name} : ${
-                line.shown ? `${formatRating(line.value)} sur 10` : 'pas encore assez de notes'
-              }${starred ? ', meilleure note' : ''}`}
-              className={`flex-row items-center justify-between gap-1 ${
-                // No line under the last row: the card ends there.
-                index < lines.length - 2 ? 'border-b border-raised pb-2.5' : ''
-              }`}
-              style={{ width: '45%', flexGrow: 1 }}
+              className="items-center justify-center"
+              style={[at(-BAND.half + 6, BAND.top, 2 * BAND.half - 12), { height: BAND_HEIGHT }]}
             >
               <Text
                 numberOfLines={1}
-                className="min-w-0 flex-1 font-display-bold text-base uppercase tracking-wide text-ink-muted"
-                style={starred ? { color: accent.text } : undefined}
+                className="font-display-bold uppercase"
+                style={{
+                  color: accent.onBlock,
+                  fontSize: titleSize(title),
+                  lineHeight: BAND_HEIGHT - 2,
+                }}
               >
-                {line.name}
+                {title}
               </Text>
-              <View className="flex-row items-center gap-1">
-                {starred ? <Icon name="star" size={15} color={accent.text} /> : null}
-                <Text
-                  className={`font-display-bold text-[22px] ${
-                    line.shown ? 'text-ink' : 'text-ink-muted'
-                  }`}
-                  style={starred ? { color: accent.text } : undefined}
-                >
-                  {formatRating(line.value)}
-                </Text>
-              </View>
             </View>
-          );
-        })}
-      </View>
+          ) : null}
 
-      {trend ? <TrendLegend trend={trend} /> : null}
-    </Face>
+          {/* The six ratings, once: two columns, the best one starred in the card's colour, or
+              every one that shares the best rating. */}
+          <View className="flex-row flex-wrap justify-between" style={at(-142, 336, 284)}>
+            {lines.map((line, index) => {
+              const starred = stars.includes(index);
+              return (
+                <View
+                  key={line.code}
+                  accessible
+                  accessibilityLabel={`${line.name} : ${
+                    line.shown ? `${formatRating(line.value)} sur 10` : 'pas encore assez de notes'
+                  }${starred ? ', meilleure note' : ''}`}
+                  className="h-[43px] w-[136px] flex-row items-center justify-between gap-1"
+                >
+                  <Text
+                    numberOfLines={1}
+                    className="min-w-0 flex-1 font-display-bold uppercase text-ink"
+                    // "Jeu collectif" holds whole, next to its star.
+                    style={{
+                      fontSize: line.name.length > 10 ? 15 : 18,
+                      ...(starred ? { color: accent.text } : null),
+                    }}
+                  >
+                    {line.name}
+                  </Text>
+                  {starred ? <Icon name="star" size={15} color={accent.text} /> : null}
+                  <Text
+                    className={`font-display-bold text-[27px] ${
+                      line.shown ? 'text-ink' : 'text-ink-muted'
+                    }`}
+                    style={line.shown ? { color: accent.text } : undefined}
+                  >
+                    {formatRating(line.value)}
+                  </Text>
+                </View>
+              );
+            })}
+          </View>
+
+          {trend ? (
+            <View className="items-center" style={at(-134, 466, 268)}>
+              <TrendLegend trend={trend} />
+            </View>
+          ) : null}
+          <View className="items-center" style={at(-60, 497, 120)}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Touche ou glisse pour retourner"
+              hitSlop={10}
+              onPress={onFlip}
+              className="h-7 flex-row items-center gap-1.5 px-3"
+            >
+              <Icon name="flip" size={15} color={colors['ink-muted']} />
+              <Text className="font-body text-xs text-ink-muted">Retourner</Text>
+            </Pressable>
+          </View>
+        </View>
+      </CardStage>
+      {/* Over the drawing: the overall rating is painted, its trend is a sticker on its corner. */}
+      <View pointerEvents="none" className="absolute left-0 top-0" style={world}>
+        <View
+          accessible
+          accessibilityLabel={`Note globale : ${
+            card.overallValue === null || card.overallValue === undefined
+              ? 'pas encore assez de notes'
+              : formatRating(card.overallValue)
+          }${trend?.badge ? `, ${trend.spoken.toLowerCase()}` : ''}`}
+          style={[at(-180, 48, 112), { height: 96 }]}
+        >
+          {/* No sticker when nothing moved: the legend says so. */}
+          {trend?.badge && trend.tone !== 'steady' ? (
+            <View className="absolute -right-2 -top-1" style={{ transform: [{ rotate: '6deg' }] }}>
+              <TrendBadge trend={trend} />
+            </View>
+          ) : null}
+        </View>
+      </View>
+    </Pressable>
   );
 }
+
+const BAND_HEIGHT = BAND.bottom - BAND.top;
+
+/** The title at its size, or smaller to hold whole on the band. */
+const titleSize = (title: string) => Math.min(22, (2 * BAND.half - 16) / (title.length * 0.5));
 
 const TREND_TONES: Record<Trend['tone'], { border: string; text: string }> = {
   up: { border: 'border-success', text: 'text-success' },
@@ -329,7 +374,7 @@ function TrendBadge({ trend }: { trend: Trend }) {
 }
 
 /**
- * The card's legend, at its foot: the trend badge again, then what it means, "de mieux qu’au
+ * The card's legend, under its ratings: the trend badge again, then what it means, "de mieux qu’au
  * match d’avant". Without a badge it says why there is none. Read out with the overall rating
  * already when there is a badge.
  */
@@ -338,7 +383,7 @@ function TrendLegend({ trend }: { trend: Trend }) {
     <View
       accessible
       accessibilityLabel={trend.spoken}
-      className="max-w-full flex-row items-center gap-2 self-center rounded-xl bg-canvas py-1.5 pl-1.5 pr-3.5"
+      className="max-w-full flex-row items-center gap-2 self-center"
     >
       {trend.badge ? <TrendBadge trend={trend} /> : <View className="w-0.5" />}
       <Text numberOfLines={1} className="shrink font-body text-xs text-ink-muted">
@@ -348,77 +393,24 @@ function TrendLegend({ trend }: { trend: Trend }) {
   );
 }
 
-/**
- * The overall rating: a square yellow block, slanted like the app's buttons so it never echoes
- * the round photo, a straight gauge at its foot, and the trend as a sticker half off its corner,
- * on the page's colour so green and red both stay readable. The legend at the card's foot says
- * what it is measured against.
- */
-function OverallBlock({ value, trend }: { value: number | null | undefined; trend: Trend | null }) {
-  const ratio = gaugeRatio(value);
-  const accent = useAccent();
-  return (
-    <View
-      accessible
-      accessibilityLabel={`Note globale : ${
-        value === null || value === undefined ? 'pas encore assez de notes' : formatRating(value)
-      }${trend?.badge ? `, ${trend.spoken.toLowerCase()}` : ''}`}
-      className="ml-1.5 h-[88px] w-[88px] items-center justify-center rounded-xl border-b-4 pb-2"
-      style={{
-        transform: [{ skewX: SLANT }],
-        backgroundColor: accent.block,
-        borderBottomColor: `${accent.onBlock}40`,
-      }}
-    >
-      {/* No sticker when nothing moved: the legend says so. */}
-      {trend?.badge && trend.tone !== 'steady' ? (
-        <View
-          className="absolute -right-[18px] -top-2.5"
-          style={{ transform: [{ skewX: UNSLANT }, { rotate: '6deg' }] }}
-        >
-          <TrendBadge trend={trend} />
-        </View>
-      ) : null}
-      <View className="items-center" style={{ transform: [{ skewX: UNSLANT }] }}>
-        <Text
-          className="font-display-bold text-[46px] leading-[44px]"
-          style={{ color: accent.onBlock }}
-        >
-          {formatRating(value)}
-        </Text>
-        <Text
-          className="font-body-bold text-[9px] tracking-[2px]"
-          style={{ color: accent.onBlock }}
-        >
-          GLOBALE
-        </Text>
-      </View>
-      <View
-        className="absolute bottom-2 left-2.5 right-2.5 h-1 overflow-hidden rounded-sm"
-        style={{ backgroundColor: `${accent.onBlock}33` }}
-      >
-        <View
-          className="h-full rounded-sm"
-          style={{ width: `${ratio * 100}%`, backgroundColor: accent.onBlock }}
-        />
-      </View>
-    </View>
-  );
-}
-
 function Back({
   card,
   best,
   ownCard,
   followUp,
+  box,
+  scale,
   onFlip,
 }: {
   card: PlayerCard;
   best?: BestMatch | null;
   ownCard: boolean;
   followUp?: FollowUp | null;
+  box: CardBox;
+  scale: number;
   onFlip: () => void;
 }) {
+  const { colors } = useTheme();
   const signed = card.signedRatings ?? [];
   const rated = card.matchesRated ?? 0;
   const ratedBy = card.ratedBy ?? 0;
@@ -428,7 +420,18 @@ function Back({
   const [tab, setTab] = useState<BackTab>(signed.length > 0 ? 'signed' : 'tracking');
 
   return (
-    <Face onFlip={onFlip} hint="Touche ou glisse pour revenir">
+    // Placed with the card, but its texts keep their size: it is a page to read.
+    <Pressable
+      accessible={false}
+      onPress={onFlip}
+      className="absolute gap-4"
+      style={{
+        left: (-BACK.half - box.left) * scale,
+        top: (BACK.top - box.top) * scale,
+        width: 2 * BACK.half * scale,
+        height: (BACK.bottom - BACK.top) * scale,
+      }}
+    >
       <View className="flex-row gap-2">
         <Tile value={formatRating(card.fairPlay?.value)} label="Fair-play" tone="text-fair-play" />
         <Tile value={String(ratedBy)} label={ratedBy > 1 ? 'Votants' : 'Votant'} />
@@ -462,9 +465,22 @@ function Back({
       )}
 
       {best ? <BestMatchTicket best={best} /> : null}
-    </Face>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Touche ou glisse pour revenir"
+        hitSlop={10}
+        onPress={onFlip}
+        className="h-7 flex-row items-center gap-1.5 self-center px-3"
+      >
+        <Icon name="flip" size={16} color={colors['ink-muted']} />
+        <Text className="font-body text-xs text-ink-muted">Retourner</Text>
+      </Pressable>
+    </Pressable>
   );
 }
+
+/** Where the back's texts are, in the card's world: inside every outline. */
+const BACK = { half: 154, top: 30, bottom: 552 };
 
 type BackTab = 'signed' | 'tracking';
 
@@ -732,14 +748,14 @@ function BestMatchTicket({ best }: { best: BestMatch }) {
 
 /** The foot of the scrolling list, fading into the card. */
 function ListFade() {
-  const { colors } = useTheme();
+  const { back } = useAccent();
   return (
     <View pointerEvents="none" className="absolute bottom-0 left-0 right-3 h-8">
       <Svg width="100%" height="100%">
         <Defs>
           <LinearGradient id="list-fade" x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor={colors.surface} stopOpacity={0} />
-            <Stop offset="1" stopColor={colors.surface} stopOpacity={1} />
+            <Stop offset="0" stopColor={back} stopOpacity={0} />
+            <Stop offset="1" stopColor={back} stopOpacity={1} />
           </LinearGradient>
         </Defs>
         <Rect width="100%" height="100%" fill="url(#list-fade)" />

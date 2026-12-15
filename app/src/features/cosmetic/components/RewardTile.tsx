@@ -55,12 +55,12 @@ export function RewardTile({
         <View className={reward.unlocked ? '' : 'opacity-40'}>
           <CardSample look={wearing(look, reward)} />
         </View>
-        <View className="flex-row items-center gap-1.5">
+        <View className="max-w-full flex-row items-center gap-1.5">
           {reward.unlocked ? null : <Lock size={14} color={colors['ink-muted']} />}
           {worn ? <Icon name="check" size={15} color={colors.brand} strokeWidth={3} /> : null}
           <Text
-            numberOfLines={1}
-            className={`font-display-bold text-base uppercase tracking-wide ${
+            numberOfLines={2}
+            className={`flex-shrink text-center font-display-bold text-base uppercase tracking-wide ${
               worn ? 'text-brand' : reward.unlocked ? 'text-ink' : 'text-ink-muted'
             }`}
           >
@@ -69,7 +69,8 @@ export function RewardTile({
         </View>
         {reward.unlocked ? null : (
           <Text className="text-center font-body text-xs leading-4 text-ink-muted">
-            {reward.goal}
+            {/* The quotation marks stay with the badge's name. */}
+            {reward.goal.replace(/« /g, '«\u00a0').replace(/ »/g, '\u00a0»')}
           </Text>
         )}
         {progress ? (

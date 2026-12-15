@@ -1568,13 +1568,21 @@ export interface components {
     };
     CardLook: {
       accent?: string;
+      aura?: string;
       background?: string;
       frame?: string;
+      ratingShape?: string;
+      ratingStyle?: string;
+      settings?: components['schemas']['CardSettings'];
     };
     CardLookRequest: {
       accent: string;
+      aura?: string;
       background: string;
       frame: string;
+      ratingShape?: string;
+      ratingStyle?: string;
+      settings?: components['schemas']['CardSettingsRequest'];
     };
     CardNewsResponse: {
       newMatchCard?: boolean;
@@ -1592,6 +1600,28 @@ export interface components {
       target?: number;
       title?: string;
       unlocked?: boolean;
+    };
+    CardSettings: {
+      animated?: boolean;
+      crest?: boolean;
+      /** Format: int32 */
+      opacity?: number;
+      /** Format: int32 */
+      shirtNumber?: number;
+      teamColour1?: string;
+      teamColour2?: string;
+      veil?: boolean;
+    };
+    CardSettingsRequest: {
+      animated?: boolean;
+      crest?: boolean;
+      /** Format: int32 */
+      opacity?: number;
+      /** Format: int32 */
+      shirtNumber?: number;
+      teamColour1?: string;
+      teamColour2?: string;
+      veil?: boolean;
     };
     Category: {
       code?: string;
@@ -2048,6 +2078,8 @@ export interface components {
     PlayerCardResponse: {
       anonymousWaiting?: boolean;
       atout?: string;
+      atoutBadge?: string;
+      atoutFamily?: string;
       atoutTier?: string;
       categories?: components['schemas']['CategoryResponse'][];
       displayName?: string;
@@ -2144,6 +2176,8 @@ export interface components {
     };
     PublicCardResponse: {
       atout?: string;
+      atoutBadge?: string;
+      atoutFamily?: string;
       atoutTier?: string;
       categories?: components['schemas']['CategoryResponse'][];
       displayName?: string;

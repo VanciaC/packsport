@@ -223,6 +223,10 @@ class BadgeApiIntegrationTest {
 
         assertThat(send(mvc.put().uri("/api/me/atouts/FOOTBALL"), alice, "{\"atoutCode\": \"PLAYMAKER\"}"))
                 .hasStatus2xxSuccessful();
+        // #317: it comes from a badge, whose crest the card shows too.
+        MvcTestResult card = get(alice, "/api/players/" + alice + "/card?sportCode=FOOTBALL");
+        assertThat(card).bodyJson().extractingPath("$.atoutBadge").isEqualTo("PLAYMAKER");
+        assertThat(card).bodyJson().extractingPath("$.atoutFamily").isEqualTo("PERFORMANCE");
         // Bob did not give 5 assists.
         assertThat(send(mvc.put().uri("/api/me/atouts/FOOTBALL"), bob, "{\"atoutCode\": \"PLAYMAKER\"}"))
                 .hasStatus(HttpStatus.BAD_REQUEST);
@@ -254,8 +258,10 @@ class BadgeApiIntegrationTest {
         // An atout has no tier.
         assertThat(send(mvc.put().uri("/api/me/atouts/FOOTBALL"), alice, "{\"atoutCode\": \"WALL\"}"))
                 .hasStatus2xxSuccessful();
-        assertThat(get(alice, "/api/players/" + alice + "/card?sportCode=FOOTBALL")).bodyJson()
-                .extractingPath("$.atoutTier").isNull();
+        MvcTestResult wall = get(alice, "/api/players/" + alice + "/card?sportCode=FOOTBALL");
+        assertThat(wall).bodyJson().extractingPath("$.atoutTier").isNull();
+        // And no crest: no badge gives this one.
+        assertThat(wall).bodyJson().extractingPath("$.atoutBadge").isNull();
     }
 
     @Test
