@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import type { components } from '@/shared/api/schema';
+import { useTheme } from '@/shared/theme';
 import { Fold, useWideLayout } from '@/shared/ui';
 
 import { AnonymousWaitingNotice, PackCard } from './PackCard';
@@ -9,6 +10,7 @@ import { RadarChart } from './RadarChart';
 import { RecordPanel } from './RecordPanel';
 import { StatTotals } from './StatTotals';
 import { formatRating } from '../model/cardDisplay';
+import { cardSkin } from '../model/cardSkin';
 import { evolutionText, type CardPeriod } from '../model/cardPeriod';
 import type { FollowUp } from '../model/followUp';
 import { formatGap, hasSelfView, type RadarLine } from '../model/myCard';
@@ -60,6 +62,7 @@ export function CardBody({
 }) {
   const [showSelf, setShowSelf] = useState(true);
   const wide = useWideLayout();
+  const { colors } = useTheme();
   const selfAvailable = hasSelfView(lines);
   const selfShown = selfAvailable && showSelf;
   const chosen = lines[selected];
@@ -82,6 +85,7 @@ export function CardBody({
         selected={selected}
         onSelect={onSelect}
         size={size}
+        color={colors[cardSkin(card.look).accent.text]}
       />
       {toggle ? <View className="items-center">{toggle}</View> : null}
       {chosen ? <CategoryDetails line={chosen} showSelf={selfShown} period={period} /> : null}

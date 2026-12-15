@@ -127,6 +127,8 @@ type Props = {
   size?: number;
   /** False for the small live preview of the rating screen (#128): shapes only, no labels. */
   labels?: boolean;
+  /** The shape's colour, a theme colour: the accent the player picked (#300); else the brand's. */
+  color?: string;
   /**
    * Makes the tips draggable (#45): a finger on the chart takes the closest branch and moves its
    * value along it, by half points from 1 to 10. Each branch's value is written by its label.
@@ -152,9 +154,11 @@ export function RadarChart({
   onSelect,
   size = 280,
   labels = true,
+  color,
   onChange,
 }: Props) {
   const { colors } = useTheme();
+  const accent = color ?? colors.brand;
   // One gradient per chart: SVG ids are global to the page on the web.
   const gradient = `radar-${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   const dragging = useRef(-1);
@@ -212,8 +216,8 @@ export function RadarChart({
       <Defs>
         {/* Brighter at the center, fading to the edge: the shape glows like a stadium light. */}
         <RadialGradient id={gradient} cx="50%" cy="50%" r="50%">
-          <Stop offset="0" stopColor={colors.brand} stopOpacity={0.6} />
-          <Stop offset="1" stopColor={colors.brand} stopOpacity={0.14} />
+          <Stop offset="0" stopColor={accent} stopOpacity={0.6} />
+          <Stop offset="1" stopColor={accent} stopOpacity={0.14} />
         </RadialGradient>
       </Defs>
       {/* From the outside in, one band in two lighter: like the stripes of a mown pitch. */}
@@ -245,13 +249,13 @@ export function RadarChart({
 
       {/*
         The shape (#254): a neon tube. Two wide, faint strokes make the glow around the edge, then
-        the shape filled with the gradient and a crisp edge on top. The brand colour: yellow on
-        the dark theme, night blue on the light one.
+        the shape filled with the gradient and a crisp edge on top. In the card's accent;
+        by default the brand colour, yellow on the dark theme, night blue on the light one.
       */}
       <Polygon
         points={outline}
         fill="none"
-        stroke={colors.brand}
+        stroke={accent}
         strokeOpacity={0.1}
         strokeWidth={14}
         strokeLinejoin="round"
@@ -259,7 +263,7 @@ export function RadarChart({
       <Polygon
         points={outline}
         fill="none"
-        stroke={colors.brand}
+        stroke={accent}
         strokeOpacity={0.22}
         strokeWidth={6}
         strokeLinejoin="round"
@@ -267,7 +271,7 @@ export function RadarChart({
       <Polygon
         points={outline}
         fill={`url(#${gradient})`}
-        stroke={colors.brand}
+        stroke={accent}
         strokeWidth={2.5}
         strokeLinejoin="round"
       />
@@ -282,7 +286,7 @@ export function RadarChart({
             cx={dot.x}
             cy={dot.y}
             r={onChange ? 6 : 4}
-            fill={colors.brand}
+            fill={accent}
             stroke={colors.canvas}
             strokeWidth={2}
           />
@@ -300,14 +304,14 @@ export function RadarChart({
         />
       ) : null}
 
-      {marker && !onChange ? <Pulse x={marker.x} y={marker.y} color={colors.brand} /> : null}
+      {marker && !onChange ? <Pulse x={marker.x} y={marker.y} color={accent} /> : null}
       {marker ? (
         <Circle
           cx={marker.x}
           cy={marker.y}
           r={6}
           fill={colors.canvas}
-          stroke={colors.brand}
+          stroke={accent}
           strokeWidth={3}
         />
       ) : null}
@@ -320,13 +324,7 @@ export function RadarChart({
           <G key={line.code} {...pressable(() => onSelect(index))}>
             {/* #289: a star before the best category, like on the card. */}
             {best ? (
-              <SvgText
-                x={spot.x - 17}
-                y={spot.y}
-                textAnchor="end"
-                fontSize={13}
-                fill={colors.brand}
-              >
+              <SvgText x={spot.x - 17} y={spot.y} textAnchor="end" fontSize={13} fill={accent}>
                 ★
               </SvgText>
             ) : null}
@@ -337,7 +335,7 @@ export function RadarChart({
               fontFamily="BarlowCondensed_700Bold"
               fontSize={15}
               letterSpacing={1}
-              fill={active ? colors.brand : colors['ink-muted']}
+              fill={active ? accent : colors['ink-muted']}
               opacity={line.shown || active ? 1 : 0.55}
             >
               {line.short}
@@ -349,7 +347,7 @@ export function RadarChart({
               textAnchor="middle"
               fontFamily="BarlowCondensed_800ExtraBold"
               fontSize={18}
-              fill={active ? colors.brand : colors.ink}
+              fill={active ? accent : colors.ink}
               opacity={line.shown || active ? 1 : 0.55}
             >
               {formatRating(line.value)}
