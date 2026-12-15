@@ -19,6 +19,7 @@ function badge(overrides: Partial<Badge>): Badge {
     isNew: false,
     reason: null,
     comment: null,
+    share: null,
     ...overrides,
   };
 }
@@ -57,10 +58,11 @@ describe('badgeTitles', () => {
 });
 
 describe('rarity', () => {
-  it('ranks a legend first and a badge without levels last', () => {
-    expect(rarity('LEGEND')).toBe(0);
-    expect(rarity('BRONZE')).toBe(5);
-    expect(rarity(null)).toBe(6);
+  it('ranks a feat first, then a legend, and a badge without levels last', () => {
+    expect(rarity('MYTHIC')).toBe(0);
+    expect(rarity('LEGEND')).toBe(1);
+    expect(rarity('BRONZE')).toBe(6);
+    expect(rarity(null)).toBe(7);
   });
 
   it('calls platinum and above rare', () => {
@@ -81,7 +83,8 @@ describe('titleDetail', () => {
 describe('asBadgeTier', () => {
   it('reads a level the API sends, and nothing else', () => {
     expect(asBadgeTier('LEGEND')).toBe('LEGEND');
-    expect(asBadgeTier('MYTHIC')).toBeNull();
+    expect(asBadgeTier('MYTHIC')).toBe('MYTHIC');
+    expect(asBadgeTier('COSMIC')).toBeNull();
     expect(asBadgeTier(undefined)).toBeNull();
   });
 });

@@ -29,7 +29,7 @@ import java.util.UUID;
  * @param fairPlay      rated apart from the radar (§4.1); null if the sport has no fair-play category
  * @param atout         the title of the atout the player shows (US-56), e.g. "Le mur", or of a badge
  *                      (#307), e.g. "Phénomène"; null if none or hidden
- * @param atoutTier     #307: the tier of that badge, BRONZE to LEGEND; null for an atout or a badge
+ * @param atoutTier     #307: the tier of that badge, BRONZE to LEGEND or MYTHIC; null for an atout or a badge
  *                      with a single level
  * @param matchesPlayed matches of the period the player played in, rated or not (US-33)
  * @param statTotals    each stat of the sport added up over those matches, e.g. GOALS → 7 (US-33)

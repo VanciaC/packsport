@@ -55,11 +55,85 @@ export const colorTokens = [
   'diamond-lo',
   'legend-hi',
   'legend-lo',
+  'bronze-deep',
+  'silver-deep',
+  'gold-deep',
+  'platinum-deep',
+  'diamond-deep',
+  'legend-deep',
+  'mythic',
+  'mythic-hi',
+  'mythic-lo',
+  'mythic-sun',
+  'mythic-mint',
+  'mythic-night-hi',
+  'mythic-night',
+  'mythic-night-lo',
+  'on-mythic',
+  'family-progression-hi',
+  'family-progression',
+  'family-progression-lo',
+  'family-regularity-hi',
+  'family-regularity',
+  'family-regularity-lo',
+  'family-performance-hi',
+  'family-performance',
+  'family-performance-lo',
+  'family-recognition-hi',
+  'family-recognition',
+  'family-recognition-lo',
+  'family-collective-hi',
+  'family-collective',
+  'family-collective-lo',
+  'family-secret-hi',
+  'family-secret',
+  'family-secret-lo',
 ] as const;
 
 export type ColorToken = (typeof colorTokens)[number];
 export type Scheme = 'light' | 'dark';
 export type Colors = Record<ColorToken, string>;
+
+/** The colours of the badges' emblems (#316), like their metals the same in both themes. */
+const emblems = {
+  // The shaded end of each metal on an emblem (#316), darker than -lo: no text sits on it.
+  'bronze-deep': '#8A5527',
+  'silver-deep': '#8390A8',
+  'gold-deep': '#C48E00',
+  'platinum-deep': '#5FA9BA',
+  'diamond-deep': '#4F7FE8',
+  'legend-deep': '#8A48C9',
+  // The mythic level (#316): a holographic edge, from cyan to mint, around a night where its text
+  // and picture are in on-mythic. `mythic` alone is its flat colour.
+  mythic: '#B9A2FF',
+  'mythic-hi': '#8FF3FF',
+  'mythic-lo': '#FF9AD5',
+  'mythic-sun': '#FFE38A',
+  'mythic-mint': '#9CFFC6',
+  'mythic-night-hi': '#4A2FB8',
+  'mythic-night': '#1B1559',
+  'mythic-night-lo': '#0A0E30',
+  'on-mythic': '#F4F6FF',
+  // The families of badges (#316): the inside of an emblem shades from -hi to -lo.
+  'family-progression-hi': '#E3FFEF',
+  'family-progression': '#6EE7A8',
+  'family-progression-lo': '#1FA46A',
+  'family-regularity-hi': '#E8F4FF',
+  'family-regularity': '#7FB4E8',
+  'family-regularity-lo': '#3A6A9E',
+  'family-performance-hi': '#FFE9B0',
+  'family-performance': '#FF8A3D',
+  'family-performance-lo': '#D9341C',
+  'family-recognition-hi': '#FFF4C2',
+  'family-recognition': '#FFD23F',
+  'family-recognition-lo': '#B97B00',
+  'family-collective-hi': '#D9FFFA',
+  'family-collective': '#4FD1C5',
+  'family-collective-lo': '#1B8A86',
+  'family-secret-hi': '#F3D2FF',
+  'family-secret': '#C39BFF',
+  'family-secret-lo': '#6C3FC0',
+} as const;
 
 export const palette: Record<Scheme, Colors> = {
   light: {
@@ -112,6 +186,7 @@ export const palette: Record<Scheme, Colors> = {
     'diamond-lo': '#7AA3FF',
     'legend-hi': '#F3D2FF',
     'legend-lo': '#B57BEA',
+    ...emblems,
   },
   dark: {
     canvas: '#0B1230',
@@ -159,6 +234,7 @@ export const palette: Record<Scheme, Colors> = {
     'diamond-lo': '#7AA3FF',
     'legend-hi': '#F3D2FF',
     'legend-lo': '#B57BEA',
+    ...emblems,
   },
 };
 

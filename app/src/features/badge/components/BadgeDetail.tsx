@@ -8,7 +8,8 @@ import {
   levelText,
   progressRatio,
   progressText,
-  TIERS,
+  LEVEL_TIERS,
+  rarityText,
   TIER_LABELS,
   type Badge,
 } from '../model/badges';
@@ -25,6 +26,7 @@ export function BadgeDetail({ badge, onClose }: { badge: Badge; onClose: () => v
   const ratio = progressRatio(badge);
   const progress = progressText(badge);
   const top = unlocked && badge.next === null;
+  const rarity = rarityText(badge);
   const hiddenSecret = badge.secret && !unlocked;
   const goal = hiddenSecret
     ? badge.goal
@@ -45,7 +47,7 @@ export function BadgeDetail({ badge, onClose }: { badge: Badge; onClose: () => v
             onPress={onClose}
             className="absolute inset-0 bg-canvas/80"
           />
-          <View className="w-full max-w-sm items-center gap-4 rounded-3xl border-2 border-line bg-surface p-6">
+          <View className="w-full max-w-sm items-center gap-3 rounded-3xl border-2 border-line bg-surface p-6">
             <BadgeEmblem badge={badge} size={112} />
             <View className="items-center gap-1">
               <Text className="font-body-bold text-xs uppercase tracking-widest text-ink-muted">
@@ -58,11 +60,15 @@ export function BadgeDetail({ badge, onClose }: { badge: Badge; onClose: () => v
                 {badge.title}
               </Text>
               <Text className="font-body-semibold text-sm text-ink-muted">{levelText(badge)}</Text>
+              {rarity ? (
+                // How rare it is (#316).
+                <Text className="text-center font-body-semibold text-sm text-brand">{rarity}</Text>
+              ) : null}
             </View>
 
             {badge.levels > 1 && !hiddenSecret ? (
               <View accessible accessibilityLabel={levelText(badge)} className="flex-row gap-1.5">
-                {TIERS.slice(0, badge.levels).map((tier, index) => (
+                {LEVEL_TIERS.map((tier, index) => (
                   <View key={tier} className="items-center gap-1">
                     <View
                       className={`h-2 w-9 rounded-full ${index < badge.level ? TIER_FILL[tier] : 'bg-raised'}`}

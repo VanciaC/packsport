@@ -32,11 +32,11 @@ export type Show = {
   waves: 1 | 2;
   /** The whole stage shakes at the burst. */
   quake: boolean;
-  /** Golden confetti falling over the stage. */
+  /** Confetti falling over the stage. */
   confetti: number;
 };
 
-/** From a badge without levels to a legend: each one longer to come, and brighter. */
+/** From a badge without levels to a feat: each one longer to come, and brighter. */
 const SHOWS: readonly Show[] = [
   { charge: 350, rays: 8, sparks: 14, waves: 1, quake: false, confetti: 0 },
   { charge: 350, rays: 8, sparks: 14, waves: 1, quake: false, confetti: 0 },
@@ -45,6 +45,7 @@ const SHOWS: readonly Show[] = [
   { charge: 640, rays: 14, sparks: 26, waves: 2, quake: false, confetti: 0 },
   { charge: 800, rays: 16, sparks: 32, waves: 2, quake: true, confetti: 0 },
   { charge: 1150, rays: 20, sparks: 40, waves: 2, quake: true, confetti: 36 },
+  { charge: 1400, rays: 24, sparks: 48, waves: 2, quake: true, confetti: 48 },
 ];
 
 /** The show of a badge, by how high it stands. */

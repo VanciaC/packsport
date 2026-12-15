@@ -14,11 +14,10 @@ import Svg, { Defs, Path, RadialGradient, Stop } from 'react-native-svg';
 import { ThemeScope, useTheme } from '@/shared/theme';
 import { Button, NATIVE_DRIVER, rayAngles, sparks, useReducedMotion } from '@/shared/ui';
 
-import { levelText, TIER_LABELS, type Badge } from '../model/badges';
+import { isMythic, levelText, rarityText, TIER_LABELS, type Badge } from '../model/badges';
 import { ceremony, showOf } from '../model/ceremony';
-import { BadgeEmblem } from './BadgeEmblem';
-import { Sparkles } from './BadgeEffects';
-import { metal, svgId } from './tierColors';
+import { BadgeEmblem, emblemHeight } from './BadgeEmblem';
+import { holo, metal, svgId } from './tierColors';
 
 const FILL = { position: 'absolute', top: 0, bottom: 0, left: 0, right: 0 } as const;
 
@@ -91,9 +90,12 @@ function Reveal({
   const { height, width } = useWindowDimensions();
   const show = showOf(badge);
   const light = badge.tier ? metal(colors, badge.tier).base : colors.highlight;
-  const legend = badge.tier === 'LEGEND';
+  const mythic = isMythic(badge);
+  // The second colour of the beams and the sparks, for the two highest.
+  const second = mythic ? colors['mythic-hi'] : badge.tier === 'LEGEND' ? colors.gold : light;
+  const rarity = rarityText(badge);
   // Room for the words on a small phone.
-  const size = height < 680 ? 104 : 150;
+  const size = height < 680 ? 88 : 128;
   const [burst] = useState(() => sparks(show.sparks));
   const [open, setOpen] = useState(false);
   const [done, setDone] = useState(false);
@@ -237,7 +239,11 @@ function Reveal({
       }}
     />
   );
-  const heading = badge.level > 1 ? 'Nouveau niveau' : 'Nouveau badge';
+  const heading = mythic
+    ? 'Exploit mythique'
+    : badge.level > 1
+      ? 'Nouveau niveau'
+      : 'Nouveau badge';
 
   return (
     <Pressable
@@ -267,7 +273,9 @@ function Reveal({
           {place ? <Text className="font-display-bold text-lg text-ink-muted">{place}</Text> : null}
         </View>
 
-        <View style={{ height: size * 1.3, justifyContent: 'center', alignItems: 'center' }}>
+        <View
+          style={{ height: emblemHeight(size), justifyContent: 'center', alignItems: 'center' }}
+        >
           {/* The light behind, from its middle: rays, shockwaves, sparks. */}
           <View pointerEvents="none" style={{ position: 'absolute', left: '50%', top: '50%' }}>
             <Animated.View
@@ -276,7 +284,7 @@ function Reveal({
                 transform: [{ rotate: across(v.spin, '0deg', '360deg') }],
               }}
             >
-              <Beams count={show.rays} light={light} second={legend ? colors.gold : light} />
+              <Beams count={show.rays} light={light} second={second} />
             </Animated.View>
             <Animated.View
               style={{
@@ -307,7 +315,7 @@ function Reveal({
                       left: -spark.size / 2,
                       top: -spark.size / 2,
                       borderRadius: 2,
-                      backgroundColor: legend && index % 2 === 0 ? colors.gold : light,
+                      backgroundColor: index % 2 === 0 ? second : light,
                       opacity: v.burst.interpolate({
                         inputRange: [0, 0.1, 1],
                         outputRange: [0, 1, 0],
@@ -342,9 +350,6 @@ function Reveal({
             }}
           >
             <BadgeEmblem badge={open ? badge : { ...badge, level: 0, tier: null }} size={size} />
-            {open && badge.level >= 4 && badge.tier ? (
-              <Sparkles color={metal(colors, badge.tier).hi} count={legend ? 6 : badge.level} />
-            ) : null}
           </Animated.View>
         </View>
 
@@ -370,11 +375,13 @@ function Reveal({
               style={{ backgroundColor: light, transform: [{ skewX: '-12deg' }] }}
             >
               <Text className="font-display-bold text-base uppercase tracking-widest text-on-highlight">
-                {badge.tier
-                  ? `${TIER_LABELS[badge.tier]} · ${badge.level} / ${badge.levels}`
-                  : badge.secret
-                    ? 'Badge secret'
-                    : 'Débloqué'}
+                {mythic
+                  ? TIER_LABELS.MYTHIC
+                  : badge.tier
+                    ? `${TIER_LABELS[badge.tier]} · ${badge.level} / ${badge.levels}`
+                    : badge.secret
+                      ? 'Badge secret'
+                      : 'Débloqué'}
               </Text>
             </View>
           </Animated.View>
@@ -390,6 +397,11 @@ function Reveal({
               {badge.reason ? (
                 <Text className="text-center font-body-semibold text-base leading-6 text-ink">
                   {badge.reason}
+                </Text>
+              ) : null}
+              {rarity ? (
+                <Text className="text-center font-body-semibold text-sm text-highlight">
+                  {rarity}
                 </Text>
               ) : null}
               {badge.comment ? (
@@ -425,7 +437,17 @@ function Reveal({
       </Animated.View>
 
       {open && show.confetti > 0 && !reduced ? (
-        <Confetti count={show.confetti} fall={v.rain} width={width} height={height} />
+        <Confetti
+          tints={
+            mythic
+              ? holo(colors)
+              : [colors.gold, colors.legend, colors['legend-hi'], colors['gold-hi']]
+          }
+          count={show.confetti}
+          fall={v.rain}
+          width={width}
+          height={height}
+        />
       ) : null}
 
       {/* The flash of the burst, over everything. */}
@@ -485,20 +507,20 @@ function Beams({ count, light, second }: { count: number; light: string; second:
   );
 }
 
-/** Confetti raining over the stage for a legend, each piece on its own path, gold and violet. */
+/** Confetti raining over the stage for a legend or a feat, each piece on its own path. */
 function Confetti({
+  tints,
   count,
   fall,
   width,
   height,
 }: {
+  tints: string[];
   count: number;
   fall: Animated.Value;
   width: number;
   height: number;
 }) {
-  const { colors } = useTheme();
-  const tints = [colors.gold, colors.legend, colors['legend-hi'], colors['gold-hi']];
   return (
     <View pointerEvents="none" style={FILL}>
       {Array.from({ length: count }, (_, index) => {
@@ -600,9 +622,7 @@ function Recap({ badges, onClose }: { badges: Badge[]; onClose: () => void }) {
                   accessibilityLabel={`${badge.title}, ${levelText(badge)}`}
                   className="items-center gap-1.5"
                 >
-                  <View className="h-[76px] justify-end">
-                    <BadgeEmblem badge={badge} size={62} />
-                  </View>
+                  <BadgeEmblem badge={badge} size={58} />
                   <Text
                     numberOfLines={2}
                     className="text-center font-body-semibold text-xs leading-4 text-ink"

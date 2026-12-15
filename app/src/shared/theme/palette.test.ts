@@ -47,6 +47,11 @@ const readablePairs: [ColorToken, ColorToken][] = [
   ['on-highlight', 'diamond-lo'],
   ['on-highlight', 'legend-hi'],
   ['on-highlight', 'legend-lo'],
+  // A mythic badge (#316): on its night, or on its flat colour.
+  ['on-mythic', 'mythic-night-hi'],
+  ['on-mythic', 'mythic-night'],
+  ['on-mythic', 'mythic-night-lo'],
+  ['on-highlight', 'mythic'],
   ['self', 'surface'], // the player's own view
   ['self', 'canvas'],
   ['fair-play', 'fair-play-soft'], // fair play chip

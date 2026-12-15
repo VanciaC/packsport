@@ -1,7 +1,6 @@
 package com.packsport.badge.internal.service;
 
 import com.packsport.badge.BadgeDirectory;
-import com.packsport.badge.internal.model.BadgeTier;
 import com.packsport.badge.internal.model.PlayerBadge;
 import com.packsport.badge.internal.repository.PlayerBadgeRepository;
 import com.packsport.badge.internal.service.rule.BadgeRule;
@@ -36,9 +35,10 @@ public class BadgeService {
     private final PlayerBadgeRepository badges;
     private final PlayerDirectory players;
     private final SportCatalog sports;
+    private final BadgeRarity rarity;
 
     public BadgeService(List<BadgeRule> rules, PlayerRecordAssembler records, PlayerBadgeRepository badges,
-            PlayerDirectory players, SportCatalog sports) {
+            PlayerDirectory players, SportCatalog sports, BadgeRarity rarity) {
         // Family first (progression on top, spec §5), then as declared in the family's order.
         this.catalogue = rules.stream()
                 .sorted(Comparator.comparing(BadgeRule::family).thenComparing(BadgeService::rank))
@@ -47,6 +47,7 @@ public class BadgeService {
         this.badges = badges;
         this.players = players;
         this.sports = sports;
+        this.rarity = rarity;
     }
 
     /** The catalogue, in the showcase's order. */
@@ -70,24 +71,36 @@ public class BadgeService {
         PlayerRecord record = records.assemble(playerId, sport, now);
         Map<String, PlayerBadge> stored = badges.findByPlayerIdAndSportCode(playerId, sport).stream()
                 .collect(Collectors.toMap(PlayerBadge::getCode, Function.identity()));
-        List<BadgeView> views = catalogue.stream().map(rule -> {
-            int level = rule.level(record);
+        List<Standing> standings = catalogue.stream().map(rule -> {
+            int measure = rule.measure(record);
+            int level = rule.levelAt(measure);
             PlayerBadge badge = stored.get(rule.code());
             if (level == 0) {
                 // Lost: the match that gave it was deleted (spec §3.4).
                 if (badge != null) {
                     badges.delete(badge);
                 }
-                return new BadgeView(rule, 0, rule.measure(record), null, false);
+                return new Standing(rule, 0, measure, null);
             }
             if (badge == null) {
                 badge = badges.save(new PlayerBadge(playerId, sport, rule.code(), level, now));
             } else {
                 badge.reach(level, now);
             }
-            return new BadgeView(rule, level, rule.measure(record), badge.getUnlockedAt(), badge.isNew());
+            return new Standing(rule, level, measure, badge);
         }).toList();
-        return Optional.of(views);
+        // Counted once the rows are up to date, so the player is among the owners of what they have.
+        BadgeRarity.Shares shares = rarity.in(sport);
+        return Optional.of(standings.stream().map(standing -> standing.view(shares)).toList());
+    }
+
+    /** Where the player stands with a badge, before its rarity is known. */
+    private record Standing(BadgeRule rule, int level, int measure, PlayerBadge badge) {
+
+        BadgeView view(BadgeRarity.Shares shares) {
+            return new BadgeView(rule, level, measure, badge == null ? null : badge.getUnlockedAt(),
+                    badge != null && badge.isNew(), shares.of(rule.code(), Math.max(1, level)));
+        }
     }
 
     /**
@@ -133,7 +146,7 @@ public class BadgeService {
                 .filter(badge -> badge.getCode().equals(badgeCode))
                 .findFirst()
                 .map(badge -> new BadgeTitles.BadgeTitle(found.title(),
-                        BadgeTier.of(badge.getLevel(), found.thresholds().size()).map(Enum::name).orElse(null))));
+                        found.tier(badge.getLevel()).map(Enum::name).orElse(null))));
     }
 
     /** #300: the badges the player unlocked, from what is stored; a badge gone from the catalogue is left out. */
@@ -146,7 +159,7 @@ public class BadgeService {
                 .map(badge -> {
                     BadgeRule rule = byCode.get(badge.getCode());
                     return new BadgeDirectory.UnlockedBadge(rule.code(), rule.family().name(),
-                            BadgeTier.of(badge.getLevel(), rule.thresholds().size()).map(Enum::name).orElse(null));
+                            rule.tier(badge.getLevel()).map(Enum::name).orElse(null));
                 })
                 .toList();
     }
@@ -164,15 +177,19 @@ public class BadgeService {
 
     private static final List<String> ORDER = List.of(
             "PROGRESS", "PEAK", "HARD_WORK", "WEAK_SPOT", "LUCID", "ALL_ROUND", "PERSONAL_BEST", "ON_THE_RISE",
-            "BOUNCE_BACK", "STEADY", "SELF_AWARE", "COOL_HEAD", "FIRST_MATCH", "MATCHES", "LOYAL",
+            "BOUNCE_BACK", "STEADY", "SELF_AWARE", "COOL_HEAD", "UNTOUCHABLE", "FIRST_MATCH", "MATCHES", "LOYAL",
             "WEEK_STREAK", "GLOBE_TROTTER", "TRAVELLER", "NOMAD", "HOME_GROUND", "DOUBLE_WEEK", "WEEKEND",
-            "SUNDAY", "EARLY_BIRD", "NIGHT_OWL", "NIGHT_CREATURE", "VETERAN", "FIRST_GOAL", "GOALS", "ASSISTS",
+            "SUNDAY", "EARLY_BIRD", "NIGHT_OWL", "NIGHT_CREATURE", "VETERAN", "TWO_YEARS", "IMMORTAL",
+            "FIRST_GOAL", "GOALS", "ASSISTS",
             "HAT_TRICK", "TRIGGER", "FESTIVAL", "PLAYMAKER", "COMPLETE", "SWISS_KNIFE", "SCORING_RUN", "WINS",
             "WIN_STREAK", "UNBEATEN", "FORTRESS", "STEAMROLLER", "TERROR", "NARROW", "STEEL_NERVES",
-            "CLEAN_SHEET", "GREAT_WALL", "MAN_OF_THE_MATCH", "BACK_TO_BACK", "UNSTOPPABLE", "UNSUNG",
+            "CLEAN_SHEET", "GREAT_WALL", "INVINCIBLE", "THOUSAND_GOALS",
+            "MAN_OF_THE_MATCH", "BACK_TO_BACK", "UNSTOPPABLE", "UNSUNG",
             "HERO_IN_DEFEAT", "MASTERCLASS", "SAFE_BET", "VINTAGE", "WELL_KNOWN", "CELEBRITY", "ROCKET",
-            "MAGICIAN", "CONDUCTOR", "GUNNER", "ROCK", "GLUE", "TEAMMATE", "DILIGENT", "RECRUIT", "ARMBAND",
+            "MAGICIAN", "CONDUCTOR", "GUNNER", "ROCK", "GLUE", "LIVING_LEGEND",
+            "TEAMMATE", "DILIGENT", "RECRUIT", "ARMBAND",
             "CAPTAIN", "MULTI_TEAM", "PILLAR", "LOCKER_ROOM", "INSEPARABLE", "CLUB_LIFE", "DUO", "RIGHT_HAND",
-            "MIXER", "CHAMELEON", "NETWORK", "NEW_YEAR", "CHRISTMAS", "VALENTINE", "APRIL_FOOL", "BASTILLE_DAY",
-            "FRIDAY_13", "TEN_TEN", "NIL_NIL", "ONE_MAN_SHOW", "ANNIVERSARY", "PAYBACK");
+            "MIXER", "CHAMELEON", "NETWORK", "BROTHERS",
+            "NEW_YEAR", "CHRISTMAS", "VALENTINE", "APRIL_FOOL", "BASTILLE_DAY",
+            "FRIDAY_13", "TEN_TEN", "NIL_NIL", "ONE_MAN_SHOW", "ANNIVERSARY", "PAYBACK", "IN_THE_SECRET");
 }

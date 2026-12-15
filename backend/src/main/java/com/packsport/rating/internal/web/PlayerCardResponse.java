@@ -31,7 +31,7 @@ import java.util.UUID;
  * @param strongFoot RIGHT, LEFT or BOTH (US-03); null if the player picked none or hides it
  * @param atout the title of the atout the player shows (US-56), e.g. "Le mur", or of a badge (#307),
  *              e.g. "Phénomène"; null if none or hidden
- * @param atoutTier #307: the tier of that badge, BRONZE to LEGEND, for the card to look as rare;
+ * @param atoutTier #307: the tier of that badge, BRONZE to LEGEND or MYTHIC, for the card to look as rare;
  *              null for an atout or a badge with a single level
  * @param matchesPlayed matches of the period the player played in, rated or not (US-33)
  * @param stats         each stat of the sport added up over those matches (goals, assists), in order

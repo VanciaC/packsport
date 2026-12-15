@@ -7,6 +7,7 @@ import com.packsport.TestcontainersConfiguration;
 import com.packsport.account.internal.service.TokenService;
 import com.packsport.player.PlayerDirectory;
 import com.packsport.player.UnlockedAtouts;
+import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -50,6 +51,9 @@ class BadgeApiIntegrationTest {
 
     @Autowired
     private JdbcTemplate jdbc;
+
+    @Autowired
+    private EntityManager entityManager;
 
     @Autowired
     private UnlockedAtouts unlockedAtouts;
@@ -111,9 +115,9 @@ class BadgeApiIntegrationTest {
     @Test
     void aSecretBadgeShowsNothingOfItselfUntilUnlocked() {
         MvcTestResult badges = get(alice, "/api/me/badges?sportCode=FOOTBALL");
-        assertThat(badges).bodyJson().extractingPath("$[?(@.family == 'SECRET')].title").asArray()
-                .containsOnly("Badge secret");
-        assertThat(badges).bodyJson().extractingPath("$[?(@.family == 'SECRET')].code").asArray()
+        assertThat(badges).bodyJson().extractingPath("$[?(@.secret == true)].title").asArray()
+                .hasSize(11).containsOnly("Badge secret");
+        assertThat(badges).bodyJson().extractingPath("$[?(@.secret == true)].code").asArray()
                 .containsOnlyNulls();
     }
 
@@ -132,6 +136,51 @@ class BadgeApiIntegrationTest {
         // It speaks to the player: not to who visits their profile.
         assertThat(mvc.get().uri("/api/public/players/" + alice + "/badges?sportCode=FOOTBALL").exchange())
                 .bodyJson().extractingPath("$[*].reason").asArray().containsOnlyNulls();
+    }
+
+    @Test
+    void aFeatIsMythicAndSaysHowFarItIs() {
+        validate();
+
+        MvcTestResult mine = get(alice, "/api/me/badges?sportCode=FOOTBALL");
+        assertThat(mine).bodyJson().extractingPath("$[?(@.code == 'IMMORTAL')].tier").asArray()
+                .containsExactly("MYTHIC");
+        assertThat(mine).bodyJson().extractingPath("$[?(@.code == 'IMMORTAL')].level").asArray().containsExactly(0);
+        assertThat(mine).bodyJson().extractingPath("$[?(@.code == 'IMMORTAL')].measure").asArray()
+                .containsExactly(1);
+        assertThat(mine).bodyJson().extractingPath("$[?(@.code == 'IMMORTAL')].next").asArray()
+                .containsExactly(1000);
+        // Nothing of a feat not reached on the profile.
+        assertThat(mvc.get().uri("/api/public/players/" + alice + "/badges?sportCode=FOOTBALL").exchange())
+                .bodyJson().extractingPath("$[*].code").asArray().doesNotContain("IMMORTAL");
+    }
+
+    @Test
+    void aBadgeSaysHowRareItIsOnceThereAreEnoughPlayers() {
+        validate();
+        // Ten players at most have badges: a share would say nothing.
+        assertThat(get(alice, "/api/me/badges?sportCode=FOOTBALL")).bodyJson().extractingPath("$[*].share")
+                .asArray().containsOnlyNulls();
+
+        List<String> others = testPlayers.create(39);
+        // JPA still holds the new players: write them before plain SQL refers to them.
+        entityManager.flush();
+        for (String player : others) {
+            jdbc.update("INSERT INTO player_badge (id, player_id, sport_code, code, level, unlocked_at) "
+                    + "VALUES (?, ?, 'FOOTBALL', 'MATCHES', 6, now())", UUID.randomUUID(), UUID.fromString(player));
+        }
+
+        MvcTestResult mine = get(alice, "/api/me/badges?sportCode=FOOTBALL");
+        // Alice alone out of 40; the 39 others out of 40, whatever their level; nobody.
+        assertThat(mine).bodyJson().extractingPath("$[?(@.code == 'FIRST_MATCH')].share").asArray()
+                .containsExactly(2.5);
+        assertThat(mine).bodyJson().extractingPath("$[?(@.code == 'MATCHES')].share").asArray()
+                .containsExactly(97.5);
+        assertThat(mine).bodyJson().extractingPath("$[?(@.code == 'IMMORTAL')].share").asArray()
+                .containsExactly(0.0);
+        // A secret badge tells nothing of itself.
+        assertThat(mine).bodyJson().extractingPath("$[?(@.title == 'Badge secret')].share").asArray()
+                .containsOnlyNulls();
     }
 
     @Test

@@ -203,6 +203,7 @@ const TIER_TOKEN = {
   PLATINUM: 'platinum',
   DIAMOND: 'diamond',
   LEGEND: 'legend',
+  MYTHIC: 'mythic',
 } as const satisfies Record<BadgeTier, ColorToken>;
 
 function FadingLine({ towards, color }: { towards: 'left' | 'right'; color: string }) {

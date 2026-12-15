@@ -6,6 +6,7 @@ import {
   levelText,
   progressRatio,
   progressText,
+  rarityText,
   showcase,
   tierCounts,
   type Badge,
@@ -28,6 +29,7 @@ const badge = (change: Partial<Badge>): Badge => ({
   isNew: false,
   reason: null,
   comment: null,
+  share: null,
   ...change,
 });
 
@@ -164,5 +166,52 @@ describe('the showcase', () => {
       'Pas encore de badge Diamant dans Progression. Il ne tient qu’à toi.',
     );
     expect(emptyTierText('SINGLE', 'ALL')).toContain('badge sans palier.');
+  });
+});
+
+describe('feats (#316)', () => {
+  const feat = badge({
+    code: 'IMMORTAL',
+    title: 'Immortel',
+    levels: 1,
+    tier: 'MYTHIC',
+    measure: 412,
+    next: 1000,
+  });
+  const reached = { ...feat, level: 1, measure: 1000, next: null };
+  const legend = badge({ code: 'GOALS', level: 6, levels: 6, tier: 'LEGEND', next: null });
+
+  it('counts a feat although it has one level, the thousands apart', () => {
+    expect(progressText(feat)).toBe('412 / 1\u202f000');
+    expect(progressRatio(feat)).toBeCloseTo(0.412);
+    expect(progressText(reached)).toBeNull();
+  });
+
+  it('names it before and after it is reached', () => {
+    expect(levelText(feat)).toBe('Mythique · à débloquer');
+    expect(levelText(reached)).toBe('Mythique');
+  });
+
+  it('puts a feat I have above a legend, and one to do among the locked', () => {
+    expect(showcase([legend, reached], 'ALL')).toEqual([reached, legend]);
+    expect(showcase([feat, legend], 'ALL')).toEqual([legend, feat]);
+  });
+
+  it('shows every feat at the mythic level, and counts only mine', () => {
+    expect(showcase([feat, legend], 'ALL', 'MYTHIC')).toEqual([feat]);
+    expect(tierCounts([feat, legend]).tiers.MYTHIC).toBe(0);
+    expect(tierCounts([reached]).tiers.MYTHIC).toBe(1);
+    expect(filterCounts([feat, legend], 'MYTHIC')[0]?.unlocked).toBe(0);
+  });
+});
+
+describe('rarityText (#316)', () => {
+  it('says how many have it, or went as high', () => {
+    expect(rarityText(badge({ share: 12.5 }))).toBe('Possédé par 12,5 % des joueurs');
+    expect(rarityText(badge({ share: 6, level: 3, levels: 6, tier: 'GOLD' }))).toBe(
+      '6 % des joueurs sont arrivés à ce niveau',
+    );
+    expect(rarityText(badge({ share: 0 }))).toBe('Personne ne l’a encore');
+    expect(rarityText(badge({ share: null }))).toBeNull();
   });
 });

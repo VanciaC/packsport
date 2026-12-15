@@ -32,7 +32,7 @@ public class BadgeDirectory {
 
     /**
      * @param family PROGRESSION, REGULARITY, PERFORMANCE, RECOGNITION, COLLECTIVE or SECRET
-     * @param tier   BRONZE to LEGEND; null for a badge with a single level
+     * @param tier   BRONZE to LEGEND, or MYTHIC for a feat; null for a badge with a single level
      */
     public record UnlockedBadge(String code, String family, String tier) {
     }

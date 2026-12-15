@@ -6,7 +6,7 @@ import { useTheme } from '@/shared/theme';
 import { NATIVE_DRIVER, useReducedMotion } from '@/shared/ui';
 
 import { TIER_LABELS, TIERS, type BadgeTier } from '../model/badges';
-import { Brushed, Facets, Shine, Sparkles, usePulse } from './BadgeEffects';
+import { Brushed, Facets, MythicPlate, Shine, Sparkles, usePulse } from './BadgeEffects';
 import { metal, svgId } from './tierColors';
 
 /** The slant of the plate, like the app's yellow blocks and the numbers on a jersey. */
@@ -25,12 +25,14 @@ const EFFECTS = [
   { shine: 2600, sparkles: 2 },
   { shine: 1800, sparkles: 4 },
   { shine: 1200, sparkles: 6 },
+  { shine: 1200, sparkles: 6 },
 ] as const;
 
 /**
  * A badge shown as a title (#307): its name on a slanted plate of its level's metal, the text in
  * the dark ink every metal is made for. The rarer, the more it lives: a platinum title shines,
- * a diamond one is cut and sparkles, a legend glows, shifts colour and throws stars around it.
+ * a diamond one is cut and sparkles, a legend glows, shifts colour and throws stars around it; a
+ * feat (#316) is a night in a holographic edge.
  * `chip`: only the level's name, small, beside a title in a list. Reduced motion keeps it still.
  */
 export function TierTitle({
@@ -47,6 +49,9 @@ export function TierTitle({
   const steel = metal(colors, tier);
   const rank = TIERS.indexOf(tier);
   const legend = tier === 'LEGEND';
+  const mythic = tier === 'MYTHIC';
+  // The two that glow and throw stars around them.
+  const star = legend || mythic;
   const effects = EFFECTS[rank];
   const pulse = usePulse();
   const card = size === 'card';
@@ -58,10 +63,10 @@ export function TierTitle({
       accessible
       accessibilityLabel={card ? `${title}, badge ${TIER_LABELS[tier]}` : TIER_LABELS[tier]}
       className="items-center justify-center"
-      // Room around a legend for its stars.
-      style={legend && card ? { paddingHorizontal: 14, paddingVertical: 10 } : undefined}
+      // Room around it for its stars.
+      style={star && card ? { paddingHorizontal: 14, paddingVertical: 10 } : undefined}
     >
-      {legend ? (
+      {star ? (
         // The aura, breathing around the plate.
         <Animated.View
           pointerEvents="none"
@@ -74,7 +79,7 @@ export function TierTitle({
             borderRadius: 8,
             opacity: pulse,
             transform: [{ skewX: SLANT }],
-            boxShadow: `0 0 ${card ? 28 : 12}px ${card ? 6 : 2}px ${colors.legend}, 0 0 ${card ? 12 : 6}px ${colors.gold}`,
+            boxShadow: `0 0 ${card ? 28 : 12}px ${card ? 6 : 2}px ${mythic ? colors.mythic : colors.legend}, 0 0 ${card ? 12 : 6}px ${mythic ? colors['mythic-hi'] : colors.gold}`,
           }}
         />
       ) : null}
@@ -83,27 +88,31 @@ export function TierTitle({
           transform: [{ skewX: SLANT }],
           borderRadius: card ? 8 : 5,
           overflow: 'hidden',
-          borderWidth: legend ? 2 : 1,
+          borderWidth: mythic ? 0 : legend ? 2 : 1,
           borderColor: legend ? colors.gold : steel.hi,
           // From gold, a soft halo of the metal's own colour.
           boxShadow: rank >= 2 ? `0 4px ${card ? 14 : 6}px ${steel.base}66` : undefined,
         }}
       >
-        <Svg style={{ position: 'absolute', inset: 0 }} width="100%" height="100%">
-          <Defs>
-            <LinearGradient id={plate} x1="0" y1="0" x2="1" y2="1">
-              <Stop offset="0" stopColor={steel.hi} />
-              <Stop offset="0.6" stopColor={steel.base} />
-              <Stop offset="1" stopColor={steel.lo} />
-            </LinearGradient>
-          </Defs>
-          <Rect x="0" y="0" width="100%" height="100%" fill={`url(#${plate})`} />
-        </Svg>
+        {mythic ? (
+          <MythicPlate edge={card ? 2.5 : 1.5} radius={card ? 8 : 5} />
+        ) : (
+          <Svg style={{ position: 'absolute', inset: 0 }} width="100%" height="100%">
+            <Defs>
+              <LinearGradient id={plate} x1="0" y1="0" x2="1" y2="1">
+                <Stop offset="0" stopColor={steel.hi} />
+                <Stop offset="0.6" stopColor={steel.base} />
+                <Stop offset="1" stopColor={steel.lo} />
+              </LinearGradient>
+            </Defs>
+            <Rect x="0" y="0" width="100%" height="100%" fill={`url(#${plate})`} />
+          </Svg>
+        )}
         {legend ? <Iridescence /> : null}
-        {rank >= 1 ? <Brushed color={steel.hi} /> : null}
-        {rank >= 4 ? <Facets color={steel.hi} /> : null}
+        {rank >= 1 && !mythic ? <Brushed color={steel.hi} /> : null}
+        {rank >= 4 && !mythic ? <Facets color={steel.hi} /> : null}
         {effects.shine > 0 ? <Shine color={steel.hi} every={effects.shine} /> : null}
-        {card && effects.sparkles > 0 && !legend ? (
+        {card && effects.sparkles > 0 && !star ? (
           <Sparkles color={steel.hi} count={effects.sparkles} />
         ) : null}
         <View
@@ -112,7 +121,7 @@ export function TierTitle({
         >
           <Text
             numberOfLines={1}
-            className={`text-center font-display-bold uppercase text-on-highlight ${
+            className={`text-center font-display-bold uppercase ${mythic ? 'text-on-mythic' : 'text-on-highlight'} ${
               card ? 'text-xl tracking-[2px]' : 'text-[11px] tracking-wider'
             }`}
           >
@@ -120,8 +129,10 @@ export function TierTitle({
           </Text>
         </View>
       </View>
-      {/* A legend's stars twinkle around the plate, not only on it. */}
-      {legend && card ? <Sparkles color={colors.gold} count={effects.sparkles} /> : null}
+      {/* Their stars twinkle around the plate, not only on it. */}
+      {star && card ? (
+        <Sparkles color={mythic ? colors['mythic-hi'] : colors.gold} count={effects.sparkles} />
+      ) : null}
     </View>
   );
 }

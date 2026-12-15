@@ -95,6 +95,9 @@ public final class UnlockWords {
         say("LUCID", "Ton auto-évaluation est plus proche de l’avis des autres que la première.",
                 "Tu te vois enfin comme les autres te voient. Ça évite bien des débats au bar.");
 
+        say("UNTOUCHABLE", "Tu as tenu 9 de moyenne sur 10 matchs notés de suite.",
+                "Dix matchs, neuf de moyenne. Là-haut, il n’y a plus que toi et les projecteurs.");
+
         // Regularity
         say("MATCHES", "Tu as joué %s matchs.",
                 "Dix matchs : les courbatures ne te font plus peur.",
@@ -151,6 +154,11 @@ public final class UnlockWords {
                 "À cette heure-là, il ne reste que les vrais.");
         say("VETERAN", "Un an après ton premier match, tu joues toujours.",
                 "Une année entière sur les terrains, et l’envie est intacte.");
+
+        say("IMMORTAL", "Tu as joué 1 000 matchs.",
+                "Mille matchs. Les terrains s’usent, les ballons crèvent, toi tu restes.");
+        say("TWO_YEARS", "Tu as joué 104 semaines d’affilée.",
+                "Deux ans sans une semaine blanche. Même le calendrier a demandé une pause.");
 
         // Performance
         say("GOALS", "Tu as marqué %s buts.",
@@ -244,6 +252,11 @@ public final class UnlockWords {
         say("UNBEATEN", "Tu n’as pas perdu depuis 10 matchs.",
                 "Dix matchs sans perdre. La défaite a perdu ton numéro, ne la rappelle pas.");
 
+        say("THOUSAND_GOALS", "Tu as marqué 1 000 buts.",
+                "Mille buts. Le suivant, on te le laisse : il faut bien mériter son nom.");
+        say("INVINCIBLE", "50 matchs de suite sans perdre.",
+                "Cinquante matchs sans courber l’échine. La défaite a perdu ton adresse.");
+
         // Recognition
         say("MAN_OF_THE_MATCH", "Homme du match : %s fois à ton compteur.",
                 "Le vote est tombé : ce soir-là, c’était toi.",
@@ -297,6 +310,9 @@ public final class UnlockWords {
                 "Ils ont essayé de passer. C’était une erreur.");
         say("GLUE", "8 ou plus en jeu collectif sur tes 3 derniers matchs notés.",
                 "Sans toi, cinq joueurs. Avec toi, une équipe.");
+
+        say("LIVING_LEGEND", "Tu as un badge Légende dans chacune des 5 familles à niveaux.",
+                "Cinq familles, cinq légendes. On racontera tes matchs à ceux qui n’y étaient pas.");
 
         // Collective
         say("CHAMELEON", "Tu as joué avec %s coéquipiers différents.",
@@ -355,6 +371,9 @@ public final class UnlockWords {
         say("DILIGENT", "Tu as noté tes coéquipiers 10 matchs de suite.",
                 "Dix matchs notés sans un oubli. Les cartes des autres te doivent tout.");
 
+        say("BROTHERS", "Tu as joué 500 matchs avec le même coéquipier.",
+                "Cinq cents matchs côte à côte. Vous n’avez plus besoin de lever la tête.");
+
         // Secrets
         say("NIL_NIL", "Tu as fini un match à 0-0.",
                 "0-0 au foot à 5. On ne savait même pas que c’était possible.");
@@ -378,5 +397,7 @@ public final class UnlockWords {
                 "Ce soir-là, ton rendez-vous était rond et mesurait 62 cm de tour.");
         say("BASTILLE_DAY", "Tu as joué un 14 juillet.",
                 "Le feu d’artifice, cette année-là, était sur le terrain.");
+        say("IN_THE_SECRET", "Tu as débloqué 11 badges secrets.",
+                "Plus une porte fermée. Garde le silence : les autres cherchent encore.");
     }
 }
