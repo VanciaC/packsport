@@ -12,7 +12,7 @@ import {
 
 const badge = (change: Partial<Badge>): Badge => ({
   code: 'MATCHES',
-  title: 'Habitué',
+  title: 'Bête de terrain',
   family: 'REGULARITY',
   level: 0,
   levels: 4,
@@ -86,7 +86,7 @@ describe('badgeNews', () => {
     expect(badgeNews([badge({})])).toBeNull();
     expect(badgeNews([badge({ isNew: true, level: 1, tier: 'BRONZE' })])).toEqual({
       label: 'Nouveau badge !',
-      detail: 'Habitué · Bronze',
+      detail: 'Bête de terrain · Bronze',
       count: 1,
     });
     expect(badgeNews([badge({ isNew: true }), badge({ isNew: true })])?.label).toBe(

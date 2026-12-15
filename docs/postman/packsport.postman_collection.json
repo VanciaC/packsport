@@ -3701,7 +3701,7 @@
                 "exec": [
                   "pm.test('status 200', () => pm.response.to.have.status(200));",
                   "const badges = pm.response.json();",
-                  "pm.test('the whole catalogue, progression first', () => { pm.expect(badges.length).to.eql(74); pm.expect(badges[0].family).to.eql('PROGRESSION'); });",
+                  "pm.test('the whole catalogue, progression first', () => { pm.expect(badges.length).to.eql(89); pm.expect(badges[0].family).to.eql('PROGRESSION'); });",
                   "pm.test('a locked secret badge shows nothing of itself', () => badges.filter(b => b.secret && b.level === 0).forEach(b => pm.expect(b.title).to.eql('Badge secret')));"
                 ]
               }
@@ -3727,7 +3727,7 @@
                 }
               ]
             },
-            "description": "US-35 (#56): every badge of the catalogue as you stand with it, progression first. In the demo data, Alice has unlocked six from her matches (En progrès in silver, Premier match, Premier but...)."
+            "description": "US-35 (#56): every badge of the catalogue as you stand with it, progression first. In the demo data, Alice has unlocked six from her matches (Étoile montante in silver, Premier match, Premier but...)."
           }
         },
         {

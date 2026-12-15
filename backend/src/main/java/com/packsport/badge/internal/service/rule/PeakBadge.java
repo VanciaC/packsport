@@ -14,7 +14,7 @@ import java.util.OptionalDouble;
 public class PeakBadge extends Levels {
 
     public PeakBadge() {
-        super("PEAK", "Sommet", BadgeFamily.PROGRESSION, List.of(60, 65, 70, 75, 80, 85),
+        super("PEAK", "Phénomène", BadgeFamily.PROGRESSION, List.of(60, 65, 70, 75, 80, 85),
                 tenths -> "Une moyenne de " + (tenths / 10) + "," + (tenths % 10) + " sur tes 3 derniers matchs notés");
     }
 

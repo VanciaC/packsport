@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 
 import { MyAvatarLink, useMe } from '@/features/account';
 import { useTheme } from '@/shared/theme';
@@ -12,6 +12,9 @@ import {
   PageHeader,
   Screen,
   ScrollAnchor,
+  SectionSlide,
+  SectionStage,
+  Segmented,
   Title,
   useWideLayout,
 } from '@/shared/ui';
@@ -20,8 +23,9 @@ import { useMatchDraft, useWriteMatchDraft } from '../api/useMatchDraft';
 import { useMyMatches } from '../api/useMyMatches';
 import { draftSummary } from '../model/draft';
 import {
-  filterCounts,
+  filterDirection,
   filterMatches,
+  filterOptions,
   groupByMonth,
   type HistoryFilter,
   type MonthGroup,
@@ -46,7 +50,14 @@ export function MatchesScreen() {
   const draft = useMatchDraft(me.data?.playerId);
   const write = useWriteMatchDraft(me.data?.playerId);
   const [filter, setFilter] = useState<HistoryFilter>('all');
-  // The months whose state differs from the default (the latest open, the others folded).
+  // Which way the list slides in: from the side of the filter chosen.
+  const [direction, setDirection] = useState<1 | -1>(1);
+  const choose = (next: HistoryFilter) => {
+    setDirection(filterDirection(filter, next));
+    setFilter(next);
+  };
+  // The months whose state differs from the default (the latest open, the others folded), under
+  // each filter: the default is not the same, so a month opened in "Tous" must not fold elsewhere.
   const [toggled, setToggled] = useState<ReadonlySet<string>>(new Set());
   const months = groupByMonth(filterMatches(list, filter));
   const toggle = (key: string) =>
@@ -114,93 +125,52 @@ export function MatchesScreen() {
           message="Aucun match pour l’instant. Crée le premier : la date, le lieu et qui a joué."
         />
       ) : (
-        <View className="gap-4">
-          <FilterChips counts={filterCounts(list)} value={filter} onChange={setFilter} />
-          {months.length === 0 ? (
-            <Text className="font-body text-sm text-ink-muted">Aucun match pour ce filtre.</Text>
-          ) : null}
-          {months.map((month, index) => {
-            // The latest month opens by itself; with a filter on, every month does.
-            const byDefault = filter !== 'all' || index === 0;
-            const open = toggled.has(month.key) ? !byDefault : byDefault;
-            return (
-              <View key={month.key} className="gap-3">
-                <MonthHeader month={month} open={open} onPress={() => toggle(month.key)} />
-                {open ? (
-                  // Two equal columns on a wide window: every card has the same size (#45).
-                  <EqualGrid columns={wide ? 2 : 1}>
-                    {month.matches.map((match) => (
-                      <MatchCard key={match.id} match={match} />
-                    ))}
-                  </EqualGrid>
-                ) : null}
-              </View>
-            );
-          })}
-        </View>
+        // The page keeps its height while a shorter list comes in, then scrolls up smoothly to the
+        // filters at most: it never snaps to the top.
+        <SectionStage
+          section={filter}
+          gap={16}
+          header={
+            <Segmented
+              label="Filtrer les matchs"
+              value={filter}
+              onChange={choose}
+              fit="content"
+              options={filterOptions(list)}
+            />
+          }
+        >
+          <SectionSlide key={filter} direction={direction}>
+            <View className="gap-4">
+              {months.length === 0 ? (
+                <Text className="font-body text-sm text-ink-muted">
+                  Aucun match pour ce filtre.
+                </Text>
+              ) : null}
+              {months.map((month, index) => {
+                // The latest month opens by itself; with a filter on, every month does.
+                const byDefault = filter !== 'all' || index === 0;
+                const key = `${filter}:${month.key}`;
+                const open = toggled.has(key) ? !byDefault : byDefault;
+                return (
+                  <View key={month.key} className="gap-3">
+                    <MonthHeader month={month} open={open} onPress={() => toggle(key)} />
+                    {open ? (
+                      // Two equal columns on a wide window: every card has the same size (#45).
+                      <EqualGrid columns={wide ? 2 : 1}>
+                        {month.matches.map((match) => (
+                          <MatchCard key={match.id} match={match} />
+                        ))}
+                      </EqualGrid>
+                    ) : null}
+                  </View>
+                );
+              })}
+            </View>
+          </SectionSlide>
+        </SectionStage>
       )}
     </Screen>
-  );
-}
-
-const FILTERS: { value: HistoryFilter; label: string }[] = [
-  { value: 'all', label: 'Tous' },
-  { value: 'pending', label: 'Sans score' },
-  { value: 'win', label: 'Victoires' },
-  { value: 'draw', label: 'Nuls' },
-  { value: 'loss', label: 'Défaites' },
-];
-
-/**
- * The filter by result, as chips with their counts: they scroll sideways on a phone. A filter
- * with no match is left out, except "Tous".
- */
-function FilterChips({
-  counts,
-  value,
-  onChange,
-}: {
-  counts: Record<HistoryFilter, number>;
-  value: HistoryFilter;
-  onChange: (value: HistoryFilter) => void;
-}) {
-  return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-      <View
-        accessibilityRole="radiogroup"
-        accessibilityLabel="Filtrer les matchs"
-        className="flex-row gap-2 py-0.5"
-      >
-        {FILTERS.filter((option) => option.value === 'all' || counts[option.value] > 0).map(
-          (option) => {
-            const selected = option.value === value;
-            return (
-              <Pressable
-                key={option.value}
-                accessibilityRole="radio"
-                accessibilityState={{ checked: selected }}
-                accessibilityLabel={`${option.label}, ${counts[option.value]}`}
-                onPress={() => onChange(option.value)}
-                className={`min-h-10 flex-row items-center gap-2 rounded-full border-2 px-4 ${
-                  selected ? 'border-brand bg-brand' : 'border-line bg-surface active:border-brand'
-                }`}
-              >
-                <Text
-                  className={`font-body-semibold text-sm ${selected ? 'text-on-brand' : 'text-ink'}`}
-                >
-                  {option.label}
-                </Text>
-                <Text
-                  className={`font-display-bold text-sm ${selected ? 'text-on-brand' : 'text-ink-muted'}`}
-                >
-                  {counts[option.value]}
-                </Text>
-              </Pressable>
-            );
-          },
-        )}
-      </View>
-    </ScrollView>
   );
 }
 

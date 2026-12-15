@@ -4,7 +4,15 @@ import { ActivityIndicator, Animated, Text, useWindowDimensions, View } from 're
 
 import { DEFAULT_SPORT } from '@/shared/config';
 import { useTheme } from '@/shared/theme';
-import { EqualGrid, NATIVE_DRIVER, Notice, Segmented, useNearEnd } from '@/shared/ui';
+import {
+  EqualGrid,
+  NATIVE_DRIVER,
+  Notice,
+  SectionStage,
+  Segmented,
+  useNearEnd,
+  useWideLayout,
+} from '@/shared/ui';
 
 import { useMarkBadgesSeen, useMyBadges } from '../api/useBadges';
 import { BadgeDetail } from '../components/BadgeDetail';
@@ -44,6 +52,7 @@ const REVEAL_MS = 220;
  */
 export function BadgesSection() {
   const { colors } = useTheme();
+  const wide = useWideLayout();
   const badges = useMyBadges(DEFAULT_SPORT);
   const { mutate: markSeen } = useMarkBadgesSeen(DEFAULT_SPORT);
   const [filter, setFilter] = useState<BadgeFilter>('ALL');
@@ -120,60 +129,72 @@ export function BadgesSection() {
   return (
     <>
       <Summary badges={list} />
-      <Filters
-        badges={list}
-        value={filter}
-        onChange={(next) => {
-          setFilter(next);
-          setRows(firstRows);
-          if (timer.current) clearTimeout(timer.current);
-          timer.current = null;
-          setLoading(false);
-        }}
-      />
-      <View onLayout={(event) => setWidth(event.nativeEvent.layout.width)}>
-        {width > 0 ? (
-          ready ? (
-            // Styled inline: className is not applied to Animated views.
-            <Animated.View
-              style={{
-                opacity: reveal,
-                transform: [
-                  { translateY: reveal.interpolate({ inputRange: [0, 1], outputRange: [6, 0] }) },
-                ],
-              }}
-            >
+      {/* The page stays put when a smaller family comes in, like the filters of "Mes matchs". */}
+      <SectionStage
+        section={filter}
+        gap={wide ? 24 : 20}
+        header={
+          <Filters
+            badges={list}
+            value={filter}
+            onChange={(next) => {
+              setFilter(next);
+              setRows(firstRows);
+              if (timer.current) clearTimeout(timer.current);
+              timer.current = null;
+              setLoading(false);
+            }}
+          />
+        }
+      >
+        <View onLayout={(event) => setWidth(event.nativeEvent.layout.width)}>
+          {width > 0 ? (
+            ready ? (
+              // Styled inline: className is not applied to Animated views.
+              <Animated.View
+                style={{
+                  opacity: reveal,
+                  transform: [
+                    { translateY: reveal.interpolate({ inputRange: [0, 1], outputRange: [6, 0] }) },
+                  ],
+                }}
+              >
+                <EqualGrid columns={columns}>
+                  {visible.map((badge, index) => (
+                    <BadgeTile
+                      key={badge.code ?? `secret-${index}`}
+                      badge={badge}
+                      onOpen={setOpen}
+                    />
+                  ))}
+                </EqualGrid>
+              </Animated.View>
+            ) : (
               <EqualGrid columns={columns}>
                 {visible.map((badge, index) => (
-                  <BadgeTile key={badge.code ?? `secret-${index}`} badge={badge} onOpen={setOpen} />
+                  <BadgeTileSkeleton key={badge.code ?? `secret-${index}`} pulse={false} />
                 ))}
               </EqualGrid>
-            </Animated.View>
-          ) : (
-            <EqualGrid columns={columns}>
-              {visible.map((badge, index) => (
-                <BadgeTileSkeleton key={badge.code ?? `secret-${index}`} pulse={false} />
-              ))}
-            </EqualGrid>
-          )
-        ) : null}
-        {/* The next row, as loading tiles: it pulses while the badges come (#56). */}
-        {width > 0 && more ? (
-          <View
-            className="mt-3"
-            accessibilityLabel={loading ? 'Chargement des badges suivants' : undefined}
-          >
-            <EqualGrid columns={columns}>
-              {Array.from(
-                { length: Math.min(columns, shown.length - visible.length) },
-                (_, index) => (
-                  <BadgeTileSkeleton key={index} />
-                ),
-              )}
-            </EqualGrid>
-          </View>
-        ) : null}
-      </View>
+            )
+          ) : null}
+          {/* The next row, as loading tiles: it pulses while the badges come (#56). */}
+          {width > 0 && more ? (
+            <View
+              className="mt-3"
+              accessibilityLabel={loading ? 'Chargement des badges suivants' : undefined}
+            >
+              <EqualGrid columns={columns}>
+                {Array.from(
+                  { length: Math.min(columns, shown.length - visible.length) },
+                  (_, index) => (
+                    <BadgeTileSkeleton key={index} />
+                  ),
+                )}
+              </EqualGrid>
+            </View>
+          ) : null}
+        </View>
+      </SectionStage>
       {open ? <BadgeDetail badge={open} onClose={() => setOpen(null)} /> : null}
     </>
   );

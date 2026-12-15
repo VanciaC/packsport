@@ -36,6 +36,31 @@ export function filterCounts<T extends MatchLike>(
   return counts;
 }
 
+export const FILTERS: readonly { value: HistoryFilter; label: string }[] = [
+  { value: 'all', label: 'Tous' },
+  { value: 'pending', label: 'Sans score' },
+  { value: 'win', label: 'Victoires' },
+  { value: 'draw', label: 'Nuls' },
+  { value: 'loss', label: 'Défaites' },
+];
+
+/** The filters to offer, with their counts: one with no match is left out, except "Tous". */
+export function filterOptions<T extends MatchLike>(
+  matches: readonly T[],
+): { value: HistoryFilter; label: string; detail: string }[] {
+  const counts = filterCounts(matches);
+  return FILTERS.filter(({ value }) => value === 'all' || counts[value] > 0).map((option) => ({
+    ...option,
+    detail: String(counts[option.value]),
+  }));
+}
+
+/** Which way the list comes in when the filter changes: 1 from the right, -1 from the left. */
+export function filterDirection(from: HistoryFilter, to: HistoryFilter): 1 | -1 {
+  const place = (filter: HistoryFilter) => FILTERS.findIndex(({ value }) => value === filter);
+  return place(to) >= place(from) ? 1 : -1;
+}
+
 export type MonthGroup<T> = {
   /** "2026-12": stable, to remember which months are open. */
   key: string;

@@ -12,7 +12,7 @@ import java.util.List;
 public class NetworkBadge extends Levels {
 
     public NetworkBadge() {
-        super("NETWORK", "Réseau", BadgeFamily.COLLECTIVE, List.of(5, 10, 25, 50, 75, 100),
+        super("NETWORK", "Aimant à potes", BadgeFamily.COLLECTIVE, List.of(5, 10, 25, 50, 75, 100),
                 count -> "Avoir " + plural(count, "ami", "amis") + " sur l’app");
     }
 

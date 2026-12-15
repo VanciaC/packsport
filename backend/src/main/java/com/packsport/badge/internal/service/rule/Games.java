@@ -7,8 +7,12 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.temporal.TemporalAdjusters;
 import java.util.List;
+import java.util.Map;
 import java.util.OptionalDouble;
+import java.util.UUID;
+import java.util.function.Function;
 import java.util.function.Predicate;
+import java.util.stream.Collectors;
 
 /** What several badges read in a player's matches. */
 final class Games {
@@ -47,6 +51,23 @@ final class Games {
             best = Math.max(best, run);
         }
         return best;
+    }
+
+    /** How many matches pass the test. */
+    static int count(PlayerRecord record, Predicate<PlayerRecord.Game> test) {
+        return (int) record.games().stream().filter(test).count();
+    }
+
+    /** How many matches the player was rated at least this much in; a hidden rating counts in none. */
+    static int countRated(PlayerRecord record, double rating) {
+        return (int) overall(record).stream().filter(value -> tenths(value) >= tenths(rating)).count();
+    }
+
+    /** Every teammate, with how many matches they played on the player's side. */
+    static Map<UUID, Long> teammates(PlayerRecord record) {
+        return record.games().stream()
+                .flatMap(game -> game.teammates().stream())
+                .collect(Collectors.groupingBy(Function.identity(), Collectors.counting()));
     }
 
     static boolean won(PlayerRecord.Game game) {
