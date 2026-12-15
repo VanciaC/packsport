@@ -12,7 +12,7 @@ import java.util.List;
 public class GoalsBadge extends Levels {
 
     public GoalsBadge() {
-        super("GOALS", "Buteur", BadgeFamily.PERFORMANCE, List.of(10, 25, 50, 100, 200, 500),
+        super("GOALS", "Machine à buts", BadgeFamily.PERFORMANCE, List.of(10, 25, 50, 100, 200, 500),
                 count -> "Marquer " + plural(count, "but", "buts"));
     }
 

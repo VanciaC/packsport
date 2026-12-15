@@ -12,7 +12,7 @@ import java.util.List;
 public class WinStreakBadge extends Levels {
 
     public WinStreakBadge() {
-        super("WIN_STREAK", "Série de victoires", BadgeFamily.PERFORMANCE, List.of(3, 5, 7, 10, 15, 20),
+        super("WIN_STREAK", "Imbattable", BadgeFamily.PERFORMANCE, List.of(3, 5, 7, 10, 15, 20),
                 count -> "Gagner " + count + " matchs d’affilée");
     }
 

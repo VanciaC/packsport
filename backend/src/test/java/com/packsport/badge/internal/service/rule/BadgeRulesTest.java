@@ -146,7 +146,10 @@ class BadgeRulesTest {
                 new ClubLifeBadge(), new DuoBadge(), new MixerBadge(), new NetworkBadge(), new NewYearBadge(),
                 new ChristmasBadge(), new ValentineBadge(), new AprilFoolBadge(), new BastilleDayBadge(),
                 new FridayThirteenBadge(), new TenTenBadge(), new NilNilBadge(), new OneManShowBadge(),
-                new AnniversaryBadge(), new PaybackBadge());
+                new AnniversaryBadge(), new PaybackBadge(), new CoolHeadBadge(), new SundayBadge(),
+                new NightCreatureBadge(), new NomadBadge(), new TriggerBadge(), new SwissKnifeBadge(),
+                new WallBadge(), new FortressBadge(), new SteelNervesBadge(), new TerrorBadge(), new SafeBetBadge(),
+                new VintageBadge(), new ChameleonBadge(), new RightHandBadge(), new LockerRoomBadge());
     }
 
     @Nested
@@ -165,6 +168,14 @@ class BadgeRulesTest {
             catalogue().stream().filter(rule -> rule.thresholds().size() > 1).forEach(rule -> {
                 assertThat(rule.thresholds()).as(rule.code()).hasSize(6).isSorted().doesNotHaveDuplicates();
             });
+        }
+
+        /** #307: they are written on the card, on one line of a phone. */
+        @Test
+        void titlesAreUniqueAndThoseWithLevelsFitOnACard() {
+            assertThat(catalogue()).extracting(BadgeRule::title).doesNotHaveDuplicates();
+            assertThat(catalogue()).filteredOn(rule -> rule.thresholds().size() > 1)
+                    .allSatisfy(rule -> assertThat(rule.title()).hasSizeLessThanOrEqualTo(20));
         }
 
         @Test
@@ -192,6 +203,71 @@ class BadgeRulesTest {
             assertThat(matches.level(record(weeks(25)))).isEqualTo(2);
             assertThat(matches.level(record(weeks(500)))).isEqualTo(6);
             assertThat(matches.goal(25)).isEqualTo("Jouer 25 matchs");
+        }
+    }
+
+    /** The badges with levels that count matches of one kind. */
+    @Nested
+    class CountedMatches {
+
+        @Test
+        void sundaysAndNightsAreReadInParisTime() {
+            PlayerRecord record = record(G.week(0).at(2026, 9, 13, 20), G.week(1).at(2026, 9, 14, 21),
+                    G.week(2).at(2026, 9, 20, 22));
+            assertThat(new SundayBadge().measure(record)).isEqualTo(2);
+            assertThat(new NightCreatureBadge().measure(record)).isEqualTo(2);
+            // 22:30 UTC on Saturday is Sunday 00:30 in Paris.
+            assertThat(new SundayBadge().measure(record(G.week(0).at(Instant.parse("2026-09-12T22:30:00Z"))))).isOne();
+        }
+
+        @Test
+        void places() {
+            assertThat(new NomadBadge().level(record(weeks(5, (i, g) -> g.place("Centre " + i))))).isOne();
+            assertThat(new NomadBadge().level(record(weeks(5)))).isZero();
+        }
+
+        @Test
+        void goalsAndAssists() {
+            PlayerRecord record = record(G.week(0).stats(2, 0), G.week(1).stats(1, 1), G.week(2).stats(3, 2),
+                    G.week(3).stats(0, 4));
+            assertThat(new TriggerBadge().measure(record)).isEqualTo(2);
+            assertThat(new SwissKnifeBadge().measure(record)).isEqualTo(2);
+        }
+
+        @Test
+        void scores() {
+            PlayerRecord record = record(G.week(0).score(1, 0), G.week(1).score(4, 1), G.week(2).score(0, 0),
+                    G.week(3).score(0, 3), G.week(4).score(3, 1));
+            assertThat(new WallBadge().measure(record)).isEqualTo(2);
+            assertThat(new SteelNervesBadge().measure(record)).isEqualTo(1);
+            assertThat(new TerrorBadge().measure(record)).isEqualTo(1);
+            assertThat(new FortressBadge().measure(record)).isEqualTo(3);
+        }
+
+        @Test
+        void ratingsFromSevenAndFromEight() {
+            PlayerRecord record = rated(6.99, 7, 7.9, 8, 9);
+            assertThat(new SafeBetBadge().measure(record)).isEqualTo(4);
+            assertThat(new VintageBadge().measure(record)).isEqualTo(2);
+            assertThat(new SafeBetBadge().measure(record(weeks(5)))).isZero();
+        }
+
+        @Test
+        void teammates() {
+            PlayerRecord record = record(weeks(15, (i, g) -> i < 9 ? g.withMates(MATE, UUID.randomUUID()) : g));
+            assertThat(new ChameleonBadge().measure(record)).isEqualTo(10);
+            assertThat(new ChameleonBadge().level(record)).isOne();
+            assertThat(new RightHandBadge().measure(record)).isEqualTo(15);
+            assertThat(new RightHandBadge().level(record)).isOne();
+        }
+
+        @Test
+        void selfAssessmentsAndTeams() {
+            assertThat(new CoolHeadBadge().level(with(0, 0, List.of(1.0, 1.0, 1.0, 1.0, 1.0), List.of(), 0))).isOne();
+            PlayerRecord inTeams = with(0, 0, List.of(), List.of(new PlayerRecord.Team(false, START, 4),
+                    new PlayerRecord.Team(true, START, 30)), 0);
+            assertThat(new LockerRoomBadge().measure(inTeams)).isEqualTo(30);
+            assertThat(new LockerRoomBadge().level(inTeams)).isEqualTo(2);
         }
     }
 

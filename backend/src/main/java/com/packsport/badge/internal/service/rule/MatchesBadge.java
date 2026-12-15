@@ -12,7 +12,7 @@ import java.util.List;
 public class MatchesBadge extends Levels {
 
     public MatchesBadge() {
-        super("MATCHES", "Habitué", BadgeFamily.REGULARITY, List.of(10, 25, 50, 100, 200, 500),
+        super("MATCHES", "Bête de terrain", BadgeFamily.REGULARITY, List.of(10, 25, 50, 100, 200, 500),
                 count -> "Jouer " + plural(count, "match", "matchs"));
     }
 

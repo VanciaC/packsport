@@ -12,7 +12,7 @@ import java.util.List;
 public class ManOfTheMatchBadge extends Levels {
 
     public ManOfTheMatchBadge() {
-        super("MAN_OF_THE_MATCH", "Homme du match", BadgeFamily.RECOGNITION, List.of(1, 5, 10, 25, 50, 100),
+        super("MAN_OF_THE_MATCH", "Star du match", BadgeFamily.RECOGNITION, List.of(1, 5, 10, 25, 50, 100),
                 count -> count == 1 ? "Être élu homme du match" : "Être élu homme du match " + count + " fois");
     }
 

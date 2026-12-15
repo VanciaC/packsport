@@ -15,7 +15,11 @@ public interface BadgeRule {
     /** Stable code, stored with what the players unlocked: never renamed. */
     String code();
 
-    /** What the showcase calls it: "Fidèle au poste". */
+    /**
+     * What the showcase calls it: "Fidèle au poste". A badge with levels is also the title of a card
+     * (#307): it names the player ("Imbattable"), not what they did ("Série de victoires"), in
+     * words that suit a man or a woman.
+     */
     String title();
 
     BadgeFamily family();
