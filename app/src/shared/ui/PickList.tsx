@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import { useTheme } from '@/shared/theme';
+import { Collapse } from './Collapse';
 import { Icon } from './Icon';
 
 /**
@@ -41,7 +42,7 @@ export function PickList({
   const [open, setOpen] = useState(false);
 
   return (
-    <View className="gap-2">
+    <View>
       <Pressable
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}
@@ -56,12 +57,12 @@ export function PickList({
           <Icon name="chevron-right" size={18} color={colors.brand} />
         </View>
       </Pressable>
-      {open ? (
-        <>
+      <Collapse open={open}>
+        <View className="gap-2 pt-2">
           {header}
           <PeopleScroll>{children}</PeopleScroll>
-        </>
-      ) : null}
+        </View>
+      </Collapse>
     </View>
   );
 }

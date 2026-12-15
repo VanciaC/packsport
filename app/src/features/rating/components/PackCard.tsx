@@ -18,7 +18,7 @@ import { DEFAULT_PERIOD, isOneMatch } from '../model/cardPeriod';
 import { radarLines } from '../model/myCard';
 import {
   anonymousLine,
-  bestIndex,
+  bestIndexes,
   overallTrend,
   type BestMatch,
   type Trend,
@@ -225,7 +225,7 @@ function FadingLine({ towards, color }: { towards: 'left' | 'right'; color: stri
 function Front({ card, onFlip }: { card: PlayerCard; onFlip: () => void }) {
   const accent = useAccent();
   const lines = radarLines(card);
-  const star = bestIndex(lines);
+  const stars = bestIndexes(lines);
   const atout = cardAtout(card.atout);
   const position = card.position ? positionLabel(card.position) : null;
   const foot = footLabel(card.strongFoot);
@@ -264,10 +264,11 @@ function Front({ card, onFlip }: { card: PlayerCard; onFlip: () => void }) {
 
       {atout ? <Atout title={atout} tier={asBadgeTier(card.atoutTier)} /> : null}
 
-      {/* The six ratings, once: two columns, the best one starred in the brand colour. */}
+      {/* The six ratings, once: two columns, the best one starred in the brand colour, or every one
+          that shares the best rating. */}
       <View className="flex-row flex-wrap gap-x-6 gap-y-3">
         {lines.map((line, index) => {
-          const starred = index === star;
+          const starred = stars.includes(index);
           return (
             <View
               key={line.code}

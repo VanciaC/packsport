@@ -2,12 +2,12 @@ import type { HistoryEntry } from './cardHistory';
 import type { RadarLine } from './myCard';
 import {
   anonymousLine,
-  bestIndex,
+  bestIndexes,
   bestMatch,
   overallTrend,
   profileLine,
   recordLine,
-  weakestIndex,
+  weakestIndexes,
 } from './packCard';
 import type { RecordSummary } from './record';
 
@@ -66,7 +66,7 @@ describe('overallTrend', () => {
   });
 });
 
-describe('bestIndex and weakestIndex', () => {
+describe('bestIndexes and weakestIndexes', () => {
   const lines = [
     line('Vitesse', 7.8),
     line('Frappe', 6.4),
@@ -74,20 +74,26 @@ describe('bestIndex and weakestIndex', () => {
     line('Passe', 7.8),
   ];
 
-  test('the highest and the lowest shown value, the first one on a tie', () => {
-    expect(bestIndex(lines)).toBe(0);
-    expect(weakestIndex(lines)).toBe(2);
+  test('the highest and the lowest shown value, every one that shares it', () => {
+    expect(bestIndexes(lines)).toEqual([0, 3]);
+    expect(weakestIndexes(lines)).toEqual([2]);
+  });
+
+  test('a tie is what the card writes, not the raw value', () => {
+    expect(bestIndexes([line('Vitesse', 5.84), line('Passe', 5.76), line('Frappe', 5.7)])).toEqual([
+      0, 1,
+    ]);
   });
 
   test('a hidden category is never picked (RG-09)', () => {
     const withHidden = [line('Vitesse', 9, false), line('Frappe', 6.4), line('Défense', null)];
-    expect(bestIndex(withHidden)).toBe(1);
-    expect(weakestIndex(withHidden)).toBe(1);
+    expect(bestIndexes(withHidden)).toEqual([1]);
+    expect(weakestIndexes(withHidden)).toEqual([1]);
   });
 
   test('none while nothing is shown', () => {
-    expect(bestIndex([line('Vitesse', null)])).toBeNull();
-    expect(weakestIndex([])).toBeNull();
+    expect(bestIndexes([line('Vitesse', null)])).toEqual([]);
+    expect(weakestIndexes([])).toEqual([]);
   });
 });
 
@@ -95,6 +101,17 @@ describe('profileLine', () => {
   test('the strong point and the one to work on', () => {
     expect(profileLine([line('Vitesse', 7.8), line('Défense', 6.1), line('Passe', 6.9)])).toBe(
       'Point fort : Vitesse · À travailler : Défense',
+    );
+  });
+
+  test('several strong points on a tie, two named at most', () => {
+    const tied = [line('Vitesse', 7), line('Passe', 7), line('Frappe', 7), line('Défense', 5)];
+    expect(profileLine(tied)).toBe('Points forts : Vitesse, Passe +1 · À travailler : Défense');
+  });
+
+  test('the same rating everywhere: no strong point', () => {
+    expect(profileLine([line('Vitesse', 5.8), line('Passe', 5.8), line('Tir', null)])).toBe(
+      'Profil équilibré : 5.8 partout',
     );
   });
 

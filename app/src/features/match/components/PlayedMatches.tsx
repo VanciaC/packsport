@@ -3,6 +3,7 @@ import { Pressable, Text, View } from 'react-native';
 
 import { useTheme } from '@/shared/theme';
 import {
+  Collapse,
   EqualGrid,
   Icon,
   Notice,
@@ -83,16 +84,18 @@ export function PlayedMatches({ matches }: { matches: readonly MyMatch[] }) {
             const key = `${filter}:${month.key}`;
             const open = toggled.has(key) ? !byDefault : byDefault;
             return (
-              <View key={month.key} className="gap-3">
+              <View key={month.key}>
                 <MonthHeader month={month} open={open} onPress={() => toggle(key)} />
-                {open ? (
-                  // Two equal columns on a wide window: every card has the same size (#45).
-                  <EqualGrid columns={wide ? 2 : 1}>
-                    {month.matches.map((match) => (
-                      <MatchCard key={match.id} match={match} />
-                    ))}
-                  </EqualGrid>
-                ) : null}
+                <Collapse open={open}>
+                  {/* Two equal columns on a wide window: every card has the same size (#45). */}
+                  <View className="pt-3">
+                    <EqualGrid columns={wide ? 2 : 1}>
+                      {month.matches.map((match) => (
+                        <MatchCard key={match.id} match={match} />
+                      ))}
+                    </EqualGrid>
+                  </View>
+                </Collapse>
               </View>
             );
           })}

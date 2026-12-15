@@ -75,42 +75,52 @@ export function overallTrend(
 }
 
 /**
- * The category with the star: the highest shown value, the first one on a tie; none while no
- * category is shown yet (RG-09), so the star never marks a dash.
+ * The categories with the star: the highest rating shown, all of them when several share it as
+ * written on the card (5.8 and 5.8); none while no category is shown yet (RG-09), so the star
+ * never marks a dash.
  */
-export function bestIndex(lines: readonly RadarLine[]): number | null {
-  return extremeIndex(lines, (value, best) => value > best);
+export function bestIndexes(lines: readonly RadarLine[]): number[] {
+  return extremeIndexes(lines, Math.max);
 }
 
-/** The category to work on: the lowest shown value, the first one on a tie; none while hidden. */
-export function weakestIndex(lines: readonly RadarLine[]): number | null {
-  return extremeIndex(lines, (value, worst) => value < worst);
+/** The categories to work on: the lowest rating shown, all of them on a tie. */
+export function weakestIndexes(lines: readonly RadarLine[]): number[] {
+  return extremeIndexes(lines, Math.min);
 }
 
-function extremeIndex(
+function extremeIndexes(
   lines: readonly RadarLine[],
-  beats: (value: number, current: number) => boolean,
-): number | null {
-  let found: number | null = null;
-  lines.forEach((line, index) => {
-    if (!line.shown || line.value === null) return;
-    const current = found === null ? null : lines[found]?.value;
-    if (current === null || current === undefined || beats(line.value, current)) found = index;
-  });
-  return found;
+  pick: (...values: number[]) => number,
+): number[] {
+  const values = lines.map((line) =>
+    line.shown && line.value !== null ? Number(formatRating(line.value)) : null,
+  );
+  const extreme = pick(...values.filter((value) => value !== null));
+  return values.flatMap((value, index) => (value === extreme ? [index] : []));
+}
+
+/** "Vitesse", "Vitesse, Passe", "Vitesse, Passe +2": the line stays short. */
+function names(lines: readonly RadarLine[], indexes: readonly number[]): string {
+  const shown = indexes.slice(0, 2).map((index) => lines[index]?.name ?? '');
+  return shown.join(', ') + (indexes.length > 2 ? ` +${indexes.length - 2}` : '');
 }
 
 /**
  * The line under "Mon profil" while folded: "Point fort : Vitesse · À travailler : Défense".
- * One category shown: its strong point alone. None shown yet: why the profile is empty.
+ * One category shown: its strong point alone. The same rating everywhere: no strong point to
+ * name. None shown yet: why the profile is empty.
  */
 export function profileLine(lines: readonly RadarLine[]): string {
-  const best = bestIndex(lines);
-  const weakest = weakestIndex(lines);
-  if (best === null || weakest === null) return 'Pas encore assez de notes';
-  const strong = `Point fort : ${lines[best]?.name ?? ''}`;
-  if (best === weakest) return strong;
-  return `${strong} · À travailler : ${lines[weakest]?.name ?? ''}`;
+  const best = bestIndexes(lines);
+  const weakest = weakestIndexes(lines);
+  const [first] = best;
+  if (first === undefined) return 'Pas encore assez de notes';
+  if (best.length > 1 && best.length === lines.filter((line) => line.shown).length) {
+    return `Profil équilibré : ${formatRating(lines[first]?.value)} partout`;
+  }
+  const strong = `${best.length > 1 ? 'Points forts' : 'Point fort'} : ${names(lines, best)}`;
+  if (weakest[0] === first) return strong;
+  return `${strong} · À travailler : ${names(lines, weakest)}`;
 }
 
 /** The line under "Bilan" while folded: "33 % de victoires · 2 V · 1 N · 3 D". */

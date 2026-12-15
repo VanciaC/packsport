@@ -16,6 +16,7 @@ import { useTheme } from '@/shared/theme';
 import { useReducedMotion } from '@/shared/ui';
 
 import type { RadarLine } from '../model/myCard';
+import { bestIndexes } from '../model/packCard';
 import { formatRating } from '../model/cardDisplay';
 import {
   labelPoint,
@@ -175,10 +176,8 @@ export function RadarChart({
     !onChange,
   );
   const chosen = lines[selected];
-  // The best value among the categories shown: its label gets a star (several when tied).
-  const top = Math.max(
-    ...lines.map((line) => (line.shown && line.value !== null ? line.value : -Infinity)),
-  );
+  // The best ratings, several when tied: a star and the accent on each label, the same for all.
+  const bests = bestIndexes(lines);
   if (count < 3) return null; // fewer than three branches would not make a shape
 
   // The finger, in the drawing's coordinates: the editable chart is drawn at exactly `size`.
@@ -319,7 +318,9 @@ export function RadarChart({
       {(labels ? lines : []).map((line, index) => {
         const spot = labelPoint(FRAME, count, index);
         const active = index === selected;
-        const best = line.shown && line.value !== null && line.value === top;
+        const best = bests.includes(index);
+        // The branch chosen is told by the ring on its point, so ties keep one colour.
+        const lit = active || best;
         return (
           <G key={line.code} {...pressable(() => onSelect(index))}>
             {/* #289: a star before the best category, like on the card. */}
@@ -335,7 +336,7 @@ export function RadarChart({
               fontFamily="BarlowCondensed_700Bold"
               fontSize={15}
               letterSpacing={1}
-              fill={active ? accent : colors['ink-muted']}
+              fill={lit ? accent : colors['ink-muted']}
               opacity={line.shown || active ? 1 : 0.55}
             >
               {line.short}
@@ -347,7 +348,7 @@ export function RadarChart({
               textAnchor="middle"
               fontFamily="BarlowCondensed_800ExtraBold"
               fontSize={18}
-              fill={active ? accent : colors.ink}
+              fill={lit ? accent : colors.ink}
               opacity={line.shown || active ? 1 : 0.55}
             >
               {formatRating(line.value)}

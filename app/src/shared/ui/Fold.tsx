@@ -3,6 +3,7 @@ import { Pressable, Text, View } from 'react-native';
 
 import { useTheme } from '@/shared/theme';
 
+import { Collapse } from './Collapse';
 import { Icon } from './Icon';
 
 /**
@@ -44,7 +45,9 @@ export function Fold({
           <Icon name="chevron-right" size={20} color={open ? colors.brand : colors['ink-muted']} />
         </View>
       </Pressable>
-      {open ? <View className="gap-4 border-t border-line p-4">{children}</View> : null}
+      <Collapse open={open}>
+        <View className="gap-4 border-t border-line p-4">{children}</View>
+      </Collapse>
     </View>
   );
 }

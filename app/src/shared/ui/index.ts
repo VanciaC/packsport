@@ -14,6 +14,7 @@ export { EqualGrid } from './EqualGrid';
 export { FacePile, type Face } from './FacePile';
 export { FinalBadge } from './FinalBadge';
 export { FlipCard } from './FlipCard';
+export { Collapse } from './Collapse';
 export { Fold } from './Fold';
 export { Icon } from './Icon';
 export { PeopleScroll, PickList, THIN_SCROLLBAR } from './PickList';
