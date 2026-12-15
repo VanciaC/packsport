@@ -1,7 +1,6 @@
 package com.packsport.badge.internal.web;
 
 import com.packsport.account.CurrentPlayer;
-import com.packsport.badge.internal.model.BadgeTier;
 import com.packsport.badge.internal.service.BadgeService;
 import com.packsport.badge.internal.service.BadgeView;
 import com.packsport.badge.internal.service.UnlockWords;
@@ -42,8 +41,9 @@ class BadgeController {
      * @param family    PROGRESSION, REGULARITY, PERFORMANCE, RECOGNITION, COLLECTIVE or SECRET
      * @param level     the level reached, 0 while locked
      * @param levels    how many levels it has: 1, or 6 from bronze to legend
-     * @param tier      BRONZE, SILVER, GOLD, PLATINUM, DIAMOND or LEGEND for the level reached;
-     *                  null for a badge with one level, or while locked
+     * @param tier      BRONZE, SILVER, GOLD, PLATINUM, DIAMOND or LEGEND for the level reached,
+     *                  MYTHIC for a feat (#316), reached or not; null for another badge with one
+     *                  level, or while locked
      * @param unit      how measure and next count: COUNT, GAIN (tenths of a point the rating rose)
      *                  or RATING (a rating in tenths)
      * @param goal      what the next level takes, or the top one's once reached ("Jouer 25 matchs")
@@ -53,11 +53,14 @@ class BadgeController {
      * @param isNew     unlocked since you last looked ("Nouveau badge !"); false on another's profile
      * @param reason    why you have it, the level reached ("Tu as marqué 100 buts.", #315); null while
      *                  locked, or on another's profile
+     * @param share     how rare it is (#316): the percentage of players at this level or above, or who
+     *                  have the badge at all while locked; null with too few players, or for a secret
+     *                  badge still hidden
      * @param comment   the app's comment on that badge at that level; null like {@code reason}
      */
     record BadgeResponse(String code, String title, String family, int level, int levels, String tier,
             String unit, String goal, Integer measure, Integer next, boolean secret, String atout,
-            Instant unlockedAt, boolean isNew, String reason, String comment) {
+            Instant unlockedAt, boolean isNew, String reason, String comment, Double share) {
 
         static BadgeResponse mine(BadgeView view) {
             BadgeRule rule = view.rule();
@@ -70,7 +73,8 @@ class BadgeController {
                     hidden ? null : next, rule.secret(), hidden ? null : rule.atout(), view.unlockedAt(),
                     view.isNew(),
                     view.unlocked() ? UnlockWords.reason(rule, view.level()) : null,
-                    view.unlocked() ? UnlockWords.comment(rule, view.level()) : null);
+                    view.unlocked() ? UnlockWords.comment(rule, view.level()) : null,
+                    hidden ? null : view.share());
         }
 
         static BadgeResponse theirs(BadgeView view) {
@@ -78,11 +82,12 @@ class BadgeController {
             int threshold = rule.thresholds().get(view.level() - 1);
             return new BadgeResponse(rule.code(), rule.title(), rule.family().name(), view.level(),
                     rule.thresholds().size(), tier(view), rule.unit().name(), rule.goal(threshold), null, null,
-                    rule.secret(), rule.atout(), view.unlockedAt(), false, null, null);
+                    rule.secret(), rule.atout(), view.unlockedAt(), false, null, null, view.share());
         }
 
         private static String tier(BadgeView view) {
-            return BadgeTier.of(view.level(), view.rule().thresholds().size()).map(Enum::name).orElse(null);
+            // A feat says it is one before it is reached: the player knows what they are after.
+            return view.rule().tier(view.rule().mythic() ? 1 : view.level()).map(Enum::name).orElse(null);
         }
     }
 

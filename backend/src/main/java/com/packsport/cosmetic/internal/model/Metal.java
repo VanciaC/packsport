@@ -7,7 +7,8 @@ public enum Metal {
     GOLD("Or"),
     PLATINUM("Platine"),
     DIAMOND("Diamant"),
-    LEGEND("Légende");
+    LEGEND("Légende"),
+    MYTHIC("Mythique");
 
     private final String label;
 

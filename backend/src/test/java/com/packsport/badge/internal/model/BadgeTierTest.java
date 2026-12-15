@@ -21,4 +21,10 @@ class BadgeTierTest {
         assertThat(BadgeTier.of(1, 1)).isEqualTo(Optional.empty());
         assertThat(BadgeTier.of(0, 4)).isEmpty();
     }
+
+    @Test
+    void mythicIsAboveLegendAndNoLevelLeadsToIt() {
+        assertThat(BadgeTier.values()).endsWith(BadgeTier.LEGEND, BadgeTier.MYTHIC);
+        assertThat(BadgeTier.of(7, 7)).contains(BadgeTier.LEGEND);
+    }
 }

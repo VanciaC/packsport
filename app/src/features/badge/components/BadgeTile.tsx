@@ -10,27 +10,33 @@ import {
   levelText,
   progressRatio,
   progressText,
+  isMythic,
+  rarityShort,
   TIERS,
   TIER_LABELS,
   type Badge,
 } from '../model/badges';
 import { BadgeEmblem } from './BadgeEmblem';
-import { Brushed, Facets, Shine, Sparkles, usePulse } from './BadgeEffects';
+import { Brushed, Facets, MythicPlate, Shine, Sparkles, usePulse } from './BadgeEffects';
 import { metal, svgId } from './tierColors';
 
 const RADIUS = 18;
 
 /** Every tile has this height, in px, whatever its title or level: the grid stays even. */
-export const TILE_HEIGHT = 196;
+export const TILE_HEIGHT = 224;
+
+/** The width of the crest on a tile, in px: its wings and stars stand around it. */
+const CREST = 66;
 
 /**
  * One badge of the showcase (#56), a tile of the grid that opens its details.
  * - A badge with levels, once unlocked, is a plate in its metal from edge to edge, its crest on
  *   it, the level's name and six notches, as many filled as levels reached. Each level is finer
  *   than the one before: brushed from silver, a sweep of light and a halo from gold, sparkles
- *   from platinum, cut facets from diamond, and for the legend a gold rim and a breathing aura.
- * - A badge with one level, once unlocked, stays night blue with a yellow edge and its round
- *   medal: told apart from the metals at a glance.
+ *   from platinum, cut corners from diamond, and for the legend a gold rim and a breathing aura.
+ * - A feat (#316), once reached, is a night in a holographic edge, and says how rare it is.
+ * - A badge with one level, once unlocked, stays night blue with a yellow edge: told apart from
+ *   the metals at a glance.
  * - Locked, it is dimmed with a padlock, and says how far along I am.
  */
 export function BadgeTile({ badge, onOpen }: { badge: Badge; onOpen: (badge: Badge) => void }) {
@@ -38,18 +44,26 @@ export function BadgeTile({ badge, onOpen }: { badge: Badge; onOpen: (badge: Bad
   const id = useId();
   const press = usePressScale(0.96);
   const unlocked = badge.level > 0;
-  const steel = unlocked && badge.tier ? metal(colors, badge.tier) : null;
+  const steel = unlocked && badge.tier && !isMythic(badge) ? metal(colors, badge.tier) : null;
   const ratio = progressRatio(badge);
   const progress = progressText(badge);
   const plate = svgId(id, 'plate');
-  const ink = steel ? 'text-on-highlight' : unlocked ? 'text-ink' : 'text-ink-muted';
+  const mythic = unlocked && isMythic(badge);
+  const ink = mythic
+    ? 'text-on-mythic'
+    : steel
+      ? 'text-on-highlight'
+      : unlocked
+        ? 'text-ink'
+        : 'text-ink-muted';
   // 0 for bronze up to 5 for legend: what the plate gets on top of the metal.
   const rank = steel && badge.tier ? TIERS.indexOf(badge.tier) : -1;
   const legend = rank === 5;
   const pulse = usePulse();
   // From gold, a halo of the metal's own colour around the plate; the legend's breathes.
-  const halo =
-    steel && rank >= 2
+  const halo = mythic
+    ? `0 6px 24px ${colors.mythic}80`
+    : steel && rank >= 2
       ? `0 6px ${10 + rank * 5}px ${legend ? colors.legend : steel.base}${rank >= 4 ? '99' : '66'}`
       : steel
         ? `0 3px 8px ${colors['on-highlight']}40`
@@ -59,7 +73,7 @@ export function BadgeTile({ badge, onOpen }: { badge: Badge; onOpen: (badge: Bad
 
   return (
     <Animated.View style={[press.style, { height: TILE_HEIGHT }]}>
-      {legend ? (
+      {legend || mythic ? (
         <Animated.View
           pointerEvents="none"
           style={{
@@ -67,7 +81,9 @@ export function BadgeTile({ badge, onOpen }: { badge: Badge; onOpen: (badge: Bad
             inset: -3,
             borderRadius: RADIUS + 3,
             opacity: pulse,
-            boxShadow: `0 0 26px 4px ${colors.legend}, 0 0 10px ${colors.gold}`,
+            boxShadow: mythic
+              ? `0 0 30px 5px ${colors.mythic}, 0 0 12px ${colors['mythic-hi']}`
+              : `0 0 26px 4px ${colors.legend}, 0 0 10px ${colors.gold}`,
           }}
         />
       ) : null}
@@ -87,11 +103,11 @@ export function BadgeTile({ badge, onOpen }: { badge: Badge; onOpen: (badge: Bad
             : null),
         }}
         className={
-          steel
+          steel || mythic
             ? ''
             : unlocked
               ? 'border-2 border-highlight bg-surface'
-              : 'border border-dashed border-line bg-surface'
+              : `border border-dashed bg-surface ${isMythic(badge) ? 'border-mythic' : 'border-line'}`
         }
       >
         {steel ? (
@@ -107,6 +123,12 @@ export function BadgeTile({ badge, onOpen }: { badge: Badge; onOpen: (badge: Bad
             <Rect x="0" y="0" width="100%" height="100%" fill={`url(#${plate})`} />
           </Svg>
         ) : null}
+        {mythic ? (
+          <>
+            <MythicPlate edge={3} radius={RADIUS} />
+            <Shine color={colors['mythic-hi']} every={2000} />
+          </>
+        ) : null}
         {steel && rank >= 1 ? <Brushed color={steel.hi} /> : null}
         {steel && rank >= 4 ? <Facets color={steel.hi} /> : null}
         {steel && rank >= 2 ? (
@@ -116,9 +138,9 @@ export function BadgeTile({ badge, onOpen }: { badge: Badge; onOpen: (badge: Bad
           <Sparkles color={legend ? colors.gold : steel.hi} count={[0, 0, 0, 2, 4, 6][rank]} />
         ) : null}
         <View
-          className={`flex-1 items-center gap-2 px-3 pb-3.5 pt-4 ${unlocked ? '' : 'opacity-60'}`}
+          className={`flex-1 items-center gap-1.5 px-3 pb-3.5 pt-3 ${unlocked ? '' : 'opacity-60'}`}
         >
-          <BadgeEmblem badge={badge} size={60} />
+          <BadgeEmblem badge={badge} size={CREST} />
           {/* Always two lines' room, so a short title leaves the tile the same height. */}
           <Text
             numberOfLines={2}
@@ -127,7 +149,18 @@ export function BadgeTile({ badge, onOpen }: { badge: Badge; onOpen: (badge: Bad
             {badge.title}
           </Text>
           <View className="mt-auto w-full items-center">
-            {steel && badge.tier ? (
+            {mythic ? (
+              <View className="items-center">
+                <Text className="font-body-bold text-xs uppercase tracking-widest text-mythic-hi">
+                  {TIER_LABELS.MYTHIC}
+                </Text>
+                {badge.share !== null ? (
+                  <Text className="text-center font-body-semibold text-xs text-on-mythic">
+                    {rarityShort(badge.share)}
+                  </Text>
+                ) : null}
+              </View>
+            ) : steel && badge.tier ? (
               <View className="items-center gap-1.5">
                 <Text className="font-body-bold text-xs uppercase tracking-widest text-on-highlight">
                   {TIER_LABELS[badge.tier]}

@@ -2,13 +2,14 @@ import { useEffect, useId, useState } from 'react';
 import { Animated, Easing, View } from 'react-native';
 import Svg, { Defs, Line, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 
+import { useTheme } from '@/shared/theme';
 import { NATIVE_DRIVER, useReducedMotion } from '@/shared/ui';
 
-import { svgId } from './tierColors';
+import { holo, svgId } from './tierColors';
 
 /**
  * The effects that make a metal badge finer level after level (#56), each laid over the plate:
- * brushed lines from silver, a sweep of light from gold, sparkles from platinum, cut facets from
+ * brushed lines from silver, a sweep of light from gold, sparkles from platinum, cut corners from
  * diamond. None moves when the player asked for reduced motion.
  */
 
@@ -32,7 +33,7 @@ export function Brushed({ color }: { color: string }) {
   );
 }
 
-/** Cut facets: light diagonals crossing the plate, like a gem. */
+/** Cut facets: two corners of the plate catching the light, like a gem, clear of its middle. */
 export function Facets({ color }: { color: string }) {
   return (
     <Svg
@@ -43,15 +44,46 @@ export function Facets({ color }: { color: string }) {
       preserveAspectRatio="none"
       pointerEvents="none"
     >
-      <Path
-        d="M0 30 L35 0 M0 70 L75 0 M10 100 L100 15 M50 100 L100 55 M0 0 L100 100 M30 0 L100 70"
-        stroke={color}
-        strokeOpacity={0.35}
-        strokeWidth={0.6}
-        fill="none"
-      />
-      <Path d="M0 0 L35 0 L0 30 Z M100 100 L50 100 L100 55 Z" fill={color} fillOpacity={0.18} />
+      <Path d="M0 0 L35 0 L0 30 Z M100 100 L65 100 L100 70 Z" fill={color} fillOpacity={0.22} />
     </Svg>
+  );
+}
+
+/**
+ * The plate of a feat (#316): a holographic edge around a night, its text in on-mythic. It fills
+ * its parent, which cuts it at its rounded corners.
+ */
+export function MythicPlate({ edge, radius }: { edge: number; radius: number }) {
+  const { colors } = useTheme();
+  const id = useId();
+  const light = holo(colors);
+  const night = [colors['mythic-night-hi'], colors['mythic-night'], colors['mythic-night-lo']];
+  const layer = (name: string, shades: string[]) => (
+    <Svg width="100%" height="100%">
+      <Defs>
+        <LinearGradient id={svgId(id, name)} x1="0" y1="0" x2="1" y2="1">
+          {shades.map((shade, index) => (
+            <Stop key={index} offset={index / (shades.length - 1)} stopColor={shade} />
+          ))}
+        </LinearGradient>
+      </Defs>
+      <Rect x="0" y="0" width="100%" height="100%" fill={`url(#${svgId(id, name)})`} />
+    </Svg>
+  );
+  return (
+    <View pointerEvents="none" style={{ position: 'absolute', inset: 0 }}>
+      {layer('holo', [...light, light[0]!])}
+      <View
+        style={{
+          position: 'absolute',
+          inset: edge,
+          borderRadius: Math.max(0, radius - edge),
+          overflow: 'hidden',
+        }}
+      >
+        {layer('night', night)}
+      </View>
+    </View>
   );
 }
 

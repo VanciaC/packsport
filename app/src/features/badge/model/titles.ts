@@ -1,4 +1,4 @@
-import { TIER_LABELS, type Badge, type BadgeFamily, type BadgeTier } from './badges';
+import { TIER_LABELS, TIERS, type Badge, type BadgeFamily, type BadgeTier } from './badges';
 
 /** What starts the atout code of a badge shown as the title of a card (#307): `badge:PEAK`. */
 export const BADGE_TITLE_PREFIX = 'badge:';
@@ -12,8 +12,9 @@ export type BadgeTitle = {
   family: BadgeFamily;
 };
 
-/** The levels from the rarest: a legend first, the badges without levels last. */
+/** The levels from the rarest: a feat first, the badges without levels last. */
 const RARITY: (BadgeTier | null)[] = [
+  'MYTHIC',
   'LEGEND',
   'DIAMOND',
   'PLATINUM',
@@ -23,7 +24,7 @@ const RARITY: (BadgeTier | null)[] = [
   null,
 ];
 
-/** How rare a level is: 0 for a legend, up to 6 for a badge without levels. */
+/** How rare a level is: 0 for a feat, 1 for a legend, up to 7 for a badge without levels. */
 export function rarity(tier: BadgeTier | null | undefined): number {
   return RARITY.indexOf(tier ?? null);
 }
@@ -62,9 +63,7 @@ export function titleDetail(tier: BadgeTier | null): string {
   return tier ? `Badge ${TIER_LABELS[tier]}` : 'Badge';
 }
 
-const TIER_NAMES: readonly string[] = ['BRONZE', 'SILVER', 'GOLD', 'PLATINUM', 'DIAMOND', 'LEGEND'];
-
 /** A level as the API writes it, e.g. the card's `atoutTier`; null for none or one unknown here. */
 export function asBadgeTier(value: string | null | undefined): BadgeTier | null {
-  return value && TIER_NAMES.includes(value) ? (value as BadgeTier) : null;
+  return value && (TIERS as readonly string[]).includes(value) ? (value as BadgeTier) : null;
 }

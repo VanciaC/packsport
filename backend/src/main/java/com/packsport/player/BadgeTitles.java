@@ -25,7 +25,7 @@ public interface BadgeTitles {
 
     /**
      * @param title the badge's name, as the card writes it: "Phénomène"
-     * @param tier  BRONZE to LEGEND; null for a badge with a single level
+     * @param tier  BRONZE to LEGEND, or MYTHIC for a feat; null for a badge with a single level
      */
     record BadgeTitle(String title, String tier) {
     }

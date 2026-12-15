@@ -18,6 +18,7 @@ const badge = (change: Partial<Badge>): Badge => ({
   isNew: true,
   reason: 'Tu as joué 10 matchs.',
   comment: '…',
+  share: null,
   ...change,
 });
 
@@ -41,8 +42,17 @@ describe('ceremony (#315)', () => {
     expect(all).toHaveLength(32);
   });
 
-  it('gives a rarer badge a bigger show, from none to legend', () => {
-    const tiers = [null, 'BRONZE', 'SILVER', 'GOLD', 'PLATINUM', 'DIAMOND', 'LEGEND'] as const;
+  it('gives a rarer badge a bigger show, from none to mythic', () => {
+    const tiers = [
+      null,
+      'BRONZE',
+      'SILVER',
+      'GOLD',
+      'PLATINUM',
+      'DIAMOND',
+      'LEGEND',
+      'MYTHIC',
+    ] as const;
     const shows = tiers.map((tier) => showOf(badge({ tier })));
     for (let i = 1; i < shows.length; i++) {
       expect(shows[i].charge).toBeGreaterThanOrEqual(shows[i - 1].charge);

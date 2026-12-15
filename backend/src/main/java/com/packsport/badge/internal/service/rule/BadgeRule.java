@@ -1,14 +1,16 @@
 package com.packsport.badge.internal.service.rule;
 
 import com.packsport.badge.internal.model.BadgeFamily;
+import com.packsport.badge.internal.model.BadgeTier;
 import com.packsport.badge.internal.model.BadgeUnit;
 
 import java.util.List;
+import java.util.Optional;
 
 /**
  * One badge of the catalogue (spec §5, §7.8): adding a badge is adding a class. A badge has one
  * level or six (bronze, silver, gold, platinum, diamond, legend), each reached when
- * {@link #measure} gets to its threshold.
+ * {@link #measure} gets to its threshold; a feat (#316) has one, the mythic one.
  */
 public interface BadgeRule {
 
@@ -48,9 +50,26 @@ public interface BadgeRule {
         return null;
     }
 
-    /** The level reached: how many thresholds the measure got to, 0 for none. */
+    /** A feat (#316): hard to reach, its only level is the mythic one. */
+    default boolean mythic() {
+        return false;
+    }
+
+    /** The tier of a level reached; empty for a badge with a single level, or no level yet. */
+    default Optional<BadgeTier> tier(int level) {
+        if (mythic()) {
+            return level > 0 ? Optional.of(BadgeTier.MYTHIC) : Optional.empty();
+        }
+        return BadgeTier.of(level, thresholds().size());
+    }
+
+    /** The level reached by the player: 0 for none. */
     default int level(PlayerRecord record) {
-        int measure = measure(record);
+        return levelAt(measure(record));
+    }
+
+    /** The level a measure is worth: how many thresholds it got to, 0 for none. */
+    default int levelAt(int measure) {
         return (int) thresholds().stream().filter(threshold -> measure >= threshold).count();
     }
 }

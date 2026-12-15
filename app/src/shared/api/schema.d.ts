@@ -1515,6 +1515,8 @@ export interface components {
       next?: number;
       reason?: string;
       secret?: boolean;
+      /** Format: double */
+      share?: number;
       tier?: string;
       title?: string;
       unit?: string;

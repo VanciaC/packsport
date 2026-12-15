@@ -3701,7 +3701,9 @@
                 "exec": [
                   "pm.test('status 200', () => pm.response.to.have.status(200));",
                   "const badges = pm.response.json();",
-                  "pm.test('the whole catalogue, progression first', () => { pm.expect(badges.length).to.eql(89); pm.expect(badges[0].family).to.eql('PROGRESSION'); });",
+                  "pm.test('the whole catalogue, progression first', () => { pm.expect(badges.length).to.eql(97); pm.expect(badges[0].family).to.eql('PROGRESSION'); });",
+                  "pm.test('eight feats, mythic before they are reached (#316)', () => pm.expect(badges.filter(b => b.tier === 'MYTHIC').length).to.eql(8));",
+                  "pm.test('the rarity is a percentage, or null with too few players', () => badges.forEach(b => pm.expect(b.share === null || (b.share >= 0 && b.share <= 100)).to.be.true));",
                   "pm.test('a locked secret badge shows nothing of itself', () => badges.filter(b => b.secret && b.level === 0).forEach(b => pm.expect(b.title).to.eql('Badge secret')));",
                   "pm.test('an unlocked badge says why and comments it, a locked one does not', () => badges.forEach(b => { pm.expect(!!b.reason).to.eql(b.level > 0); pm.expect(!!b.comment).to.eql(b.level > 0); }));"
                 ]
@@ -3728,7 +3730,7 @@
                 }
               ]
             },
-            "description": "US-35 (#56): every badge of the catalogue as you stand with it, progression first. In the demo data, Alice has unlocked six from her matches (Étoile montante in silver, Premier match, Premier but...)."
+            "description": "US-35 (#56): every badge of the catalogue as you stand with it, progression first. In the demo data, Alice has unlocked six from her matches (Étoile montante in silver, Premier match, Premier but...). `share` (#316) is the percentage of players at your level or above, null under 20 players with badges."
           }
         },
         {

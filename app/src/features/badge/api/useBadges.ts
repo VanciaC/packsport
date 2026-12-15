@@ -32,6 +32,7 @@ const filled = (raw: Raw): Badge => ({
   isNew: raw.isNew ?? false,
   reason: raw.reason ?? null,
   comment: raw.comment ?? null,
+  share: raw.share ?? null,
 });
 
 /**
