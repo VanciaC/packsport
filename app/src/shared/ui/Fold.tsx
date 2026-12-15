@@ -7,8 +7,8 @@ import { Collapse } from './Collapse';
 import { Icon } from './Icon';
 
 /**
- * A section that folds (#281): a title and one line saying what is inside, then a chevron; a tap
- * opens it under the title. Folded, the page stays short and the line already answers the
+ * A section that folds (#281): a title and what is inside in short, a line or several, then a chevron; a tap
+ * opens it under the title. Folded, the page stays short and it already answers the
  * question most of the time ("Point fort : Vitesse"). `summary` stays under the title when open.
  */
 export function Fold({
@@ -18,28 +18,30 @@ export function Fold({
   children,
 }: {
   title: string;
-  summary?: string;
+  /** Never cut: a long line wraps. Several: one under the other. */
+  summary?: string | readonly string[];
   initiallyOpen?: boolean;
   children: ReactNode;
 }) {
   const { colors } = useTheme();
+  const summaries = typeof summary === 'string' ? [summary] : (summary ?? []);
   const [open, setOpen] = useState(initiallyOpen);
   return (
     <View className="overflow-hidden rounded-2xl border border-line bg-surface">
       <Pressable
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}
-        accessibilityLabel={summary ? `${title}, ${summary}` : title}
+        accessibilityLabel={[title, ...summaries].join(', ')}
         onPress={() => setOpen(!open)}
         className="min-h-14 flex-row items-center gap-3 px-4 py-3 active:bg-raised"
       >
         <View className="min-w-0 flex-1">
           <Text className="font-display-bold text-lg uppercase text-ink">{title}</Text>
-          {summary ? (
-            <Text numberOfLines={1} className="font-body text-sm text-ink-muted">
-              {summary}
+          {summaries.map((line) => (
+            <Text key={line} className="font-body text-sm text-ink-muted">
+              {line}
             </Text>
-          ) : null}
+          ))}
         </View>
         <View style={{ transform: [{ rotate: open ? '-90deg' : '90deg' }] }}>
           <Icon name="chevron-right" size={20} color={open ? colors.brand : colors['ink-muted']} />

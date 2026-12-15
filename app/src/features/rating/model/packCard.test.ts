@@ -5,7 +5,7 @@ import {
   bestIndexes,
   bestMatch,
   overallTrend,
-  profileLine,
+  profileLines,
   recordLine,
   weakestIndexes,
 } from './packCard';
@@ -97,30 +97,36 @@ describe('bestIndexes and weakestIndexes', () => {
   });
 });
 
-describe('profileLine', () => {
-  test('the strong point and the one to work on', () => {
-    expect(profileLine([line('Vitesse', 7.8), line('Défense', 6.1), line('Passe', 6.9)])).toBe(
-      'Point fort : Vitesse · À travailler : Défense',
-    );
+describe('profileLines', () => {
+  test('the strong point, then the one to work on, each on its line', () => {
+    expect(profileLines([line('Vitesse', 7.8), line('Défense', 6.1), line('Passe', 6.9)])).toEqual([
+      'Point fort : Vitesse',
+      'À travailler : Défense',
+    ]);
   });
 
-  test('several strong points on a tie, two named at most', () => {
-    const tied = [line('Vitesse', 7), line('Passe', 7), line('Frappe', 7), line('Défense', 5)];
-    expect(profileLine(tied)).toBe('Points forts : Vitesse, Passe +1 · À travailler : Défense');
+  test('every tied category is named', () => {
+    const tied = [line('Vitesse', 9), line('Frappe', 9), line('Défense', 8), line('Technique', 8)];
+    expect(profileLines(tied)).toEqual([
+      'Points forts : Vitesse, Frappe',
+      'À travailler : Défense, Technique',
+    ]);
   });
 
   test('the same rating everywhere: no strong point', () => {
-    expect(profileLine([line('Vitesse', 5.8), line('Passe', 5.8), line('Tir', null)])).toBe(
+    expect(profileLines([line('Vitesse', 5.8), line('Passe', 5.8), line('Tir', null)])).toEqual([
       'Profil équilibré : 5.8 partout',
-    );
+    ]);
   });
 
   test('one category shown: the strong point alone', () => {
-    expect(profileLine([line('Vitesse', 7.8), line('Défense', null)])).toBe('Point fort : Vitesse');
+    expect(profileLines([line('Vitesse', 7.8), line('Défense', null)])).toEqual([
+      'Point fort : Vitesse',
+    ]);
   });
 
   test('nothing shown yet', () => {
-    expect(profileLine([line('Vitesse', null)])).toBe('Pas encore assez de notes');
+    expect(profileLines([line('Vitesse', null)])).toEqual(['Pas encore assez de notes']);
   });
 });
 

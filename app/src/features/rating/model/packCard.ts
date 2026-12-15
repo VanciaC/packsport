@@ -99,28 +99,25 @@ function extremeIndexes(
   return values.flatMap((value, index) => (value === extreme ? [index] : []));
 }
 
-/** "Vitesse", "Vitesse, Passe", "Vitesse, Passe +2": the line stays short. */
-function names(lines: readonly RadarLine[], indexes: readonly number[]): string {
-  const shown = indexes.slice(0, 2).map((index) => lines[index]?.name ?? '');
-  return shown.join(', ') + (indexes.length > 2 ? ` +${indexes.length - 2}` : '');
-}
+const names = (lines: readonly RadarLine[], indexes: readonly number[]) =>
+  indexes.map((index) => lines[index]?.name ?? '').join(', ');
 
 /**
- * The line under "Mon profil" while folded: "Point fort : Vitesse · À travailler : Défense".
- * One category shown: its strong point alone. The same rating everywhere: no strong point to
- * name. None shown yet: why the profile is empty.
+ * Under "Mon profil": "Points forts : Vitesse, Frappe", then on its own line "À travailler :
+ * Défense", every category named. One category shown: its strong point alone. The same rating
+ * everywhere: no strong point to name. None shown yet: why the profile is empty.
  */
-export function profileLine(lines: readonly RadarLine[]): string {
+export function profileLines(lines: readonly RadarLine[]): string[] {
   const best = bestIndexes(lines);
   const weakest = weakestIndexes(lines);
   const [first] = best;
-  if (first === undefined) return 'Pas encore assez de notes';
+  if (first === undefined) return ['Pas encore assez de notes'];
   if (best.length > 1 && best.length === lines.filter((line) => line.shown).length) {
-    return `Profil équilibré : ${formatRating(lines[first]?.value)} partout`;
+    return [`Profil équilibré : ${formatRating(lines[first]?.value)} partout`];
   }
   const strong = `${best.length > 1 ? 'Points forts' : 'Point fort'} : ${names(lines, best)}`;
-  if (weakest[0] === first) return strong;
-  return `${strong} · À travailler : ${names(lines, weakest)}`;
+  if (weakest[0] === first) return [strong];
+  return [strong, `À travailler : ${names(lines, weakest)}`];
 }
 
 /** The line under "Bilan" while folded: "33 % de victoires · 2 V · 1 N · 3 D". */
