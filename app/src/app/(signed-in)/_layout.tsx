@@ -6,7 +6,7 @@ import { ActivityIndicator, View } from 'react-native';
 import { SideNavProfile, useAuth } from '@/features/account';
 import { badgeNews, useMyBadges } from '@/features/badge';
 import { useFriends } from '@/features/friend';
-import { useMatchInvitations, useOpponentRequests } from '@/features/match';
+import { useMatchInvitations, useOpponentRequests, useScoreContests } from '@/features/match';
 import { useCardNewsLabel, useLeftToRate } from '@/features/rating';
 import { useSport } from '@/features/sport';
 import { useChallenges, useTeamInvitations } from '@/features/team';
@@ -50,11 +50,12 @@ export default function SignedInLayout() {
   const friendRequests = useFriends(status === 'signedIn').data?.incoming?.length ?? 0;
   const teamInvitations = useTeamInvitations(status === 'signedIn').data?.length ?? 0;
   // What waits on the matches page, as "Du nouveau !" says: challenges to answer, match
-  // invitations, and matches my team was declared the opponent of (#270).
+  // invitations, matches my team was declared the opponent of (#270), contested scores (#297).
   const matchNews =
     (useChallenges(status === 'signedIn').data?.received?.length ?? 0) +
     (useMatchInvitations(status === 'signedIn').data?.length ?? 0) +
-    (useOpponentRequests(status === 'signedIn').data?.length ?? 0);
+    (useOpponentRequests(status === 'signedIn').data?.length ?? 0) +
+    (useScoreContests(status === 'signedIn').data?.length ?? 0);
   // #56: "Mon Pack" holds the badges too: its sticker also says when new ones are unlocked.
   const newBadges =
     badgeNews(useMyBadges(DEFAULT_SPORT, status === 'signedIn').data ?? [])?.count ?? 0;

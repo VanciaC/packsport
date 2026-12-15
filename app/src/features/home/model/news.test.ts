@@ -10,6 +10,7 @@ const nothing: NewsInput = {
   matchInvitations: 0,
   challengesReceived: 0,
   opponentRequests: 0,
+  scoreContests: 0,
   teamInvitations: 0,
   friendRequests: 0,
 };
@@ -86,6 +87,19 @@ describe('opponent requests (#270)', () => {
       badge: 2,
       href: '/matches',
       focus: 'opponent-requests',
+    });
+  });
+});
+
+describe('score contests (#297)', () => {
+  it('come after the matches to confirm, to the section of "Mes matchs"', () => {
+    const items = homeNews({ ...nothing, opponentRequests: 1, scoreContests: 1 });
+    expect(items.map((item) => item.key)).toEqual(['opponent-requests', 'score-contests']);
+    expect(items[1]).toMatchObject({
+      label: 'Un score contesté',
+      badge: 1,
+      href: '/matches',
+      focus: 'score-contests',
     });
   });
 });

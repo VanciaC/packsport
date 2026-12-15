@@ -11,7 +11,8 @@ export function ValidationNote({
   stage,
   validatesAt,
 }: {
-  stage: 'new' | 'open' | 'validated';
+  /** agreed: both teams settled a contested score (#297); the stats still change. */
+  stage: 'new' | 'open' | 'agreed' | 'validated';
   validatesAt?: string | null;
 }) {
   const text = {
@@ -19,6 +20,9 @@ export function ValidationNote({
     open: `Le score et les stats restent modifiables jusqu’à la validation du match${
       validatesAt ? `, au plus tard ${matchWhen(validatesAt)}` : ''
     }. Les notes s’ouvrent à la validation ; ensuite plus rien ne bouge : en cas d’erreur, il faudra enregistrer le match à nouveau.`,
+    agreed: `Les deux équipes se sont mises d’accord : le score ne change plus. Les stats restent modifiables jusqu’à la validation du match${
+      validatesAt ? `, au plus tard ${matchWhen(validatesAt)}` : ''
+    }. Les notes s’ouvrent à ce moment-là.`,
     validated:
       'Ce match est validé : son score et ses stats ne peuvent plus changer. En cas d’erreur, il faut enregistrer le match à nouveau.',
   }[stage];

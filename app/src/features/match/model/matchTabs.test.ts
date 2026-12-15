@@ -52,6 +52,7 @@ describe('focusTab', () => {
   it('opens the tab that holds the section', () => {
     expect(focusTab('challenges', [])).toBe('upcoming');
     expect(focusTab('opponent-requests', [])).toBe('played');
+    expect(focusTab('score-contests', [])).toBe('played');
     expect(focusTab(undefined, [])).toBeNull();
   });
 

@@ -4791,6 +4791,181 @@
               "raw": "{\n  \"playerIds\": [\"{{playerId}}\"]\n}"
             }
           }
+        },
+        {
+          "name": "My contested scores",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const list = pm.response.json();",
+                  "pm.test('a list', () => pm.expect(list).to.be.an('array'));",
+                  "pm.collectionVariables.set('scoreContestMatchId', list.length ? list[0].match.id : '');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/score-contests",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "score-contests"
+              ]
+            },
+            "description": "#297: the contested scores the player must answer, the first to end first. `match.scoreContest` holds the score `proposed`, the `answerSide` and `answerBy` (2 days after the contest). In the demo data, Farid contests the 4-2 Alice recorded: he says 4-3."
+          }
+        },
+        {
+          "name": "Contest a score (not the opponent team)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get('scoreContestMatchId')) { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/matches/{{scoreContestMatchId}}/score-contest",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "matches",
+                "{{scoreContestMatchId}}",
+                "score-contest"
+              ]
+            },
+            "description": "#297: only a captain or a manager of the confirmed opponent team contests the score, with the real one. Alice created this match: `403`. For the team's captain: `200`, or `400` when the score is the same or already contested, `409` once validated.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"periods\": [{ \"sideA\": 4, \"sideB\": 3 }]\n}"
+            }
+          }
+        },
+        {
+          "name": "Accept the proposed score",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get('scoreContestMatchId')) { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('agreed', () => pm.expect(pm.response.json().scoreContest).to.be.oneOf([null, undefined]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/matches/{{scoreContestMatchId}}/score-contest/accept",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "matches",
+                "{{scoreContestMatchId}}",
+                "score-contest",
+                "accept"
+              ]
+            },
+            "description": "#297: Alice accepts the score Farid proposed: it is final. Sent by the side whose turn it is, else `403`. Skipped once the demo contest is answered."
+          }
+        },
+        {
+          "name": "Propose another score (nothing contested any more)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get('scoreContestMatchId')) { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 400', () => pm.response.to.have.status(400));",
+                  "pm.collectionVariables.set('scoreContestMatchId', '');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/matches/{{scoreContestMatchId}}/score-contest/proposal",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "matches",
+                "{{scoreContestMatchId}}",
+                "score-contest",
+                "proposal"
+              ]
+            },
+            "description": "#297: the side that must answer proposes another score, which the other side answers in turn. Here the contest was just settled: `400`. To try it for real, send it before accepting: `200`, with `answerSide` `B`.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"periods\": [{ \"sideA\": 5, \"sideB\": 3 }]\n}"
+            }
+          }
         }
       ]
     },
@@ -5855,6 +6030,10 @@
     },
     {
       "key": "opponentRequestMatchId",
+      "value": ""
+    },
+    {
+      "key": "scoreContestMatchId",
       "value": ""
     }
   ]

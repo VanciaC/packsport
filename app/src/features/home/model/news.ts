@@ -24,6 +24,8 @@ export type NewsInput = {
   challengesReceived: number;
   /** #270: matches where a team I manage was declared the opponent, to confirm. */
   opponentRequests: number;
+  /** #297: contested scores waiting for my answer. */
+  scoreContests: number;
   teamInvitations: number;
   friendRequests: number;
 };
@@ -109,6 +111,17 @@ export function homeNews(input: NewsInput): NewsItem[] {
       label: input.opponentRequests > 1 ? 'Des matchs à confirmer' : 'Un match à confirmer',
       detail: 'Ton équipe a été déclarée adversaire : qui a joué ?',
       badge: input.opponentRequests,
+      href: '/matches',
+    });
+  }
+  if (input.scoreContests > 0) {
+    items.push({
+      key: 'score-contests',
+      focus: 'score-contests',
+      icon: 'shield',
+      label: input.scoreContests > 1 ? 'Des scores contestés' : 'Un score contesté',
+      detail: 'Accepte ou propose le tien : sans accord, le match est supprimé',
+      badge: input.scoreContests,
       href: '/matches',
     });
   }

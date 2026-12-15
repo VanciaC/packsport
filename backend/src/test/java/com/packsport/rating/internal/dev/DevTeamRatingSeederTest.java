@@ -41,7 +41,8 @@ class DevTeamRatingSeederTest {
         assertThat(all).isNotEmpty();
         assertThat(all).noneMatch(rating -> players.isGuest(rating.getRaterId()));
 
-        MatchSummary latest = matches.findWithScore().getLast();
+        // Not the contested one (#297): its rating is not open.
+        MatchSummary latest = matches.findWithScore().stream().filter(MatchSummary::isConfirmed).toList().getLast();
         var shown = teamRatings.forMatch(latest.id(), players.findAllIds().getFirst()).orElseThrow();
         assertThat(shown.sides()).allSatisfy(side -> {
             assertThat(side.raterCount()).isGreaterThanOrEqualTo(3);

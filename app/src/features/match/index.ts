@@ -6,6 +6,7 @@ export { matchKeys, useMyMatches, type MyMatch } from './api/useMyMatches';
 export { MatchCard } from './components/MatchCard';
 export { useMatchInvitations } from './api/useMatchInvitations';
 export { useOpponentRequests } from './api/useOpponentRequests';
+export { useScoreContests } from './api/useScoreContests';
 export { ChallengeScreen } from './screens/ChallengeScreen';
 export { MatchesScreen } from './screens/MatchesScreen';
 export { MatchScreen } from './screens/MatchScreen';
