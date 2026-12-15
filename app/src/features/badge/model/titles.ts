@@ -7,6 +7,8 @@ export const BADGE_TITLE_PREFIX = 'badge:';
 export type BadgeTitle = {
   /** The code to save as my atout: the badge's own atout when it has one, else `badge:CODE`. */
   value: string;
+  /** The badge it comes from. */
+  code: string;
   title: string;
   tier: BadgeTier | null;
   family: BadgeFamily;
@@ -47,6 +49,7 @@ export function badgeTitles(badges: readonly Badge[]): BadgeTitle[] {
             {
               index,
               value: badge.atout ?? `${BADGE_TITLE_PREFIX}${badge.code}`,
+              code: badge.code,
               title: badge.title,
               tier: badge.tier,
               family: badge.family,

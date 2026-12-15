@@ -21,6 +21,9 @@ import { ScreenScrollContext, type ScreenScroll } from './screenScroll';
 import { useSteadyPage } from './useSteadyPage';
 import { useWideLayout } from './useWideLayout';
 
+/** The whole height of the window, for a page that never scrolls. */
+const FILLED = { flex: 1, minHeight: 0 } as const;
+
 /** How close to the bottom of the page, in px, a long list starts showing its next part. */
 const NEAR_END = 240;
 
@@ -43,11 +46,17 @@ export function Screen({
   children,
   insideTabs = false,
   wideColumn = false,
+  fill = false,
 }: {
   children: ReactNode;
   insideTabs?: boolean;
   /** Outside the tabs, the wide column all the same on a wide window. */
   wideColumn?: boolean;
+  /**
+   * The page is exactly the window, edge to edge, and never scrolls: its parts do. On a phone it
+   * takes the place of the tab bar too (the card editor, #319).
+   */
+  fill?: boolean;
 }) {
   const wide = useWideLayout() && (insideTabs || wideColumn);
   const reduced = useReducedMotion();
@@ -203,7 +212,11 @@ export function Screen({
   );
   return (
     <SafeAreaView
-      edges={insideTabs ? ['top', 'left', 'right'] : ['top', 'left', 'right', 'bottom']}
+      edges={
+        insideTabs && !(fill && !wide)
+          ? ['top', 'left', 'right']
+          : ['top', 'left', 'right', 'bottom']
+      }
       className="flex-1 bg-canvas"
     >
       <ScrollView
@@ -219,8 +232,9 @@ export function Screen({
         }}
         onContentSizeChange={(_width, height) => nearEnd(height)}
         scrollEventThrottle={32}
-        contentContainerClassName={`grow ${
-          wide ? 'px-8 py-8' : insideTabs ? 'px-4 pb-6 pt-4' : 'px-4 py-8'
+        scrollEnabled={!fill}
+        contentContainerClassName={`${fill ? 'h-full' : 'grow'} ${
+          fill && !wide ? '' : wide ? 'px-8 py-8' : insideTabs ? 'px-4 pb-6 pt-4' : 'px-4 py-8'
         }`}
         keyboardShouldPersistTaps="handled"
         // On the web, room for the scrollbar is kept even when the page fits: when something grows
@@ -231,15 +245,16 @@ export function Screen({
         {/* Styled inline: className is not applied to Animated views. */}
         <AnchorContext.Provider value={registry}>
           <ScreenScrollContext.Provider value={screenScroll}>
-            <View ref={floor} style={floorStyle}>
+            <View ref={floor} style={fill ? FILLED : floorStyle}>
               <Animated.View
                 ref={column}
                 onLayout={onColumnLayout}
                 style={{
                   width: '100%',
                   alignSelf: 'center',
-                  maxWidth: wide ? 1152 : 448,
-                  gap: wide ? 24 : 20,
+                  maxWidth: wide ? 1152 : fill ? undefined : 448,
+                  gap: fill ? 0 : wide ? 24 : 20,
+                  ...(fill ? FILLED : null),
                   opacity: enter,
                   transform: [{ translateX: offset.x }, { translateY: offset.y }, { scale }],
                 }}

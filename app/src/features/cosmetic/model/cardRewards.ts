@@ -18,7 +18,9 @@ export type CardReward = {
   isNew: boolean;
 };
 
-/** The codes of the pieces of my card, and its settings (#317), sent back as they came. */
+export type CardSettings = Required<components['schemas']['CardSettings']>;
+
+/** The codes of the pieces of my card, and its settings (#317). */
 export type MyCardLook = {
   background: string;
   frame: string;
@@ -26,7 +28,7 @@ export type MyCardLook = {
   aura: string;
   ratingShape: string;
   ratingStyle: string;
-  settings?: components['schemas']['CardSettings'];
+  settings: CardSettings;
 };
 
 export type MyCardRewards = { look: MyCardLook; rewards: CardReward[] };
@@ -40,27 +42,14 @@ const PIECES: Record<RewardKind, Exclude<keyof MyCardLook, 'settings'>> = {
   RATING_STYLE: 'ratingStyle',
 };
 
-const KINDS: { value: RewardKind; label: string }[] = [
-  { value: 'BACKGROUND', label: 'Fond' },
-  { value: 'FRAME', label: 'Cadre' },
-  { value: 'AURA', label: 'Aura' },
-  { value: 'ACCENT', label: 'Couleur' },
-  { value: 'RATING_SHAPE', label: 'Note' },
-  { value: 'RATING_STYLE', label: 'Style' },
-];
-
-/** The kinds to choose from, each with how many I have out of all and a dot for a new one. */
-export function kindOptions(rewards: readonly CardReward[]) {
-  return KINDS.map(({ value, label }) => {
-    const ofKind = rewards.filter((reward) => reward.kind === value);
-    return {
-      value,
-      label,
-      detail: `${ofKind.filter((reward) => reward.unlocked).length}/${ofKind.length}`,
-      dot: ofKind.some((reward) => reward.isNew),
-    };
-  });
-}
+const KIND_LABELS: Record<RewardKind, string> = {
+  BACKGROUND: 'Fond',
+  FRAME: 'Cadre',
+  AURA: 'Aura',
+  ACCENT: 'Couleur',
+  RATING_SHAPE: 'Forme de la note',
+  RATING_STYLE: 'Style de la note',
+};
 
 /** The look with that piece on it. */
 export function wearing(look: MyCardLook, reward: CardReward): MyCardLook {
@@ -90,6 +79,6 @@ export function rewardNews(
     };
   }
   const [reward] = fresh;
-  const kind = KINDS.find(({ value }) => value === reward!.kind)!.label;
+  const kind = KIND_LABELS[reward!.kind];
   return { label: 'Nouvelle récompense !', detail: `${kind} · ${reward!.title}`, count: 1 };
 }

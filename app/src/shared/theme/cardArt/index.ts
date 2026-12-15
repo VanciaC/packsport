@@ -1,5 +1,15 @@
 export { ORIGIN_X, ORIGIN_Y, WORLD_H, WORLD_W } from './canvas';
 export type { CrestBadge } from './crest';
-export { BAND, paintBack, paintCard, paintSample, PHOTO } from './paint';
-export { AURAS, BACKGROUND_LIGHTS, cardArt, cardBox, cardInk, COLOURS } from './pieces';
+export { BAND, paintBack, paintCard, paintSample, PHOTO, type SampleFace } from './paint';
+export {
+  AURAS,
+  BACKGROUND_LIGHTS,
+  cardArt,
+  cardBox,
+  cardInk,
+  COLOURS,
+  DEFAULT_SETTINGS,
+  MYTHIC_SETS,
+  SHIRT_COLOURS,
+} from './pieces';
 export type { ArtLook, CardArt, CardBox, CardInk } from './pieces';

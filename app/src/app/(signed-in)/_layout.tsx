@@ -161,7 +161,7 @@ export default function SignedInLayout() {
           <TabSlot style={SLOT} />
         </TabSwipeArea>
         <TabList asChild>
-          <TabBar>
+          <TabBar hidden={pathname === '/card-look'}>
             <TabTrigger name="index" href="/" asChild>
               <Tab label="Accueil" icon="home" />
             </TabTrigger>
