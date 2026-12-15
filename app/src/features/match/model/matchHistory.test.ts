@@ -1,4 +1,11 @@
-import { filterCounts, filterMatches, groupByMonth, matchKind } from './matchHistory';
+import {
+  filterCounts,
+  filterDirection,
+  filterMatches,
+  filterOptions,
+  groupByMonth,
+  matchKind,
+} from './matchHistory';
 
 const win = {
   playedAt: '2026-12-04T18:00:00Z',
@@ -46,6 +53,27 @@ describe('filterMatches', () => {
 
   it('counts each filter', () => {
     expect(filterCounts(all)).toEqual({ all: 4, pending: 1, win: 1, draw: 1, loss: 1 });
+  });
+});
+
+describe('filterOptions', () => {
+  it('offers the filters that keep a match, with their counts', () => {
+    expect(filterOptions([win, win, loss])).toEqual([
+      { value: 'all', label: 'Tous', detail: '3' },
+      { value: 'win', label: 'Victoires', detail: '2' },
+      { value: 'loss', label: 'Défaites', detail: '1' },
+    ]);
+  });
+
+  it('keeps "Tous" without any match', () => {
+    expect(filterOptions([])).toEqual([{ value: 'all', label: 'Tous', detail: '0' }]);
+  });
+});
+
+describe('filterDirection', () => {
+  it('follows the order of the filters', () => {
+    expect(filterDirection('all', 'loss')).toBe(1);
+    expect(filterDirection('loss', 'win')).toBe(-1);
   });
 });
 

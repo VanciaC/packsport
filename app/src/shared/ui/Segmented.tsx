@@ -7,7 +7,7 @@ import { NATIVE_DRIVER, useReducedMotion } from './motion';
 
 /**
  * `dot`: a small red dot after the label, for news on that option (a new match card). `detail`:
- * a small figure after it, e.g. "7/11" badges of a family (#56).
+ * a figure after it in the score digits, e.g. "7/11" badges of a family (#56), "15" wins.
  */
 export type SegmentedOption<T extends string> = {
   value: T;
@@ -44,7 +44,8 @@ export function Segmented<T extends string>({
   /**
    * `equal`: the options share the width. `content` (#56): each takes the width of its text,
    * stretched to fill the row when there is room; when there isn't, the row scrolls sideways,
-   * the chosen one brought to the middle. For many options (the badge families).
+   * the chosen one brought to the middle. For the filters of a list (badge families, match
+   * results).
    */
   fit?: 'equal' | 'content';
 }) {
@@ -164,7 +165,7 @@ function Extras<T extends string>({
     <>
       {option.detail ? (
         <Text
-          className={`font-body-semibold text-xs ${selected ? 'text-on-brand/70' : 'text-ink-muted/70'}`}
+          className={`font-display-bold text-sm ${selected ? 'text-on-brand' : 'text-ink-muted'}`}
         >
           {option.detail}
         </Text>
