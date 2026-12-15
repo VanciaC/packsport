@@ -174,6 +174,10 @@ class BadgeRulesTest {
         @Test
         void titlesAreUniqueAndThoseWithLevelsFitOnACard() {
             assertThat(catalogue()).extracting(BadgeRule::title).doesNotHaveDuplicates();
+            // Nor the same as an atout everyone starts with (V22), shown in the same list of titles.
+            assertThat(catalogue()).extracting(rule -> "Le " + rule.title().toLowerCase())
+                    .doesNotContain("Le dernier rempart", "Le mur", "Le métronome", "Le renard des surfaces",
+                            "Le couteau suisse");
             assertThat(catalogue()).filteredOn(rule -> rule.thresholds().size() > 1)
                     .allSatisfy(rule -> assertThat(rule.title()).hasSizeLessThanOrEqualTo(20));
         }

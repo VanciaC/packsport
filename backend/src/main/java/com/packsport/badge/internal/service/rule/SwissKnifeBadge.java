@@ -12,7 +12,7 @@ import java.util.List;
 public class SwissKnifeBadge extends Levels {
 
     public SwissKnifeBadge() {
-        super("SWISS_KNIFE", "Couteau suisse", BadgeFamily.PERFORMANCE, List.of(3, 5, 10, 25, 50, 100),
+        super("SWISS_KNIFE", "Touche-à-tout", BadgeFamily.PERFORMANCE, List.of(3, 5, 10, 25, 50, 100),
                 count -> "Marquer et faire une passe décisive dans " + plural(count, "match", "matchs"));
     }
 
