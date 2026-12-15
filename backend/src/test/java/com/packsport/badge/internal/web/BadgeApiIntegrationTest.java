@@ -244,6 +244,9 @@ class BadgeApiIntegrationTest {
         assertThat(card).hasStatusOk();
         assertThat(card).bodyJson().extractingPath("$.atout").isEqualTo(titles.getFirst());
         assertThat(card).bodyJson().extractingPath("$.atoutTier").isEqualTo(tiers.getFirst());
+        // #317: what the crest on the frame is drawn from.
+        assertThat(card).bodyJson().extractingPath("$.atoutBadge").asString().isNotBlank();
+        assertThat(card).bodyJson().extractingPath("$.atoutFamily").asString().isNotBlank();
         // The same title on the public card.
         assertThat(mvc.get().uri("/api/public/players/" + alice + "/card?sportCode=FOOTBALL").exchange())
                 .bodyJson().extractingPath("$.atoutTier").isEqualTo(tiers.getFirst());

@@ -18,6 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -58,7 +59,7 @@ public class CardRewardService {
             boolean met = reward.condition().met(unlocked);
             Optional<PlayerCardReward> row = stored.stream().filter(candidate -> candidate.is(reward)).findFirst();
             boolean isNew = false;
-            if (met && !reward.isDefault()) {
+            if (met && !reward.isFree()) {
                 isNew = row.orElseGet(() -> rewards.save(new PlayerCardReward(playerId, sport, reward, now))).isNew();
             } else {
                 // Lost with its badge: the match that gave it was deleted.
@@ -82,14 +83,18 @@ public class CardRewardService {
         return looks.findByPlayerIdAndSportCode(playerId, sportCode).map(PlayerCardLook::look).map(look -> {
             List<UnlockedBadge> unlocked = badges.unlocked(playerId, sportCode);
             return new CardLook(
-                    owned(RewardKind.BACKGROUND, look.background(), unlocked) ? look.background() : CardLook.DEFAULT,
-                    owned(RewardKind.FRAME, look.frame(), unlocked) ? look.frame() : CardLook.DEFAULT,
-                    owned(RewardKind.ACCENT, look.accent(), unlocked) ? look.accent() : CardLook.DEFAULT);
+                    kept(RewardKind.BACKGROUND, look, unlocked),
+                    kept(RewardKind.FRAME, look, unlocked),
+                    kept(RewardKind.ACCENT, look, unlocked),
+                    kept(RewardKind.AURA, look, unlocked),
+                    kept(RewardKind.RATING_SHAPE, look, unlocked),
+                    kept(RewardKind.RATING_STYLE, look, unlocked),
+                    look.settings());
         }).orElse(CardLook.CLASSIC);
     }
 
     /**
-     * Sets the look of the player's card in a sport, all three pieces at once.
+     * Sets the look of the player's card in a sport, all its pieces and settings at once.
      *
      * @throws UnknownSportException    if the sport is not active
      * @throws InvalidCardLookException if a piece does not exist or is not unlocked
@@ -98,12 +103,18 @@ public class CardRewardService {
     public void changeLook(UUID playerId, String sportCode, CardLook look) {
         String sport = activeSport(sportCode);
         List<UnlockedBadge> unlocked = badges.unlocked(playerId, sport);
-        requireOwned(RewardKind.BACKGROUND, look.background(), unlocked);
-        requireOwned(RewardKind.FRAME, look.frame(), unlocked);
-        requireOwned(RewardKind.ACCENT, look.accent(), unlocked);
+        for (RewardKind kind : RewardKind.values()) {
+            requireOwned(kind, kind.in(look), unlocked);
+        }
         looks.findByPlayerIdAndSportCode(playerId, sport).ifPresentOrElse(
                 picked -> picked.change(look),
                 () -> looks.save(new PlayerCardLook(playerId, sport, look)));
+    }
+
+    /** The piece the player picked, or the default one if they no longer have it. */
+    private static String kept(RewardKind kind, CardLook look, List<UnlockedBadge> unlocked) {
+        String code = kind.in(look);
+        return owned(kind, code, unlocked) ? code : CardLook.DEFAULT;
     }
 
     private static void requireOwned(RewardKind kind, String code, List<UnlockedBadge> unlocked) {
@@ -125,9 +136,27 @@ public class CardRewardService {
         return switch (condition) {
             case Condition.Always _ -> "Pour tout le monde";
             case Condition.OneBadge badge when badge.secret() && !met -> "Débloquer un badge secret";
-            case Condition.OneBadge badge -> "Débloquer le badge « " + badges.titleOf(badge.code()).orElseThrow() + " »";
+            case Condition.OneBadge badge -> "Débloquer le badge " + quoted(badge.code());
+            case Condition.BadgeAt badge -> "Monter le badge " + quoted(badge.code()) + " au niveau "
+                    + badge.metal().label();
             case Condition.FirstAt first -> "Débloquer un badge " + first.metal().label();
+            case Condition.SeveralAt several -> "Avoir " + several.count() + " badges " + several.metal().label()
+                    + (several.family() == null ? " ou mieux" : " en " + several.family().label());
+            case Condition.WholeFamily _ -> "Débloquer tous les badges d’une famille";
+            case Condition.Either(Condition.OneBadge one, Condition.OneBadge other) ->
+                    "Débloquer le badge " + quoted(one.code()) + " ou " + quoted(other.code());
+            case Condition.Either either -> goal(either.first(), met) + ", ou " + continued(goal(either.second(), met));
+            case Condition.Both both -> goal(both.first(), met) + " et " + continued(goal(both.second(), met));
             case Condition.FamilySet set -> "Débloquer " + set.count() + " badges " + set.family().label();
         };
+    }
+
+    private String quoted(String badgeCode) {
+        return "« " + badges.titleOf(badgeCode).orElseThrow() + " »";
+    }
+
+    /** The second half of a sentence: "Débloquer…" becomes "débloquer…". */
+    private static String continued(String goal) {
+        return goal.substring(0, 1).toLowerCase(Locale.FRENCH) + goal.substring(1);
     }
 }

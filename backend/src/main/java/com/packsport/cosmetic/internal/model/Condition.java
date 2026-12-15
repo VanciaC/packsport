@@ -2,6 +2,7 @@ package com.packsport.cosmetic.internal.model;
 
 import com.packsport.badge.BadgeDirectory.UnlockedBadge;
 
+import java.util.Arrays;
 import java.util.Collection;
 
 /** What a card reward takes, read from the badges the player unlocked. */
@@ -41,9 +42,67 @@ public sealed interface Condition {
 
         @Override
         public int measure(Collection<UnlockedBadge> badges) {
-            return badges.stream()
-                    .filter(badge -> badge.tier() != null)
-                    .anyMatch(badge -> Metal.valueOf(badge.tier()).compareTo(metal) >= 0) ? 1 : 0;
+            return badges.stream().anyMatch(metal::reachedBy) ? 1 : 0;
+        }
+    }
+
+    /** One badge at this level, or a higher one (#317). */
+    record BadgeAt(String code, Metal metal) implements Condition {
+
+        @Override
+        public int measure(Collection<UnlockedBadge> badges) {
+            return badges.stream().anyMatch(badge -> badge.code().equals(code) && metal.reachedBy(badge)) ? 1 : 0;
+        }
+    }
+
+    /** Several badges at this level, or a higher one, in one family or in all of them (#317). */
+    record SeveralAt(int count, Metal metal, Family family) implements Condition {
+
+        @Override
+        public int measure(Collection<UnlockedBadge> badges) {
+            long reached = badges.stream()
+                    .filter(badge -> family == null || badge.family().equals(family.name()))
+                    .filter(metal::reachedBy)
+                    .count();
+            return (int) Math.min(count, reached);
+        }
+
+        @Override
+        public int target() {
+            return count;
+        }
+    }
+
+    /** As many badges as one family holds, whichever family (#317). */
+    record WholeFamily() implements Condition {
+
+        @Override
+        public int measure(Collection<UnlockedBadge> badges) {
+            return Arrays.stream(Family.values())
+                    .anyMatch(family -> new FamilySet(family, family.size()).met(badges)) ? 1 : 0;
+        }
+    }
+
+    /** One way or another to the same piece (#317): either of two feats, two legends or a record. */
+    record Either(Condition first, Condition second) implements Condition {
+
+        @Override
+        public int measure(Collection<UnlockedBadge> badges) {
+            return first.met(badges) || second.met(badges) ? 1 : 0;
+        }
+    }
+
+    /** Two things at once (#317). */
+    record Both(Condition first, Condition second) implements Condition {
+
+        @Override
+        public int measure(Collection<UnlockedBadge> badges) {
+            return (first.met(badges) ? 1 : 0) + (second.met(badges) ? 1 : 0);
+        }
+
+        @Override
+        public int target() {
+            return 2;
         }
     }
 
