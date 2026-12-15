@@ -12,7 +12,7 @@ import java.util.List;
 public class AssistsBadge extends Levels {
 
     public AssistsBadge() {
-        super("ASSISTS", "Passeur", BadgeFamily.PERFORMANCE, List.of(10, 25, 50, 100, 200, 500),
+        super("ASSISTS", "Maestro", BadgeFamily.PERFORMANCE, List.of(10, 25, 50, 100, 200, 500),
                 count -> "Faire " + plural(count, "passe décisive", "passes décisives"));
     }
 

@@ -4,7 +4,7 @@ import { asBadgeTier, badgeTitles, isRare, rarity, titleDetail } from './titles'
 function badge(overrides: Partial<Badge>): Badge {
   return {
     code: 'MATCHES',
-    title: 'Habitué',
+    title: 'Bête de terrain',
     family: 'REGULARITY',
     level: 1,
     levels: 6,
@@ -24,17 +24,17 @@ function badge(overrides: Partial<Badge>): Badge {
 describe('badgeTitles', () => {
   it('offers the badges I unlocked, the rarest first, then in the showcase order', () => {
     const titles = badgeTitles([
-      badge({ code: 'MATCHES', title: 'Habitué', tier: 'BRONZE' }),
+      badge({ code: 'MATCHES', title: 'Bête de terrain', tier: 'BRONZE' }),
       badge({ code: 'LOYAL', title: 'Fidèle au poste', tier: null, levels: 1, atout: 'LOYAL' }),
-      badge({ code: 'PEAK', title: 'Sommet', tier: 'DIAMOND' }),
-      badge({ code: 'PROGRESS', title: 'En progrès', tier: 'LEGEND' }),
-      badge({ code: 'WINS', title: 'Gagneur', tier: 'BRONZE' }),
+      badge({ code: 'PEAK', title: 'Phénomène', tier: 'DIAMOND' }),
+      badge({ code: 'PROGRESS', title: 'Étoile montante', tier: 'LEGEND' }),
+      badge({ code: 'WINS', title: 'Serial winner', tier: 'BRONZE' }),
     ]);
     expect(titles.map((title) => title.title)).toEqual([
-      'En progrès',
-      'Sommet',
-      'Habitué',
-      'Gagneur',
+      'Étoile montante',
+      'Phénomène',
+      'Bête de terrain',
+      'Serial winner',
       'Fidèle au poste',
     ]);
   });

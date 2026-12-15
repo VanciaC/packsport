@@ -12,7 +12,7 @@ import java.util.List;
 public class TeammateBadge extends Levels {
 
     public TeammateBadge() {
-        super("TEAMMATE", "Bon camarade", BadgeFamily.COLLECTIVE, List.of(10, 25, 50, 100, 200, 500),
+        super("TEAMMATE", "Œil de coach", BadgeFamily.COLLECTIVE, List.of(10, 25, 50, 100, 200, 500),
                 count -> "Noter tes coéquipiers dans " + plural(count, "match", "matchs"));
     }
 

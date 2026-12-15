@@ -14,7 +14,7 @@ import java.util.OptionalDouble;
 public class ProgressBadge extends Levels {
 
     public ProgressBadge() {
-        super("PROGRESS", "En progrès", BadgeFamily.PROGRESSION, List.of(5, 10, 15, 20, 30, 40),
+        super("PROGRESS", "Étoile montante", BadgeFamily.PROGRESSION, List.of(5, 10, 15, 20, 30, 40),
                 tenths -> Progress.tenths(tenths) + " de note globale entre tes " + Progress.SPAN
                         + " premiers et tes " + Progress.SPAN + " derniers matchs notés");
     }
