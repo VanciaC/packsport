@@ -15,6 +15,7 @@ import {
   ScoreBox,
   useErrorToast,
   RequestCard,
+  THIN_SCROLLBAR,
 } from '@/shared/ui';
 
 import {
@@ -35,7 +36,10 @@ export function OpponentRequests() {
   const list = requests.data ?? [];
   if (list.length === 0) return null;
   return (
-    <Panel title="Matchs à confirmer" hint="Ton équipe a été déclarée comme adversaire">
+    <Panel
+      title={list.length > 1 ? 'Matchs joués à confirmer' : 'Match joué à confirmer'}
+      hint="Une équipe a enregistré un match déjà joué contre la tienne. Coche qui a joué pour le confirmer, ou réponds « Pas nous »."
+    >
       {list.map((request) => (
         <OpponentRequestCard key={request.match.id} request={request} />
       ))}
@@ -167,7 +171,7 @@ function TickPlayers({ request, onClose }: { request: OpponentRequest; onClose: 
                 sur l’app deviennent des invités.
               </Text>
             </View>
-            <ScrollView style={{ flexGrow: 0 }}>
+            <ScrollView style={{ flexGrow: 0 }} className={THIN_SCROLLBAR}>
               <View className="gap-1.5">
                 {members.map((member) => {
                   const id = member.playerId ?? '';

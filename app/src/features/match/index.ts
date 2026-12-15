@@ -3,9 +3,7 @@
  * challenges between teams (US-53).
  */
 export { matchKeys, useMyMatches, type MyMatch } from './api/useMyMatches';
-export { ChallengesPanel } from './components/ChallengesPanel';
 export { MatchCard } from './components/MatchCard';
-export { MatchInvitations } from './components/MatchInvitations';
 export { useMatchInvitations } from './api/useMatchInvitations';
 export { useOpponentRequests } from './api/useOpponentRequests';
 export { ChallengeScreen } from './screens/ChallengeScreen';

@@ -122,6 +122,12 @@ export function SectionStage({
           style={{ gap }}
           onLayout={(event) => {
             laidOut.current = event.nativeEvent.layout.height;
+            // A section that changes by itself (its own filter) doesn't render the stage: without
+            // this the floor would stay at its old height, an empty space under a shorter list.
+            if (Platform.OS === 'web' && !holding.current) {
+              last.current = heightNow();
+              setFloor(last.current);
+            }
           }}
         >
           {children}

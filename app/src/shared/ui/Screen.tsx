@@ -9,7 +9,7 @@ import {
   type ComponentRef,
   type ReactNode,
 } from 'react';
-import { Animated, Dimensions, ScrollView, type View } from 'react-native';
+import { Animated, Dimensions, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { NATIVE_DRIVER, PAGE_EASING, PAGE_MS, PAGE_SPRING, useReducedMotion } from './motion';
@@ -18,6 +18,7 @@ import { takeZoom, zoomEntrance } from './zoomOrigin';
 import { AnchorContext, type AnchorRegistry } from './ScrollAnchor';
 import { anchorScrollY } from './scrollFocus';
 import { ScreenScrollContext, type ScreenScroll } from './screenScroll';
+import { useSteadyPage } from './useSteadyPage';
 import { useWideLayout } from './useWideLayout';
 
 /** How close to the bottom of the page, in px, a long list starts showing its next part. */
@@ -155,6 +156,13 @@ export function Screen({
     }
   }, [at, focus, reach]);
 
+  const { floor, column, floorStyle, onColumnLayout, keepSteady } = useSteadyPage({
+    scroll,
+    y: scrollY,
+    viewport,
+    content,
+  });
+
   // #56: what a section of the page needs to keep the scroll steady as it changes (SectionStage).
   const screenScroll = useMemo<ScreenScroll>(
     () => ({
@@ -167,6 +175,7 @@ export function Screen({
         return () => nearEndListeners.current.delete(listener);
       },
       checkNearEnd: () => nearEndRef.current(content.current),
+      keepSteady,
       topOf: (view, then) => {
         const frame = scroll.current as unknown as ComponentRef<typeof View> | null;
         if (!frame || !view) return;
@@ -177,7 +186,7 @@ export function Screen({
         );
       },
     }),
-    [],
+    [keepSteady],
   );
   const registry = useMemo<AnchorRegistry>(
     () => ({
@@ -222,18 +231,22 @@ export function Screen({
         {/* Styled inline: className is not applied to Animated views. */}
         <AnchorContext.Provider value={registry}>
           <ScreenScrollContext.Provider value={screenScroll}>
-            <Animated.View
-              style={{
-                width: '100%',
-                alignSelf: 'center',
-                maxWidth: wide ? 1152 : 448,
-                gap: wide ? 24 : 20,
-                opacity: enter,
-                transform: [{ translateX: offset.x }, { translateY: offset.y }, { scale }],
-              }}
-            >
-              {children}
-            </Animated.View>
+            <View ref={floor} style={floorStyle}>
+              <Animated.View
+                ref={column}
+                onLayout={onColumnLayout}
+                style={{
+                  width: '100%',
+                  alignSelf: 'center',
+                  maxWidth: wide ? 1152 : 448,
+                  gap: wide ? 24 : 20,
+                  opacity: enter,
+                  transform: [{ translateX: offset.x }, { translateY: offset.y }, { scale }],
+                }}
+              >
+                {children}
+              </Animated.View>
+            </View>
           </ScreenScrollContext.Provider>
         </AnchorContext.Provider>
       </ScrollView>

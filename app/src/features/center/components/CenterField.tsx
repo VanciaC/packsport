@@ -1,7 +1,7 @@
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
 
 import { useTheme } from '@/shared/theme';
-import { Icon, TextField, useDebouncedValue } from '@/shared/ui';
+import { Icon, TextField, THIN_SCROLLBAR, useDebouncedValue } from '@/shared/ui';
 
 import { useCenterSearch } from '../api/useCenterSearch';
 import {
@@ -75,6 +75,7 @@ export function CenterField({
             <ScrollView
               style={{ maxHeight: ROW_HEIGHT * SUGGESTIONS_SHOWN + ROW_HEIGHT / 2 }}
               nestedScrollEnabled
+              className={THIN_SCROLLBAR}
               keyboardShouldPersistTaps="handled"
             >
               {suggestions.map((found, index) => (

@@ -46,6 +46,7 @@ import { OpponentNote } from '../components/OpponentNote';
 import { StatBudget, StatCounter } from '../components/StatEntry';
 import { ValidationNote } from '../components/ValidationNote';
 import { matchStatus, matchWhen, outcome, sideLabel } from '../model/matchDisplay';
+import { isUpcoming } from '../model/matchTabs';
 import {
   changedStats,
   scoreProblem,
@@ -193,8 +194,9 @@ function Sheet({
     score: stored.score?.periods,
   });
   const locked = status.tone === 'done';
-  // The score and the stats can be entered by a manager, until the match is validated.
-  const editing = manages.size > 0 && !locked;
+  // The score and the stats can be entered by a manager, from kickoff until the match is validated.
+  const upcoming = isUpcoming(match);
+  const editing = manages.size > 0 && !locked && !upcoming;
   const scoreChanged = savedScore?.a !== score.a || savedScore?.b !== score.b;
 
   const doValidate = async () => {
@@ -219,7 +221,7 @@ function Sheet({
 
   // Where the match stands, top right of the board like the other pages (#45): the countdown
   // to the automatic validation as the same red badge as "Noter", "Score définitif" once
-  // validated, else "Score à saisir".
+  // validated, "À venir" before kickoff, else "Score à saisir".
   const statusBadge =
     status.tone === 'pending' && stored.validatesAt ? (
       <CountdownBadge
@@ -231,7 +233,7 @@ function Sheet({
       <FinalBadge />
     ) : (
       <Text className="rounded-md bg-raised px-2 py-0.5 font-display-bold text-sm uppercase text-ink-muted">
-        {status.label}
+        {upcoming ? 'À venir' : status.label}
       </Text>
     );
 
@@ -303,7 +305,7 @@ function Sheet({
             size={wide ? 'lg' : 'md'}
           />
         ) : (
-          <Text className="font-display text-5xl text-ink-muted">– –</Text>
+          <Text className="font-display text-5xl text-ink-muted">{upcoming ? 'VS' : '– –'}</Text>
         )
       }
       result={
@@ -456,7 +458,7 @@ function Sheet({
   // locks the result, deleting removes the match with its stats and the ratings given on it.
   const creatorActions = match.createdByMe ? (
     <View className="flex-row flex-wrap items-center gap-2">
-      {!locked ? (
+      {!locked && !upcoming ? (
         <ConfirmButton
           label="Valider le match"
           title="Valider le match ?"
@@ -498,7 +500,7 @@ function Sheet({
     <Screen insideTabs>
       {/* The avatar top right like on every page; the creator's actions on their own line. */}
       <PageHeader leading={<BackButton fallback={back} />} action={<MyAvatarLink />}>
-        <Title subtitle="Résultat du match">Le match</Title>
+        <Title subtitle={upcoming ? 'Match à venir' : 'Résultat du match'}>Le match</Title>
       </PageHeader>
       {creatorActions}
       {toast}
@@ -506,7 +508,9 @@ function Sheet({
       {/* Under the board, where the score and the stats are entered (#45). */}
       {/* #270: the opponent team picked by its code, or why the match is not verified. */}
       <OpponentNote match={stored} />
-      <ValidationNote stage={locked ? 'validated' : 'open'} validatesAt={stored.validatesAt} />
+      {upcoming ? null : (
+        <ValidationNote stage={locked ? 'validated' : 'open'} validatesAt={stored.validatesAt} />
+      )}
       <Columns>
         <>{statsOf(leftKey)}</>
         <>{statsOf(rightKey)}</>

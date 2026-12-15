@@ -7,6 +7,7 @@ import { Crest, FacePile, FinalBadge, ScoreBox, ScoreBoxes, zoomFrom } from '@/s
 
 import type { MyMatch } from '../api/useMyMatches';
 import { matchStatus, matchWhen, outcome, sideLabel, totals } from '../model/matchDisplay';
+import { isUpcoming, kickoffIn } from '../model/matchTabs';
 
 /** Below this card width (a phone), the compact layout: see `MatchCard`. */
 const COMPACT_WIDTH = 480;
@@ -45,7 +46,7 @@ function Faces({
  * One match as a card (#32, #45), the same in "Mes matchs" and in "Noter": when and where,
  * both sides with their faces and the score in the middle, the player's side always on the
  * left, the result for them. Without a score, "Score à saisir" when the player manages a side,
- * else "En attente". Tapping it opens the match's page, unless `onPress` says otherwise.
+ * else "En attente"; before kickoff, when it is ("Dans 7 jours"). Tapping it opens the match's page, unless `onPress` says otherwise.
  * `badge` goes top right before the result (the time left to rate), `footer` under the board
  * (who is left to rate).
  *
@@ -67,7 +68,8 @@ export function MatchCard({
   const compact = width !== undefined && width < COMPACT_WIDTH;
   const sum = totals(match.score);
   const result = outcome(match.score, match.mySide);
-  const toScore = !sum && (match.canManage?.length ?? 0) > 0;
+  const upcoming = isUpcoming(match);
+  const toScore = !sum && !upcoming && (match.canManage?.length ?? 0) > 0;
   const resultStyle =
     result === 'Victoire'
       ? 'bg-success-soft text-success'
@@ -151,7 +153,7 @@ export function MatchCard({
         toScore ? 'bg-brand text-on-brand' : 'bg-raised text-ink-muted'
       }`}
     >
-      {toScore ? 'Score à saisir' : 'En attente'}
+      {upcoming ? kickoffIn(match.playedAt!) : toScore ? 'Score à saisir' : 'En attente'}
     </Text>
   );
 
