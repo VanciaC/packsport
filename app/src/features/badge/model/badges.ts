@@ -202,6 +202,30 @@ export function tierCounts(badges: Badge[]): { tiers: Record<BadgeTier, number>;
   return { tiers, single };
 }
 
+/** How many badges stand out on a profile (#328). */
+export const FEATURED = 3;
+
+/** Badges of one level; `tier` is null for the ones without levels. */
+export type TierGroup = { tier: BadgeTier | null; badges: Badge[] };
+
+/**
+ * A player's badges on their profile (#328): the rarest few apart, then the others by level, the
+ * rarest level first and the badges without levels last.
+ */
+export function profileShowcase(badges: Badge[]): { featured: Badge[]; others: TierGroup[] } {
+  const sorted = showcase(
+    badges.filter((badge) => badge.level > 0),
+    'ALL',
+  );
+  const others: TierGroup[] = [];
+  for (const badge of sorted.slice(FEATURED)) {
+    const last = others.at(-1);
+    if (last && last.tier === badge.tier) last.badges.push(badge);
+    else others.push({ tier: badge.tier, badges: [badge] });
+  }
+  return { featured: sorted.slice(0, FEATURED), others };
+}
+
 export const newBadges = (badges: Badge[]) => badges.filter((badge) => badge.isNew);
 
 /** "Aucun badge Diamant dans Progression.": a level I have nothing at yet. */
