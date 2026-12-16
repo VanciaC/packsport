@@ -1,5 +1,5 @@
 import { Lock } from 'lucide-react-native';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Animated, Pressable, Text, View } from 'react-native';
 
 import { useTheme } from '@/shared/theme';
@@ -7,6 +7,8 @@ import { Icon, NATIVE_DRIVER, usePressScale, useReducedMotion } from '@/shared/u
 
 /** The height kept under the picture for the option's name, on two lines at most. */
 export const NAME_HEIGHT = 40;
+/** How long the mouse rests on an option before it tells more: passing over says nothing. */
+const HOVER_MS = 300;
 
 /**
  * One option of the editor (#319): its picture, its name. The one on the card has a yellow edge
@@ -20,6 +22,7 @@ export function OptionTile({
   locked = null,
   isNew = false,
   mythic = false,
+  about = null,
   onPress,
   children,
 }: {
@@ -32,16 +35,43 @@ export function OptionTile({
   locked?: string | null;
   isNew?: boolean;
   mythic?: boolean;
+  /** Told over the picture while the mouse rests on it, or a finger stays down (#326). */
+  about?: string | null;
   onPress: () => void;
   children: ReactNode;
 }) {
   const { colors } = useTheme();
   const press = usePressScale(0.95);
+  const [telling, setTelling] = useState(false);
+  const rest = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const tell = (after: number) => {
+    if (!about) return;
+    rest.current = setTimeout(() => setTelling(true), after);
+  };
+  const hush = () => {
+    if (rest.current) clearTimeout(rest.current);
+    setTelling(false);
+  };
+  useEffect(
+    () => () => {
+      if (rest.current) clearTimeout(rest.current);
+    },
+    [],
+  );
   const edge = worn ? colors.brand : mythic ? colors.mythic : colors.line;
   return (
     <Animated.View style={[press.style, { width }]}>
       <Pressable
         {...press.handlers}
+        onPressOut={() => {
+          press.handlers.onPressOut?.();
+          hush();
+        }}
+        onHoverIn={() => tell(HOVER_MS)}
+        onHoverOut={hush}
+        // Held down, it tells and is not chosen.
+        onLongPress={about ? () => tell(0) : undefined}
+        accessibilityHint={about ?? undefined}
         accessibilityRole="radio"
         accessibilityLabel={`${label}${isNew ? ', nouveau' : ''}${locked ? `, verrouillé : ${locked}` : ''}`}
         accessibilityState={{ checked: worn }}
@@ -55,6 +85,16 @@ export function OptionTile({
           style={{ height, width: width - 4 }}
         >
           {children}
+          {telling ? (
+            <View
+              pointerEvents="none"
+              className="absolute inset-x-1 bottom-0 rounded-xl border border-line bg-surface px-2 py-1.5"
+            >
+              <Text className="text-center font-body-medium text-xs leading-4 text-ink">
+                {about}
+              </Text>
+            </View>
+          ) : null}
         </View>
         <View className="justify-center px-1" style={{ height: NAME_HEIGHT }}>
           <Text

@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import { Fragment, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { Animated, Pressable, ScrollView, Text, View } from 'react-native';
 
-import { BadgeEmblem, TIER_LABELS, type Badge } from '@/features/badge';
+import { BadgeEmblem, titleDetail, type Badge } from '@/features/badge';
 import { CardSample } from '@/features/rating';
 import { useTheme } from '@/shared/theme';
 import { COLOURS, crestOf } from '@/shared/theme/cardArt';
@@ -29,16 +29,25 @@ import {
   isSetWorn,
   KINDS_OF,
   mythicSets,
+  titleGroups,
+  unlockedBy,
   wearingSet,
   type CardTitle,
   type Category,
   type Draft,
+  type TitleLevel,
 } from '../model/editor';
 import { NAME_HEIGHT, OptionTile } from './OptionTile';
 import { StarterEmblem } from './StarterEmblem';
 
 /** An option touched: what the line above the options says of it. */
-export type Told = { title: string; detail: string; locked: boolean };
+export type Told = {
+  title: string;
+  detail: string;
+  locked: boolean;
+  /** The badge's level, on a line of its own where there is room: the list says it too. */
+  note?: string;
+};
 
 /** A title to choose, with the badge it comes from. */
 export type TitleChoice = CardTitle & { badge: Badge | null };
@@ -61,6 +70,7 @@ export function OptionsPane({
   draft,
   rewards,
   titles,
+  level,
   player,
   wide,
   onPick,
@@ -70,6 +80,7 @@ export function OptionsPane({
   draft: Draft;
   rewards: readonly CardReward[];
   titles: readonly TitleChoice[];
+  level: TitleLevel | 'ALL';
   player: Player;
   wide: boolean;
   onPick: (draft: Draft, told: Told) => void;
@@ -164,6 +175,7 @@ export function OptionsPane({
         locked={reward.unlocked ? null : goal}
         isNew={reward.isNew}
         mythic={isMythicPiece(reward)}
+        about={reward.unlocked ? null : goal}
         onPress={() =>
           reward.unlocked
             ? onPick({ ...draft, look: wearing(draft.look, reward) }, told)
@@ -187,6 +199,7 @@ export function OptionsPane({
         <Titles
           draft={draft}
           titles={titles}
+          level={level}
           tile={tile}
           picture={picture}
           wide={wide}
@@ -214,6 +227,7 @@ export function OptionsPane({
             locked={set.unlocked ? null : set.goal}
             isNew={set.isNew}
             mythic
+            about={set.unlocked ? null : set.goal}
             onPress={() =>
               set.unlocked
                 ? onPick({ ...draft, look: wearingSet(draft.look, set) }, told)
@@ -350,10 +364,11 @@ function Swatch({ code }: { code: string }) {
   );
 }
 
-/** The titles I can show: none, my badges, the rarest first, then the atouts open to everyone. */
+/** The titles I can show by level, the rarest first (#326), then the ones open to everyone. */
 function Titles({
   draft,
   titles,
+  level,
   tile,
   picture,
   wide,
@@ -362,6 +377,7 @@ function Titles({
 }: {
   draft: Draft;
   titles: readonly TitleChoice[];
+  level: TitleLevel | 'ALL';
   tile: number;
   picture: number;
   wide: boolean;
@@ -371,6 +387,7 @@ function Titles({
   const { colors } = useTheme();
   const [parts, setParts] = useState(1);
   const count = parts * PART;
+  const groups = titleGroups(titles).filter((group) => level === 'ALL' || group.level === level);
   const more = count < titles.length;
   useEffect(() => {
     if (!more) return;
@@ -379,9 +396,9 @@ function Titles({
   }, [more, parts]);
 
   const emblem = Math.min(tile * 0.52, picture * 0.56);
-  const badges = titles.filter((title) => title.badge);
   const tileOf = (title: TitleChoice) => {
     const worn = draft.title?.value === title.value;
+    const why = title.badge ? unlockedBy(title.badge.reason) : 'Un titre ouvert à tous';
     return option(
       title.value,
       worn,
@@ -391,16 +408,14 @@ function Titles({
         height={picture}
         worn={worn}
         mythic={title.tier === 'MYTHIC'}
+        about={why}
         onPress={() =>
           onPick(
             { ...draft, title: plain(title) },
             {
               title: title.title,
-              detail: title.badge
-                ? title.tier
-                  ? `Badge ${TIER_LABELS[title.tier]}`
-                  : 'Badge'
-                : 'Un titre ouvert à tous',
+              detail: why ?? '',
+              note: title.badge ? titleDetail(title.tier) : undefined,
               locked: false,
             },
           )
@@ -414,7 +429,8 @@ function Titles({
       </OptionTile>,
     );
   };
-  const shown = titles.slice(0, count);
+  // The first titles of the list, whichever level they are of.
+  const shown = new Set(groups.flatMap((group) => group.titles).slice(0, count));
   return (
     <Fragment>
       {option(
@@ -432,11 +448,15 @@ function Titles({
           <Icon name="close" size={emblem * 0.6} color={colors['ink-muted']} />
         </OptionTile>,
       )}
-      {shown.filter((title) => title.badge).map(tileOf)}
-      {shown.some((title) => !title.badge) && badges.length > 0 ? (
-        <Heading wide={wide} title="Pour tous" />
-      ) : null}
-      {shown.filter((title) => !title.badge).map(tileOf)}
+      {groups.map((group) => {
+        const ready = group.titles.filter((title) => shown.has(title));
+        return ready.length > 0 ? (
+          <Fragment key={group.level}>
+            <Heading wide={wide} title={group.label} mythic={group.level === 'MYTHIC'} />
+            {ready.map(tileOf)}
+          </Fragment>
+        ) : null;
+      })}
       <Pressable
         accessibilityRole="link"
         accessibilityLabel="Voir tous les badges à débloquer"

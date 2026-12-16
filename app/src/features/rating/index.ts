@@ -12,6 +12,7 @@ export { CardSample } from './components/CardSample';
 export { PackCard } from './components/PackCard';
 export type { CardLook } from './model/cardSkin';
 export { ProgressPanel } from './components/ProgressPanel';
+export { useCardsPaused } from './model/cardMotion';
 export { formatRating } from './model/cardDisplay';
 export { HISTORY_PERIODS, type HistoryPeriod } from './model/cardPeriod';
 export { hasNews } from './model/cardNews';

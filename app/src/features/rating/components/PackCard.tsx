@@ -21,6 +21,7 @@ import { Avatar, FlipCard, Icon, Notice, type IconName, zoomFrom } from '@/share
 
 import { CardInkContext, useAccent } from './CardFrame';
 import { CardReverse, CardStage } from './CardStage';
+import { useCardsPaused } from '../model/cardMotion';
 import { cardSkin, type CardSkin } from '../model/cardSkin';
 import { cardAtout, footLabel, formatRating } from '../model/cardDisplay';
 import { DEFAULT_PERIOD, isOneMatch } from '../model/cardPeriod';
@@ -197,6 +198,8 @@ function Front({
 }) {
   const accent = useAccent();
   const { colors } = useTheme();
+  // #326: paused on this screen only.
+  const [paused] = useCardsPaused();
   const lines = radarLines(card);
   const stars = bestIndexes(lines);
   const title = cardAtout(card.atout);
@@ -218,7 +221,7 @@ function Front({
         {...look}
         value={formatRating(card.overallValue)}
         titled={title !== null}
-        animated={!still && card.look?.settings?.animated !== false}
+        animated={!still && !paused}
       >
         <View style={world}>
           {position || foot ? (

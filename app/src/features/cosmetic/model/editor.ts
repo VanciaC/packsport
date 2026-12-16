@@ -1,6 +1,6 @@
 /** The card editor (US-66, #319), without React: what can be changed, and what a change gives. */
 
-import type { BadgeFamily, BadgeTier } from '@/features/badge';
+import { TIER_LABELS, type BadgeFamily, type BadgeTier } from '@/features/badge';
 import { MYTHIC_SETS } from '@/shared/theme/cardArt';
 
 import { isWorn, wearing, type CardReward, type MyCardLook, type RewardKind } from './cardRewards';
@@ -37,6 +37,41 @@ export type CardTitle = {
   tier: BadgeTier | null;
   family: BadgeFamily | null;
 };
+
+/** Where a title stands in the list (#326): a level, a badge without levels, or open to everyone. */
+export type TitleLevel = BadgeTier | 'SINGLE' | 'FREE';
+
+/** The rarest first, like the badges; what takes nothing comes last. */
+const TITLE_LEVELS: readonly TitleLevel[] = [
+  'MYTHIC',
+  'LEGEND',
+  'DIAMOND',
+  'PLATINUM',
+  'GOLD',
+  'SILVER',
+  'BRONZE',
+  'SINGLE',
+  'FREE',
+];
+
+const titleLevel = ({ tier, family }: CardTitle): TitleLevel =>
+  family === null ? 'FREE' : (tier ?? 'SINGLE');
+
+/** My titles by level, without the levels I have nothing at. */
+export function titleGroups<T extends CardTitle>(
+  titles: readonly T[],
+): { level: TitleLevel; label: string; titles: T[] }[] {
+  return TITLE_LEVELS.map((level) => ({
+    level,
+    label: level === 'SINGLE' ? 'Sans niveau' : level === 'FREE' ? 'Pour tous' : TIER_LABELS[level],
+    titles: titles.filter((title) => titleLevel(title) === level),
+  })).filter((group) => group.titles.length > 0);
+}
+
+/** "Débloqué : tu as joué 10 matchs." from what the API says of a badge I have. */
+export function unlockedBy(reason: string | null | undefined): string | null {
+  return reason ? `Débloqué : ${reason.charAt(0).toLowerCase()}${reason.slice(1)}` : null;
+}
 
 /** My card as I am composing it. */
 export type Draft = { look: MyCardLook; title: CardTitle | null };

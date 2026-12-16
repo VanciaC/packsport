@@ -40,8 +40,8 @@ const GAP = 8;
 /**
  * One choice among many, as a list (#146): positions, atouts (there may be many once
  * achievements unlock them). Each row shows its label, an optional detail, and a round mark
- * on the right that fills with a tick when chosen; the chosen row is framed in the brand
- * colour. Read as a group of radio buttons.
+ * on the right that becomes a tick when chosen; the chosen row is filled with the brand colour
+ * (#326), like the options of `Segmented`. Read as a group of radio buttons.
  */
 export function ChoiceList<T extends string>({
   options,
@@ -201,51 +201,49 @@ function Row<T extends string>({
         accessibilityState={{ checked: selected, disabled }}
         disabled={disabled}
         onPress={onPress}
-        className={`flex-row items-center gap-3 rounded-xl border-2 px-4 ${
+        className={`flex-row items-center gap-3 rounded-xl border px-4 ${
           dense ? 'min-h-11 py-1.5' : 'min-h-14 py-2.5'
         } ${
           selected
-            ? 'border-brand bg-raised'
+            ? 'border-brand bg-brand'
             : option.featured
               ? 'border-highlight/40 bg-raised active:bg-surface'
-              : 'border-line bg-surface active:bg-raised'
+              : 'border-line bg-canvas hover:border-ink-muted active:bg-raised'
         } ${disabled ? 'opacity-60' : ''}`}
       >
-        {/* A bar on the left edge of the chosen row, as on a scoreboard line. */}
-        <View
-          className={`w-1 rounded-full ${dense ? 'h-6' : 'h-8'} ${selected ? 'bg-brand' : 'bg-line'}`}
-        />
         <View className="flex-1">
           <Text
             className={`font-display-bold uppercase tracking-wide ${dense ? 'text-base' : 'text-lg'} ${
-              selected ? 'text-brand' : 'text-ink'
+              selected ? 'text-on-brand' : 'text-ink'
             }`}
           >
             {option.label}
           </Text>
           {option.detail ? (
-            <Text className="font-body text-xs text-ink-muted">{option.detail}</Text>
+            <Text className={`font-body text-xs ${selected ? 'text-on-brand' : 'text-ink-muted'}`}>
+              {option.detail}
+            </Text>
           ) : null}
         </View>
         {option.aside}
         <View
-          className={`h-7 w-7 items-center justify-center rounded-full border-2 ${
-            selected ? 'border-brand' : 'border-line'
+          className={`h-6 w-6 items-center justify-center rounded-full ${
+            selected ? '' : 'border-2 border-line'
           }`}
         >
           <Animated.View
             style={{
               opacity: tick,
               transform: [{ scale: tick }],
-              width: 22,
-              height: 22,
-              borderRadius: 11,
+              width: 24,
+              height: 24,
+              borderRadius: 12,
               alignItems: 'center',
               justifyContent: 'center',
-              backgroundColor: colors.brand,
+              backgroundColor: colors['on-brand'],
             }}
           >
-            <Icon name="check" color={colors['on-brand']} size={14} strokeWidth={3} />
+            <Icon name="check" color={colors.brand} size={14} strokeWidth={3} />
           </Animated.View>
         </View>
       </Pressable>

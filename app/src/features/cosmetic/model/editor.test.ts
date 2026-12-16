@@ -8,7 +8,9 @@ import {
   shirtNumber,
   startHistory,
   surprise,
+  titleGroups,
   UNDO_MAX,
+  unlockedBy,
   wearingSet,
   type CardTitle,
   type Draft,
@@ -137,4 +139,33 @@ it('reads the number of a shirt', () => {
   expect(shirtNumber('n°10')).toBe(10);
   expect(shirtNumber('')).toBeNull();
   expect(shirtNumber('0')).toBeNull();
+});
+
+describe('my titles (#326)', () => {
+  const title = (value: string, tier: CardTitle['tier'], family: CardTitle['family']) => ({
+    value,
+    title: value,
+    tier,
+    family,
+  });
+
+  it('are grouped by level, the rarest first, the ones open to everyone last', () => {
+    const groups = titleGroups([
+      title('WALL', null, null),
+      title('SINGLE', null, 'COLLECTIVE'),
+      title('GOLD', 'GOLD', 'REGULARITY'),
+      title('LEGEND', 'LEGEND', 'PROGRESSION'),
+    ]);
+    expect(groups.map(({ label, titles }) => [label, titles[0]?.value])).toEqual([
+      ['Légende', 'LEGEND'],
+      ['Or', 'GOLD'],
+      ['Sans niveau', 'SINGLE'],
+      ['Pour tous', 'WALL'],
+    ]);
+  });
+
+  it('say how they were unlocked', () => {
+    expect(unlockedBy('Tu as joué 10 matchs.')).toBe('Débloqué : tu as joué 10 matchs.');
+    expect(unlockedBy(null)).toBeNull();
+  });
 });
