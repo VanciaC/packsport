@@ -4,6 +4,7 @@ import {
   emptyTierText,
   filterCounts,
   levelText,
+  profileShowcase,
   progressRatio,
   progressText,
   rarityText,
@@ -31,6 +32,32 @@ const badge = (change: Partial<Badge>): Badge => ({
   comment: null,
   share: null,
   ...change,
+});
+
+describe('the badges of a profile (#328)', () => {
+  const won = (code: string, tier: Badge['tier']) => badge({ code, tier, level: 1 });
+
+  it('puts the three rarest apart, then the others by level', () => {
+    const { featured, others } = profileShowcase([
+      won('A', null),
+      won('B', 'BRONZE'),
+      won('C', 'GOLD'),
+      won('D', 'LEGEND'),
+      won('E', 'BRONZE'),
+      won('F', 'DIAMOND'),
+      badge({ code: 'LOCKED' }),
+    ]);
+    expect(featured.map(({ code }) => code)).toEqual(['D', 'F', 'C']);
+    expect(others.map(({ tier, badges }) => [tier, badges.map(({ code }) => code)])).toEqual([
+      ['BRONZE', ['B', 'E']],
+      [null, ['A']],
+    ]);
+  });
+
+  it('has nothing more to show with three badges or fewer', () => {
+    expect(profileShowcase([won('A', null)]).others).toEqual([]);
+    expect(profileShowcase([])).toEqual({ featured: [], others: [] });
+  });
 });
 
 describe('progress (#56)', () => {
