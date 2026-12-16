@@ -24,13 +24,14 @@ public interface CardLooks {
      * @param aura        the light around the card (#317); none by default
      * @param ratingShape the plate behind the overall rating
      * @param ratingStyle how that plate is filled; by default it follows the card
+     * @param ratingNumber how the number itself is drawn (#336)
      */
     record CardLook(String background, String frame, String accent, String aura, String ratingShape,
-            String ratingStyle, CardSettings settings) {
+            String ratingStyle, String ratingNumber, CardSettings settings) {
 
         public static final String DEFAULT = "CLASSIC";
         public static final CardLook CLASSIC = new CardLook(DEFAULT, DEFAULT, DEFAULT, DEFAULT, DEFAULT, DEFAULT,
-                CardSettings.CLASSIC);
+                DEFAULT, CardSettings.CLASSIC);
     }
 
     /**
@@ -43,10 +44,14 @@ public interface CardLooks {
      *                    still anyway
      * @param shirtNumber written on the frame "Le Numéro 10", 1 to 99
      * @param teamColour1 the two colours of the aura "Couleurs de l'équipe", as {@code #RRGGBB}
+     * @param frameDyed   the frame takes the card's colour instead of its own metal (#336); without a
+     *                    colour picked, it changes nothing
+     * @param trend       the change of the rating is written on the card (#336)
      */
     record CardSettings(int opacity, boolean veil, boolean crest, boolean animated, int shirtNumber,
-            String teamColour1, String teamColour2) {
+            String teamColour1, String teamColour2, boolean frameDyed, boolean trend) {
 
-        public static final CardSettings CLASSIC = new CardSettings(90, true, true, true, 10, "#4F8BFF", "#FF3B5C");
+        public static final CardSettings CLASSIC = new CardSettings(90, true, true, true, 10, "#4F8BFF", "#FF3B5C",
+                false, true);
     }
 }

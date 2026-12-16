@@ -22,6 +22,7 @@ final class OwnedPieces {
                 kept(RewardKind.AURA, look, unlocked),
                 kept(RewardKind.RATING_SHAPE, look, unlocked),
                 kept(RewardKind.RATING_STYLE, look, unlocked),
+                kept(RewardKind.RATING_NUMBER, look, unlocked),
                 look.settings());
     }
 

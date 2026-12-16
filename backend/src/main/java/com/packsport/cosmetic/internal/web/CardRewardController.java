@@ -33,7 +33,7 @@ class CardRewardController {
     }
 
     /**
-     * @param kind    BACKGROUND, FRAME, ACCENT, AURA, RATING_SHAPE or RATING_STYLE
+     * @param kind    BACKGROUND, FRAME, ACCENT, AURA, RATING_SHAPE, RATING_STYLE or RATING_NUMBER
      * @param code    unique within its kind; CLASSIC for the piece every card starts with
      * @param goal    what it takes; a secret badge is not named until unlocked
      * @param measure how far you are, up to {@code target}: 3 badges of a family out of 5

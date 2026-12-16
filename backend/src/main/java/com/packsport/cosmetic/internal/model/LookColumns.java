@@ -27,6 +27,9 @@ class LookColumns {
     @Column(name = "rating_style", nullable = false)
     private String ratingStyle;
 
+    @Column(name = "rating_number", nullable = false)
+    private String ratingNumber;
+
     @Column(nullable = false)
     private int opacity;
 
@@ -48,6 +51,12 @@ class LookColumns {
     @Column(name = "team_colour_2", nullable = false)
     private String teamColour2;
 
+    @Column(name = "frame_dyed", nullable = false)
+    private boolean frameDyed;
+
+    @Column(nullable = false)
+    private boolean trend;
+
     /** Required by JPA. Not meant to be called by application code. */
     protected LookColumns() {
     }
@@ -59,6 +68,7 @@ class LookColumns {
         this.aura = look.aura();
         this.ratingShape = look.ratingShape();
         this.ratingStyle = look.ratingStyle();
+        this.ratingNumber = look.ratingNumber();
         CardSettings settings = look.settings();
         this.opacity = settings.opacity();
         this.veil = settings.veil();
@@ -67,10 +77,13 @@ class LookColumns {
         this.shirtNumber = settings.shirtNumber();
         this.teamColour1 = settings.teamColour1();
         this.teamColour2 = settings.teamColour2();
+        this.frameDyed = settings.frameDyed();
+        this.trend = settings.trend();
     }
 
     CardLook look() {
-        return new CardLook(background, frame, accent, aura, ratingShape, ratingStyle,
-                new CardSettings(opacity, veil, crest, animated, shirtNumber, teamColour1, teamColour2));
+        return new CardLook(background, frame, accent, aura, ratingShape, ratingStyle, ratingNumber,
+                new CardSettings(opacity, veil, crest, animated, shirtNumber, teamColour1, teamColour2, frameDyed,
+                        trend));
     }
 }

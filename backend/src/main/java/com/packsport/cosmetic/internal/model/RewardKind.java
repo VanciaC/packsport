@@ -13,7 +13,9 @@ public enum RewardKind {
     /** The light around the card (#317), each with its own movement. */
     AURA(CardLook::aura),
     RATING_SHAPE(CardLook::ratingShape),
-    RATING_STYLE(CardLook::ratingStyle);
+    RATING_STYLE(CardLook::ratingStyle),
+    /** The number of the overall rating (#336). */
+    RATING_NUMBER(CardLook::ratingNumber);
 
     private final Function<CardLook, String> piece;
 
