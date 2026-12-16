@@ -2,8 +2,15 @@ import { useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
 import { useTheme } from '@/shared/theme';
-import { cardArt, cardInk, COLOURS, SHIRT_COLOURS } from '@/shared/theme/cardArt';
-import { Segmented, Slider, TogglePill } from '@/shared/ui';
+import {
+  cardArt,
+  cardInk,
+  COLOURS,
+  LAYOUTS,
+  SHIRT_COLOURS,
+  type CardLayout,
+} from '@/shared/theme/cardArt';
+import { Icon, Segmented, Slider, TogglePill, type IconName } from '@/shared/ui';
 
 import type { CardSettings, MyCardLook } from '../model/cardRewards';
 import {
@@ -94,10 +101,15 @@ export function PieceSettings({
   }
   if (category === 'RATING') {
     return (
-      <View className="h-11 flex-row items-center">
+      <View className="h-11 flex-row items-center justify-between gap-3">
+        <LayoutChoice
+          value={settings.layout}
+          tint={tint}
+          onChange={(layout) => onChange({ layout })}
+        />
         <TogglePill
           icon="trend-up"
-          label="Montrer son évolution"
+          label="Évolution"
           tint={tint}
           value={settings.trend}
           onChange={(trend) => onChange({ trend })}
@@ -166,6 +178,53 @@ function ShirtNumber({ value, onChange }: { value: number; onChange: (value: num
   );
 }
 
+const PLACES: Record<CardLayout, { label: string; icon: IconName }> = {
+  PHOTO_LEFT: { label: 'Photo à gauche', icon: 'photo-left' },
+  PHOTO_CENTER: { label: 'Photo au milieu', icon: 'photo-center' },
+  PHOTO_RIGHT: { label: 'Photo à droite', icon: 'photo-right' },
+};
+
+/** Where the photo sits on top of the card (#338), each place drawn; the rating goes beside it. */
+function LayoutChoice({
+  value,
+  tint,
+  onChange,
+}: {
+  value: CardLayout;
+  tint: { fill: string; on: string };
+  onChange: (value: CardLayout) => void;
+}) {
+  const { colors } = useTheme();
+  return (
+    <View
+      accessibilityRole="radiogroup"
+      accessibilityLabel="Place de la photo"
+      className="flex-row rounded-full border-2 border-line bg-raised"
+    >
+      {LAYOUTS.map((place) => {
+        const chosen = place === value;
+        return (
+          <Pressable
+            key={place}
+            accessibilityRole="radio"
+            accessibilityLabel={PLACES[place].label}
+            aria-checked={chosen}
+            onPress={() => onChange(place)}
+            className="h-10 w-12 items-center justify-center rounded-full active:opacity-70"
+            style={chosen ? { backgroundColor: tint.fill } : undefined}
+          >
+            <Icon
+              name={PLACES[place].icon}
+              size={24}
+              color={chosen ? tint.on : colors['ink-muted']}
+            />
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
 const TEAM = ['teamColour1', 'teamColour2'] as const;
 
 /** The two colours of the team's aura: choose which one, then its colour. */
@@ -189,7 +248,7 @@ function TeamColours({
             key={which}
             accessibilityRole="radio"
             accessibilityLabel={`Couleur ${index + 1}`}
-            accessibilityState={{ checked: side === which }}
+            aria-checked={side === which}
             onPress={() => setSide(which)}
             className={`h-10 flex-row items-center gap-1.5 rounded-full px-2.5 ${side === which ? 'bg-raised' : ''}`}
           >
@@ -215,7 +274,7 @@ function TeamColours({
               key={value}
               accessibilityRole="radio"
               accessibilityLabel={name}
-              accessibilityState={{ checked: chosen }}
+              aria-checked={chosen}
               onPress={() => onChange({ [side]: value })}
               className="h-11 w-11 items-center justify-center"
             >

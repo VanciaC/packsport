@@ -266,8 +266,6 @@ const switchProps = ({
 }: Pick<SwitchProps, 'label' | 'value' | 'onChange'> & { disabled: boolean }) => ({
   accessibilityRole: 'switch' as const,
   accessibilityLabel: label,
-  accessibilityState: { checked: value, disabled },
-  // React Native Web does not read the state above.
   'aria-checked': value,
   disabled,
   onPress: () => onChange(!value),

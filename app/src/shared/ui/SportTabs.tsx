@@ -68,7 +68,7 @@ function TabBlock<T extends string>({
         <Pressable
           {...press.handlers}
           accessibilityRole="tab"
-          accessibilityState={{ selected: active }}
+          aria-selected={active}
           accessibilityLabel={tab.detail ? `${tab.label}, ${tab.detail}` : tab.label}
           onPress={onPress}
           className={`min-h-16 items-center justify-center rounded-md border-2 px-1 py-1.5 ${
@@ -108,7 +108,7 @@ function TabBlock<T extends string>({
       <Pressable
         {...press.handlers}
         accessibilityRole="tab"
-        accessibilityState={{ selected: active }}
+        aria-selected={active}
         accessibilityLabel={tab.detail ? `${tab.label}, ${tab.detail}` : tab.label}
         onPress={onPress}
         className={`min-h-14 justify-center rounded-md border-2 px-4 py-2 ${

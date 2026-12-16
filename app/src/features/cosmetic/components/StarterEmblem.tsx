@@ -10,7 +10,7 @@ import { STARTER_CREST, starterIcon } from '@/shared/theme/cardArt';
 export function StarterEmblem({ code, size }: { code: string; size: number }) {
   const { colors } = useTheme();
   return (
-    <Svg width={size} height={size * 1.15} viewBox="-2 -2 104 118" accessible={false}>
+    <Svg width={size} height={size * 1.15} viewBox="-2 -2 104 118" aria-hidden>
       <Path d={STARTER_CREST} fill={colors['ink-muted']} />
       <G transform="translate(50 56) scale(0.86) translate(-50 -56)">
         <Path d={STARTER_CREST} fill={colors.raised} />

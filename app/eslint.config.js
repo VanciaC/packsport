@@ -84,10 +84,36 @@ const themeColours = {
   },
 };
 
+/**
+ * React Native Web does not write these in the page: a screen reader would never hear of them
+ * (#338). The `aria-*` props work everywhere, phones included.
+ */
+const accessibility = {
+  files: ['src/**/*.tsx'],
+  rules: {
+    'react/forbid-component-props': [
+      'error',
+      {
+        forbid: [
+          {
+            propName: 'accessibilityState',
+            message: 'Not read on the web: use aria-checked, aria-selected, aria-expanded...',
+          },
+          {
+            propName: 'accessibilityValue',
+            message: 'Not read on the web: use aria-valuenow, aria-valuemin, aria-valuemax...',
+          },
+        ],
+      },
+    ],
+  },
+};
+
 module.exports = defineConfig([
   expoConfig,
   architecture,
   themeColours,
+  accessibility,
   {
     ignores: ['dist/*'],
   },

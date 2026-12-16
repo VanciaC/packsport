@@ -143,7 +143,7 @@ export function ColorPicker({
       <View accessibilityRole="radiogroup" className="flex-row flex-wrap gap-2">
         <Pressable
           accessibilityRole="radio"
-          accessibilityState={{ checked: value === null }}
+          aria-checked={value === null}
           accessibilityLabel="Aucune couleur"
           onPress={() => onChange(null)}
           className={`h-10 items-center justify-center rounded-full border-2 px-3 ${value === null ? 'border-brand' : 'border-line'}`}
@@ -157,7 +157,7 @@ export function ColorPicker({
             <Pressable
               key={code}
               accessibilityRole="radio"
-              accessibilityState={{ checked: selected }}
+              aria-checked={selected}
               accessibilityLabel={swatch.label}
               onPress={() => onChange(code)}
               style={{

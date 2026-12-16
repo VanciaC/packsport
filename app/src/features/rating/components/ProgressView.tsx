@@ -163,7 +163,7 @@ export function ProgressView({
             <Pressable
               key={metric.code}
               accessibilityRole="checkbox"
-              accessibilityState={{ checked: on }}
+              aria-checked={on}
               accessibilityLabel={`${metric.name} ${formatRating(point?.values[metric.code])}`}
               onPress={() => setSelection(toggleMetric(selection, metric.code))}
               className={`flex-row items-center gap-1.5 rounded-full border px-3 py-1.5 ${

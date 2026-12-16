@@ -3,10 +3,11 @@ import { useEffect, useRef, useState } from 'react';
 import {
   cardArt,
   cardBox,
+  cardTop,
+  onMatterReady,
   ORIGIN_X,
   ORIGIN_Y,
   paintSample,
-  RATING,
   WORLD_H,
   WORLD_W,
   type CardArt,
@@ -49,7 +50,10 @@ function loadPhoto(uri: string): Promise<HTMLImageElement | null> {
 
 /** The part of the card's world a sample shows: all of it, or the overall rating up close. */
 function view(art: CardArt, width: number, height: number, part: CardSampleProps['part']) {
-  if (part === 'rating') return { scale: width / 132, x: RATING.x, y: RATING.y };
+  if (part === 'rating') {
+    const { x, y, plate } = cardTop(art.layout).rating;
+    return { scale: width / (140 * plate), x, y };
+  }
   const box = cardBox(art);
   return {
     scale: Math.min(width / (box.width + 30), height / (box.height + 24)),
@@ -76,7 +80,13 @@ export function CardSample({
   const canvas = useRef<HTMLCanvasElement>(null);
   const [seen, setSeen] = useState(false);
   const [painted, setPainted] = useState(false);
-  const art = cardArt(look, badge);
+  // Up close, the rating at its largest, whatever its place on the card (#338).
+  const art = cardArt(
+    part === 'rating' && look
+      ? { ...look, settings: { ...look.settings, layout: 'PHOTO_RIGHT' } }
+      : look,
+    badge,
+  );
   const { scale, x, y } = view(art, width, height, part);
   const key = JSON.stringify([look, badge, face, mini]);
 
@@ -105,12 +115,18 @@ export function CardSample({
       }
       function paint() {
         if (!canvas.current) return;
-        paintSample(canvas.current, art, pixels, { ...face, photo, mini });
+        const whole = paintSample(canvas.current, art, pixels, { ...face, photo, mini });
+        // Some of it is still being prepared (#338): back in the queue once it is ready.
+        if (!whole) awaited = onMatterReady(start);
         setPainted(true);
       }
-      stop = () => waiting.delete(paint);
+      stop = () => {
+        waiting.delete(paint);
+        awaited();
+      };
     };
     let stop: () => void = () => undefined;
+    let awaited: () => void = () => undefined;
     void start();
     return () => {
       gone = true;

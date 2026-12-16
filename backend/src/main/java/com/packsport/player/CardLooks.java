@@ -47,11 +47,17 @@ public interface CardLooks {
      * @param frameDyed   the frame takes the card's colour instead of its own metal (#336); without a
      *                    colour picked, it changes nothing
      * @param trend       the change of the rating is written on the card (#336)
+     * @param layout      where the photo and the overall rating sit (#338)
      */
     record CardSettings(int opacity, boolean veil, boolean crest, boolean animated, int shirtNumber,
-            String teamColour1, String teamColour2, boolean frameDyed, boolean trend) {
+            String teamColour1, String teamColour2, boolean frameDyed, boolean trend, CardLayout layout) {
 
         public static final CardSettings CLASSIC = new CardSettings(90, true, true, true, 10, "#4F8BFF", "#FF3B5C",
-                false, true);
+                false, true, CardLayout.PHOTO_RIGHT);
+    }
+
+    /** Where the photo sits on top of the card; the overall rating takes the room beside it. */
+    enum CardLayout {
+        PHOTO_RIGHT, PHOTO_CENTER, PHOTO_LEFT
     }
 }

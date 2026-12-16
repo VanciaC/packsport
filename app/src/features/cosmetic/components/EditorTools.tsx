@@ -48,7 +48,6 @@ function Tool({
         {...press.handlers}
         accessibilityRole="button"
         accessibilityLabel={spoken}
-        accessibilityState={{ disabled }}
         disabled={disabled}
         onPress={onPress}
         className={`items-center justify-center gap-1 rounded-2xl hover:bg-raised active:bg-raised ${

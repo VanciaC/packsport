@@ -43,7 +43,7 @@ export { SideScroll } from './SideScroll';
 export { Slider } from './Slider';
 export { SportTabs, type SportTab } from './SportTabs';
 export { Stepper } from './Stepper';
-export { NATIVE_DRIVER, useReducedMotion } from './motion';
+export { NATIVE_DRIVER, PAGE_SPRING, useReducedMotion } from './motion';
 export { pageMotion, PageMotionContext, swipeTab, type TabParents } from './pageMotion';
 export { TabSwipeContext, useHoldTabSwipe } from './tabSwipe';
 export { TabSwipeArea } from './TabSwipeArea';

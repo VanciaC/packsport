@@ -3,6 +3,7 @@ import { View } from 'react-native';
 
 import {
   cardBox,
+  onMatterReady,
   ORIGIN_X,
   ORIGIN_Y,
   paintBack,
@@ -54,6 +55,7 @@ const sceneOf = ({
   ratingShape,
   ratingStyle,
   ratingNumber,
+  layout,
   crest,
 }: CardArt) =>
   JSON.stringify([
@@ -66,6 +68,7 @@ const sceneOf = ({
     ratingShape,
     ratingStyle,
     ratingNumber,
+    layout,
     crest,
   ]);
 
@@ -151,7 +154,13 @@ export function CardStage({
         position,
         band: titled,
       });
-    paint(performance.now() / 1000);
+    // Still, it is painted again once the parts that were not ready are (#338).
+    let awaited = () => {};
+    const settle = () => {
+      if (!paint(0)) awaited = onMatterReady(settle);
+    };
+    if (live) paint(performance.now() / 1000);
+    else settle();
     // The numbers were drawn with another font if the card's was not loaded yet.
     document.fonts?.ready.then(() => {
       if (!stopped && !live) paint(0);
@@ -160,6 +169,7 @@ export function CardStage({
       node.style.transform = '';
       return () => {
         stopped = true;
+        awaited();
       };
     }
 

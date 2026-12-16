@@ -36,6 +36,9 @@ export type IconName =
   | 'aura'
   | 'drop'
   | 'plate'
+  | 'photo-left'
+  | 'photo-center'
+  | 'photo-right'
   | 'crest'
   | 'spark'
   | 'heart'
@@ -52,6 +55,10 @@ const LINES: Partial<Record<IconName, string>> = {
   aura: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3M4.6 4.6l2.1 2.1M17.3 17.3l2.1 2.1M4.6 19.4l2.1-2.1M17.3 6.7l2.1-2.1',
   drop: 'M12 2.5s7 7.5 7 12a7 7 0 0 1-14 0c0-4.500 7-12 7-12z',
   plate: 'M4 5h17l-3 14H1zM10 9l-1 6M14 9l-1 6',
+  'photo-left': 'M4 3h16v18H4zM9 6.500a2 2 0 1 0 0 4 2 2 0 0 0 0-4M15.500 7v3M8 14h8M8 17.500h8',
+  'photo-center':
+    'M4 3h16v18H4zM12.500 6.500a2 2 0 1 0 0 4 2 2 0 0 0 0-4M7.500 6.500v2.500M8 14h8M8 17.500h8',
+  'photo-right': 'M4 3h16v18H4zM15 6.500a2 2 0 1 0 0 4 2 2 0 0 0 0-4M8.500 7v3M8 14h8M8 17.500h8',
   crest:
     'M12 2l8 3v7c0 5-4 8-8 10-4-2-8-5-8-10V5zM12 7.5l1.3 2.7 3 .4-2.2 2 .6 3-2.700-1.500-2.700 1.500.6-3-2.200-2 3-.4z',
   spark:

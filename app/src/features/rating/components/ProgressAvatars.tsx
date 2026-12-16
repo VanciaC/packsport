@@ -208,7 +208,7 @@ function PlayerTile({
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`${player.name}, ${state}`}
-        accessibilityState={{ selected: active }}
+        aria-selected={active}
         onPress={onPress}
         onHoverIn={() => onPeek(true)}
         onHoverOut={() => onPeek(false)}

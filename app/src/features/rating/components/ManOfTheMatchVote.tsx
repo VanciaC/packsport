@@ -220,7 +220,7 @@ function CandidateCard({
       <Pressable
         {...press.handlers}
         accessibilityRole="radio"
-        accessibilityState={{ checked: chosen, disabled }}
+        aria-checked={chosen}
         accessibilityLabel={`${name}, ${candidate.votes ?? 0} vote${(candidate.votes ?? 0) > 1 ? 's' : ''}${
           candidate.leader
             ? `, ${agree(candidate.sex, 'homme', 'femme')} du match pour l’instant`
@@ -334,7 +334,7 @@ function CandidateRow({
     >
       <Pressable
         accessibilityRole="radio"
-        accessibilityState={{ checked: chosen, disabled }}
+        aria-checked={chosen}
         accessibilityLabel={`${name}, ${votes} vote${votes > 1 ? 's' : ''}${
           candidate.leader ? ', en tête' : ''
         }`}

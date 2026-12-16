@@ -135,7 +135,7 @@ export function Segmented<T extends string>({
             key={option.value}
             accessibilityRole="radio"
             accessibilityLabel={spoken(option)}
-            accessibilityState={{ checked: selected, disabled }}
+            aria-checked={selected}
             disabled={disabled}
             onPress={() => onChange(option.value)}
             className={`min-h-9 min-w-0 flex-1 flex-row items-center justify-center gap-1.5 rounded-full ${
@@ -270,7 +270,7 @@ function ScrollingSegmented<T extends string>({
               key={option.value}
               accessibilityRole="radio"
               accessibilityLabel={spoken(option)}
-              accessibilityState={{ checked: selected, disabled }}
+              aria-checked={selected}
               disabled={disabled}
               onPress={() => onChange(option.value)}
               onLayout={(event) => {

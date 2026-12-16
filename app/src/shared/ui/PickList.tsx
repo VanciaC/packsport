@@ -45,7 +45,7 @@ export function PickList({
     <View>
       <Pressable
         accessibilityRole="button"
-        accessibilityState={{ expanded: open }}
+        aria-expanded={open}
         accessibilityLabel={`${label}, ${count}`}
         onPress={() => setOpen(!open)}
         className="flex-row items-center gap-3 rounded-xl border border-line bg-canvas px-3 py-3 active:opacity-80"

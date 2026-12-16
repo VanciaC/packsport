@@ -239,8 +239,8 @@ export function Screen({
         keyboardShouldPersistTaps="handled"
         // On the web, room for the scrollbar is kept even when the page fits: when something grows
         // past the end for a moment (a card turning over in 3D), the page does not narrow, reflow
-        // and shake.
-        className="[scrollbar-gutter:stable]"
+        // and shake. A page that never scrolls goes to the edge.
+        className={fill ? 'overflow-hidden' : '[scrollbar-gutter:stable]'}
       >
         {/* Styled inline: className is not applied to Animated views. */}
         <AnchorContext.Provider value={registry}>

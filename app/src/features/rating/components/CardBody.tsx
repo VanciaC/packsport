@@ -134,7 +134,7 @@ function SelfToggle({ shown, onToggle }: { shown: boolean; onToggle: () => void 
   return (
     <Pressable
       accessibilityRole="switch"
-      accessibilityState={{ checked: shown }}
+      aria-checked={shown}
       onPress={onToggle}
       className={`min-h-11 justify-center rounded-full border border-self px-4 ${
         shown ? 'bg-self' : 'bg-transparent'

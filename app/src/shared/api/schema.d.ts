@@ -1691,6 +1691,8 @@ export interface components {
       animated?: boolean;
       crest?: boolean;
       frameDyed?: boolean;
+      /** @enum {string} */
+      layout?: 'PHOTO_RIGHT' | 'PHOTO_CENTER' | 'PHOTO_LEFT';
       /** Format: int32 */
       opacity?: number;
       /** Format: int32 */
@@ -1704,6 +1706,8 @@ export interface components {
       animated?: boolean;
       crest?: boolean;
       frameDyed?: boolean;
+      /** @enum {string} */
+      layout?: 'PHOTO_RIGHT' | 'PHOTO_CENTER' | 'PHOTO_LEFT';
       /** Format: int32 */
       opacity?: number;
       /** Format: int32 */

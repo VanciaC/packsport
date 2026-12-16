@@ -180,7 +180,7 @@ function TickPlayers({ request, onClose }: { request: OpponentRequest; onClose: 
                     <Pressable
                       key={id}
                       accessibilityRole="checkbox"
-                      accessibilityState={{ checked: on }}
+                      aria-checked={on}
                       accessibilityLabel={member.displayName ?? ''}
                       onPress={() => toggle(id)}
                       className={`flex-row items-center gap-3 rounded-xl border px-3 py-2 ${

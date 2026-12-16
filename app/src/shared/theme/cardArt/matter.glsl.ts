@@ -8,10 +8,13 @@ export const VERTEX = 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}'
  * The living matter of the auras and backgrounds, computed for each pixel by the graphics card:
  * layers of smooth noise (`fb`) folded into fire, smoke, galaxies, water... `m` picks one, `t` is
  * the time, `k1` to `k3` the palette. It fades out before the edges of the drawing.
+ * <p>
+ * `m` is a constant, so each matter is a program of its own: the compiler drops all the others.
+ * As a variable, one program held the twenty of them and took the browser 12 s to prepare (#338).
  */
-export const FRAGMENT = `precision highp float;
+export const fragment = (m: number) => `precision highp float;
 uniform float t;
-uniform int m;
+const int m=${m};
 uniform vec3 k1;
 uniform vec3 k2;
 uniform vec3 k3;

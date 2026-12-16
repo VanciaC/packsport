@@ -54,6 +54,13 @@ it('asks for a colour first: without one there is nothing to dye the frame with'
 
 it('hides how my rating moves (#336)', async () => {
   const onChange = await renderSettings('RATING', LOOK);
-  await fireEvent.press(screen.getByRole('switch', { name: 'Montrer son évolution' }));
+  await fireEvent.press(screen.getByRole('switch', { name: 'Évolution' }));
   expect(onChange).toHaveBeenCalledWith({ trend: false });
+});
+
+it('puts my photo where I want it (#338)', async () => {
+  const onChange = await renderSettings('RATING', LOOK);
+  expect(screen.getByRole('radio', { name: 'Photo à droite' })).toBeChecked();
+  await fireEvent.press(screen.getByRole('radio', { name: 'Photo au milieu' }));
+  expect(onChange).toHaveBeenCalledWith({ layout: 'PHOTO_CENTER' });
 });

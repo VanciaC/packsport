@@ -1,13 +1,21 @@
 import { channels, ink, newCanvas, ORIGIN_X, ORIGIN_Y, WORLD_H, WORLD_W } from './canvas';
-import { FRAGMENT, SHADER_H, SHADER_W, VERTEX } from './matter.glsl';
+import { fragment, SHADER_H, SHADER_W, VERTEX } from './matter.glsl';
 import type { Ctx, Palette, Plate } from './types';
+
+/** A matter ready to be computed. */
+type Program = {
+  program: WebGLProgram;
+  t: WebGLUniformLocation | null;
+  k: (WebGLUniformLocation | null)[];
+};
 
 type Matter = {
   gl: WebGLRenderingContext;
   canvas: HTMLCanvasElement;
-  t: WebGLUniformLocation | null;
-  m: WebGLUniformLocation | null;
-  k: (WebGLUniformLocation | null)[];
+  /** Tells whether a program is ready without waiting for it, where the browser can. */
+  parallel: { COMPLETION_STATUS_KHR: number } | null;
+  /** By number: null while it is being prepared, or for good if it cannot be. */
+  programs: Map<number, Program | null>;
   /** Where an aura is cut out before it is laid on the card. */
   cut: HTMLCanvasElement;
 };
@@ -28,41 +36,89 @@ function createMatter(): Matter | null {
   });
   const gl = canvas.getContext('webgl', { alpha: true, premultipliedAlpha: true });
   if (!gl) return null;
-  const program = gl.createProgram();
-  for (const [type, source] of [
-    [gl.VERTEX_SHADER, VERTEX],
-    [gl.FRAGMENT_SHADER, FRAGMENT],
-  ] as const) {
-    const shader = gl.createShader(type);
-    if (!shader) return null;
-    gl.shaderSource(shader, source);
-    gl.compileShader(shader);
-    gl.attachShader(program, shader);
-  }
-  gl.linkProgram(program);
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return null;
-  gl.useProgram(program);
   // One triangle that covers the whole drawing.
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-  const position = gl.getAttribLocation(program, 'a');
-  gl.enableVertexAttribArray(position);
-  gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 0, 0);
+  gl.enableVertexAttribArray(0);
+  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
   return {
     gl,
     canvas,
-    t: gl.getUniformLocation(program, 't'),
-    m: gl.getUniformLocation(program, 'm'),
-    k: ['k1', 'k2', 'k3'].map((name) => gl.getUniformLocation(program, name)),
+    parallel: gl.getExtension('KHR_parallel_shader_compile'),
+    programs: new Map(),
     cut: newCanvas(SHADER_W, SHADER_H),
   };
 }
 
-/** Computes a matter into `matter.canvas`. */
-function compute({ gl, t: time, m: mode }: Matter, m: number, t: number) {
-  gl.uniform1f(time, t % 600);
-  gl.uniform1i(mode, m);
+/** Who painted a card without a matter that was not ready: told once it is. */
+const listeners = new Set<() => void>();
+
+/** Calls back at the next matter that gets ready. Gives what stops it. */
+export function onMatterReady(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+/** How often a program being prepared is looked at, in ms. */
+const CHECK = 40;
+
+/**
+ * Prepares the program of a matter. Asking for its result at once would hold the page until it is
+ * there (#338), so the browser is left to it, on its side, and asked now and then.
+ */
+function prepare(source: Matter, m: number) {
+  const { gl, parallel, programs } = source;
+  programs.set(m, null);
+  const program = gl.createProgram();
+  for (const [type, text] of [
+    [gl.VERTEX_SHADER, VERTEX],
+    [gl.FRAGMENT_SHADER, fragment(m)],
+  ] as const) {
+    const shader = gl.createShader(type);
+    if (!shader) return;
+    gl.shaderSource(shader, text);
+    gl.compileShader(shader);
+    gl.attachShader(program, shader);
+  }
+  gl.bindAttribLocation(program, 0, 'a');
+  gl.linkProgram(program);
+  const look = () => {
+    // Taken back meanwhile: the next painting starts again with another one.
+    if (matter !== source || gl.isContextLost()) return;
+    if (parallel && !gl.getProgramParameter(program, parallel.COMPLETION_STATUS_KHR)) {
+      setTimeout(look, CHECK);
+      return;
+    }
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return;
+    programs.set(m, {
+      program,
+      t: gl.getUniformLocation(program, 't'),
+      k: ['k1', 'k2', 'k3'].map((name) => gl.getUniformLocation(program, name)),
+    });
+    const told = [...listeners];
+    listeners.clear();
+    told.forEach((listener) => listener());
+  };
+  setTimeout(look, CHECK);
+}
+
+/** Computes a matter into `matter.canvas`; false when it is not ready: the card goes without. */
+function compute(source: Matter, m: number, t: number, palette?: Palette): boolean {
+  const ready = source.programs.get(m);
+  if (!ready) {
+    if (ready === undefined) prepare(source, m);
+    ink.missing = true;
+    return false;
+  }
+  const { gl } = source;
+  gl.useProgram(ready.program);
+  gl.uniform1f(ready.t, t % 600);
+  if (palette)
+    ready.k.forEach((uniform, i) =>
+      gl.uniform3fv(uniform, vivid(palette[Math.min(i, palette.length - 1)])),
+    );
   gl.drawArrays(gl.TRIANGLES, 0, 3);
+  return true;
 }
 
 const TEXTURES: Record<string, { canvas: HTMLCanvasElement; frame: number }> = {};
@@ -73,8 +129,8 @@ function live(m: number, t: number): HTMLCanvasElement {
   const texture = (TEXTURES[key] ??= { canvas: newCanvas(SHADER_W, SHADER_H), frame: -1 });
   const source = getMatter();
   if (texture.frame === ink.frame || !source) return texture.canvas;
+  if (!compute(source, m, t)) return texture.canvas;
   texture.frame = ink.frame;
-  compute(source, m, t);
   const c = texture.canvas.getContext('2d')!;
   c.globalCompositeOperation = 'source-over';
   c.globalAlpha = 1;
@@ -116,11 +172,7 @@ export function aura(
   strength: number,
 ) {
   const source = getMatter();
-  if (!source) return;
-  source.k.forEach((uniform, i) =>
-    source.gl.uniform3fv(uniform, vivid(p[Math.min(i, p.length - 1)])),
-  );
-  compute(source, m, t);
+  if (!source || !compute(source, m, t, p)) return;
   const cut = source.cut.getContext('2d')!;
   cut.globalCompositeOperation = 'copy';
   cut.drawImage(source.canvas, 0, 0);

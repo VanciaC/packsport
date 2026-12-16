@@ -19,12 +19,14 @@ export const ORIGIN_Y = 220;
 /**
  * What the drawing of one card sets for all that is drawn in it: one card is painted at a time.
  * `tint` colours a background, `dyed` says the player chose a colour of their own, and `frame`
- * counts the paintings, so a matter asked for twice in one is computed once.
+ * counts the paintings, so a matter asked for twice in one is computed once. `missing` says a matter
+ * was not ready yet (#338): a still card has to be painted again.
  */
-export const ink: { tint: Palette | null; dyed: boolean; frame: number } = {
+export const ink: { tint: Palette | null; dyed: boolean; frame: number; missing: boolean } = {
   tint: null,
   dyed: false,
   frame: 0,
+  missing: false,
 };
 
 export const newCanvas = (w: number, h: number) => {

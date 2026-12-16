@@ -124,7 +124,7 @@ function MonthHeader({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityState={{ expanded: open }}
+      aria-expanded={open}
       accessibilityLabel={`${month.label}, ${count} match${count > 1 ? 's' : ''}, ${win} victoire${win > 1 ? 's' : ''}, ${draw} nul${draw > 1 ? 's' : ''}, ${loss} défaite${loss > 1 ? 's' : ''}`}
       onPress={onPress}
       className="flex-row items-center gap-3 rounded-2xl border border-line bg-surface px-4 py-3 active:border-brand"

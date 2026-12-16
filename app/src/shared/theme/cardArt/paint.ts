@@ -23,6 +23,7 @@ import {
 import { crest } from './crest';
 import { EFFECTS } from './effects';
 import { BRIGHTEST_GROUND, cardInk, crestHeight, type CardArt } from './pieces';
+import { cardTop, type CardTop } from './layout';
 import { FIGURES } from './number';
 import { rating, type RatingPlace } from './rating';
 import { aura } from './shader';
@@ -32,13 +33,6 @@ import type { Ctx, FrameArt, Palette, Plate } from './types';
 /** When a still card is painted: a moment where every movement shows well. */
 const STILL_AT = 1.4;
 
-/** Where the photo and the title sit, in the card's world: the app lays the player's over them. */
-export const PHOTO = { x: 72, y: 141, r: 60 };
-/** The overall rating, beside the photo (#336): neither touches the other, nor the frame. */
-export const RATING = { x: -72, y: 97, high: 80, room: 108, inside: 54, plate: 1, tall: 0.88 };
-/** Under it: its change since the last time, then the position, higher when there is no change. */
-const TREND = { y: 169, half: 33, high: 20 };
-export const positionTop = (trend: boolean) => (trend ? 185 : 164);
 /**
  * A card in a list (#331), under 100 px wide: the photo and the rating fill it, its texts could not
  * be read.
@@ -47,6 +41,7 @@ const MINI = {
   photo: { x: 0, y: 318, r: 108 },
   rating: { x: -76, y: 122, high: 100, room: 112, inside: 54, plate: 1.18, tall: 1 },
 };
+/** Where the title sits, in the card's world: the app lays the player's over it. */
 export const BAND = { top: 294, bottom: 326, half: 97 };
 
 /** A very dark shade of a colour, for the ground of the card. */
@@ -212,7 +207,7 @@ function under(
   t: number,
   live: boolean,
   band: boolean | null,
-  photo = PHOTO,
+  photo: CardTop['photo'],
   shade: Shade | null = null,
 ) {
   const { frame: F, palette: p } = art;
@@ -273,8 +268,8 @@ function under(
   }
   if (shade) {
     // What is written up there has no veil behind it: a soft shadow of its own.
-    c.translate(RATING.x, shade.y);
-    c.scale(80, shade.r);
+    c.translate(shade.x, shade.y);
+    c.scale(shade.rx, shade.ry);
     const soft = c.createRadialGradient(0, 0, 0, 0, 0, 1);
     soft.addColorStop(0, 'rgba(5,8,24,.85)');
     soft.addColorStop(0.55, 'rgba(5,8,24,.7)');
@@ -286,7 +281,7 @@ function under(
   if (band !== null) portrait(c, art, band, photo);
 }
 
-type Shade = { y: number; r: number };
+type Shade = { x: number; y: number; rx: number; ry: number };
 
 /** The light of the bands and of the photo's ring, in the card's colour. */
 function bandLight(c: Ctx, art: CardArt, x: number, width: number) {
@@ -302,10 +297,10 @@ export const ARROW = 'M0 -5.5L6.2 5L0 2L-6.2 5Z';
 
 /** How much the rating went up or down (#336), on a band like the title's. */
 function trendBand(c: Ctx, art: CardArt, { up, text }: TrendMark) {
-  const { y, half, high } = TREND;
+  const { x: middle, y, half, high } = cardTop(art.layout).trend;
   const top = y - high / 2;
-  const left = RATING.x - half;
-  const right = RATING.x + half;
+  const left = middle - half;
+  const right = middle + half;
   c.save();
   c.shadowColor = 'rgba(3,5,16,.8)';
   c.shadowBlur = 7;
@@ -317,7 +312,7 @@ function trendBand(c: Ctx, art: CardArt, { up, text }: TrendMark) {
   c.textAlign = 'left';
   c.textBaseline = 'alphabetic';
   // The arrow and the number together in the middle.
-  const x = RATING.x - (c.measureText(text).width + 19) / 2;
+  const x = middle - (c.measureText(text).width + 19) / 2;
   c.fillText(text, x + 19, y + 6.5);
   c.translate(x + 7, y);
   if (!up) c.scale(1, -1);
@@ -332,7 +327,7 @@ export type TrendMark = { up: boolean; text: string };
 export const swayAt = (t: number) => ({ x: Math.cos(t * 0.6) * 2, y: Math.sin(t * 0.8) * 3.5 });
 
 /** The ring around the photo and the band under the title. */
-function portrait(c: Ctx, art: CardArt, band: boolean, photo: typeof PHOTO) {
+function portrait(c: Ctx, art: CardArt, band: boolean, photo: CardTop['photo']) {
   c.save();
   c.shadowColor = 'rgba(3,5,16,.85)';
   c.shadowBlur = 7;
@@ -362,7 +357,7 @@ function over(
   t: number,
   live: boolean,
   value: string,
-  ratingPlace: RatingPlace = RATING,
+  ratingPlace: RatingPlace,
   trend: TrendMark | null = null,
 ) {
   const { frame: F, metal: p } = art;
@@ -467,7 +462,8 @@ function reflection(c: Ctx, art: CardArt, R: Plate, t: number) {
 
 /**
  * One painting of a card at time `t` (in seconds), on the two canvases its texts stand between.
- * `live` false paints it still, without its moving parts.
+ * `live` false paints it still, without its moving parts. Gives false when a part of it was not
+ * ready (see `onMatterReady`): a still card has to be painted again.
  */
 export function paintCard(
   canvases: { under: HTMLCanvasElement; over: HTMLCanvasElement },
@@ -490,11 +486,20 @@ export function paintCard(
     /** The position is written under the rating. */
     position: boolean;
   },
-) {
+): boolean {
   ink.frame++;
-  const shade = trend ? { y: 184, r: 46 } : position ? { y: 176, r: 30 } : null;
-  under(ready(canvases.under, scale), art, scale, t, live, band, PHOTO, shade);
-  over(ready(canvases.over, scale), art, scale, t, live, value, RATING, trend);
+  ink.missing = false;
+  const top = cardTop(art.layout);
+  const { x, width } = top.position;
+  const rx = width * 0.6;
+  const shade = trend
+    ? { x, y: top.trend.y + 15, rx, ry: 46 }
+    : position
+      ? { x, y: top.position.bare + 12, rx, ry: 30 }
+      : null;
+  under(ready(canvases.under, scale), art, scale, t, live, band, top.photo, shade);
+  over(ready(canvases.over, scale), art, scale, t, live, value, top.rating, trend);
+  return !ink.missing;
 }
 
 /** What a small card shows of its player. */
@@ -510,20 +515,23 @@ export type SampleFace = {
 
 /**
  * A whole card on one canvas, still, to choose a piece from: the player's own, with what can be
- * read at that size, their photo, name, title and overall rating.
+ * read at that size, their photo, name, title and overall rating. Gives false like `paintCard`.
  */
 export function paintSample(
   canvas: HTMLCanvasElement,
   art: CardArt,
   scale: number,
   face: SampleFace,
-) {
+): boolean {
   ink.frame++;
+  ink.missing = false;
   const c = ready(canvas, scale);
-  const place = face.mini ? MINI.photo : PHOTO;
+  const top = cardTop(art.layout);
+  const place = face.mini ? MINI.photo : top.photo;
   under(c, art, scale, STILL_AT, false, face.title !== null && !face.mini, place);
   player(c, art, face, place);
-  over(c, art, scale, STILL_AT, false, face.value, face.mini ? MINI.rating : RATING);
+  over(c, art, scale, STILL_AT, false, face.value, face.mini ? MINI.rating : top.rating);
+  return !ink.missing;
 }
 
 const NAMES = 'BarlowCondensed_700Bold, sans-serif';
@@ -532,7 +540,7 @@ function player(
   c: Ctx,
   art: CardArt,
   { name, title, photo, mini }: SampleFace,
-  place: typeof PHOTO,
+  place: CardTop['photo'],
 ) {
   const write = (text: string, y: number, size: number, width: number, colour: string, x = 0) => {
     c.font = `${size}px ${NAMES}`;

@@ -90,7 +90,7 @@ function Row<T extends string>({
         {...press.handlers}
         accessibilityRole="radio"
         accessibilityLabel={option.detail ? `${option.label}, ${option.detail}` : option.label}
-        accessibilityState={{ checked: selected, disabled }}
+        aria-checked={selected}
         disabled={disabled}
         onPress={onPress}
         className={`flex-row items-center gap-3 rounded-xl border px-4 ${

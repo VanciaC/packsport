@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
-import { Platform, Pressable, ScrollView, Text, View } from 'react-native';
+import { Platform, Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import Svg, { Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 
 import { positionLabel } from '@/features/sport';
@@ -13,10 +13,8 @@ import {
   cardArt,
   cardBox,
   cardInk,
+  cardTop,
   crestOf,
-  PHOTO,
-  positionTop,
-  RATING,
   type CardArt,
   type CardBox,
 } from '@/shared/theme/cardArt';
@@ -44,6 +42,10 @@ type SignedRating = components['schemas']['SignedRatingResponse'];
 
 /** Before the card is measured: about a phone's. */
 const UNMEASURED = 358;
+/** Kept free above and below the card in a low window, in px: the page's bars (#338). */
+const AROUND = 150;
+/** The card gets no narrower for a low window: its texts stay readable, and the page scrolls. */
+const NARROWEST = 300;
 
 /**
  * The signers' scrollbar on the web: a 4 px rounded line without arrows, in room kept for it so
@@ -56,8 +58,8 @@ const FINE_SCROLLBAR =
  * The player card of "Mon Pack" (#281), a trading card that turns over. Its drawing (#317) is
  * `CardStage`'s: the frame, the background, the aura, the crest and the overall rating, in the
  * pieces the player picked. Its texts are here. The front: the rating with its change and the
- * position under it, the photo beside them (#336), the name and strong foot, the title (US-56, #307) and the six ratings once, the best one starred. A tap
- * anywhere, or a swipe left or right, turns it over. The back, without a title: fair-play, voters,
+ * position under it, the photo where the player wants it (#336, #338), the name and strong foot, the
+ * title (US-56, #307) and the six ratings once, the best one starred. A tap anywhere, or a swipe left or right, turns it over. The back, without a title: fair-play, voters,
  * matches rated, the signed ratings (US-58) on one match, or on "Mon Pack" over a period the
  * follow-up with tips (US-36), and the best match. On the web, Escape or a click beside the card
  * turns it back, like closing a dialog.
@@ -96,7 +98,10 @@ export function PackCard({
   );
   const box = cardBox(art);
   const [measured, setMeasured] = useState(UNMEASURED);
-  const width = given ?? measured;
+  const { height: windowHeight } = useWindowDimensions();
+  // As wide as its place, and no higher than the window: it is seen whole.
+  const highest = Math.max(NARROWEST, ((windowHeight - AROUND) * box.width) / box.height);
+  const width = given ?? Math.min(measured, Math.floor(highest));
   const scale = width / box.width;
   const frame = useRef<ComponentRef<typeof View>>(null);
 
@@ -122,38 +127,36 @@ export function PackCard({
     // The card is always a night one, whatever the player's theme: its drawings are.
     <ThemeScope scheme="dark">
       <CardInkContext.Provider value={cardInk(art)}>
-        <View
-          ref={frame}
-          style={given ? { width: given } : undefined}
-          onLayout={(event) => setMeasured(event.nativeEvent.layout.width || UNMEASURED)}
-        >
-          <FlipCard
-            flipped={flipped}
-            onFlip={setFlipped}
-            lit={false}
-            front={
-              <Front
-                card={card}
-                look={{ art, skin, scale }}
-                box={box}
-                still={flipped}
-                onFlip={() => setFlipped(true)}
-              />
-            }
-            back={
-              <CardReverse art={art} skin={skin} scale={scale}>
-                <Back
+        <View onLayout={(event) => setMeasured(event.nativeEvent.layout.width || UNMEASURED)}>
+          <View ref={frame} style={{ width, alignSelf: 'center' }}>
+            <FlipCard
+              flipped={flipped}
+              onFlip={setFlipped}
+              lit={false}
+              front={
+                <Front
                   card={card}
-                  best={best}
-                  ownCard={ownCard}
-                  followUp={followUp}
+                  look={{ art, skin, scale }}
                   box={box}
-                  scale={scale}
-                  onFlip={() => setFlipped(false)}
+                  still={flipped}
+                  onFlip={() => setFlipped(true)}
                 />
-              </CardReverse>
-            }
-          />
+              }
+              back={
+                <CardReverse art={art} skin={skin} scale={scale}>
+                  <Back
+                    card={card}
+                    best={best}
+                    ownCard={ownCard}
+                    followUp={followUp}
+                    box={box}
+                    scale={scale}
+                    onFlip={() => setFlipped(false)}
+                  />
+                </CardReverse>
+              }
+            />
+          </View>
         </View>
       </CardInkContext.Provider>
     </ThemeScope>
@@ -216,6 +219,8 @@ function Front({
       : overallTrend(card.overallValue, card.overallChange, card.period ?? DEFAULT_PERIOD);
   const mark = trend?.change ? { up: trend.tone === 'up', text: trend.change } : null;
   const at = placed(box);
+  // Where they chose to put their photo (#338).
+  const top = cardTop(look.art.layout);
   const world = {
     width: box.width,
     height: box.height,
@@ -237,7 +242,11 @@ function Front({
           {position ? (
             <View
               className="items-center"
-              style={at(RATING.x - 68, positionTop(mark !== null), 136)}
+              style={at(
+                top.position.x - top.position.width / 2,
+                mark ? top.position.top : top.position.bare,
+                top.position.width,
+              )}
             >
               <Text
                 numberOfLines={1}
@@ -248,11 +257,17 @@ function Front({
             </View>
           ) : null}
 
-          <View style={at(PHOTO.x - PHOTO.r + 2, PHOTO.y - PHOTO.r + 2, 2 * PHOTO.r - 4)}>
+          <View
+            style={at(
+              top.photo.x - top.photo.r + 2,
+              top.photo.y - top.photo.r + 2,
+              2 * top.photo.r - 4,
+            )}
+          >
             <Avatar
               name={name}
               photoUri={apiUrl(card.photoUrl)}
-              size={2 * PHOTO.r - 4}
+              size={2 * top.photo.r - 4}
               ringColor="transparent"
             />
           </View>
@@ -371,8 +386,12 @@ function Front({
               : formatRating(card.overallValue)
           }${trend && trend.tone !== 'none' ? `, ${trend.spoken.toLowerCase()}` : ''}`}
           style={[
-            at(RATING.x - RATING.room / 2, RATING.y - RATING.high / 2, RATING.room),
-            { height: RATING.high },
+            at(
+              top.rating.x - top.rating.room / 2,
+              top.rating.y - top.rating.high / 2,
+              top.rating.room,
+            ),
+            { height: top.rating.high },
           ]}
         />
       </View>
@@ -536,7 +555,7 @@ function BackTabs({
           <Pressable
             key={item.value}
             accessibilityRole="tab"
-            accessibilityState={{ selected }}
+            aria-selected={selected}
             accessibilityLabel={
               item.count === undefined ? item.label : `${item.label}, ${item.count} signées`
             }

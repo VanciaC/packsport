@@ -620,7 +620,7 @@ function TeamChoice({
   return (
     <Pressable
       accessibilityRole="radio"
-      accessibilityState={{ checked: selected }}
+      aria-checked={selected}
       accessibilityLabel={label}
       onPress={onPress}
       className={`min-h-14 flex-row items-center gap-3 px-3 py-2 ${first ? '' : 'border-t border-line'} ${
