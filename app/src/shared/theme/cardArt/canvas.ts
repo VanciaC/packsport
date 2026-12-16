@@ -2,7 +2,6 @@ import type { Ctx, EdgePoint, FrameArt, Palette, Point } from './types';
 
 /** The fonts of the app (see fonts.ts), with what stands in for them until they are loaded. */
 export const DISPLAY = 'BarlowCondensed_800ExtraBold, Impact, sans-serif';
-export const NUMBERS = 'SairaCondensed_900Black, BarlowCondensed_800ExtraBold, Impact, sans-serif';
 
 export const steps = (n: number) => [...Array(n).keys()];
 

@@ -216,6 +216,7 @@ class MyPlayingProfileApiIntegrationTest {
 
         assertThat(chosen).hasStatus(HttpStatus.NO_CONTENT);
         assertThat(card()).bodyJson().extractingPath("$.atout").isEqualTo("Le mur");
+        assertThat(card()).bodyJson().extractingPath("$.atoutCode").isEqualTo("WALL");
     }
 
     @Test

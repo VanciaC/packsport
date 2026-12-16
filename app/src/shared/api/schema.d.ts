@@ -2079,6 +2079,7 @@ export interface components {
       anonymousWaiting?: boolean;
       atout?: string;
       atoutBadge?: string;
+      atoutCode?: string;
       atoutFamily?: string;
       atoutTier?: string;
       categories?: components['schemas']['CategoryResponse'][];
@@ -2177,6 +2178,7 @@ export interface components {
     PublicCardResponse: {
       atout?: string;
       atoutBadge?: string;
+      atoutCode?: string;
       atoutFamily?: string;
       atoutTier?: string;
       categories?: components['schemas']['CategoryResponse'][];

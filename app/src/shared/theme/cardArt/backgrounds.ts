@@ -1,5 +1,7 @@
 import {
   DISPLAY,
+  ink,
+  NAVY,
   steps,
   TAU,
   noise,
@@ -255,11 +257,13 @@ export const BACKGROUNDS: Record<string, BackgroundArt> = {
   CLASSIC: {
     draw(c: Ctx, t: number, f: FrameArt & { col: string }) {
       const g = c.createLinearGradient(0, -20, 0, 600);
-      g.addColorStop(0, '#26356F');
-      g.addColorStop(0.55, '#16204A');
+      // In the player's colour when they chose one, else night blue.
+      g.addColorStop(0, ink.dyed ? mix(NAVY, f.col, 0.42) : '#26356F');
+      g.addColorStop(0.55, ink.dyed ? mix(NAVY, f.col, 0.2) : '#16204A');
       g.addColorStop(1, '#0B1230');
       c.fillStyle = g;
       c.fillRect(-200, -20, 400, 640);
+      if (f.plain) return;
       c.fillStyle = tintedAlpha(f.col, 0.07);
       c.fill(path('M-200 60L200 -60V60L-200 180Z'));
       c.fill(path('M-200 210L200 90V120L-200 240Z'));

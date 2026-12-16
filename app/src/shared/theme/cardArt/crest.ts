@@ -1,8 +1,25 @@
 import { DISPLAY, dot, HOLO, holoGradient, line, mix, NAVY, path, steps, WHITE } from './canvas';
+import { STARTER, STARTER_CREST, starterIcon } from './starters';
 import type { Ctx, FrameArt, Palette } from './types';
 
-/** The badge the card's title comes from (#307): its family and the level reached. */
-export type CrestBadge = { family: string; tier: string | null };
+/**
+ * The badge the card's title comes from (#307): its family and the level reached. A title open to
+ * everyone has none: its family is `STARTER`, and `code` says which one it is (#325).
+ */
+export type CrestBadge = { family: string; tier: string | null; code?: string | null };
+
+/** What a card's title gives its crest; null without a title. */
+export function crestOf(title: {
+  title?: string | null;
+  family?: string | null;
+  tier?: string | null;
+  code?: string | null;
+}): CrestBadge | null {
+  if (!title.title?.trim()) return null;
+  return title.family
+    ? { family: title.family, tier: title.tier ?? null }
+    : { family: STARTER, tier: null, code: title.code ?? null };
+}
 
 /** The metal of each level, light to dark. */
 const METALS: Record<string, string[]> = {
@@ -112,7 +129,10 @@ export function crest(
     else if (F.num) number(c, shirtNumber, p, y);
     return;
   }
-  const E = FAMILIES[badge.family] ?? FAMILIES.SECRET,
+  const E =
+      badge.family === STARTER
+        ? { e: STARTER_CREST, i: starterIcon(badge.code) }
+        : (FAMILIES[badge.family] ?? FAMILIES.SECRET),
     // A badge without levels wears the card's own metal.
     R = badge.tier && METALS[badge.tier],
     n = TIERS.indexOf(badge.tier ?? ''),

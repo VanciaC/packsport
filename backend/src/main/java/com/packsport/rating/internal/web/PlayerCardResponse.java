@@ -31,6 +31,8 @@ import java.util.UUID;
  * @param strongFoot RIGHT, LEFT or BOTH (US-03); null if the player picked none or hides it
  * @param atout the title of the atout the player shows (US-56), e.g. "Le mur", or of a badge (#307),
  *              e.g. "Phénomène"; null if none or hidden
+ * @param atoutCode #325: the code of that title, e.g. WALL or badge:PEAK: an atout open to everyone has
+ *              no badge, its crest is drawn from this code; null without a title
  * @param atoutTier #307: the tier of that badge, BRONZE to LEGEND or MYTHIC, for the card to look as rare;
  *              null for an atout or a badge with a single level
  * @param atoutBadge #317: the code of that badge, and its family, to draw its crest; null for an atout
@@ -72,6 +74,7 @@ record PlayerCardResponse(
         List<CategoryResponse> categories,
         FairPlayResponse fairPlay,
         String atout,
+        String atoutCode,
         String atoutTier,
         String atoutBadge,
         String atoutFamily,
@@ -145,7 +148,7 @@ record PlayerCardResponse(
                 card.player().photoUrl(), card.player().cardPosition(card.sportCode()),
                 card.player().cardStrongFoot(), card.player().guest(), card.sportCode(), card.period(), card.periodStart(),
                 card.ratedBy(), card.matchesRated(), cardRating(card.overall()), raw(card.overall()),
-                cardRating(card.overallChange()), categories, fairPlay, card.atout(), card.atoutTier(),
+                cardRating(card.overallChange()), categories, fairPlay, card.atout(), card.atoutCode(), card.atoutTier(),
                 card.atoutBadge(), card.atoutFamily(),
                 card.matchesPlayed(),
                 totals(card.statTotals()),

@@ -156,6 +156,7 @@ public class PlayerCardService {
             return new PlayerCard(profile, sport.code(), period, selection.periodStart(), ratedBy, matchesRated,
                     overall, RatingCalculator.change(overall, earlier.summary().overall()), categories, fairPlay,
                     title.map(BadgeTitles.BadgeTitle::title).orElse(null),
+                    title.map(_ -> profile.cardAtout(sport.code())).orElse(null),
                     title.map(BadgeTitles.BadgeTitle::tier).orElse(null),
                     title.map(BadgeTitles.BadgeTitle::code).orElse(null),
                     title.map(BadgeTitles.BadgeTitle::family).orElse(null), played.size(), statTotals(sport, played),

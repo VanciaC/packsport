@@ -120,6 +120,17 @@ class CardRewardApiIntegrationTest {
         assertThat(get(alice, REWARDS)).bodyJson().extractingPath("$.look.frame").isEqualTo("SILVER");
     }
 
+    /** #325: the default frame is plain, "La Classique" comes with the first match. */
+    @Test
+    void theFirstMatchUnlocksTheClassicFrame() {
+        assertThat(change(alice, "CLASSIC", "ORIGINAL", "CLASSIC")).hasStatus(HttpStatus.BAD_REQUEST);
+
+        unlock(alice, "FIRST_MATCH", 1);
+
+        assertThat(change(alice, "CLASSIC", "ORIGINAL", "CLASSIC")).hasStatus(HttpStatus.NO_CONTENT);
+        assertThat(get(bob, card("/api/players/"))).bodyJson().extractingPath("$.look.frame").isEqualTo("ORIGINAL");
+    }
+
     @Test
     void aLockedOrUnknownPieceIsRefused() {
         unlock(alice, "MATCHES", 3);
@@ -154,7 +165,7 @@ class CardRewardApiIntegrationTest {
     @Test
     void everyRewardSaysWhatItTakes() {
         List<String> goals = JsonPath.read(body(get(alice, REWARDS)), "$.rewards[*].goal");
-        assertThat(goals).hasSize(77).allSatisfy(goal -> assertThat(goal).isNotBlank());
+        assertThat(goals).hasSize(78).allSatisfy(goal -> assertThat(goal).isNotBlank());
     }
 
     private void unlock(String player, String code, int level) {

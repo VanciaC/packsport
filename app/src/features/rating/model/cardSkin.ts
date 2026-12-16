@@ -84,8 +84,17 @@ export const BACKGROUNDS: Record<string, CardBackgroundLook> = {
 
 /** Each metal sharper and brighter than the one before, bronze to legend. */
 export const FRAMES: Record<string, CardFrameLook> = {
-  // The card of "Mon Pack" as it has been since #281.
+  // Where every card starts: plain (#325).
   CLASSIC: {
+    className: 'border-2 border-line bg-surface',
+    inner: 'border border-transparent',
+    radius: 24,
+    glow: null,
+    gems: null,
+    reveal: { light: 'silver', rays: 12, sparks: 18 },
+  },
+  // "La Classique", the card everyone had before.
+  ORIGINAL: {
     className: 'border-2 border-highlight/60 bg-surface',
     inner: 'border border-highlight/20',
     radius: 24,
