@@ -38,7 +38,7 @@ public record CardReward(RewardKind kind, String code, String title, Condition c
      * keep their code and what they take, so nobody loses one (#317).
      */
     public static final List<CardReward> CATALOGUE = Stream.of(backgrounds(), frames(), accents(), auras(),
-            ratingShapes(), ratingStyles()).flatMap(List::stream).toList();
+            ratingShapes(), ratingStyles(), ratingNumbers()).flatMap(List::stream).toList();
 
     private static List<CardReward> backgrounds() {
         return of(RewardKind.BACKGROUND, pieces -> pieces
@@ -142,6 +142,16 @@ public record CardReward(RewardKind kind, String code, String title, Condition c
                 .add("GLASS", "Verre", new Always())
                 .add("HOLOGRAPHIC", "Holographique", new FirstAt(Metal.MYTHIC))
                 .add("FEAT_NIGHT", "Nuit d’exploit", new FirstAt(Metal.MYTHIC)));
+    }
+
+    /** The number of the overall rating (#336), from the first one within reach to the hardest. */
+    private static List<CardReward> ratingNumbers() {
+        return of(RewardKind.RATING_NUMBER, pieces -> pieces
+                .add(CardLook.DEFAULT, "Classique", new Always())
+                .add("TWO_TONE", "Bicolore", new BadgeAt("MATCHES", Metal.BRONZE))
+                .add("FLOCKED", "Floqué", new BadgeAt("GOALS", Metal.SILVER))
+                .add("RELIEF", "Relief", new SeveralAt(3, Metal.GOLD, null))
+                .add("METAL", "Métal du cadre", new SeveralAt(5, Metal.PLATINUM, null)));
     }
 
     private static Condition eitherFeat(String feat, String other) {

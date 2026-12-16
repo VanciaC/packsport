@@ -1,6 +1,5 @@
 import {
   alpha,
-  DISPLAY,
   dot,
   HOLO,
   holoGradient,
@@ -14,6 +13,7 @@ import {
   TAU,
   WHITE,
 } from './canvas';
+import { writeNumber } from './number';
 import type { CardArt } from './pieces';
 import type { Ctx, Drawer, EffectName, Palette } from './types';
 
@@ -149,47 +149,21 @@ const MYTHIC_EFFECTS: Partial<Record<EffectName, (Drawer | null)[]>> = {
   ],
 };
 
-/** The room for the number on each plate, inside its rim: it never sticks out (#325). */
-const ROOM: Record<string, number> = { CLASSIC: 80, SHIELD: 76, HEXAGON: 78, MEDAL: 76, NONE: 104 };
+/** Where the rating stands on a card, in its world, and how large. */
+export type RatingPlace = {
+  x: number;
+  y: number;
+  /** The height of the digits and the width of the number, without a plate. */
+  high: number;
+  room: number;
+  /** The height of the digits on a plate, how large it is, and the taller shapes next to it. */
+  inside: number;
+  plate: number;
+  tall: number;
+};
 
-/** The number, in the letters of the card: straight, with a thin dark edge to stand off the plate. */
-function writeNumber(
-  c: Ctx,
-  value: string,
-  room: number,
-  { top, low, edge }: { top: string; low: string; edge: string | null },
-) {
-  c.save();
-  if (!/\d/.test(value)) {
-    // No rating yet: a plain dash.
-    c.fillStyle = top;
-    c.beginPath();
-    c.roundRect(-18, -4, 36, 8, 4);
-    c.fill();
-    c.restore();
-    return;
-  }
-  c.font = `68px ${DISPLAY}`;
-  c.textAlign = 'center';
-  c.textBaseline = 'alphabetic';
-  c.lineJoin = 'round';
-  const { width, actualBoundingBoxAscent: height } = c.measureText(value);
-  const fit = Math.min(1, room / width);
-  c.scale(fit, fit);
-  // In the middle by the height of the digits, not of the line.
-  const y = height / 2;
-  if (edge) {
-    c.lineWidth = 7;
-    c.strokeStyle = edge;
-    c.strokeText(value, 0, y);
-  }
-  const g = c.createLinearGradient(0, -y, 0, y);
-  g.addColorStop(0, top);
-  g.addColorStop(1, low);
-  c.fillStyle = g;
-  c.fillText(value, 0, y);
-  c.restore();
-}
+/** The room for the number on each plate, inside its rim: it never sticks out (#325). */
+const ROOM: Record<string, number> = { CLASSIC: 80, SHIELD: 76, HEXAGON: 78, MEDAL: 76 };
 
 const stops = (g: CanvasGradient, list: [number, string][]) => {
   list.forEach(([at, colour]) => g.addColorStop(at, colour));
@@ -198,10 +172,18 @@ const stops = (g: CanvasGradient, list: [number, string][]) => {
 
 /**
  * The overall rating, above everything else. Its plate is forged like the crest (#325): the metal of
- * the frame around a night in the card's colours, so it belongs to the card it stands on. `zoom`:
- * larger on a card of a list, where it would be too small to read (#331).
+ * the frame around a night in the card's colours, so it belongs to the card it stands on. `lean`:
+ * how far it slides as the card sways (#336), since it is on a plane of its own in front of it.
  */
-export function rating(c: Ctx, art: CardArt, value: string, t: number, lv: boolean, zoom = 1) {
+export function rating(
+  c: Ctx,
+  art: CardArt,
+  value: string,
+  t: number,
+  lv: boolean,
+  place: RatingPlace,
+  lean = { x: 0, y: 0 },
+) {
   const p = art.palette;
   const style =
     art.ratingStyle === 'CLASSIC' ? (art.mythic ? 'FEAT_NIGHT' : 'NIGHT') : art.ratingStyle;
@@ -209,15 +191,20 @@ export function rating(c: Ctx, art: CardArt, value: string, t: number, lv: boole
   const q = path(SHAPES[art.ratingShape] ?? SHAPES.CLASSIC);
   const effects = rare ? art.ratingFx && MYTHIC_EFFECTS[art.ratingFx] : RATING_EFFECTS[art.fx];
   const time = lv ? t : 1.4;
-  const size = (lv ? 1 + 0.02 * Math.sin(t * 2.4) : 1) * (rare ? 1.06 : 1) * zoom;
+  const pixels = c.getTransform().a;
+  const tall = art.ratingShape !== 'CLASSIC' && art.ratingShape !== 'NONE';
+  const plate = art.ratingShape === 'NONE' ? 1 : place.plate * (tall ? place.tall : 1);
+  const size = (lv ? 1 + 0.02 * Math.sin(t * 2.4) : 1) * (rare && !tall ? 1.06 : 1) * plate;
   const beside = (side: 0 | 1) => {
     if (!lv || !effects) return;
     c.save();
+    // Within the frame, like the rest.
+    c.scale(0.62, 0.7);
     effects[side]?.(c, t, art.glow);
     c.restore();
   };
   c.save();
-  c.translate(-124, 96);
+  c.translate(place.x + lean.x, place.y + lean.y);
   c.scale(size, size);
   c.lineJoin = 'round';
   if (rare) {
@@ -324,16 +311,11 @@ export function rating(c: Ctx, art: CardArt, value: string, t: number, lv: boole
   }
   beside(1);
 
-  const room = ROOM[art.ratingShape] ?? ROOM.CLASSIC;
   const bare = art.ratingShape === 'NONE';
-  if (style === 'PLAIN' && !bare) writeNumber(c, value, room, { top: NAVY, low: NAVY, edge: null });
-  else if (style === 'HOLOGRAPHIC' && !bare)
-    writeNumber(c, value, room, { top: WHITE, low: '#E4DCFF', edge: '#1B1559' });
-  else
-    writeNumber(c, value, room, {
-      top: WHITE,
-      low: rare ? '#CDBBFF' : mix(p[0], WHITE, 0.45),
-      edge: bare ? '#060918' : null,
-    });
+  // Inside its plate, with a margin: it never sticks out of it.
+  const within = bare
+    ? { high: place.high, room: place.room }
+    : { high: place.inside, room: (ROOM[art.ratingShape] ?? ROOM.CLASSIC) * 0.9 };
+  writeNumber(c, value, art, within, { t, live: lv, pixels: pixels * plate });
   c.restore();
 }

@@ -1,7 +1,19 @@
 export { ORIGIN_X, ORIGIN_Y, WORLD_H, WORLD_W } from './canvas';
 export { crestOf, type CrestBadge } from './crest';
 export { STARTER_CREST, starterIcon } from './starters';
-export { BAND, paintBack, paintCard, paintSample, PHOTO, type SampleFace } from './paint';
+export {
+  ARROW,
+  BAND,
+  paintBack,
+  paintCard,
+  paintSample,
+  PHOTO,
+  positionTop,
+  RATING,
+  swayAt,
+  type SampleFace,
+  type TrendMark,
+} from './paint';
 export {
   AURAS,
   BACKGROUND_LIGHTS,

@@ -952,20 +952,19 @@ function TeammateForm({
           />
         ))}
       </View>
-      <View
-        className={`gap-0.5 rounded-xl border border-line px-3 py-2 ${resting ? 'opacity-40' : ''}`}
-      >
+      <View className={resting ? 'opacity-40' : ''}>
         <Toggle
+          icon="pencil"
           label="Signer ma note"
+          detail={
+            signed
+              ? `${name} verra ton nom et ta note.`
+              : `Anonyme : ${name} ne saura pas que c’est toi.`
+          }
           value={signed}
           onChange={setSigned}
           disabled={sending || locked}
         />
-        <Text className="font-body text-xs text-ink-muted">
-          {signed
-            ? `${name} verra ton nom et ta note.`
-            : `Anonyme : ${name} ne saura pas que c’est toi.`}
-        </Text>
       </View>
       {error ? <Notice tone="error" message={error} /> : null}
       {saved && !error ? (

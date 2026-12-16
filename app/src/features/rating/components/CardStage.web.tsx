@@ -7,6 +7,7 @@ import {
   ORIGIN_Y,
   paintBack,
   paintCard,
+  swayAt,
   WORLD_H,
   WORLD_W,
   type CardArt,
@@ -25,8 +26,6 @@ const MIDDLE = 290;
 const FINEST = 1.6;
 /** Over this time between two paintings (in ms), the card is drawn with fewer pixels. */
 const TOO_SLOW = 30;
-/** How far the card sways, in degrees: alive, and its ratings still easy to read. */
-const SWAY = { x: 2, y: 3.5 };
 
 /** The canvas is larger than the card's place on the page: its aura fades out beyond. */
 const layer = (box: CardBox, scale: number): CSSProperties => ({
@@ -50,12 +49,25 @@ const sceneOf = ({
   background,
   fx,
   palette,
+  metal,
   glow,
   ratingShape,
   ratingStyle,
+  ratingNumber,
   crest,
 }: CardArt) =>
-  JSON.stringify([frameCode, background, fx, palette, glow, ratingShape, ratingStyle, crest]);
+  JSON.stringify([
+    frameCode,
+    background,
+    fx,
+    palette,
+    metal,
+    glow,
+    ratingShape,
+    ratingStyle,
+    ratingNumber,
+    crest,
+  ]);
 
 /** A copy of the look that leaves, fading out over the new one. */
 function fadeAway(from: HTMLCanvasElement, ghost: HTMLCanvasElement, box: CardBox, was: Shown) {
@@ -93,7 +105,16 @@ type Shown = { scale: number; next: number };
  * slow phone, it is drawn with fewer pixels rather than jerkily. A new look comes in as the one
  * before fades away (#319), at once with reduced motion.
  */
-export function CardStage({ art, scale, value, titled, animated, children }: CardStageProps) {
+export function CardStage({
+  art,
+  scale,
+  value,
+  trend,
+  position,
+  titled,
+  animated,
+  children,
+}: CardStageProps) {
   const reduced = useReducedMotion();
   const live = animated && !reduced;
   const box = cardBox(art);
@@ -121,7 +142,15 @@ export function CardStage({ art, scale, value, titled, animated, children }: Car
     let quality = Math.max(0.6, pixels(scale) * ease.current);
     let stopped = false;
     const paint = (t: number) =>
-      paintCard(canvases, art, { scale: quality, t, live, value, band: titled });
+      paintCard(canvases, art, {
+        scale: quality,
+        t,
+        live,
+        value,
+        trend,
+        position,
+        band: titled,
+      });
     paint(performance.now() / 1000);
     // The numbers were drawn with another font if the card's was not loaded yet.
     document.fonts?.ready.then(() => {
@@ -149,7 +178,8 @@ export function CardStage({ art, scale, value, titled, animated, children }: Car
       }
       const t = now / 1000;
       paint(t);
-      node.style.transform = `perspective(900px) rotateY(${Math.sin(t * 0.8) * SWAY.y}deg) rotateX(${Math.cos(t * 0.6) * SWAY.x}deg)`;
+      const { x, y } = swayAt(t);
+      node.style.transform = `perspective(900px) rotateY(${y}deg) rotateX(${x}deg)`;
       frame = requestAnimationFrame(tick);
     };
     const seen = new IntersectionObserver((news) => {
@@ -164,7 +194,7 @@ export function CardStage({ art, scale, value, titled, animated, children }: Car
     };
     // The key says everything about the drawing: the card's data is a new object at each read.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [art.key, scale, live, value, titled, reduced]);
+  }, [art.key, scale, live, value, trend?.text, trend?.up, position, titled, reduced]);
 
   return (
     <View style={{ height: box.height * scale }}>

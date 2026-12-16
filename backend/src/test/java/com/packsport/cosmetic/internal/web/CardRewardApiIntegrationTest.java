@@ -71,7 +71,7 @@ class CardRewardApiIntegrationTest {
         assertThat(mine).bodyJson().extractingPath("$.rewards[?(@.unlocked == true)].code").asArray()
                 .containsExactly("CLASSIC", "CLASSIC", "CLASSIC", "YELLOW", "RED", "SKY", "CHALK", "CLASSIC",
                         "FRAME", "BACKGROUND", "SPOTLIGHTS", "CLASSIC", "SHIELD", "HEXAGON", "MEDAL", "NONE",
-                        "CLASSIC", "PLAIN", "NIGHT", "GLASS");
+                        "CLASSIC", "PLAIN", "NIGHT", "GLASS", "CLASSIC");
         assertThat(mine).bodyJson().extractingPath("$.rewards[*].isNew").asArray()
                 .containsOnly(false);
         assertThat(mine).bodyJson().extractingPath("$.rewards[?(@.code == 'BLUE')].goal").asArray()
@@ -165,7 +165,7 @@ class CardRewardApiIntegrationTest {
     @Test
     void everyRewardSaysWhatItTakes() {
         List<String> goals = JsonPath.read(body(get(alice, REWARDS)), "$.rewards[*].goal");
-        assertThat(goals).hasSize(78).allSatisfy(goal -> assertThat(goal).isNotBlank());
+        assertThat(goals).hasSize(83).allSatisfy(goal -> assertThat(goal).isNotBlank());
     }
 
     private void unlock(String player, String code, int level) {
@@ -217,6 +217,8 @@ class CardRewardApiIntegrationTest {
         assertThat(goalOf(mine, "STAR_BIRTH"))
                 .isEqualTo("Débloquer le badge « Légende vivante » ou « Dans le secret »");
         assertThat(goalOf(mine, "COLD_BLOOD")).isEqualTo("Avoir 10 badges Diamant ou mieux");
+        assertThat(goalOf(mine, "METAL")).isEqualTo("Avoir 5 badges Platine ou mieux");
+        assertThat(goalOf(mine, "FLOCKED")).startsWith("Monter le badge");
     }
 
     /** #317: a feat, and the whole card it dresses, with its settings. */
@@ -235,7 +237,26 @@ class CardRewardApiIntegrationTest {
                 .asMap().containsEntry("frame", "NUMBER_TEN").containsEntry("aura", "NUMBER_TEN")
                 .containsEntry("ratingShape", "SHIELD").containsEntry("ratingStyle", "HOLOGRAPHIC")
                 .containsEntry("settings", Map.of("opacity", 70, "veil", false, "crest", false, "animated", false,
-                        "shirtNumber", 7, "teamColour1", "#112233", "teamColour2", "#AABBCC"));
+                        "shirtNumber", 7, "teamColour1", "#112233", "teamColour2", "#AABBCC", "frameDyed", false,
+                        "trend", true));
+    }
+
+    /** US-74 (#336): the number is won by badges like the other pieces, the two settings are free. */
+    @Test
+    void aNumberIsUnlockedByABadgeAndShowsOnTheCardWithADyedFrame() {
+        String look = """
+                {"background": "CLASSIC", "frame": "CLASSIC", "accent": "RED", "ratingNumber": "TWO_TONE",
+                 "settings": {"frameDyed": true, "trend": false}}
+                """;
+        assertThat(send(mvc.put().uri(LOOK), alice, look)).hasStatus(HttpStatus.BAD_REQUEST);
+
+        unlock(alice, "MATCHES", 1);
+        assertThat(send(mvc.put().uri(LOOK), alice, look)).hasStatus(HttpStatus.NO_CONTENT);
+
+        MvcTestResult card = mvc.get().uri(card("/api/public/players/")).exchange();
+        assertThat(card).bodyJson().extractingPath("$.look.ratingNumber").isEqualTo("TWO_TONE");
+        assertThat(card).bodyJson().extractingPath("$.look.settings.frameDyed").isEqualTo(true);
+        assertThat(card).bodyJson().extractingPath("$.look.settings.trend").isEqualTo(false);
     }
 
     @Test
@@ -244,6 +265,8 @@ class CardRewardApiIntegrationTest {
         MvcTestResult mine = get(alice, REWARDS);
         assertThat(mine).bodyJson().extractingPath("$.look.aura").isEqualTo("CLASSIC");
         assertThat(mine).bodyJson().extractingPath("$.look.settings.opacity").isEqualTo(90);
+        assertThat(mine).bodyJson().extractingPath("$.look.ratingNumber").isEqualTo("CLASSIC");
+        assertThat(mine).bodyJson().extractingPath("$.look.settings.trend").isEqualTo(true);
     }
 
     @Test

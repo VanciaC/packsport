@@ -6,6 +6,7 @@ import {
   ORIGIN_X,
   ORIGIN_Y,
   paintSample,
+  RATING,
   WORLD_H,
   WORLD_W,
   type CardArt,
@@ -48,7 +49,7 @@ function loadPhoto(uri: string): Promise<HTMLImageElement | null> {
 
 /** The part of the card's world a sample shows: all of it, or the overall rating up close. */
 function view(art: CardArt, width: number, height: number, part: CardSampleProps['part']) {
-  if (part === 'rating') return { scale: width / 176, x: -116, y: 104 };
+  if (part === 'rating') return { scale: width / 132, x: RATING.x, y: RATING.y };
   const box = cardBox(art);
   return {
     scale: Math.min(width / (box.width + 30), height / (box.height + 24)),

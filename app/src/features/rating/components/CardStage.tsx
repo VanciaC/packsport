@@ -2,7 +2,13 @@ import type { ReactNode } from 'react';
 import { Text, View } from 'react-native';
 
 import { useTheme } from '@/shared/theme';
-import { cardBox, type CardArt, type CardBox } from '@/shared/theme/cardArt';
+import {
+  cardBox,
+  RATING,
+  type CardArt,
+  type CardBox,
+  type TrendMark,
+} from '@/shared/theme/cardArt';
 
 import type { CardSkin } from '../model/cardSkin';
 import { CardBackground } from './CardBackground';
@@ -15,6 +21,10 @@ export type CardStageProps = {
   scale: number;
   /** The overall rating, as it is written. */
   value: string;
+  /** Its change, on a band under it; null for none, or when the player hides it (#336). */
+  trend: TrendMark | null;
+  /** The position is written under the rating. */
+  position: boolean;
   /** There is a title under the name: a band is laid for it. */
   titled: boolean;
   /** False keeps it still: the player's choice, or the card is turned over. */
@@ -35,7 +45,7 @@ const placed = (box: CardBox, scale: number, [left, top, width, height]: number[
 
 /** The plain card, whatever the outline. */
 const PLAIN = [-182, -8, 364, 594];
-const RATING = [-172, 50, 96, 92];
+const BLOCK = [RATING.x - 50, RATING.y - 40, 100, 80];
 
 /**
  * The card's drawing around its texts. On a phone, for now: the plain frames and prints of #300,
@@ -54,7 +64,7 @@ export function CardStage({ art, skin, scale, value, children }: CardStageProps)
         pointerEvents="none"
         className="items-center justify-center rounded-xl"
         style={{
-          ...placed(box, scale, RATING),
+          ...placed(box, scale, BLOCK),
           backgroundColor: colors[accent.block],
           transform: [{ skewX: '-8deg' }],
         }}

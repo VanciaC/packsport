@@ -35,6 +35,7 @@ export const filledLook = (raw?: components['schemas']['CardLook']): MyCardLook 
   aura: raw?.aura ?? DEFAULT,
   ratingShape: raw?.ratingShape ?? DEFAULT,
   ratingStyle: raw?.ratingStyle ?? DEFAULT,
+  ratingNumber: raw?.ratingNumber ?? DEFAULT,
   settings: { ...DEFAULT_SETTINGS, ...raw?.settings },
 });
 

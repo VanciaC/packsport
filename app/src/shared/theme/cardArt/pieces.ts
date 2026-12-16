@@ -81,6 +81,7 @@ export type ArtLook = {
   aura?: string | null;
   ratingShape?: string | null;
   ratingStyle?: string | null;
+  ratingNumber?: string | null;
   settings?: {
     opacity?: number;
     veil?: boolean;
@@ -89,6 +90,8 @@ export type ArtLook = {
     shirtNumber?: number;
     teamColour1?: string;
     teamColour2?: string;
+    frameDyed?: boolean;
+    trend?: boolean;
   } | null;
 };
 
@@ -101,6 +104,8 @@ export const DEFAULT_SETTINGS = {
   shirtNumber: 10,
   teamColour1: '#4F8BFF',
   teamColour2: '#FF3B5C',
+  frameDyed: false,
+  trend: true,
 };
 
 /** The shirt colours offered for the team's aura. */
@@ -143,7 +148,7 @@ export type CardArt = {
   background: string;
   /** What the background, the rating and the texts are coloured with. */
   palette: Palette;
-  /** The frame and the crest forged in it: always the frame's own colours (#325). */
+  /** The frame and the crest forged in it: its own colours (#325), or mine if I dye it (#336). */
   metal: Palette;
   /** The light around the card, its only piece in the aura's colours (#325). */
   glow: Palette;
@@ -158,6 +163,7 @@ export type CardArt = {
   ratingFx: EffectName | null;
   ratingShape: string;
   ratingStyle: string;
+  ratingNumber: string;
   opacity: number;
   veil: boolean;
   shirtNumber: number;
@@ -209,7 +215,7 @@ export function cardArt(look?: ArtLook | null, badge?: CrestBadge | null): CardA
     frame,
     background,
     palette,
-    metal: frame.pal,
+    metal: (settings.frameDyed && colour) || frame.pal,
     // An aura matching the background is in the colours the background is seen in.
     glow: aura === 'background' ? (tint ?? behind.pal) : light.pal,
     fx: light.fx,
@@ -220,6 +226,7 @@ export function cardArt(look?: ArtLook | null, badge?: CrestBadge | null): CardA
     ratingFx: set ? (AURAS[set] as Light).fx : null,
     ratingShape: look?.ratingShape ?? 'CLASSIC',
     ratingStyle: look?.ratingStyle ?? 'CLASSIC',
+    ratingNumber: look?.ratingNumber ?? 'CLASSIC',
     opacity: settings.opacity / 100,
     veil: settings.veil,
     shirtNumber: settings.shirtNumber,
@@ -229,10 +236,10 @@ export function cardArt(look?: ArtLook | null, badge?: CrestBadge | null): CardA
 
 /**
  * The colour of a frame on its own, to ring a photo (#331): its light metal on the night theme, its
- * dark one on the light theme, so it stands out on both.
+ * dark one on the light theme, so it stands out on both. Dyed like the frame (#336).
  */
-export const frameColour = (code: string | null | undefined, scheme: 'light' | 'dark'): string =>
-  FRAMES[known(FRAMES, code)].pal[scheme === 'dark' ? 0 : 1];
+export const frameColour = (look: ArtLook | null | undefined, scheme: 'light' | 'dark'): string =>
+  cardArt(look).metal[scheme === 'dark' ? 0 : 1];
 
 /** Where the crest sits: on the top edge, where the outline is at its middle. */
 export const crestHeight = (F: FrameArt) =>

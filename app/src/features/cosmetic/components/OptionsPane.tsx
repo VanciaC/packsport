@@ -289,6 +289,8 @@ export function OptionsPane({
     if (category === 'RATING') {
       return (
         <>
+          <Heading wide={wide} title="Chiffre" />
+          {ofKind('RATING_NUMBER').map(piece)}
           <Heading wide={wide} title="Forme" />
           {ofKind('RATING_SHAPE').map(piece)}
           <Heading wide={wide} title="Style" />

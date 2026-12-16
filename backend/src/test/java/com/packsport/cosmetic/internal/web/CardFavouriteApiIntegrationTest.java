@@ -71,6 +71,7 @@ class CardFavouriteApiIntegrationTest {
         assertThat(mine).hasStatusOk();
         assertThat(mine).bodyJson().extractingPath("$.cards[0].look.accent").isEqualTo("SKY");
         assertThat(mine).bodyJson().extractingPath("$.cards[0].look.settings.shirtNumber").isEqualTo(7);
+        assertThat(mine).bodyJson().extractingPath("$.cards[0].look.settings.frameDyed").isEqualTo(true);
         assertThat(mine).bodyJson().extractingPath("$.cards[0].titleCode").isEqualTo("WALL");
         assertThat(send(mvc.get().uri(FAVOURITES), bob)).bodyJson().extractingPath("$.cards").asArray().isEmpty();
 
@@ -129,6 +130,7 @@ class CardFavouriteApiIntegrationTest {
         assertThat(send(mvc.delete().uri(FAVOURITES + "/pieces/FRAME/GOLD"), alice)).hasStatus(HttpStatus.NO_CONTENT);
         assertThat(send(mvc.get().uri(FAVOURITES), alice)).bodyJson().extractingPath("$.pieces").asArray().isEmpty();
 
+        assertThat(like(alice, "RATING_NUMBER/METAL")).hasStatus(HttpStatus.NO_CONTENT);
         assertThat(like(alice, "FRAME/NOPE")).hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(like(alice, "HAT/GOLD")).hasStatus(HttpStatus.BAD_REQUEST);
     }
@@ -136,7 +138,7 @@ class CardFavouriteApiIntegrationTest {
     private MvcTestResult keep(String player, String accent, String title) {
         return send(mvc.post().uri(FAVOURITES + "/cards"), player, """
                 {"look": {"background": "CLASSIC", "frame": "CLASSIC", "accent": "%s",
-                          "settings": {"shirtNumber": 7}},
+                          "settings": {"shirtNumber": 7, "frameDyed": true}},
                  "titleCode": %s}
                 """.formatted(accent, title));
     }

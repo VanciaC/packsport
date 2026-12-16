@@ -53,7 +53,7 @@ export { withCount, withNews } from './badgeLabel';
 export { CountBadge, Tab, TabAction, TabBar } from './TabBar';
 export { TextField, type TextFieldInput } from './TextField';
 export { Toast } from './Toast';
-export { Toggle } from './Toggle';
+export { Toggle, TogglePill } from './Toggle';
 export { Label, Title } from './Title';
 export { useDebouncedValue } from './useDebouncedValue';
 export { isWide, useWideLayout, WIDE_MIN_WIDTH } from './useWideLayout';
