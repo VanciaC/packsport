@@ -234,7 +234,6 @@ function Front({
         {...look}
         value={formatRating(card.overallValue)}
         trend={mark}
-        position={position !== null}
         titled={title !== null}
         animated={!still && !paused}
       >
@@ -251,6 +250,12 @@ function Front({
               <Text
                 numberOfLines={1}
                 className="font-display-bold text-[19px] uppercase leading-6 text-ink"
+                // No veil up there: a shadow close to the letters keeps them apart from any background.
+                style={{
+                  textShadowColor: colors.canvas,
+                  textShadowOffset: { width: 0, height: 1 },
+                  textShadowRadius: 5,
+                }}
               >
                 {position}
               </Text>

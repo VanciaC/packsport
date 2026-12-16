@@ -113,7 +113,6 @@ export function CardStage({
   scale,
   value,
   trend,
-  position,
   titled,
   animated,
   children,
@@ -151,7 +150,6 @@ export function CardStage({
         live,
         value,
         trend,
-        position,
         band: titled,
       });
     // Still, it is painted again once the parts that were not ready are (#338).
@@ -204,7 +202,7 @@ export function CardStage({
     };
     // The key says everything about the drawing: the card's data is a new object at each read.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [art.key, scale, live, value, trend?.text, trend?.up, position, titled, reduced]);
+  }, [art.key, scale, live, value, trend?.text, trend?.up, titled, reduced]);
 
   return (
     <View style={{ height: box.height * scale }}>
