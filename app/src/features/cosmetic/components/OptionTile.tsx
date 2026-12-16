@@ -23,6 +23,8 @@ export function OptionTile({
   isNew = false,
   mythic = false,
   about = null,
+  spoken,
+  corner,
   onPress,
   children,
 }: {
@@ -37,6 +39,10 @@ export function OptionTile({
   mythic?: boolean;
   /** Told over the picture while the mouse rests on it, or a finger stays down (#326). */
   about?: string | null;
+  /** For screen readers, when two options may share their label. */
+  spoken?: string;
+  /** A button on the left corner, beside the option rather than in it (#320). */
+  corner?: ReactNode;
   onPress: () => void;
   children: ReactNode;
 }) {
@@ -73,7 +79,7 @@ export function OptionTile({
         onLongPress={about ? () => tell(0) : undefined}
         accessibilityHint={about ?? undefined}
         accessibilityRole="radio"
-        accessibilityLabel={`${label}${isNew ? ', nouveau' : ''}${locked ? `, verrouillé : ${locked}` : ''}`}
+        accessibilityLabel={`${spoken ?? label}${isNew ? ', nouveau' : ''}${locked ? `, verrouillé : ${locked}` : ''}`}
         accessibilityState={{ checked: worn }}
         onPress={onPress}
         className="overflow-hidden rounded-2xl border-2 bg-canvas active:bg-raised"
@@ -112,10 +118,11 @@ export function OptionTile({
             <Lock size={14} color={colors.ink} />
           </View>
         ) : null}
-        {isNew && !worn ? (
+        {isNew && !worn && !corner ? (
           <View className="absolute left-2 top-2 h-2.5 w-2.5 rounded-full bg-danger" />
         ) : null}
       </Pressable>
+      {corner}
     </Animated.View>
   );
 }

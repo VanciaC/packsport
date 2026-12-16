@@ -33,6 +33,11 @@ type PlayerCard = components['schemas']['PlayerCardResponse'];
 
 /** What a category does, said until an option of it is touched. */
 const HINTS: Record<Category, Told> = {
+  FAVOURITES: {
+    title: 'Mes favoris',
+    detail: 'Garde tes cartes. Le cœur d’une pièce la range ici',
+    locked: false,
+  },
   FRAME: { title: 'Le cadre', detail: 'La forme de ta carte', locked: false },
   BACKGROUND: { title: 'Le fond', detail: 'Ce qu’on voit derrière toi', locked: false },
   AURA: { title: 'L’aura', detail: 'La lumière autour de ta carte', locked: false },
