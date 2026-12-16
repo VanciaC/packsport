@@ -13,6 +13,7 @@ import { useCardNews, useMarkCardSeen } from '../api/useCardNews';
 import { LockedMatchNotice } from '../components/LockedMatchNotice';
 import { NewCardCeremony } from '../components/NewCardCeremony';
 import { PackCard } from '../components/PackCard';
+import { PauseButton } from '../components/PauseButton';
 import { cardSkin } from '../model/cardSkin';
 import { usePlayerCard } from '../api/usePlayerCard';
 import { CardBody } from '../components/CardBody';
@@ -148,15 +149,18 @@ export function MyCardSection({
         best={best}
         followUp={tracking}
         action={
-          // On a wide window it is in the page's header (PackScreen): the card ends its column.
-          wide ? null : (
-            <Button
-              label="Personnaliser ma carte"
-              variant="secondary"
-              size="sm"
-              onPress={() => router.push('/card-look')}
-            />
-          )
+          // On a wide window, customising is in the page's header (PackScreen).
+          <View className="flex-row items-center justify-center gap-3">
+            {wide ? null : (
+              <Button
+                label="Personnaliser ma carte"
+                variant="secondary"
+                size="sm"
+                onPress={() => router.push('/card-look')}
+              />
+            )}
+            <PauseButton />
+          </View>
         }
       />
     </>

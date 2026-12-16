@@ -3,19 +3,32 @@ import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
 import { useTheme } from '@/shared/theme';
 import { SHIRT_COLOURS } from '@/shared/theme/cardArt';
-import { Slider, Toggle } from '@/shared/ui';
+import { Segmented, Slider, Toggle } from '@/shared/ui';
 
 import type { CardSettings, MyCardLook } from '../model/cardRewards';
-import { shirtNumber, type Category } from '../model/editor';
+import {
+  shirtNumber,
+  titleGroups,
+  type CardTitle,
+  type Category,
+  type TitleLevel,
+} from '../model/editor';
 
 /** The settings that go with a category, on one line above its options (#319); null for none. */
 export function PieceSettings({
   category,
   look,
+  titles,
+  level,
+  onLevel,
   onChange,
 }: {
   category: Category;
   look: MyCardLook;
+  titles: readonly CardTitle[];
+  /** The level the titles are filtered by. */
+  level: TitleLevel | 'ALL';
+  onLevel: (level: TitleLevel | 'ALL') => void;
   /** `merge`: the name of a gesture, undone in one go. */
   onChange: (change: Partial<CardSettings>, merge?: string) => void;
 }) {
@@ -54,12 +67,24 @@ export function PieceSettings({
   }
   if (category === 'TITLE') {
     return (
-      <View className="h-11 justify-center">
-        <Toggle
-          label="Montrer l’écusson du badge"
-          value={settings.crest}
-          onChange={(crest) => onChange({ crest })}
-        />
+      <View className="h-12 flex-row items-center gap-4">
+        <View className="min-w-0 flex-1">
+          <Segmented
+            fit="content"
+            label="Niveau des titres"
+            options={[
+              { value: 'ALL' as const, label: 'Tous' },
+              ...titleGroups(titles).map((group) => ({
+                value: group.level,
+                label: group.label,
+                detail: `${group.titles.length}`,
+              })),
+            ]}
+            value={level}
+            onChange={onLevel}
+          />
+        </View>
+        <Toggle label="Écusson" value={settings.crest} onChange={(crest) => onChange({ crest })} />
       </View>
     );
   }
