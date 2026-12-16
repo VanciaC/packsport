@@ -2,6 +2,8 @@ package com.packsport.cosmetic.internal.service;
 
 import com.packsport.cosmetic.internal.repository.PlayerCardLookRepository;
 import com.packsport.cosmetic.internal.repository.PlayerCardRewardRepository;
+import com.packsport.cosmetic.internal.repository.PlayerFavouriteCardRepository;
+import com.packsport.cosmetic.internal.repository.PlayerLikedPieceRepository;
 import com.packsport.player.CardLooks.CardLook;
 import com.packsport.player.PersonalDataSection;
 import com.packsport.player.PlayerDeleting;
@@ -19,10 +21,15 @@ class CosmeticPrivacy implements PersonalDataSection {
 
     private final PlayerCardRewardRepository rewards;
     private final PlayerCardLookRepository looks;
+    private final PlayerFavouriteCardRepository favourites;
+    private final PlayerLikedPieceRepository liked;
 
-    CosmeticPrivacy(PlayerCardRewardRepository rewards, PlayerCardLookRepository looks) {
+    CosmeticPrivacy(PlayerCardRewardRepository rewards, PlayerCardLookRepository looks,
+            PlayerFavouriteCardRepository favourites, PlayerLikedPieceRepository liked) {
         this.rewards = rewards;
         this.looks = looks;
+        this.favourites = favourites;
+        this.liked = liked;
     }
 
     @EventListener
@@ -30,6 +37,8 @@ class CosmeticPrivacy implements PersonalDataSection {
     public void onPlayerDeleting(PlayerDeleting event) {
         rewards.deleteAll(rewards.findByPlayerId(event.playerId()));
         looks.deleteAll(looks.findByPlayerId(event.playerId()));
+        favourites.deleteAll(favourites.findByPlayerId(event.playerId()));
+        liked.deleteAll(liked.findByPlayerId(event.playerId()));
     }
 
     @Override
@@ -51,15 +60,30 @@ class CosmeticPrivacy implements PersonalDataSection {
                 rewards.findByPlayerId(playerId).stream()
                         .map(reward -> new ExportedReward(reward.getSportCode(), reward.getKind().name(),
                                 reward.getCode(), reward.getUnlockedAt()))
+                        .toList(),
+                favourites.findByPlayerId(playerId).stream()
+                        .map(card -> new ExportedFavourite(card.getSportCode(), card.look(), card.getTitleCode(),
+                                card.getCreatedAt()))
+                        .toList(),
+                liked.findByPlayerId(playerId).stream()
+                        .map(piece -> new ExportedLike(piece.getSportCode(), piece.getKind().name(),
+                                piece.getCode(), piece.getLikedAt()))
                         .toList());
     }
 
-    record ExportedCardLook(List<ExportedLook> looks, List<ExportedReward> rewards) {
+    record ExportedCardLook(List<ExportedLook> looks, List<ExportedReward> rewards,
+            List<ExportedFavourite> favourites, List<ExportedLike> likedPieces) {
     }
 
     record ExportedLook(String sportCode, CardLook look) {
     }
 
     record ExportedReward(String sportCode, String kind, String code, Instant unlockedAt) {
+    }
+
+    record ExportedFavourite(String sportCode, CardLook look, String titleCode, Instant createdAt) {
+    }
+
+    record ExportedLike(String sportCode, String kind, String code, Instant likedAt) {
     }
 }

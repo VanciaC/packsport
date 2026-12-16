@@ -6,7 +6,6 @@ import com.packsport.cosmetic.internal.model.CardReward;
 import com.packsport.cosmetic.internal.model.Condition;
 import com.packsport.cosmetic.internal.model.PlayerCardLook;
 import com.packsport.cosmetic.internal.model.PlayerCardReward;
-import com.packsport.cosmetic.internal.model.RewardKind;
 import com.packsport.cosmetic.internal.repository.PlayerCardLookRepository;
 import com.packsport.cosmetic.internal.repository.PlayerCardRewardRepository;
 import com.packsport.player.CardLooks.CardLook;
@@ -80,17 +79,9 @@ public class CardRewardService {
     /** The look of the card: what the player picked, the default piece for one they no longer have. */
     @Transactional(readOnly = true)
     public CardLook lookOf(UUID playerId, String sportCode) {
-        return looks.findByPlayerIdAndSportCode(playerId, sportCode).map(PlayerCardLook::look).map(look -> {
-            List<UnlockedBadge> unlocked = badges.unlocked(playerId, sportCode);
-            return new CardLook(
-                    kept(RewardKind.BACKGROUND, look, unlocked),
-                    kept(RewardKind.FRAME, look, unlocked),
-                    kept(RewardKind.ACCENT, look, unlocked),
-                    kept(RewardKind.AURA, look, unlocked),
-                    kept(RewardKind.RATING_SHAPE, look, unlocked),
-                    kept(RewardKind.RATING_STYLE, look, unlocked),
-                    look.settings());
-        }).orElse(CardLook.CLASSIC);
+        return looks.findByPlayerIdAndSportCode(playerId, sportCode).map(PlayerCardLook::look)
+                .map(look -> OwnedPieces.kept(look, badges.unlocked(playerId, sportCode)))
+                .orElse(CardLook.CLASSIC);
     }
 
     /**
@@ -102,30 +93,10 @@ public class CardRewardService {
     @Transactional
     public void changeLook(UUID playerId, String sportCode, CardLook look) {
         String sport = activeSport(sportCode);
-        List<UnlockedBadge> unlocked = badges.unlocked(playerId, sport);
-        for (RewardKind kind : RewardKind.values()) {
-            requireOwned(kind, kind.in(look), unlocked);
-        }
+        OwnedPieces.require(look, badges.unlocked(playerId, sport));
         looks.findByPlayerIdAndSportCode(playerId, sport).ifPresentOrElse(
                 picked -> picked.change(look),
                 () -> looks.save(new PlayerCardLook(playerId, sport, look)));
-    }
-
-    /** The piece the player picked, or the default one if they no longer have it. */
-    private static String kept(RewardKind kind, CardLook look, List<UnlockedBadge> unlocked) {
-        String code = kind.in(look);
-        return owned(kind, code, unlocked) ? code : CardLook.DEFAULT;
-    }
-
-    private static void requireOwned(RewardKind kind, String code, List<UnlockedBadge> unlocked) {
-        if (!owned(kind, code, unlocked)) {
-            throw new InvalidCardLookException("The " + kind.name().toLowerCase() + " " + code
-                    + " does not exist or is not unlocked");
-        }
-    }
-
-    private static boolean owned(RewardKind kind, String code, List<UnlockedBadge> unlocked) {
-        return CardReward.find(kind, code).filter(reward -> reward.condition().met(unlocked)).isPresent();
     }
 
     private String activeSport(String sportCode) {

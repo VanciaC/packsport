@@ -6,9 +6,11 @@ import { MYTHIC_SETS } from '@/shared/theme/cardArt';
 import { isWorn, wearing, type CardReward, type MyCardLook, type RewardKind } from './cardRewards';
 
 /** What the player changes, one at a time. */
-export type Category = 'FRAME' | 'BACKGROUND' | 'AURA' | 'ACCENT' | 'RATING' | 'TITLE' | 'MYTHIC';
+export type Category =
+  'FAVOURITES' | 'FRAME' | 'BACKGROUND' | 'AURA' | 'ACCENT' | 'RATING' | 'TITLE' | 'MYTHIC';
 
 export const CATEGORIES: { value: Category; label: string }[] = [
+  { value: 'FAVOURITES', label: 'Favoris' },
   { value: 'FRAME', label: 'Cadre' },
   { value: 'BACKGROUND', label: 'Fond' },
   { value: 'AURA', label: 'Aura' },
@@ -20,6 +22,7 @@ export const CATEGORIES: { value: Category; label: string }[] = [
 
 /** The kinds of pieces each category shows. */
 export const KINDS_OF: Record<Category, RewardKind[]> = {
+  FAVOURITES: [],
   FRAME: ['FRAME'],
   BACKGROUND: ['BACKGROUND'],
   AURA: ['AURA'],

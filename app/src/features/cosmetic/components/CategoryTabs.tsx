@@ -7,6 +7,7 @@ import { Icon, NATIVE_DRIVER, useReducedMotion, type IconName } from '@/shared/u
 import { CATEGORIES, type Category } from '../model/editor';
 
 const ICONS: Record<Category, IconName> = {
+  FAVOURITES: 'heart',
   FRAME: 'frame',
   BACKGROUND: 'picture',
   AURA: 'aura',
@@ -17,7 +18,7 @@ const ICONS: Record<Category, IconName> = {
 };
 
 /** The narrowest a tab gets: below, the row scrolls sideways. */
-const NARROWEST = 74;
+const NARROWEST = 72;
 
 /**
  * What to change on the card (#319), a tab each with its picture. The yellow block slides to the

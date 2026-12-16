@@ -5,6 +5,7 @@ import { Animated, Pressable, ScrollView, Text, View } from 'react-native';
 
 import { BadgeEmblem, titleDetail, type Badge } from '@/features/badge';
 import { CardSample } from '@/features/rating';
+import { DEFAULT_SPORT } from '@/shared/config';
 import { useTheme } from '@/shared/theme';
 import { COLOURS, crestOf } from '@/shared/theme/cardArt';
 import {
@@ -14,8 +15,10 @@ import {
   useDebouncedValue,
   useHoldTabSwipe,
   useReducedMotion,
+  useToast,
 } from '@/shared/ui';
 
+import { useCardFavourites, useLikePiece } from '../api/useCardFavourites';
 import {
   isWorn,
   rewardProgress,
@@ -37,8 +40,11 @@ import {
   type Draft,
   type TitleLevel,
 } from '../model/editor';
+import { isLiked } from '../model/favourites';
+import { FavouriteOptions } from './FavouriteOptions';
 import { NAME_HEIGHT, OptionTile } from './OptionTile';
 import { StarterEmblem } from './StarterEmblem';
+import { LikeButton } from './TileCorner';
 
 /** An option touched: what the line above the options says of it. */
 export type Told = {
@@ -88,6 +94,9 @@ export function OptionsPane({
   onTell: (told: Told) => void;
 }) {
   const reduced = useReducedMotion();
+  const toast = useToast();
+  const favourites = useCardFavourites(DEFAULT_SPORT);
+  const like = useLikePiece(DEFAULT_SPORT);
   const [size, setSize] = useState({ width: 0, height: 0 });
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const scrolledFor = useRef<Category | null>(null);
@@ -125,7 +134,8 @@ export function OptionsPane({
 
   /** Brings the option on the card into sight when the category opens. */
   const reveal = (x: number, y: number) => {
-    if (scrolledFor.current === category) return;
+    // The favourites open at their top: the cards I keep, before the pieces.
+    if (category === 'FAVOURITES' || scrolledFor.current === category) return;
     scrolledFor.current = category;
     scroll.current?.scrollTo(
       wide
@@ -143,11 +153,16 @@ export function OptionsPane({
       {children}
     </View>
   );
-  const sample = (look: Draft['look'], dimmed: boolean, part: 'card' | 'rating' = 'card') => (
+  const sample = (
+    look: Draft['look'],
+    dimmed: boolean,
+    part: 'card' | 'rating' = 'card',
+    title = shown.title,
+  ) => (
     <CardSample
       look={look}
-      badge={shown.title && crestOf({ ...shown.title, code: shown.title.value })}
-      face={{ ...player, title: shown.title?.title ?? null }}
+      badge={title && crestOf({ ...title, code: title.value })}
+      face={{ ...player, title: title?.title ?? null }}
       part={part}
       width={tile - 4}
       height={picture}
@@ -157,6 +172,7 @@ export function OptionsPane({
 
   const piece = (reward: CardReward) => {
     const worn = isWorn(draft.look, reward);
+    const liked = isLiked(favourites.data?.pieces ?? [], reward);
     const progress = rewardProgress(reward);
     const goal = `${reward.goal}${progress ? ` (${progress})` : ''}`;
     const told = {
@@ -176,6 +192,21 @@ export function OptionsPane({
         isNew={reward.isNew}
         mythic={isMythicPiece(reward)}
         about={reward.unlocked ? null : goal}
+        // Offered on the piece just put on, kept in sight on the ones I like.
+        corner={
+          favourites.data && (worn || liked) ? (
+            <LikeButton
+              name={reward.title}
+              liked={liked}
+              onChange={(next) =>
+                like.mutate(
+                  { piece: { kind: reward.kind, code: reward.code }, liked: next },
+                  { onError: () => toast('Ton cœur n’a pas été enregistré. Réessaie.', 'error') },
+                )
+              }
+            />
+          ) : undefined
+        }
         onPress={() =>
           reward.unlocked
             ? onPick({ ...draft, look: wearing(draft.look, reward) }, told)
@@ -194,6 +225,22 @@ export function OptionsPane({
   const ofKind = (kind: RewardKind) => rewards.filter((reward) => reward.kind === kind);
 
   const content = () => {
+    if (category === 'FAVOURITES') {
+      return (
+        <FavouriteOptions
+          draft={draft}
+          rewards={rewards}
+          titles={titles}
+          tile={tile}
+          picture={picture}
+          option={option}
+          sample={(kept) => sample(kept.look, false, 'card', kept.title)}
+          piece={piece}
+          heading={(title) => <Heading key={title} wide={wide} title={title} />}
+          onPick={(kept) => onPick(kept, { title: 'Ta carte favorite', detail: '', locked: false })}
+        />
+      );
+    }
     if (category === 'TITLE') {
       return (
         <Titles

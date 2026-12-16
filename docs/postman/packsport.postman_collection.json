@@ -3849,6 +3849,180 @@
           }
         },
         {
+          "name": "Keep a card in my favourites",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('favouriteCardId', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/card-favourites/FOOTBALL/cards",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "card-favourites",
+                "FOOTBALL",
+                "cards"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"look\": {\n    \"background\": \"CLASSIC\",\n    \"frame\": \"CLASSIC\",\n    \"accent\": \"SKY\",\n    \"aura\": \"SPOTLIGHTS\"\n  },\n  \"titleCode\": \"WALL\"\n}"
+            },
+            "description": "US-67 (#320): a look among the pieces you unlocked, and its title (left out for none). 12 at most: 409 beyond. The same card twice is kept once."
+          }
+        },
+        {
+          "name": "Like a piece of my card",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/card-favourites/FOOTBALL/pieces/FRAME/GOLD",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "card-favourites",
+                "FOOTBALL",
+                "pieces",
+                "FRAME",
+                "GOLD"
+              ]
+            },
+            "description": "US-67 (#320): a piece of the catalogue, unlocked or not."
+          }
+        },
+        {
+          "name": "My favourite cards and liked pieces",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/card-favourites/FOOTBALL",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "card-favourites",
+                "FOOTBALL"
+              ]
+            },
+            "description": "US-67 (#320): latest first. A lost piece of a card comes as the default one."
+          }
+        },
+        {
+          "name": "No longer like a piece",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/card-favourites/FOOTBALL/pieces/FRAME/GOLD",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "card-favourites",
+                "FOOTBALL",
+                "pieces",
+                "FRAME",
+                "GOLD"
+              ]
+            },
+            "description": "US-67 (#320)."
+          }
+        },
+        {
+          "name": "Remove a card from my favourites",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/card-favourites/FOOTBALL/cards/{{favouriteCardId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "card-favourites",
+                "FOOTBALL",
+                "cards",
+                "{{favouriteCardId}}"
+              ]
+            },
+            "description": "US-67 (#320): run \"Keep a card in my favourites\" first, it keeps the id."
+          }
+        },
+        {
           "name": "I looked at my card rewards",
           "event": [
             {
@@ -5351,6 +5525,47 @@
           }
         },
         {
+          "name": "Keep a card with a locked piece",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/card-favourites/FOOTBALL/cards",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "card-favourites",
+                "FOOTBALL",
+                "cards"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"look\": {\n    \"background\": \"CLASSIC\",\n    \"frame\": \"NOPE\",\n    \"accent\": \"SKY\",\n    \"aura\": \"SPOTLIGHTS\"\n  }\n}"
+            },
+            "description": "US-67 (#320): a card is kept only with pieces you unlocked."
+          }
+        },
+        {
           "name": "Change my identity without a name",
           "request": {
             "method": "PUT",
@@ -6038,6 +6253,10 @@
     },
     {
       "key": "scoreContestMatchId",
+      "value": ""
+    },
+    {
+      "key": "favouriteCardId",
       "value": ""
     }
   ]

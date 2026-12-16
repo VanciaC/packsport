@@ -1,0 +1,76 @@
+package com.packsport.cosmetic.internal.model;
+
+import com.packsport.player.CardLooks.CardLook;
+import com.packsport.player.CardLooks.CardSettings;
+import jakarta.persistence.Column;
+import jakarta.persistence.Embeddable;
+
+/** A card's look as columns, shared by the one a player wears and the ones they keep (#320). */
+@Embeddable
+class LookColumns {
+
+    @Column(nullable = false)
+    private String background;
+
+    @Column(nullable = false)
+    private String frame;
+
+    @Column(nullable = false)
+    private String accent;
+
+    @Column(nullable = false)
+    private String aura;
+
+    @Column(name = "rating_shape", nullable = false)
+    private String ratingShape;
+
+    @Column(name = "rating_style", nullable = false)
+    private String ratingStyle;
+
+    @Column(nullable = false)
+    private int opacity;
+
+    @Column(nullable = false)
+    private boolean veil;
+
+    @Column(nullable = false)
+    private boolean crest;
+
+    @Column(nullable = false)
+    private boolean animated;
+
+    @Column(name = "shirt_number", nullable = false)
+    private int shirtNumber;
+
+    @Column(name = "team_colour_1", nullable = false)
+    private String teamColour1;
+
+    @Column(name = "team_colour_2", nullable = false)
+    private String teamColour2;
+
+    /** Required by JPA. Not meant to be called by application code. */
+    protected LookColumns() {
+    }
+
+    LookColumns(CardLook look) {
+        this.background = look.background();
+        this.frame = look.frame();
+        this.accent = look.accent();
+        this.aura = look.aura();
+        this.ratingShape = look.ratingShape();
+        this.ratingStyle = look.ratingStyle();
+        CardSettings settings = look.settings();
+        this.opacity = settings.opacity();
+        this.veil = settings.veil();
+        this.crest = settings.crest();
+        this.animated = settings.animated();
+        this.shirtNumber = settings.shirtNumber();
+        this.teamColour1 = settings.teamColour1();
+        this.teamColour2 = settings.teamColour2();
+    }
+
+    CardLook look() {
+        return new CardLook(background, frame, accent, aura, ratingShape, ratingStyle,
+                new CardSettings(opacity, veil, crest, animated, shirtNumber, teamColour1, teamColour2));
+    }
+}

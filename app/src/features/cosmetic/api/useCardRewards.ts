@@ -13,6 +13,7 @@ const DEFAULT = 'CLASSIC';
 export const cosmeticKeys = {
   all: ['cosmetic'] as const,
   mine: (sportCode: string) => [...cosmeticKeys.all, 'mine', sportCode] as const,
+  favourites: (sportCode: string) => [...cosmeticKeys.all, 'favourites', sportCode] as const,
 };
 
 /** The generated type leaves every field optional: fill them once, here. */
@@ -25,6 +26,16 @@ const filled = (raw: components['schemas']['CardRewardResponse']): CardReward =>
   measure: raw.measure ?? 0,
   target: raw.target ?? 1,
   isNew: raw.isNew ?? false,
+});
+
+export const filledLook = (raw?: components['schemas']['CardLook']): MyCardLook => ({
+  background: raw?.background ?? DEFAULT,
+  frame: raw?.frame ?? DEFAULT,
+  accent: raw?.accent ?? DEFAULT,
+  aura: raw?.aura ?? DEFAULT,
+  ratingShape: raw?.ratingShape ?? DEFAULT,
+  ratingStyle: raw?.ratingStyle ?? DEFAULT,
+  settings: { ...DEFAULT_SETTINGS, ...raw?.settings },
 });
 
 /**
@@ -42,15 +53,7 @@ export function useCardRewards(sportCode: string) {
       });
       if (!data) throw new Error(`Card rewards failed: ${response.status}`);
       return {
-        look: {
-          background: data.look?.background ?? DEFAULT,
-          frame: data.look?.frame ?? DEFAULT,
-          accent: data.look?.accent ?? DEFAULT,
-          aura: data.look?.aura ?? DEFAULT,
-          ratingShape: data.look?.ratingShape ?? DEFAULT,
-          ratingStyle: data.look?.ratingStyle ?? DEFAULT,
-          settings: { ...DEFAULT_SETTINGS, ...data.look?.settings },
-        },
+        look: filledLook(data.look),
         rewards: (data.rewards ?? []).map(filled),
       };
     },

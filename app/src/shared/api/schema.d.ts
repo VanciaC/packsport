@@ -379,7 +379,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    get: operations['mine_4'];
+    get: operations['mine_5'];
     put?: never;
     post?: never;
     delete?: never;
@@ -555,7 +555,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    get: operations['mine_3'];
+    get: operations['mine_4'];
     put?: never;
     post?: never;
     delete?: never;
@@ -591,6 +591,70 @@ export interface paths {
     put: operations['changeCardDisplay'];
     post?: never;
     delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/me/card-favourites/{sportCode}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['mine_3'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/me/card-favourites/{sportCode}/cards': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['keep'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/me/card-favourites/{sportCode}/cards/{cardId}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete: operations['remove_1'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/me/card-favourites/{sportCode}/pieces/{kind}/{code}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put: operations['like'];
+    post?: never;
+    delete: operations['unlike'];
     options?: never;
     head?: never;
     patch?: never;
@@ -1559,6 +1623,10 @@ export interface components {
       showPosition: boolean;
       showStrongFoot: boolean;
     };
+    CardFavouritesResponse: {
+      cards?: components['schemas']['FavouriteCardResponse'][];
+      pieces?: components['schemas']['LikedPieceResponse'][];
+    };
     CardHistoryResponse: {
       matches?: components['schemas']['EntryResponse'][];
       /** @enum {string} */
@@ -1787,6 +1855,16 @@ export interface components {
       /** Format: double */
       value?: number;
     };
+    FavouriteCardRequest: {
+      look: components['schemas']['CardLookRequest'];
+      titleCode?: string;
+    };
+    FavouriteCardResponse: {
+      /** Format: uuid */
+      id?: string;
+      look?: components['schemas']['CardLook'];
+      titleCode?: string;
+    };
     FriendResponse: {
       displayName?: string;
       handle?: string;
@@ -1878,6 +1956,10 @@ export interface components {
       photoUrl?: string;
       /** Format: uuid */
       playerId?: string;
+    };
+    LikedPieceResponse: {
+      code?: string;
+      kind?: string;
     };
     LockedMatchResponse: {
       /** Format: date-time */
@@ -3254,7 +3336,7 @@ export interface operations {
       };
     };
   };
-  mine_4: {
+  mine_5: {
     parameters: {
       query?: never;
       header?: never;
@@ -3538,7 +3620,7 @@ export interface operations {
       };
     };
   };
-  mine_3: {
+  mine_4: {
     parameters: {
       query: {
         sportCode: string;
@@ -3592,6 +3674,119 @@ export interface operations {
         'application/json': components['schemas']['CardDisplayRequest'];
       };
     };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  mine_3: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        sportCode: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['CardFavouritesResponse'];
+        };
+      };
+    };
+  };
+  keep: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        sportCode: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['FavouriteCardRequest'];
+      };
+    };
+    responses: {
+      /** @description Created */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['FavouriteCardResponse'];
+        };
+      };
+    };
+  };
+  remove_1: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        sportCode: string;
+        cardId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  like: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        sportCode: string;
+        kind: 'BACKGROUND' | 'FRAME' | 'ACCENT' | 'AURA' | 'RATING_SHAPE' | 'RATING_STYLE';
+        code: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  unlike: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        sportCode: string;
+        kind: 'BACKGROUND' | 'FRAME' | 'ACCENT' | 'AURA' | 'RATING_SHAPE' | 'RATING_STYLE';
+        code: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
     responses: {
       /** @description OK */
       200: {
