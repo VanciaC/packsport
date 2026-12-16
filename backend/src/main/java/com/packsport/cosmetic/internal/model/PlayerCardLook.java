@@ -48,6 +48,10 @@ public class PlayerCardLook {
         return look.look();
     }
 
+    public UUID getPlayerId() {
+        return playerId;
+    }
+
     public String getSportCode() {
         return sportCode;
     }

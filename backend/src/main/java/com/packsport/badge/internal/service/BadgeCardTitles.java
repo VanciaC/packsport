@@ -3,6 +3,7 @@ package com.packsport.badge.internal.service;
 import com.packsport.player.BadgeTitles;
 import org.springframework.stereotype.Component;
 
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -19,5 +20,10 @@ class BadgeCardTitles implements BadgeTitles {
     @Override
     public Optional<BadgeTitle> of(UUID playerId, String sportCode, String badgeCode) {
         return badges.title(playerId, sportCode, badgeCode);
+    }
+
+    @Override
+    public Map<UUID, BadgeTitle> ofPlayers(Map<UUID, String> badgeCodes, String sportCode) {
+        return badges.titles(badgeCodes, sportCode);
     }
 }

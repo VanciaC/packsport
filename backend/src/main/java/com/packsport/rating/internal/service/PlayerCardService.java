@@ -60,19 +60,15 @@ public class PlayerCardService {
     private final MatchDirectory matches;
     private final ManOfTheMatchService manOfTheMatch;
     private final RatingWindows windows;
-    /**
-     * #307: the badges shown as titles. Looked up when a card is drawn, not at startup: the badge
-     * module that implements it reads ratings through this module.
-     */
-    private final ObjectProvider<BadgeTitles> badgeTitles;
+    private final CardTitles cardTitles;
 
-    /** #300: how the card looks; looked up when drawn, for the same reason. */
+    /** #300: how the card looks; looked up when drawn, not at startup (see {@link CardTitles}). */
     private final ObjectProvider<CardLooks> cardLooks;
 
     public PlayerCardService(PlayerRatingRepository ratings, PlayerDirectory players, SportCatalog sports,
             MatchDirectory matches, ManOfTheMatchService manOfTheMatch, RatingWindows windows,
-            ObjectProvider<BadgeTitles> badgeTitles, ObjectProvider<CardLooks> cardLooks) {
-        this.badgeTitles = badgeTitles;
+            CardTitles cardTitles, ObjectProvider<CardLooks> cardLooks) {
+        this.cardTitles = cardTitles;
         this.cardLooks = cardLooks;
         this.ratings = ratings;
         this.windows = windows;
@@ -152,7 +148,7 @@ public class PlayerCardService {
             List<PlayedMatch> playedInSport = matches.playedBy(playerId, sport.code());
             List<PlayedMatch> played = playedInPeriod(playedInSport, period, selection);
             boolean showTitles = profile.showManOfTheMatch();
-            Optional<BadgeTitles.BadgeTitle> title = cardTitle(sport, playerId, profile.cardAtout(sport.code()));
+            Optional<BadgeTitles.BadgeTitle> title = cardTitles.of(sport, profile);
             return new PlayerCard(profile, sport.code(), period, selection.periodStart(), ratedBy, matchesRated,
                     overall, RatingCalculator.change(overall, earlier.summary().overall()), categories, fairPlay,
                     title.map(BadgeTitles.BadgeTitle::title).orElse(null),
@@ -464,25 +460,6 @@ public class PlayerCardService {
         Optional<CategoryScore> fairPlay = fairPlayCategory(sport)
                 .map(category -> RatingCalculator.categoryScore(category.code(), values));
         return new Snapshot(summary, fairPlay);
-    }
-
-    /**
-     * The title the card shows under the name: an atout of the sport, or a badge the player unlocked
-     * with its tier (#307). Empty without one, or if the sport no longer offers it.
-     */
-    private Optional<BadgeTitles.BadgeTitle> cardTitle(SportConfig sport, UUID playerId, String atoutCode) {
-        if (atoutCode == null) {
-            return Optional.empty();
-        }
-        Optional<String> badge = BadgeTitles.badgeCode(atoutCode);
-        if (badge.isPresent()) {
-            return badgeTitles.getObject().of(playerId, sport.code(), badge.get());
-        }
-        // An atout a badge unlocks has that badge's code: the card shows its crest too (#317).
-        Optional<BadgeTitles.BadgeTitle> source = badgeTitles.getObject().of(playerId, sport.code(), atoutCode);
-        return sport.atout(atoutCode).map(atout -> new BadgeTitles.BadgeTitle(atout.title(), null,
-                source.map(BadgeTitles.BadgeTitle::code).orElse(null),
-                source.map(BadgeTitles.BadgeTitle::family).orElse(null)));
     }
 
     private static Optional<SportConfig.Category> fairPlayCategory(SportConfig sport) {

@@ -11,6 +11,8 @@ export const ratingKeys = {
   history: (sportCode: string, period: HistoryPeriod) =>
     [...ratingKeys.all, 'history', 'me', sportCode, period] as const,
   comparison: (sportCode: string) => [...ratingKeys.all, 'comparison', 'me', sportCode] as const,
+  miniCards: (sportCode: string, playerIds: readonly string[]) =>
+    [...ratingKeys.all, 'mini', sportCode, playerIds] as const,
   toRate: () => [...ratingKeys.all, 'to-rate', 'me'] as const,
   news: (sportCode: string) => [...ratingKeys.all, 'news', 'me', sportCode] as const,
   publicCard: (playerId: string, sportCode: string, period: HistoryPeriod) =>

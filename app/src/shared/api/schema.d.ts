@@ -1156,6 +1156,22 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/players/mini-cards': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['cards'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/players/{id}': {
     parameters: {
       query?: never;
@@ -2085,6 +2101,19 @@ export interface components {
       role?: 'CAPTAIN' | 'MANAGER' | 'MEMBER';
       /** @enum {string} */
       sex?: 'MAN' | 'WOMAN';
+    };
+    MiniCardResponse: {
+      atout?: string;
+      atoutCode?: string;
+      atoutFamily?: string;
+      atoutTier?: string;
+      displayName?: string;
+      look?: components['schemas']['CardLook'];
+      /** Format: double */
+      overallValue?: number;
+      photoUrl?: string;
+      /** Format: uuid */
+      playerId?: string;
     };
     MyCardRewardsResponse: {
       look?: components['schemas']['CardLook'];
@@ -4608,6 +4637,29 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['PlayerResponse'];
+        };
+      };
+    };
+  };
+  cards: {
+    parameters: {
+      query: {
+        sportCode: string;
+        ids: string[];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['MiniCardResponse'][];
         };
       };
     };

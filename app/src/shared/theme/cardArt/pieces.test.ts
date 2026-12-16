@@ -3,6 +3,7 @@ import { contrastRatio, palette } from '../palette';
 import { crestOf } from './crest';
 import { FRAMES } from './frames';
 import {
+  frameColour,
   AURAS,
   BACKGROUND_LIGHTS,
   BRIGHTEST_GROUND,
@@ -88,6 +89,14 @@ describe('the colours of a card (#325)', () => {
     // Except the one that matches the background: it is dyed with it.
     const matching = { frame: 'GOLD', background: 'PITCH', aura: 'BACKGROUND', accent: 'RED' };
     expect(cardArt(matching).glow).toEqual(COLOURS.RED);
+  });
+});
+
+describe('the ring of a photo (#331)', () => {
+  it('has the metal of the frame, light at night and dark by day, the plain one when unknown', () => {
+    expect(frameColour('GOLD', 'dark')).toBe(FRAMES.GOLD.pal[0]);
+    expect(frameColour('GOLD', 'light')).toBe(FRAMES.GOLD.pal[1]);
+    expect(frameColour('GONE', 'dark')).toBe(FRAMES.CLASSIC.pal[0]);
   });
 });
 

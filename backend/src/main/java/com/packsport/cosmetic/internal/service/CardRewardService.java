@@ -16,8 +16,11 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -79,9 +82,22 @@ public class CardRewardService {
     /** The look of the card: what the player picked, the default piece for one they no longer have. */
     @Transactional(readOnly = true)
     public CardLook lookOf(UUID playerId, String sportCode) {
-        return looks.findByPlayerIdAndSportCode(playerId, sportCode).map(PlayerCardLook::look)
-                .map(look -> OwnedPieces.kept(look, badges.unlocked(playerId, sportCode)))
-                .orElse(CardLook.CLASSIC);
+        return looksOf(List.of(playerId), sportCode).get(playerId);
+    }
+
+    /** #331: the looks of several cards, read together: the classic one for who never picked. */
+    @Transactional(readOnly = true)
+    public Map<UUID, CardLook> looksOf(Collection<UUID> playerIds, String sportCode) {
+        Map<UUID, CardLook> all = new HashMap<>();
+        playerIds.forEach(id -> all.put(id, CardLook.CLASSIC));
+        List<PlayerCardLook> picked = looks.findByPlayerIdInAndSportCode(playerIds, sportCode);
+        if (!picked.isEmpty()) {
+            Map<UUID, List<UnlockedBadge>> unlocked = badges.unlocked(
+                    picked.stream().map(PlayerCardLook::getPlayerId).toList(), sportCode);
+            picked.forEach(look -> all.put(look.getPlayerId(),
+                    OwnedPieces.kept(look.look(), unlocked.getOrDefault(look.getPlayerId(), List.of()))));
+        }
+        return all;
     }
 
     /**

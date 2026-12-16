@@ -33,6 +33,11 @@ const STILL_AT = 1.4;
 
 /** Where the photo and the title sit, in the card's world: the app lays the player's over them. */
 export const PHOTO = { y: 166, r: 54 };
+/**
+ * A card in a list (#331), under 100 px wide: the photo and the rating fill it, its texts could not
+ * be read.
+ */
+const MINI = { photo: { y: 318, r: 108 }, rating: 1.5 };
 export const BAND = { top: 294, bottom: 326, half: 97 };
 
 /** A very dark shade of a colour, for the ground of the card. */
@@ -191,7 +196,15 @@ const effectOf = (art: CardArt, live: boolean) =>
  * Under the texts: the aura, what stands behind the card, and its background with its veil.
  * `band`: there is a title to lay a band under; null for a sample, without any text.
  */
-function under(c: Ctx, art: CardArt, s: number, t: number, live: boolean, band: boolean | null) {
+function under(
+  c: Ctx,
+  art: CardArt,
+  s: number,
+  t: number,
+  live: boolean,
+  band: boolean | null,
+  photo = PHOTO,
+) {
   const { frame: F, palette: p } = art;
   const R = plate(art, s);
   const time = live ? t : STILL_AT;
@@ -249,11 +262,11 @@ function under(c: Ctx, art: CardArt, s: number, t: number, live: boolean, band: 
     c.fillRect(-200, 215, 400, 425);
   }
   c.restore();
-  if (band !== null) portrait(c, art, band);
+  if (band !== null) portrait(c, art, band, photo);
 }
 
 /** The ring around the photo and the band under the title. */
-function portrait(c: Ctx, art: CardArt, band: boolean) {
+function portrait(c: Ctx, art: CardArt, band: boolean, photo: typeof PHOTO) {
   const main = art.palette[0];
   const across = (x: number, width: number) => {
     if (art.mythic) return holoGradient(c, x, 0, x + width, 60, 0);
@@ -267,9 +280,9 @@ function portrait(c: Ctx, art: CardArt, band: boolean) {
   c.shadowBlur = 7;
   c.fillStyle = NAVY;
   c.lineWidth = art.mythic ? 6 : 5;
-  c.strokeStyle = across(-PHOTO.r, PHOTO.r * 2);
+  c.strokeStyle = across(-photo.r, photo.r * 2);
   c.beginPath();
-  c.arc(0, PHOTO.y, PHOTO.r, 0, Math.PI * 2);
+  c.arc(0, photo.y, photo.r, 0, Math.PI * 2);
   c.fill();
   c.stroke();
   if (band) {
@@ -284,7 +297,15 @@ function portrait(c: Ctx, art: CardArt, band: boolean) {
 }
 
 /** Over the texts: the metal, the light on it, what passes in front, the crest and the rating. */
-function over(c: Ctx, art: CardArt, s: number, t: number, live: boolean, value: string | null) {
+function over(
+  c: Ctx,
+  art: CardArt,
+  s: number,
+  t: number,
+  live: boolean,
+  value: string | null,
+  zoom = 1,
+) {
   const { frame: F, metal: p } = art;
   const R = plate(art, s);
   const time = live ? t : STILL_AT;
@@ -328,7 +349,7 @@ function over(c: Ctx, art: CardArt, s: number, t: number, live: boolean, value: 
     ink.tint = null;
   }
   crest(c, F, art.crest, art.shirtNumber, p, crestHeight(F), time, live);
-  if (value !== null) rating(c, art, value, t, live);
+  if (value !== null) rating(c, art, value, t, live, zoom);
 }
 
 const FROST: Palette = [WHITE, '#CFEBFF', '#CFEBFF'];
@@ -402,6 +423,8 @@ export type SampleFace = {
   value: string;
   title: string | null;
   photo: HTMLImageElement | null;
+  /** In a list (#331): no text but the rating, the photo as large as it can be. */
+  mini?: boolean;
 };
 
 /**
@@ -416,36 +439,43 @@ export function paintSample(
 ) {
   ink.frame++;
   const c = ready(canvas, scale);
-  under(c, art, scale, STILL_AT, false, face.title !== null);
-  player(c, art, face);
-  over(c, art, scale, STILL_AT, false, face.value);
+  const place = face.mini ? MINI.photo : PHOTO;
+  under(c, art, scale, STILL_AT, false, face.title !== null && !face.mini, place);
+  player(c, art, face, place);
+  over(c, art, scale, STILL_AT, false, face.value, face.mini ? MINI.rating : 1);
 }
 
 const NAMES = 'BarlowCondensed_700Bold, sans-serif';
 
-function player(c: Ctx, art: CardArt, { name, title, photo }: SampleFace) {
+function player(
+  c: Ctx,
+  art: CardArt,
+  { name, title, photo, mini }: SampleFace,
+  place: typeof PHOTO,
+) {
   const write = (text: string, y: number, size: number, width: number, colour: string) => {
     c.font = `${size}px ${NAMES}`;
     c.fillStyle = colour;
     c.fillText(text.toUpperCase(), 0, y, width);
   };
-  const r = PHOTO.r - 3;
+  const r = place.r - 3;
   c.save();
   c.textAlign = 'center';
   c.textBaseline = 'middle';
   if (photo && photo.naturalWidth > 0) {
     c.save();
     c.beginPath();
-    c.arc(0, PHOTO.y, r, 0, Math.PI * 2);
+    c.arc(0, place.y, r, 0, Math.PI * 2);
     c.clip();
     // Covering the circle, like on the card.
     const k = (2 * r) / Math.min(photo.naturalWidth, photo.naturalHeight);
     const [w, h] = [photo.naturalWidth * k, photo.naturalHeight * k];
-    c.drawImage(photo, -w / 2, PHOTO.y - h / 2, w, h);
+    c.drawImage(photo, -w / 2, place.y - h / 2, w, h);
     c.restore();
-  } else write(name.slice(0, 1), PHOTO.y + 4, 52, 2 * r, WHITE);
-  write(name, 254, 42, 280, WHITE);
-  if (title !== null) write(title, (BAND.top + BAND.bottom) / 2 + 1, 23, 170, cardInk(art).onBlock);
+  } else write(name.slice(0, 1), place.y + 4, r, 2 * r, WHITE);
+  if (!mini) write(name, 254, 42, 280, WHITE);
+  if (title !== null && !mini)
+    write(title, (BAND.top + BAND.bottom) / 2 + 1, 23, 170, cardInk(art).onBlock);
   c.restore();
 }
 

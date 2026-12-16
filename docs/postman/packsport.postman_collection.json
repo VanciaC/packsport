@@ -3497,6 +3497,47 @@
           ]
         },
         {
+          "name": "Get several cards in small",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('one card per player', () => pm.expect(pm.response.json()).to.have.length(2));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/players/mini-cards?sportCode=FOOTBALL&ids={{playerId}},{{otherPlayerId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "players",
+                "mini-cards"
+              ],
+              "query": [
+                {
+                  "key": "sportCode",
+                  "value": "FOOTBALL"
+                },
+                {
+                  "key": "ids",
+                  "value": "{{playerId}},{{otherPlayerId}}"
+                }
+              ]
+            },
+            "description": "US-73 (#331): what a match page draws of its players, read together. Guests are left out; 50 players at most."
+          }
+        },
+        {
           "name": "Get my card (latest match locked)",
           "request": {
             "method": "GET",

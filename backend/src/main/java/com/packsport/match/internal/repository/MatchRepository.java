@@ -14,7 +14,7 @@ public interface MatchRepository extends JpaRepository<Match, UUID> {
     List<Match> findByScoreEnteredAtIsNotNullOrderByPlayedAt();
 
     /**
-     * Matches with a score the player attended, validated after {@code since} by their creator,
+     * Matches with a score one of the players attended, validated after {@code since} by their creator,
      * or not validated by hand and created after {@code createdAfter} (they validate themselves
      * {@code VALIDATION_DELAY} after their creation, or later when a contested score was agreed on,
      * #297), latest played first. Like an Eloquent
@@ -23,12 +23,12 @@ public interface MatchRepository extends JpaRepository<Match, UUID> {
      */
     @Query("""
             select distinct m from Match m join m.players p
-            where p.playerId = :playerId and m.scoreEnteredAt is not null
+            where p.playerId in :playerIds and m.scoreEnteredAt is not null
               and (m.validatedAt > :since or (m.validatedAt is null
                 and (m.createdAt > :createdAfter or m.scoreAgreedAt > :createdAfter)))
             order by m.playedAt desc
             """)
-    List<Match> findAttendedValidatedWithScoreAfter(UUID playerId, Instant since, Instant createdAfter);
+    List<Match> findAttendedValidatedWithScoreAfter(Collection<UUID> playerIds, Instant since, Instant createdAfter);
 
     /**
      * The matches a player played in or created ("Mes matchs", US-13), latest played first;

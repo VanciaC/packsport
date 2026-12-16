@@ -1,5 +1,7 @@
 package com.packsport.player;
 
+import java.util.Collection;
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -11,6 +13,9 @@ public interface CardLooks {
 
     /** The look of the player's card in a sport; {@link CardLook#CLASSIC} until they pick one. */
     CardLook of(UUID playerId, String sportCode);
+
+    /** The looks of several cards at once (#331), read together: one for each of the players. */
+    Map<UUID, CardLook> ofPlayers(Collection<UUID> playerIds, String sportCode);
 
     /**
      * The codes of the pieces; {@link #DEFAULT} for the one every card starts with.

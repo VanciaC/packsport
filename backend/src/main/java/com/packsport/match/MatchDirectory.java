@@ -123,8 +123,13 @@ public class MatchDirectory {
      * (#269: rating opens once the match is validated, by its creator or by the delay).
      */
     public List<MatchSummary> findAttendedRatingOpenedAfter(UUID playerId, Instant since) {
+        return findAttendedRatingOpenedAfter(List.of(playerId), since);
+    }
+
+    /** The same for several players at once (#331): the matches at least one of them attended. */
+    public List<MatchSummary> findAttendedRatingOpenedAfter(Collection<UUID> playerIds, Instant since) {
         Instant now = Instant.now();
-        return matches.findAttendedValidatedWithScoreAfter(playerId, since, since.minus(Match.VALIDATION_DELAY))
+        return matches.findAttendedValidatedWithScoreAfter(playerIds, since, since.minus(Match.VALIDATION_DELAY))
                 .stream()
                 .filter(match -> match.ratingOpensAt(now).filter(opened -> opened.isAfter(since)).isPresent())
                 .map(MatchDirectory::toSummary)

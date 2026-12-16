@@ -5,6 +5,7 @@
 export { useCardNews, useCardNewsLabel } from './api/useCardNews';
 export { useCardComparison } from './api/useCardComparison';
 export { useLeftToRate, useLeftToRateSexes, useMatchesToRate } from './api/useMatchesToRate';
+export { useFrameColours } from './api/useFrameColours';
 export { ratingKeys, usePlayerCard, usePublicCard } from './api/usePlayerCard';
 export { CardBody } from './components/CardBody';
 export { CardPreview } from './components/CardPreview';
@@ -18,6 +19,7 @@ export { HISTORY_PERIODS, type HistoryPeriod } from './model/cardPeriod';
 export { hasNews } from './model/cardNews';
 export { radarLines, strongestIndex } from './model/myCard';
 export { CardHistorySection } from './screens/CardHistorySection';
+export { MatchWithCardsScreen } from './screens/MatchWithCardsScreen';
 export { MatchCardScreen } from './screens/MatchCardScreen';
 export { MyCardSection } from './screens/MyCardSection';
 export { RateScreen } from './screens/RateScreen';
