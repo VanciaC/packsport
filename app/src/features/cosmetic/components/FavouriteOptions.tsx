@@ -58,7 +58,6 @@ export function FavouriteOptions({
       {heading(`Mes cartes ${cards.length}/${FAVOURITES_MAX}`)}
       <Pressable
         accessibilityRole="button"
-        accessibilityState={{ disabled }}
         disabled={disabled}
         onPress={() =>
           keep.mutate(draft, {

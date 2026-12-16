@@ -24,7 +24,7 @@ function Corner({
         {...press.handlers}
         accessibilityRole={checked === undefined ? 'button' : 'switch'}
         accessibilityLabel={label}
-        accessibilityState={checked === undefined ? undefined : { checked }}
+        aria-checked={checked}
         hitSlop={6}
         onPress={onPress}
         className="h-8 w-8 items-center justify-center rounded-full border border-line bg-surface active:bg-raised"

@@ -12,7 +12,8 @@ import {
   cardInk,
   COLOURS,
 } from './pieces';
-import { PHOTO, RATING } from './paint';
+import { cardTop, LAYOUTS } from './layout';
+import { fragment } from './matter.glsl';
 import { STARTER, starterIcon } from './starters';
 
 /** The catalogue of the API (`CardReward`), by kind: a new piece there needs its drawing here. */
@@ -108,11 +109,29 @@ describe('a dyed frame (#336)', () => {
 });
 
 describe('the top of the card (#336)', () => {
-  it('keeps the rating and the photo apart, inside the frame', () => {
-    const inner = 146;
-    expect(RATING.x + RATING.room / 2).toBeLessThan(PHOTO.x - PHOTO.r);
-    expect(RATING.x - RATING.room / 2).toBeGreaterThan(-inner);
-    expect(PHOTO.x + PHOTO.r).toBeLessThan(inner);
+  it.each(LAYOUTS)(
+    'keeps the rating, the photo and the crest apart, in the frame: %s',
+    (layout) => {
+      const inner = 146;
+      const { photo, rating } = cardTop(layout);
+      expect(Math.abs(rating.x - photo.x)).toBeGreaterThan(rating.room / 2 + photo.r);
+      expect(Math.abs(rating.x) + rating.room / 2).toBeLessThan(inner);
+      expect(Math.abs(photo.x) + photo.r).toBeLessThan(inner);
+      // The point of the crest of a title goes down to 56.
+      expect(rating.y - 45 * rating.plate).toBeGreaterThan(56);
+    },
+  );
+
+  it('falls back on the photo on the right for a place it does not know', () => {
+    expect(cardArt({ settings: { layout: 'PHOTO_CENTER' } }).layout).toBe('PHOTO_CENTER');
+    expect(cardArt({ settings: { layout: 'toString' } }).layout).toBe('PHOTO_RIGHT');
+  });
+});
+
+describe('the matters (#338)', () => {
+  it('are each a program of their own: one for all of them froze the page for 12 s', () => {
+    expect(fragment(7)).toContain('const int m=7;');
+    expect(fragment(7)).not.toContain('uniform int m');
   });
 });
 

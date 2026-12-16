@@ -64,12 +64,14 @@ const GAP = 10;
 /** A tile on a phone, and at least on a wide window. */
 const PHONE_TILE = 108;
 const WIDE_TILE = 124;
+/** At least, in the grid of a phone: three in a row on most. */
+const PHONE_GRID_TILE = 100;
 /** The titles come in by parts: a long list of emblems must not hold the opening of the tab. */
 const PART = 14;
 
 /**
  * The options of a category (#319), each the player's own card with that option on it: a strip to
- * swipe on a phone, a grid on a wide window. They come in from the side of the tab chosen.
+ * swipe on a phone, a grid on a wide window or once the phone's sheet is open (#338). They come in from the side of the tab chosen.
  */
 export function OptionsPane({
   category,
@@ -79,6 +81,7 @@ export function OptionsPane({
   level,
   player,
   wide,
+  grid = wide,
   onPick,
   onTell,
 }: {
@@ -89,6 +92,8 @@ export function OptionsPane({
   level: TitleLevel | 'ALL';
   player: Player;
   wide: boolean;
+  /** Several rows that scroll down, not one that scrolls sideways. */
+  grid?: boolean;
   onPick: (draft: Draft, told: Told) => void;
   /** A locked option: how to get it. */
   onTell: (told: Told) => void;
@@ -99,7 +104,8 @@ export function OptionsPane({
   const like = useLikePiece(DEFAULT_SPORT);
   const [size, setSize] = useState({ width: 0, height: 0 });
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
-  const scrolledFor = useRef<Category | null>(null);
+  const scrolledFor = useRef<string | null>(null);
+  const view = `${category}-${grid}`;
   // The pictures follow once the card has changed, not at every step of a slider.
   const shown = useDebouncedValue(draft, 180);
   // Two fingers sideways move the strip, not the tab of the app.
@@ -127,18 +133,21 @@ export function OptionsPane({
     }).start();
   }, [category, reduced, enter]);
 
-  const columns = Math.max(2, Math.floor((size.width + GAP) / (WIDE_TILE + GAP)));
-  const tile = wide ? Math.floor((size.width - 1 - GAP * (columns - 1)) / columns) : PHONE_TILE;
+  const columns = Math.max(
+    2,
+    Math.floor((size.width + GAP) / ((wide ? WIDE_TILE : PHONE_GRID_TILE) + GAP)),
+  );
+  const tile = grid ? Math.floor((size.width - 1 - GAP * (columns - 1)) / columns) : PHONE_TILE;
   // Four pixels of borders around the picture and the name.
-  const picture = wide ? Math.round(tile * 1.22) : Math.max(64, size.height - NAME_HEIGHT - 4);
+  const picture = grid ? Math.round(tile * 1.22) : Math.max(64, size.height - NAME_HEIGHT - 4);
 
   /** Brings the option on the card into sight when the category opens. */
   const reveal = (x: number, y: number) => {
     // The favourites open at their top: the cards I keep, before the pieces.
-    if (category === 'FAVOURITES' || scrolledFor.current === category) return;
-    scrolledFor.current = category;
+    if (category === 'FAVOURITES' || scrolledFor.current === view) return;
+    scrolledFor.current = view;
     scroll.current?.scrollTo(
-      wide
+      grid
         ? { y: Math.max(0, y - picture / 2), animated: false }
         : { x: Math.max(0, x - (size.width - tile) / 2), animated: false },
     );
@@ -236,7 +245,7 @@ export function OptionsPane({
           option={option}
           sample={(kept) => sample(kept.look, false, 'card', kept.title)}
           piece={piece}
-          heading={(title) => <Heading key={title} wide={wide} title={title} />}
+          heading={(title) => <Heading key={title} wide={grid} title={title} />}
           onPick={(kept) => onPick(kept, { title: 'Ta carte favorite', detail: '', locked: false })}
         />
       );
@@ -249,7 +258,7 @@ export function OptionsPane({
           level={level}
           tile={tile}
           picture={picture}
-          wide={wide}
+          wide={grid}
           option={option}
           onPick={onPick}
         />
@@ -289,11 +298,11 @@ export function OptionsPane({
     if (category === 'RATING') {
       return (
         <>
-          <Heading wide={wide} title="Chiffre" />
+          <Heading wide={grid} title="Chiffre" />
           {ofKind('RATING_NUMBER').map(piece)}
-          <Heading wide={wide} title="Forme" />
+          <Heading wide={grid} title="Forme" />
           {ofKind('RATING_SHAPE').map(piece)}
-          <Heading wide={wide} title="Style" />
+          <Heading wide={grid} title="Style" />
           {ofKind('RATING_STYLE').map(piece)}
         </>
       );
@@ -304,7 +313,7 @@ export function OptionsPane({
     return (
       <>
         {pieces.filter((reward) => !isMythicPiece(reward)).map(piece)}
-        {mythic.length > 0 ? <Heading wide={wide} title="Mythique" mythic /> : null}
+        {mythic.length > 0 ? <Heading wide={grid} title="Mythique" mythic /> : null}
         {mythic.map(piece)}
       </>
     );
@@ -341,9 +350,9 @@ export function OptionsPane({
               ],
             }}
           >
-            {wide ? (
+            {grid ? (
               <ScrollView
-                key={category}
+                key={view}
                 ref={scroll}
                 showsVerticalScrollIndicator={false}
                 contentContainerClassName="flex-row flex-wrap pb-6"
@@ -355,7 +364,7 @@ export function OptionsPane({
               </ScrollView>
             ) : (
               <SideScroll
-                key={category}
+                key={view}
                 scrollRef={scroll}
                 on="surface"
                 className="min-h-0 flex-1"

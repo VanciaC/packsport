@@ -197,7 +197,7 @@ function Choice({
   return (
     <Pressable
       accessibilityRole="radio"
-      accessibilityState={{ checked: selected }}
+      aria-checked={selected}
       accessibilityLabel={label}
       onPress={onPress}
       className={`rounded-full border-2 px-3 py-1.5 active:opacity-70 ${

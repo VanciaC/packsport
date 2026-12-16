@@ -1,9 +1,12 @@
 package com.packsport.cosmetic.internal.model;
 
+import com.packsport.player.CardLooks.CardLayout;
 import com.packsport.player.CardLooks.CardLook;
 import com.packsport.player.CardLooks.CardSettings;
 import jakarta.persistence.Column;
 import jakarta.persistence.Embeddable;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 
 /** A card's look as columns, shared by the one a player wears and the ones they keep (#320). */
 @Embeddable
@@ -57,6 +60,10 @@ class LookColumns {
     @Column(nullable = false)
     private boolean trend;
 
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private CardLayout layout;
+
     /** Required by JPA. Not meant to be called by application code. */
     protected LookColumns() {
     }
@@ -79,11 +86,12 @@ class LookColumns {
         this.teamColour2 = settings.teamColour2();
         this.frameDyed = settings.frameDyed();
         this.trend = settings.trend();
+        this.layout = settings.layout();
     }
 
     CardLook look() {
         return new CardLook(background, frame, accent, aura, ratingShape, ratingStyle, ratingNumber,
                 new CardSettings(opacity, veil, crest, animated, shirtNumber, teamColour1, teamColour2, frameDyed,
-                        trend));
+                        trend, layout));
     }
 }

@@ -68,13 +68,11 @@ export function Slider({
       accessible
       accessibilityRole="adjustable"
       accessibilityLabel={label}
-      accessibilityValue={{
-        min,
-        max,
-        now: value,
-        text: valueText ? `${value}, ${valueText}` : undefined,
-      }}
-      accessibilityState={{ disabled }}
+      aria-valuemin={min}
+      aria-valuemax={max}
+      aria-valuenow={value}
+      aria-valuetext={valueText ? `${value}, ${valueText}` : undefined}
+      aria-disabled={disabled}
       accessibilityActions={disabled ? [] : [{ name: 'increment' }, { name: 'decrement' }]}
       onAccessibilityAction={(event) =>
         onChange(stepped(value, event.nativeEvent.actionName === 'increment' ? 1 : -1, scale))

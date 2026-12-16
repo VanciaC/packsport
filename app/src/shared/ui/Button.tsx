@@ -103,7 +103,7 @@ export function Button({
         onHoverOut={() => moveArrow(0)}
         accessibilityRole="button"
         accessibilityLabel={accessibilityLabel ?? label}
-        accessibilityState={{ disabled: inactive, busy: loading }}
+        aria-busy={loading}
         disabled={inactive}
         onPress={onPress}
         // A square block is small for a thumb: the touch area reaches 44 px around it.

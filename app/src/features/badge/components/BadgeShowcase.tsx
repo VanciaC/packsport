@@ -147,7 +147,7 @@ function More({ open, label, onPress }: { open: boolean; label: string; onPress:
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityState={{ expanded: open }}
+      aria-expanded={open}
       onPress={onPress}
       className="mt-3 min-h-11 flex-row items-center justify-center gap-2 rounded-full active:bg-raised"
     >

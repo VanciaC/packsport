@@ -1,5 +1,6 @@
 package com.packsport.cosmetic.internal.web;
 
+import com.packsport.player.CardLooks.CardLayout;
 import com.packsport.player.CardLooks.CardLook;
 import com.packsport.player.CardLooks.CardSettings;
 import jakarta.validation.Valid;
@@ -27,7 +28,8 @@ record CardLookRequest(@NotBlank String background, @NotBlank String frame, @Not
      */
     record CardSettingsRequest(@Min(10) @Max(100) Integer opacity, Boolean veil, Boolean crest, Boolean animated,
             @Min(1) @Max(99) Integer shirtNumber, @Pattern(regexp = COLOUR) String teamColour1,
-            @Pattern(regexp = COLOUR) String teamColour2, Boolean frameDyed, Boolean trend) {
+            @Pattern(regexp = COLOUR) String teamColour2, Boolean frameDyed, Boolean trend,
+            CardLayout layout) {
 
         private static final String COLOUR = "#[0-9A-Fa-f]{6}";
 
@@ -37,7 +39,8 @@ record CardLookRequest(@NotBlank String background, @NotBlank String frame, @Not
                     orDefault(crest, start.crest()), orDefault(animated, start.animated()),
                     orDefault(shirtNumber, start.shirtNumber()), orDefault(teamColour1, start.teamColour1()),
                     orDefault(teamColour2, start.teamColour2()),
-                    orDefault(frameDyed, start.frameDyed()), orDefault(trend, start.trend()));
+                    orDefault(frameDyed, start.frameDyed()), orDefault(trend, start.trend()),
+                    orDefault(layout, start.layout()));
         }
     }
 

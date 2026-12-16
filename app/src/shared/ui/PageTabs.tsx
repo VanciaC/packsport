@@ -39,7 +39,7 @@ export function PageTabs<T extends string>({
             key={tab.value}
             accessibilityRole="tab"
             accessibilityLabel={`${tab.label}${news}`}
-            accessibilityState={{ selected }}
+            aria-selected={selected}
             onPress={() => {
               if (!selected) onChange(tab.value);
             }}

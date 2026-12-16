@@ -143,7 +143,7 @@ export function ProgressChart({
                 key={point.playedAt}
                 accessibilityRole="button"
                 accessibilityLabel={`Match du ${shortDate(point.playedAt)}`}
-                accessibilityState={{ selected: index === selected }}
+                aria-selected={index === selected}
                 onPress={() => onSelect(index)}
                 className="flex-1"
               />

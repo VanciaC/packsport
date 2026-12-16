@@ -80,7 +80,7 @@ export function SideNavItem({
             ? withNews(label, news)
             : withCount(label, badge)
       }
-      accessibilityState={{ selected: isFocused, disabled: soon }}
+      aria-selected={isFocused}
       disabled={soon || pressable.disabled}
       className={`h-11 flex-row items-center gap-3 rounded-xl px-3 ${
         isFocused ? 'bg-raised' : 'active:bg-raised'

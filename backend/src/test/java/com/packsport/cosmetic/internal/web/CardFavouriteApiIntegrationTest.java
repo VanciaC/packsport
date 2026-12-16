@@ -72,6 +72,7 @@ class CardFavouriteApiIntegrationTest {
         assertThat(mine).bodyJson().extractingPath("$.cards[0].look.accent").isEqualTo("SKY");
         assertThat(mine).bodyJson().extractingPath("$.cards[0].look.settings.shirtNumber").isEqualTo(7);
         assertThat(mine).bodyJson().extractingPath("$.cards[0].look.settings.frameDyed").isEqualTo(true);
+        assertThat(mine).bodyJson().extractingPath("$.cards[0].look.settings.layout").isEqualTo("PHOTO_LEFT");
         assertThat(mine).bodyJson().extractingPath("$.cards[0].titleCode").isEqualTo("WALL");
         assertThat(send(mvc.get().uri(FAVOURITES), bob)).bodyJson().extractingPath("$.cards").asArray().isEmpty();
 
@@ -138,7 +139,7 @@ class CardFavouriteApiIntegrationTest {
     private MvcTestResult keep(String player, String accent, String title) {
         return send(mvc.post().uri(FAVOURITES + "/cards"), player, """
                 {"look": {"background": "CLASSIC", "frame": "CLASSIC", "accent": "%s",
-                          "settings": {"shirtNumber": 7, "frameDyed": true}},
+                          "settings": {"shirtNumber": 7, "frameDyed": true, "layout": "PHOTO_LEFT"}},
                  "titleCode": %s}
                 """.formatted(accent, title));
     }

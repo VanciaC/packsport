@@ -1,4 +1,5 @@
 import { mix, WHITE } from './canvas';
+import { layoutOf, type CardLayout } from './layout';
 import type { CrestBadge } from './crest';
 import { FRAMES } from './frames';
 import type { EffectName, FrameArt, Palette } from './types';
@@ -92,6 +93,7 @@ export type ArtLook = {
     teamColour2?: string;
     frameDyed?: boolean;
     trend?: boolean;
+    layout?: string;
   } | null;
 };
 
@@ -106,6 +108,7 @@ export const DEFAULT_SETTINGS = {
   teamColour2: '#FF3B5C',
   frameDyed: false,
   trend: true,
+  layout: 'PHOTO_RIGHT' as CardLayout,
 };
 
 /** The shirt colours offered for the team's aura. */
@@ -167,6 +170,8 @@ export type CardArt = {
   opacity: number;
   veil: boolean;
   shirtNumber: number;
+  /** Where the photo and the rating sit (#338). */
+  layout: CardLayout;
   /** Null without a badge as the title, or when the player hides it. */
   crest: CrestBadge | null;
 };
@@ -230,6 +235,7 @@ export function cardArt(look?: ArtLook | null, badge?: CrestBadge | null): CardA
     opacity: settings.opacity / 100,
     veil: settings.veil,
     shirtNumber: settings.shirtNumber,
+    layout: layoutOf(settings.layout),
     crest,
   };
 }

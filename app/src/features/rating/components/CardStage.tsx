@@ -4,7 +4,7 @@ import { Text, View } from 'react-native';
 import { useTheme } from '@/shared/theme';
 import {
   cardBox,
-  RATING,
+  cardTop,
   type CardArt,
   type CardBox,
   type TrendMark,
@@ -45,7 +45,6 @@ const placed = (box: CardBox, scale: number, [left, top, width, height]: number[
 
 /** The plain card, whatever the outline. */
 const PLAIN = [-182, -8, 364, 594];
-const BLOCK = [RATING.x - 50, RATING.y - 40, 100, 80];
 
 /**
  * The card's drawing around its texts. On a phone, for now: the plain frames and prints of #300,
@@ -56,6 +55,8 @@ export function CardStage({ art, skin, scale, value, children }: CardStageProps)
   const { colors } = useTheme();
   const { accent } = skin;
   const box = cardBox(art);
+  const { x, y, plate } = cardTop(art.layout).rating;
+  const block = [x - 50 * plate, y - 40 * plate, 100 * plate, 80 * plate];
   return (
     <View style={{ height: box.height * scale }}>
       <Card skin={skin} box={box} scale={scale} />
@@ -64,14 +65,14 @@ export function CardStage({ art, skin, scale, value, children }: CardStageProps)
         pointerEvents="none"
         className="items-center justify-center rounded-xl"
         style={{
-          ...placed(box, scale, BLOCK),
+          ...placed(box, scale, block),
           backgroundColor: colors[accent.block],
           transform: [{ skewX: '-8deg' }],
         }}
       >
         <Text
           className="font-display-bold"
-          style={{ fontSize: 50 * scale, color: colors[accent.onBlock] }}
+          style={{ fontSize: 50 * plate * scale, color: colors[accent.onBlock] }}
         >
           {value}
         </Text>

@@ -139,7 +139,7 @@ export function Tab({
         accessibilityLabel={
           soon ? `${label}, bientôt disponible` : withCount(withNews(label, news), badge)
         }
-        accessibilityState={{ selected: isFocused, disabled: soon }}
+        aria-selected={isFocused}
         disabled={soon || pressable.disabled}
         className={`min-h-11 items-center justify-center ${soon ? 'opacity-50' : ''}`}
       >
@@ -266,7 +266,6 @@ export function TabAction({
         {...pressable}
         accessibilityRole="button"
         accessibilityLabel={soon ? `${label}, bientôt disponible` : withCount(label, badge)}
-        accessibilityState={{ disabled: soon }}
         disabled={soon || pressable.disabled}
         className="-mt-7 h-[58px] w-[58px] items-center justify-center rounded-full border-[5px] border-canvas bg-highlight"
       >

@@ -238,7 +238,20 @@ class CardRewardApiIntegrationTest {
                 .containsEntry("ratingShape", "SHIELD").containsEntry("ratingStyle", "HOLOGRAPHIC")
                 .containsEntry("settings", Map.of("opacity", 70, "veil", false, "crest", false, "animated", false,
                         "shirtNumber", 7, "teamColour1", "#112233", "teamColour2", "#AABBCC", "frameDyed", false,
-                        "trend", true));
+                        "trend", true, "layout", "PHOTO_RIGHT"));
+    }
+
+    /** #338: free for everyone, like the other settings. */
+    @Test
+    void thePhotoGoesWhereThePlayerWantsItOnTheCard() {
+        String look = """
+                {"background": "CLASSIC", "frame": "CLASSIC", "accent": "CLASSIC", "settings": {"layout": "%s"}}
+                """;
+        assertThat(send(mvc.put().uri(LOOK), alice, look.formatted("PHOTO_CENTER"))).hasStatus(HttpStatus.NO_CONTENT);
+        assertThat(mvc.get().uri(card("/api/public/players/")).exchange()).bodyJson()
+                .extractingPath("$.look.settings.layout").isEqualTo("PHOTO_CENTER");
+
+        assertThat(send(mvc.put().uri(LOOK), alice, look.formatted("UPSIDE_DOWN"))).hasStatus(HttpStatus.BAD_REQUEST);
     }
 
     /** US-74 (#336): the number is won by badges like the other pieces, the two settings are free. */

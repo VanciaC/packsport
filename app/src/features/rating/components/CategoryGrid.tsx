@@ -175,7 +175,7 @@ function Tile({
           disabled={!onPress}
           onPress={onPress}
           accessibilityRole="button"
-          accessibilityState={{ selected: active }}
+          aria-selected={active}
           accessibilityLabel={`${label.name} : ${shown ? `${formatRating(category.value)} sur 10` : 'pas encore assez de notes'}`}
           className={`gap-1.5 rounded-xl border-2 px-2.5 pb-2.5 pt-1.5 ${colors.box}`}
         >

@@ -30,7 +30,7 @@ export function Fold({
     <View className="overflow-hidden rounded-2xl border border-line bg-surface">
       <Pressable
         accessibilityRole="button"
-        accessibilityState={{ expanded: open }}
+        aria-expanded={open}
         accessibilityLabel={[title, ...summaries].join(', ')}
         onPress={() => setOpen(!open)}
         className="min-h-14 flex-row items-center gap-3 px-4 py-3 active:bg-raised"

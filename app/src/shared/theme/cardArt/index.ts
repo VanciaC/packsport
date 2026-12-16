@@ -1,5 +1,7 @@
 export { ORIGIN_X, ORIGIN_Y, WORLD_H, WORLD_W } from './canvas';
 export { crestOf, type CrestBadge } from './crest';
+export { cardTop, LAYOUTS, type CardLayout, type CardTop } from './layout';
+export { onMatterReady } from './shader';
 export { STARTER_CREST, starterIcon } from './starters';
 export {
   ARROW,
@@ -7,9 +9,6 @@ export {
   paintBack,
   paintCard,
   paintSample,
-  PHOTO,
-  positionTop,
-  RATING,
   swayAt,
   type SampleFace,
   type TrendMark,

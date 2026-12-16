@@ -80,7 +80,7 @@ export function OptionTile({
         accessibilityHint={about ?? undefined}
         accessibilityRole="radio"
         accessibilityLabel={`${spoken ?? label}${isNew ? ', nouveau' : ''}${locked ? `, verrouillé : ${locked}` : ''}`}
-        accessibilityState={{ checked: worn }}
+        aria-checked={worn}
         onPress={onPress}
         className="overflow-hidden rounded-2xl border-2 bg-canvas active:bg-raised"
         style={{ borderColor: edge }}

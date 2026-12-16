@@ -314,7 +314,7 @@ function TierPill({
       accessibilityRole="button"
       accessibilityLabel={`${label}, ${count} badge${count > 1 ? 's' : ''}`}
       accessibilityHint={selected ? 'Montre tous les rangs' : 'Ne montre que ce rang'}
-      accessibilityState={{ selected }}
+      aria-selected={selected}
       onPress={onPress}
       className={`min-h-9 flex-row items-center gap-1.5 rounded-full border px-3 ${
         selected ? 'border-brand bg-brand' : 'border-line bg-raised active:border-brand'

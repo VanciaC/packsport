@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Animated, Text, View } from 'react-native';
+import { Animated, Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { formatRating, PackCard, useCardsPaused } from '@/features/rating';
+import { CardSample, formatRating, PackCard, useCardsPaused } from '@/features/rating';
 import type { components } from '@/shared/api/schema';
 import { apiUrl, DEFAULT_SPORT } from '@/shared/config';
 import { useTheme } from '@/shared/theme';
@@ -24,9 +24,10 @@ import {
   type TitleLevel,
 } from '../model/editor';
 import { CategoryTabs } from './CategoryTabs';
+import { EditorSheet } from './EditorSheet';
 import { EditorTools, type EditorTool } from './EditorTools';
 import { LeaveDialog, useLeaveGuard } from './LeaveGuard';
-import { OptionsPane, type TitleChoice, type Told } from './OptionsPane';
+import { OptionsPane, type Player, type TitleChoice, type Told } from './OptionsPane';
 import { PieceSettings } from './PieceSettings';
 
 type PlayerCard = components['schemas']['PlayerCardResponse'];
@@ -46,7 +47,11 @@ const HINTS: Record<Category, Told> = {
     detail: 'Elle teinte le fond, la note et le titre. Le cadre aussi, si tu veux',
     locked: false,
   },
-  RATING: { title: 'La note', detail: 'Son chiffre, et ce qu’il y a derrière', locked: false },
+  RATING: {
+    title: 'La note',
+    detail: 'Sa place sur la carte, son chiffre, sa forme',
+    locked: false,
+  },
   TITLE: { title: 'Le titre', detail: 'Parmi les badges que tu as obtenus', locked: false },
   MYTHIC: {
     title: 'Collection mythique',
@@ -60,7 +65,7 @@ const SORRY = 'Ta carte n’a pas pu être enregistrée. Réessaie.';
 /**
  * "Compose ta carte" (US-66, #319): the card always in sight, moving, and one category of pieces
  * at a time. On a phone the card is on top and the options are a strip under it, within reach of
- * the thumb; on a wide window they stand side by side. A tap puts an option on the card and
+ * the thumb, which opens over the whole page to see them all (#338); on a wide window they stand side by side. A tap puts an option on the card and
  * everything can be undone; "Enregistrer" makes it my card, for everyone (#326).
  */
 export function CardEditor({
@@ -91,6 +96,10 @@ export function CardEditor({
   const guard = useLeaveGuard(dirty);
   const reduced = useReducedMotion();
   const [paused, setPaused] = useCardsPaused();
+  // On a phone: the height of the page, and whether the options hide all the rest of it.
+  const [room, setRoom] = useState(0);
+  const [open, setOpen] = useState(false);
+  const [covered, setCovered] = useState(false);
   const saveCard = async () => {
     const done = await save();
     if (done) toast('Ta carte est enregistrée.');
@@ -167,19 +176,21 @@ export function CardEditor({
       onChange={settle}
     />
   );
-  const pane = (
+  const player: Player = {
+    name: card.displayName ?? '',
+    value: formatRating(card.overallValue),
+    photoUri: apiUrl(card.photoUrl) ?? null,
+  };
+  const pane = (grid: boolean) => (
     <OptionsPane
       category={category}
       draft={draft}
       rewards={rewards}
       titles={titles}
       level={level}
-      player={{
-        name: card.displayName ?? '',
-        value: formatRating(card.overallValue),
-        photoUri: apiUrl(card.photoUrl) ?? null,
-      }}
+      player={player}
       wide={wide}
+      grid={grid}
       onPick={(next, what) => {
         change({ type: 'set', draft: next });
         setTold(what);
@@ -221,42 +232,92 @@ export function CardEditor({
           <View className="rounded-[20px] border border-line bg-surface p-1">{tabs}</View>
           {line}
           {settings}
-          {pane}
+          {pane(true)}
         </View>
         {leaving}
       </View>
     );
   }
+  const sheet = (room > LOW_WINDOW ? SHEET : LOW_SHEET) + insets.bottom;
   return (
-    <View className="min-h-0 flex-1">
-      <View className="min-h-0 flex-1 px-4 pb-2 pt-3">
-        <LiveCard card={card} draft={draft} beside={44} />
-      </View>
-      <View className="absolute left-3 top-3">
-        <BackButton onPress={guard.onBack} />
-      </View>
-      <View className="absolute right-3 top-3">
-        <EditorTools tools={tools} wide={false} />
-      </View>
+    <View
+      className="min-h-0 flex-1 overflow-hidden"
+      onLayout={(event) => setRoom(event.nativeEvent.layout.height)}
+    >
+      {/* Behind the open sheet nothing moves, takes the focus or is read out. */}
       <View
-        className="gap-1.5 rounded-t-3xl border-t border-line bg-surface pt-2"
-        style={{ height: SHEET + insets.bottom, paddingBottom: insets.bottom + 12 }}
+        className="min-h-0 flex-1"
+        style={{ paddingBottom: sheet, display: covered ? 'none' : 'flex' }}
       >
-        {tabs}
-        <View className="flex-row items-center gap-3 px-4">
-          <View className="min-w-0 flex-1">{line}</View>
-          {saveButton}
+        <View className="min-h-0 flex-1 px-4 pb-2 pt-3">
+          <LiveCard card={card} draft={draft} beside={44} />
         </View>
-        <View className="px-4">{settings}</View>
-        {pane}
+        <View className="absolute left-3 top-3">
+          <BackButton onPress={guard.onBack} />
+        </View>
+        <View className="absolute right-3 top-3">
+          <EditorTools tools={tools} wide={false} />
+        </View>
       </View>
+      {room > 0 ? (
+        <EditorSheet room={room} height={sheet} open={open} onOpen={setOpen} onCover={setCovered}>
+          {(spread) => (
+            <View
+              className="min-h-0 flex-1 gap-1.5"
+              style={{ paddingBottom: spread ? 0 : insets.bottom + 12 }}
+            >
+              {tabs}
+              <View className="flex-row items-center gap-3 px-4">
+                {spread ? (
+                  <CardPeek draft={draft} player={player} onPress={() => setOpen(false)} />
+                ) : null}
+                <View className="min-w-0 flex-1">{line}</View>
+                {saveButton}
+              </View>
+              <View className="px-4">{settings}</View>
+              <View className={`min-h-0 flex-1 ${spread ? 'px-4 pt-1' : ''}`}>{pane(spread)}</View>
+            </View>
+          )}
+        </EditorSheet>
+      ) : null}
       {leaving}
     </View>
   );
 }
 
 /** The options' part of a phone, the same for every category: the card never changes size. */
-const SHEET = 354;
+const SHEET = 380;
+/** In a low window, it leaves a little more to the card. */
+const LOW_SHEET = 348;
+const LOW_WINDOW = 700;
+
+/** My card in small while the options hide it (#338): what I pick still shows. Tapped, it is back. */
+function CardPeek({
+  draft: { look, title },
+  player,
+  onPress,
+}: {
+  draft: Draft;
+  player: Player;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="Revenir à ma carte"
+      onPress={onPress}
+      className="overflow-hidden rounded-xl bg-canvas active:opacity-70"
+    >
+      <CardSample
+        look={look}
+        badge={title && crestOf({ ...title, code: title.value })}
+        face={{ ...player, title: title?.title ?? null }}
+        width={52}
+        height={74}
+      />
+    </Pressable>
+  );
+}
 
 const plainTitle = ({ value, title, tier, family }: TitleChoice) => ({
   value,
@@ -338,7 +399,8 @@ function LiveCard({
       className="min-h-0 flex-1 items-center justify-center"
       onLayout={(event) => {
         const { width: w, height: h } = event.nativeEvent.layout;
-        setRoom({ width: w, height: h });
+        // Hidden behind the options: it keeps its size for when it is back.
+        if (w > 0 && h > 0) setRoom({ width: w, height: h });
       }}
     >
       {width > 0 ? (
