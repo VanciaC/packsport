@@ -12,7 +12,6 @@ const saved: ProfileDraft = {
   tag: 'K7Q',
   position: 'MIDFIELDER',
   strongFoot: 'RIGHT',
-  atout: null,
   showPosition: true,
   showStrongFoot: true,
   showAtout: true,
@@ -34,9 +33,8 @@ describe('draftChanges', () => {
   });
 
   test('only the choices that changed', () => {
-    expect(draftChanges(saved, { ...saved, strongFoot: 'LEFT', atout: 'WALL' })).toEqual({
+    expect(draftChanges(saved, { ...saved, strongFoot: 'LEFT' })).toEqual({
       strongFoot: 'LEFT',
-      atout: 'WALL',
     });
   });
 
@@ -56,7 +54,7 @@ describe('draftChanges', () => {
   });
 
   test('never sends an empty choice', () => {
-    expect(draftChanges({ ...saved, atout: 'WALL' }, { ...saved, atout: null })).toEqual({});
+    expect(draftChanges(saved, { ...saved, strongFoot: null })).toEqual({});
   });
 
   test('the identity goes whole, trimmed, the tag in capitals', () => {

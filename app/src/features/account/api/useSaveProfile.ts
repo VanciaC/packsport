@@ -18,8 +18,8 @@ function refusal(status: number, conflict?: string): string {
 }
 
 /**
- * Saves the "Réglages" form (#138): identity (US-03), sex once (#183), position and atout of a sport, strong
- * foot (US-03, US-56) and what the card shows, one route each, only for what changed. The
+ * Saves the "Réglages" form (#138): identity (US-03), sex once (#183), position of a sport, strong
+ * foot (US-03) and what the card shows, one route each, only for what changed. The
  * identity goes first: a taken handle stops everything before the rest is sent. Resolves with
  * an error message, or null once everything is saved and the data refetched, so the form shows
  * the saved values right away. The name and the card show in other features: everything is
@@ -56,13 +56,6 @@ export function useSaveProfile(sportCode: string) {
       if (changes.strongFoot) {
         const strongFoot = changes.strongFoot;
         requests.push({ send: () => api.PUT('/api/me/strong-foot', { body: { strongFoot } }) });
-      }
-      if (changes.atout) {
-        const atoutCode = changes.atout;
-        requests.push({
-          send: () =>
-            api.PUT('/api/me/atouts/{sportCode}', { params: { path }, body: { atoutCode } }),
-        });
       }
       if (changes.display) {
         const body = changes.display;

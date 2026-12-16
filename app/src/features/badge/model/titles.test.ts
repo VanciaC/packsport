@@ -1,5 +1,5 @@
 import type { Badge } from './badges';
-import { asBadgeTier, badgeTitles, isRare, rarity, titleDetail } from './titles';
+import { asBadgeTier, badgeTitles, rarity, titleDetail } from './titles';
 
 function badge(overrides: Partial<Badge>): Badge {
   return {
@@ -63,13 +63,6 @@ describe('rarity', () => {
     expect(rarity('LEGEND')).toBe(1);
     expect(rarity('BRONZE')).toBe(6);
     expect(rarity(null)).toBe(7);
-  });
-
-  it('calls platinum and above rare', () => {
-    expect(isRare('PLATINUM')).toBe(true);
-    expect(isRare('LEGEND')).toBe(true);
-    expect(isRare('GOLD')).toBe(false);
-    expect(isRare(null)).toBe(false);
   });
 });
 

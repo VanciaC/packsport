@@ -1,3 +1,4 @@
+export { Labelled } from './Labelled';
 // Design system of the app: generic building blocks, no business logic, no API calls.
 export { Avatar } from './Avatar';
 export { BackButton, goBack } from './BackButton';

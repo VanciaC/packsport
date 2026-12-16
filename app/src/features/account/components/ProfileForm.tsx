@@ -1,16 +1,15 @@
 import { useState, type ReactNode } from 'react';
 import { Text, useWindowDimensions, View } from 'react-native';
 
-import { badgeTitles, isRare, TierTitle, titleDetail, useMyBadges } from '@/features/badge';
 import { positionLabel, useSport } from '@/features/sport';
 import { DEFAULT_SPORT } from '@/shared/config';
 import {
   Button,
   ChoiceList,
   Columns,
+  Labelled,
   Notice,
   Panel,
-  SectionTitle,
   Segmented,
   TextField,
   Toast,
@@ -18,6 +17,7 @@ import {
   useWideLayout,
 } from '@/shared/ui';
 
+import { CardLookButton } from './CardLookButton';
 import { useSaveProfile } from '../api/useSaveProfile';
 import {
   draftChanges,
@@ -32,11 +32,11 @@ import { SEXES, sexLabel } from '../model/sex';
 import { STRONG_FEET } from '../model/strongFoot';
 
 /**
- * The form of "Réglages": the identity (nickname, real name, tag: US-03, #20), then, under the
- * sport's name (#223: one such block per sport later), the favourite position and the strong
- * foot (US-03), the atout (US-56, #102), each
- * with a "show on my card" switch. The player changes what they want, then "Enregistrer" sends
- * it and a toast confirms; "Annuler les modifications" goes back to the saved values (#138).
+ * The form of "Réglages", one panel per question (#327): who I am (photo, nickname, real name,
+ * tag: US-03, #20), how I play (favourite position, strong foot, self-assessment), my card (the
+ * way to its editor, and all of what it shows in one place), then my data. The player changes
+ * what they want, then "Enregistrer" sends it and a toast confirms; "Annuler les modifications"
+ * goes back to the saved values (#138).
  *
  * The form keeps only the edits, over the saved values: once saved and refetched, the edits
  * are dropped and the form shows the API's values again, with nothing to reconcile.
@@ -44,13 +44,16 @@ import { STRONG_FEET } from '../model/strongFoot';
 export function ProfileForm({
   saved,
   photo,
-  extras,
+  selfAssessment,
+  account,
 }: {
   saved: ProfileDraft;
-  /** The photo block, first of the page. */
+  /** The photo and the name, on top of the identity. */
   photo: ReactNode;
-  /** What follows the form: the self-assessment, the logout. */
-  extras: ReactNode;
+  /** The way to the self-assessment. */
+  selfAssessment: ReactNode;
+  /** What follows the form: my data, the logout. */
+  account: ReactNode;
 }) {
   const wide = useWideLayout();
   // From 1280 px, three columns: the whole page fits on one screen of a computer (#148).
@@ -58,8 +61,6 @@ export function ProfileForm({
   const three = wide && width >= 1280;
   const dense = wide;
   const sport = useSport(DEFAULT_SPORT);
-  // #307: every badge I unlocked can be the title of my card.
-  const badges = useMyBadges(DEFAULT_SPORT);
   const save = useSaveProfile(DEFAULT_SPORT);
   const [edits, setEdits] = useState<Partial<ProfileDraft>>({});
   const [toast, setToast] = useState<number | null>(null);
@@ -78,29 +79,6 @@ export function ProfileForm({
   const positions = (sport.data?.positions ?? []).flatMap(({ code, name }) =>
     code ? [{ value: code, label: positionLabel(code, name) }] : [],
   );
-  // #307: my badges first, the rarest on top and lit, each with its level; then the starter
-  // atouts open to everyone. A badge's own atout (US-56) comes as that badge.
-  const atouts = [
-    ...badgeTitles(badges.data ?? []).map((badge) => ({
-      value: badge.value,
-      label: badge.title,
-      detail: titleDetail(badge.tier),
-      aside: badge.tier ? <TierTitle title={badge.title} tier={badge.tier} size="chip" /> : null,
-      featured: isRare(badge.tier),
-    })),
-    ...(sport.data?.atouts ?? []).flatMap(({ code, title, starter, positionCode }) =>
-      code && title && starter
-        ? [
-            {
-              value: code,
-              label: title,
-              detail: positionCode ? `Idéal pour : ${positionLabel(positionCode)}` : undefined,
-            },
-          ]
-        : [],
-    ),
-  ];
-
   const submit = async () => {
     let error: string | null;
     try {
@@ -117,7 +95,8 @@ export function ProfileForm({
   const busy = save.isPending;
 
   const identity = (
-    <Panel dense={dense} title="Mon identité">
+    <Panel dense={dense} title="Mon profil">
+      {photo}
       <TextField
         label="Pseudo"
         value={draft.nickname}
@@ -148,17 +127,14 @@ export function ProfileForm({
       />
       {saved.sex ? (
         // Set once (#183): shown, no longer a choice.
-        <View className="gap-1.5">
-          <Text className="font-body-bold text-xs uppercase tracking-widest text-ink-muted">
-            Sexe
-          </Text>
+        <Labelled label="Sexe">
           <Text className="font-body-semibold text-base text-ink">{sexLabel(saved.sex)}</Text>
-        </View>
+        </Labelled>
       ) : (
-        <View className="gap-1.5">
-          <Text className="font-body-bold text-xs uppercase tracking-widest text-ink-muted">
-            Sexe
-          </Text>
+        <Labelled
+          label="Sexe"
+          hint="Facultatif. Sert à accorder les textes de l’app. Une fois enregistré, il ne pourra plus changer."
+        >
           <Segmented
             label="Sexe"
             options={SEXES}
@@ -166,20 +142,16 @@ export function ProfileForm({
             disabled={busy}
             onChange={(sex) => edit({ sex })}
           />
-          <Text className="font-body text-xs text-ink-muted">
-            Facultatif. Sert à accorder les textes de l’app. Une fois enregistré, il ne pourra plus
-            changer.
-          </Text>
-        </View>
+        </Labelled>
       )}
       {problem ? <Notice tone="error" message={problem} /> : null}
     </Panel>
   );
 
+  // One such panel per sport later (#223).
   const play = (
-    <>
-      <SectionTitle>{sport.data?.name ?? 'Mon sport'}</SectionTitle>
-      <Panel dense={dense} title="Poste préféré">
+    <Panel dense={dense} title={`Mon jeu · ${sport.data?.name ?? 'Mon sport'}`}>
+      <Labelled label="Poste préféré">
         <ChoiceList
           dense={dense}
           label="Poste préféré"
@@ -188,14 +160,8 @@ export function ProfileForm({
           disabled={busy}
           onChange={(position) => edit({ position })}
         />
-        <Toggle
-          label="Afficher mon poste sur ma carte"
-          value={draft.showPosition}
-          disabled={busy}
-          onChange={(showPosition) => edit({ showPosition })}
-        />
-      </Panel>
-      <Panel dense={dense} title="Pied fort">
+      </Labelled>
+      <Labelled label="Pied fort">
         <Segmented
           label="Pied fort"
           options={STRONG_FEET}
@@ -203,43 +169,33 @@ export function ProfileForm({
           disabled={busy}
           onChange={(strongFoot) => edit({ strongFoot })}
         />
-        <Toggle
-          label="Afficher mon pied fort sur ma carte"
-          value={draft.showStrongFoot}
-          disabled={busy}
-          onChange={(showStrongFoot) => edit({ showStrongFoot })}
-        />
-      </Panel>
-    </>
+      </Labelled>
+      <Labelled label="Mon ressenti" hint="Comment tu te vois, sur le graphique de ta carte.">
+        {selfAssessment}
+      </Labelled>
+    </Panel>
   );
 
-  const atout = (
-    <Panel
-      dense={dense}
-      title="Mon atout"
-      hint="Sous ton nom sur ta carte : un atout, ou un de tes badges. Plus il est rare, plus il brille."
-    >
-      <ChoiceList
-        dense={dense}
-        scrollFrom={5}
-        label="Mon atout"
-        options={atouts}
-        value={draft.atout}
-        disabled={busy}
-        onChange={(atout) => edit({ atout })}
-      />
-      <Toggle
-        label="Afficher mon atout sur ma carte"
-        value={draft.showAtout}
-        disabled={busy}
-        onChange={(showAtout) => edit({ showAtout })}
-      />
-      <Toggle
-        label="Afficher mes titres de MVP sur ma carte"
-        value={draft.showManOfTheMatch}
-        disabled={busy}
-        onChange={(showManOfTheMatch) => edit({ showManOfTheMatch })}
-      />
+  const shows = [
+    { label: 'Mon poste', key: 'showPosition' },
+    { label: 'Mon pied fort', key: 'showStrongFoot' },
+    { label: 'Mon titre', key: 'showAtout' },
+    { label: 'Mes trophées de MVP', key: 'showManOfTheMatch' },
+  ] as const;
+  const card = (
+    <Panel dense={dense} title="Ma carte">
+      <CardLookButton />
+      <Labelled label="Ce qu’elle montre">
+        {shows.map(({ label, key }) => (
+          <Toggle
+            key={key}
+            label={label}
+            value={draft[key]}
+            disabled={busy}
+            onChange={(shown) => edit({ [key]: shown })}
+          />
+        ))}
+      </Labelled>
     </Panel>
   );
 
@@ -289,26 +245,22 @@ export function ProfileForm({
         {feedback}
         {three ? (
           <Columns>
+            {identity}
+            {play}
             <>
-              {photo}
-              {identity}
-            </>
-            <>{play}</>
-            <>
-              {atout}
-              {extras}
+              {card}
+              {account}
             </>
           </Columns>
         ) : (
           <Columns>
             <>
-              {photo}
               {identity}
-              {extras}
+              {account}
             </>
             <>
+              {card}
               {play}
-              {atout}
             </>
           </Columns>
         )}
@@ -316,14 +268,13 @@ export function ProfileForm({
     );
   }
 
-  // On a phone: one column, the save buttons after the form, the extras (self-assessment,
+  // On a phone: one column, the save buttons after the form, the account (my data,
   // logout) at the very end.
   return (
     <View className="w-full gap-5">
-      {photo}
       {identity}
+      {card}
       {play}
-      {atout}
       <View className="gap-3">
         {feedback}
         {dirty && !busy ? (
@@ -344,7 +295,7 @@ export function ProfileForm({
           disabled={!dirty || busy}
         />
       </View>
-      {extras}
+      {account}
     </View>
   );
 }

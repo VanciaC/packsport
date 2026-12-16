@@ -10,7 +10,6 @@ import {
   Button,
   Notice,
   PageHeader,
-  Panel,
   Screen,
   ShareLinkButton,
   Title,
@@ -54,7 +53,7 @@ async function outcome(request: Promise<string | null>, done: string): Promise<M
  * "Réglages" (US-03, #20, renamed in #223), opened from the avatar of the screen headers: the profile photo,
  * picked from the phone's gallery or, on the web, a file, then framed by the player (the API
  * crops it there, #92); then one form for the identity (nickname, real name, tag), the
- * position, the strong foot and the atout.
+ * position, the strong foot and what the card shows.
  */
 export function ProfileScreen() {
   const { colors } = useTheme();
@@ -160,7 +159,6 @@ export function ProfileScreen() {
             tag: me.data.tag ?? '',
             position: me.data.positions?.[DEFAULT_SPORT] ?? null,
             strongFoot: me.data.strongFoot ?? null,
-            atout: me.data.atouts?.[DEFAULT_SPORT] ?? null,
             showPosition: me.data.showPosition ?? true,
             showStrongFoot: me.data.showStrongFoot ?? true,
             showAtout: me.data.showAtout ?? true,
@@ -168,7 +166,7 @@ export function ProfileScreen() {
             sex: me.data.sex ?? null,
           }}
           photo={
-            <Panel dense={wide} title="Ma photo">
+            <>
               {/* Side by side on a computer, to keep the page on one screen (#148). */}
               <View className={wide ? 'flex-row items-center gap-4' : 'items-center gap-3'}>
                 <Avatar name={name} photoUri={apiUrl(me.data.photoUrl)} size={wide ? 88 : 128} />
@@ -214,22 +212,18 @@ export function ProfileScreen() {
                 </View>
               </View>
               {message ? <Notice tone={message.tone} message={message.text} /> : null}
-            </Panel>
+            </>
           }
-          extras={
+          selfAssessment={
+            <Button
+              label="Faire mon auto-évaluation"
+              variant="secondary"
+              size={wide ? 'sm' : 'md'}
+              onPress={() => router.push('/self-assessment')}
+            />
+          }
+          account={
             <>
-              <Panel
-                dense={wide}
-                title="Mon ressenti"
-                hint="Ton auto-évaluation, sur le graphique de ta carte."
-              >
-                <Button
-                  label="Faire mon auto-évaluation"
-                  variant="secondary"
-                  size={wide ? 'sm' : 'md'}
-                  onPress={() => router.push('/self-assessment')}
-                />
-              </Panel>
               {/* US-06: download my data, delete my account. */}
               <MyDataPanel dense={wide} />
               {/* The sidebar already has it on a computer; a phone has no sidebar. */}
