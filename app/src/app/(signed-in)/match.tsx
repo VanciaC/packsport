@@ -1,1 +1,1 @@
-export { MatchScreen as default } from '@/features/match';
+export { MatchWithCardsScreen as default } from '@/features/rating';

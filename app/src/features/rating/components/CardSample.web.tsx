@@ -66,6 +66,7 @@ export function CardSample({
   badge = null,
   face,
   part = 'card',
+  mini = false,
   width,
   height,
   dimmed = false,
@@ -76,7 +77,7 @@ export function CardSample({
   const [painted, setPainted] = useState(false);
   const art = cardArt(look, badge);
   const { scale, x, y } = view(art, width, height, part);
-  const key = JSON.stringify([look, badge, face]);
+  const key = JSON.stringify([look, badge, face, mini]);
 
   useEffect(() => {
     if (!root.current) return;
@@ -103,7 +104,7 @@ export function CardSample({
       }
       function paint() {
         if (!canvas.current) return;
-        paintSample(canvas.current, art, pixels, { ...face, photo });
+        paintSample(canvas.current, art, pixels, { ...face, photo, mini });
         setPainted(true);
       }
       stop = () => waiting.delete(paint);

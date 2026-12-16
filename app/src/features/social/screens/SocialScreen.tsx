@@ -12,6 +12,7 @@ import {
 } from '@/features/team';
 import { BackButton, PageHeader, Screen, SectionTitle, Segmented, Title } from '@/shared/ui';
 
+import { useFriendRings } from '../api/useFriendRings';
 import { isHorizontalSwipe, socialTab, swipedTab, type SocialTab } from '../model/social';
 
 /**
@@ -25,6 +26,7 @@ export function SocialScreen() {
   // `back`: opened from another page (inviting into a match, #262), which "Retour" goes back to.
   const params = useLocalSearchParams<{ tab?: string; back?: string }>();
   const tab = socialTab(params.tab);
+  const ringOf = useFriendRings();
   const waiting =
     (useFriends().data?.incoming?.length ?? 0) + (useTeamInvitations().data?.length ?? 0);
 
@@ -47,6 +49,7 @@ export function SocialScreen() {
   const teams = <TeamsContent invitations={false} />;
   const friends = (
     <FriendsContent
+      ringOf={ringOf}
       requests={false}
       friendAction={(friend, done) => (
         <InviteFriendToTeam friend={friend} onDone={done} size={done ? 'sm' : 'xs'} />

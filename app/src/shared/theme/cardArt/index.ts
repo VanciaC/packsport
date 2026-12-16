@@ -10,6 +10,7 @@ export {
   cardInk,
   COLOURS,
   DEFAULT_SETTINGS,
+  frameColour,
   MYTHIC_SETS,
   SHIRT_COLOURS,
 } from './pieces';

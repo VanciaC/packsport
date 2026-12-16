@@ -198,9 +198,10 @@ const stops = (g: CanvasGradient, list: [number, string][]) => {
 
 /**
  * The overall rating, above everything else. Its plate is forged like the crest (#325): the metal of
- * the frame around a night in the card's colours, so it belongs to the card it stands on.
+ * the frame around a night in the card's colours, so it belongs to the card it stands on. `zoom`:
+ * larger on a card of a list, where it would be too small to read (#331).
  */
-export function rating(c: Ctx, art: CardArt, value: string, t: number, lv: boolean) {
+export function rating(c: Ctx, art: CardArt, value: string, t: number, lv: boolean, zoom = 1) {
   const p = art.palette;
   const style =
     art.ratingStyle === 'CLASSIC' ? (art.mythic ? 'FEAT_NIGHT' : 'NIGHT') : art.ratingStyle;
@@ -208,7 +209,7 @@ export function rating(c: Ctx, art: CardArt, value: string, t: number, lv: boole
   const q = path(SHAPES[art.ratingShape] ?? SHAPES.CLASSIC);
   const effects = rare ? art.ratingFx && MYTHIC_EFFECTS[art.ratingFx] : RATING_EFFECTS[art.fx];
   const time = lv ? t : 1.4;
-  const size = (lv ? 1 + 0.02 * Math.sin(t * 2.4) : 1) * (rare ? 1.06 : 1);
+  const size = (lv ? 1 + 0.02 * Math.sin(t * 2.4) : 1) * (rare ? 1.06 : 1) * zoom;
   const beside = (side: 0 | 1) => {
     if (!lv || !effects) return;
     c.save();

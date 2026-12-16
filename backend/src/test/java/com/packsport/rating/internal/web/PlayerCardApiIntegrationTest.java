@@ -25,6 +25,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -467,6 +468,63 @@ class PlayerCardApiIntegrationTest {
         assertThat(unlocked).bodyJson().extractingPath("$.categories[0].rating").isEqualTo(8.0);
     }
 
+    /** US-73 (#331): the small card of a list says the same rating as the card, locked match included. */
+    @Test
+    void aMiniCardHasTheRatingOfTheCard() {
+        rateByThree(createMatchWithScore(daysAgo(40)), scores(6, 7, 8));
+        assertThat(miniCards(List.of(target))).bodyJson().extractingPath("$[0].overallValue")
+                .isEqualTo(overallOf(target));
+
+        // RG-04: a better match the target has not rated in yet changes neither.
+        String locked = createLockedMatch(daysAgo(1));
+        rateByThree(locked, scores(10, 10, 10));
+        Double before = overallOf(target);
+        assertThat(before).isLessThan(7);
+        assertThat(miniCards(List.of(target))).bodyJson().extractingPath("$[0].overallValue").isEqualTo(before);
+
+        unlock(locked);
+        assertThat(overallOf(target)).isGreaterThan(before);
+        assertThat(miniCards(List.of(target))).bodyJson().extractingPath("$[0].overallValue")
+                .isEqualTo(overallOf(target));
+    }
+
+    @Test
+    void miniCardsComeInTheOrderAskedWithTheirLookAndTitleButNoneForAGuest() {
+        String guest = directory.registerGuest("Tonton").toString();
+        jdbc.update("""
+                INSERT INTO player_badge (id, player_id, sport_code, code, level, unlocked_at)
+                VALUES (gen_random_uuid(), ?, 'FOOTBALL', 'MATCHES', 3, now())
+                """, UUID.fromString(target));
+        put(target, "/api/me/card-look/FOOTBALL",
+                "{\"background\": \"CLASSIC\", \"frame\": \"GOLD\", \"accent\": \"CLASSIC\"}");
+        put(target, "/api/me/atouts/FOOTBALL", "{\"atoutCode\": \"badge:MATCHES\"}");
+        put(opponents.get(0), "/api/me/atouts/FOOTBALL", "{\"atoutCode\": \"WALL\"}");
+
+        MvcTestResult cards = miniCards(List.of(opponents.get(0), guest, target, UUID.randomUUID().toString()));
+
+        assertThat(cards).hasStatusOk();
+        assertThat(cards).bodyJson().extractingPath("$[*].playerId").asArray()
+                .containsExactly(opponents.get(0), target);
+        assertThat(cards).bodyJson().extractingPath("$[0].look.frame").isEqualTo("CLASSIC");
+        assertThat(cards).bodyJson().extractingPath("$[0].atoutCode").isEqualTo("WALL");
+        assertThat(cards).bodyJson().extractingPath("$[0].atoutFamily").isNull();
+        assertThat(cards).bodyJson().extractingPath("$[0].overallValue").isNull();
+        assertThat(cards).bodyJson().extractingPath("$[1].look.frame").isEqualTo("GOLD");
+        assertThat(cards).bodyJson().extractingPath("$[1].atoutCode").isEqualTo("badge:MATCHES");
+        assertThat(cards).bodyJson().extractingPath("$[1].atoutTier").isEqualTo("GOLD");
+        assertThat(cards).bodyJson().extractingPath("$[1].displayName").isEqualTo("Karim");
+    }
+
+    @Test
+    void tooManyMiniCardsOrAnUnknownSportAreRefused() {
+        assertThat(miniCards(Collections.nCopies(51, target))).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(mvc.get().uri("/api/players/mini-cards?sportCode=CHESS&ids=" + target)
+                .header(HttpHeaders.AUTHORIZATION, testPlayers.bearer(target)).exchange())
+                .hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(mvc.get().uri("/api/players/mini-cards?sportCode=FOOTBALL&ids=" + target).exchange())
+                .hasStatus(HttpStatus.UNAUTHORIZED);
+    }
+
     @Test
     void aSkippedPlayerDoesNotCountAsRated() {
         String match = createLockedMatch(daysAgo(1));
@@ -560,6 +618,28 @@ class PlayerCardApiIntegrationTest {
                 {"SPEED": %d, "TECHNIQUE": %d, "PASSING": %d, "SHOOTING": %d, "DEFENDING": %d,
                  "TEAMWORK": %d, "FAIR_PLAY": %d}
                 """.formatted(speed, others, others, others, others, others, fairPlay);
+    }
+
+    private MvcTestResult miniCards(List<String> ids) {
+        return mvc.get().uri("/api/players/mini-cards?sportCode=FOOTBALL&ids=" + String.join(",", ids))
+                .header(HttpHeaders.AUTHORIZATION, testPlayers.bearer(teammates.get(0)))
+                .exchange();
+    }
+
+    private Double overallOf(String playerId) {
+        try {
+            return JsonPath.read(card(playerId).getResponse().getContentAsString(), "$.overallValue");
+        } catch (Exception e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private void put(String player, String uri, String body) {
+        assertThat(mvc.put().uri(uri)
+                .header(HttpHeaders.AUTHORIZATION, testPlayers.bearer(player))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body)
+                .exchange()).hasStatus(HttpStatus.NO_CONTENT);
     }
 
     private MvcTestResult card(String playerId) {

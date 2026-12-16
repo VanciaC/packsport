@@ -5,6 +5,7 @@ import { FriendsScreen } from '@/features/friend';
 import { InviteFriendToTeam, TeamsScreen } from '@/features/team';
 import { useWideLayout } from '@/shared/ui';
 
+import { useFriendRings } from '../api/useFriendRings';
 import { SocialScreen } from './SocialScreen';
 import type { SocialTab } from '../model/social';
 
@@ -31,12 +32,14 @@ export function TeamsRoute() {
 }
 
 export function FriendsRoute() {
+  const ringOf = useFriendRings();
   return (
     <OnPhone
       tab="amis"
       wideScreen={
         // The friend feature does not know the teams: the button comes from here.
         <FriendsScreen
+          ringOf={ringOf}
           friendAction={(friend, done) => (
             <InviteFriendToTeam friend={friend} onDone={done} size={done ? 'sm' : 'xs'} />
           )}

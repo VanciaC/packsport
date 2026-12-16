@@ -41,16 +41,19 @@ const SEARCH_FROM = 5;
  */
 export function FriendsScreen({
   friendAction,
+  ringOf,
 }: {
   /** A button on each friend's row: inviting them into a team, given by the route. */
   friendAction?: (friend: Friend, done?: () => void) => ReactNode;
+  /** The colour of a player's frame, to ring their photo (#331), given by the route. */
+  ringOf?: (playerId: string | undefined) => string | undefined;
 } = {}) {
   return (
     <Screen insideTabs>
       <PageHeader action={<MyAvatarLink />}>
         <Title subtitle="Tu peux inviter tes amis dans tes équipes et tes matchs">Mes amis</Title>
       </PageHeader>
-      <FriendsContent friendAction={friendAction} />
+      <FriendsContent friendAction={friendAction} ringOf={ringOf} />
     </Screen>
   );
 }
@@ -63,9 +66,12 @@ export function FriendsScreen({
 export function FriendsContent({
   requests = true,
   friendAction,
+  ringOf,
 }: {
   requests?: boolean;
   friendAction?: (friend: Friend, done?: () => void) => ReactNode;
+  /** The colour of a player's frame, to ring their photo (#331), given by the route. */
+  ringOf?: (playerId: string | undefined) => string | undefined;
 } = {}) {
   const { colors } = useTheme();
   const wide = useWideLayout();
@@ -183,7 +189,11 @@ export function FriendsContent({
                     shown.map((friend) => (
                       // #289: on a phone, one "…" beside the name keeps the row one line
                       // high; it opens a window naming the actions.
-                      <FriendRow key={friend.playerId} friend={friend}>
+                      <FriendRow
+                        key={friend.playerId}
+                        friend={friend}
+                        ringColor={ringOf?.(friend.playerId)}
+                      >
                         {wide ? (
                           <>
                             {friendAction?.(friend)}
@@ -273,12 +283,21 @@ export function FriendRequests() {
   );
 }
 
-function FriendRow({ friend, children }: { friend: Friend; children: ReactNode }) {
+function FriendRow({
+  friend,
+  ringColor,
+  children,
+}: {
+  friend: Friend;
+  ringColor?: string;
+  children: ReactNode;
+}) {
   return (
     <PersonRow
       name={friend.displayName ?? ''}
       detail={friend.handle ? `@${friend.handle}` : null}
       photoUrl={friend.photoUrl}
+      ringColor={ringColor}
       profileId={friend.playerId}
     >
       {children}

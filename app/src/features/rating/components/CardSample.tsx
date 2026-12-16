@@ -13,6 +13,8 @@ export type CardSampleProps = {
   badge?: CrestBadge | null;
   /** What it shows of the player. */
   face: { name: string; value: string; title: string | null; photoUri: string | null };
+  /** In a list (#331): the photo and the rating fill it, the name is beside it. */
+  mini?: boolean;
   /** The whole card, or its overall rating up close. */
   part?: 'card' | 'rating';
   /** Its room on the page, in px. */

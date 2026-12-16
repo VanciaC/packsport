@@ -1,5 +1,6 @@
 package com.packsport.player;
 
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -15,6 +16,14 @@ public interface BadgeTitles {
 
     /** The title of a badge the player unlocked in a sport; empty if they have not unlocked it. */
     Optional<BadgeTitle> of(UUID playerId, String sportCode, String badgeCode);
+
+    /**
+     * The same for several players at once (#331), read together.
+     *
+     * @param badgeCodes the badge each player shows, by player id
+     * @return the titles by player id; a player who has not unlocked their badge is left out
+     */
+    Map<UUID, BadgeTitle> ofPlayers(Map<UUID, String> badgeCodes, String sportCode);
 
     /** The badge's code in an atout code, if it names a badge: {@code badge:PEAK} → PEAK. */
     static Optional<String> badgeCode(String atoutCode) {

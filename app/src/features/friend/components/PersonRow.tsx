@@ -20,6 +20,7 @@ export function PersonRow({
   name,
   detail,
   photoUrl,
+  ringColor,
   profileId,
   onPress,
   pressLabel,
@@ -29,6 +30,8 @@ export function PersonRow({
   /** The handle, or "Invité · en attente"; nothing when null. */
   detail?: string | null;
   photoUrl?: string | null;
+  /** The photo's ring in another colour than the brand's: the player's frame (#331). */
+  ringColor?: string;
   /** The player whose profile the row opens; none for a guest, who has no profile. */
   profileId?: string | null;
   /** What tapping or long-pressing the photo and the name does, when there is no profile to open. */
@@ -40,7 +43,7 @@ export function PersonRow({
 }) {
   const identity = (
     <View className="min-w-0 flex-1 flex-row items-center gap-3">
-      <Avatar name={name || '?'} photoUri={apiUrl(photoUrl)} size={AVATAR} />
+      <Avatar name={name || '?'} photoUri={apiUrl(photoUrl)} size={AVATAR} ringColor={ringColor} />
       <View className="min-w-0 flex-1">
         {/* A long name (up to 60 characters) goes on a second line rather than being cut. */}
         <Text numberOfLines={2} className="font-body-semibold text-sm leading-5 text-ink">

@@ -14,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.Comparator;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -141,28 +142,47 @@ public class BadgeService {
      */
     @Transactional(readOnly = true)
     public Optional<BadgeTitles.BadgeTitle> title(UUID playerId, String sportCode, String badgeCode) {
-        Optional<BadgeRule> rule = catalogue.stream().filter(candidate -> candidate.code().equals(badgeCode)).findFirst();
-        return rule.flatMap(found -> badges.findByPlayerIdAndSportCode(playerId, sportCode).stream()
-                .filter(badge -> badge.getCode().equals(badgeCode))
-                .findFirst()
-                .map(badge -> new BadgeTitles.BadgeTitle(found.title(),
-                        found.tier(badge.getLevel()).map(Enum::name).orElse(null), found.code(),
-                        found.family().name())));
+        return Optional.ofNullable(titles(Map.of(playerId, badgeCode), sportCode).get(playerId));
+    }
+
+    /** #331: the badge each of these players shows as their title, read together. */
+    @Transactional(readOnly = true)
+    public Map<UUID, BadgeTitles.BadgeTitle> titles(Map<UUID, String> badgeCodes, String sportCode) {
+        Map<String, BadgeRule> byCode = rulesByCode();
+        return badges.findByPlayerIdInAndSportCode(badgeCodes.keySet(), sportCode).stream()
+                .filter(badge -> badge.getCode().equals(badgeCodes.get(badge.getPlayerId())))
+                .filter(badge -> byCode.containsKey(badge.getCode()))
+                .collect(Collectors.toMap(PlayerBadge::getPlayerId, badge -> {
+                    BadgeRule rule = byCode.get(badge.getCode());
+                    return new BadgeTitles.BadgeTitle(rule.title(), tier(rule, badge), rule.code(),
+                            rule.family().name());
+                }));
     }
 
     /** #300: the badges the player unlocked, from what is stored; a badge gone from the catalogue is left out. */
     @Transactional(readOnly = true)
     public List<BadgeDirectory.UnlockedBadge> unlocked(UUID playerId, String sportCode) {
-        Map<String, BadgeRule> byCode = catalogue.stream()
-                .collect(Collectors.toMap(BadgeRule::code, Function.identity()));
-        return badges.findByPlayerIdAndSportCode(playerId, sportCode).stream()
+        return unlocked(List.of(playerId), sportCode).getOrDefault(playerId, List.of());
+    }
+
+    /** #331: the same for several players, read together; a player without a badge is left out. */
+    @Transactional(readOnly = true)
+    public Map<UUID, List<BadgeDirectory.UnlockedBadge>> unlocked(Collection<UUID> playerIds, String sportCode) {
+        Map<String, BadgeRule> byCode = rulesByCode();
+        return badges.findByPlayerIdInAndSportCode(playerIds, sportCode).stream()
                 .filter(badge -> byCode.containsKey(badge.getCode()))
-                .map(badge -> {
+                .collect(Collectors.groupingBy(PlayerBadge::getPlayerId, Collectors.mapping(badge -> {
                     BadgeRule rule = byCode.get(badge.getCode());
-                    return new BadgeDirectory.UnlockedBadge(rule.code(), rule.family().name(),
-                            rule.tier(badge.getLevel()).map(Enum::name).orElse(null));
-                })
-                .toList();
+                    return new BadgeDirectory.UnlockedBadge(rule.code(), rule.family().name(), tier(rule, badge));
+                }, Collectors.toList())));
+    }
+
+    private Map<String, BadgeRule> rulesByCode() {
+        return catalogue.stream().collect(Collectors.toMap(BadgeRule::code, Function.identity()));
+    }
+
+    private static String tier(BadgeRule rule, PlayerBadge badge) {
+        return rule.tier(badge.getLevel()).map(Enum::name).orElse(null);
     }
 
     /** #300: the name of a badge of the catalogue. */

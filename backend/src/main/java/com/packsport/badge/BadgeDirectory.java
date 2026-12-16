@@ -3,7 +3,9 @@ package com.packsport.badge;
 import com.packsport.badge.internal.service.BadgeService;
 import org.springframework.stereotype.Component;
 
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -23,6 +25,11 @@ public class BadgeDirectory {
      */
     public List<UnlockedBadge> unlocked(UUID playerId, String sportCode) {
         return badges.unlocked(playerId, sportCode);
+    }
+
+    /** The same for several players, read together (#331); a player without a badge is left out. */
+    public Map<UUID, List<UnlockedBadge>> unlocked(Collection<UUID> playerIds, String sportCode) {
+        return badges.unlocked(playerIds, sportCode);
     }
 
     /** The name of a badge of the catalogue, e.g. "Premier but"; empty for an unknown code. */

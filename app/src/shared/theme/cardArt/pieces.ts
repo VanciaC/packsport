@@ -227,6 +227,13 @@ export function cardArt(look?: ArtLook | null, badge?: CrestBadge | null): CardA
   };
 }
 
+/**
+ * The colour of a frame on its own, to ring a photo (#331): its light metal on the night theme, its
+ * dark one on the light theme, so it stands out on both.
+ */
+export const frameColour = (code: string | null | undefined, scheme: 'light' | 'dark'): string =>
+  FRAMES[known(FRAMES, code)].pal[scheme === 'dark' ? 0 : 1];
+
 /** Where the crest sits: on the top edge, where the outline is at its middle. */
 export const crestHeight = (F: FrameArt) =>
   F.cy ?? Math.min(...F.o.filter(([x]) => x < 60).map(([, y]) => y)) + (F.myth ? 26 : 16);

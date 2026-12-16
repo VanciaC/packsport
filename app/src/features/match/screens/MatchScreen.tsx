@@ -66,8 +66,9 @@ import {
  * The page of a played match (#156), from "Mes matchs": both sides and the score, then each
  * player's stats. The manager of a side (its referent, or the creator) enters the score (US-15)
  * and the goals and assists of the side's players (US-17); everyone else reads them.
+ * `cardsOf` adds each side's cards on top of its stats (#331).
  */
-export function MatchScreen() {
+export function MatchScreen({ cardsOf }: { cardsOf?: CardsOf } = {}) {
   const { colors } = useTheme();
   // `from=match-card`: opened from a match card of the history (#37). The arrow goes back to the
   // page before (#224); this only says where to go when there is none.
@@ -107,12 +108,18 @@ export function MatchScreen() {
       stored={sheet.data}
       onSaved={notify}
       back={back}
+      cardsOf={cardsOf}
       toast={
         toast ? <Toast message={toast.text} id={toast.id} onHide={() => setToast(null)} /> : null
       }
     />
   );
 }
+
+type Players = NonNullable<NonNullable<MyMatch['sideA']>['players']>;
+
+/** Draws the cards of a side's players (#331), given by the feature that knows them. */
+type CardsOf = (players: Players, everyone: Players, team: string) => ReactNode;
 
 type Stored = NonNullable<ReturnType<typeof useMatch>['data']>;
 
@@ -121,6 +128,7 @@ function Sheet({
   stored,
   onSaved,
   back,
+  cardsOf,
   toast,
 }: {
   match: MyMatch;
@@ -128,6 +136,7 @@ function Sheet({
   onSaved: (text: string) => void;
   /** Where the arrow goes: "Mes matchs", or the page the match was opened from. */
   back: Href;
+  cardsOf?: CardsOf;
   toast: ReactNode;
 }) {
   const sport = useSport(DEFAULT_SPORT);
@@ -347,6 +356,11 @@ function Sheet({
               : `${sideGoals(lines, side)} / ${scored} buts répartis`
         }
       >
+        {cardsOf?.(
+          view?.players ?? [],
+          [...(match.sideA?.players ?? []), ...(match.sideB?.players ?? [])],
+          sideLabel(view?.name, side),
+        )}
         <View className={editable ? 'gap-2' : 'gap-1'}>
           {/* #294: while entering, what is left to share out of the side's goals. */}
           {editable && scored !== null ? (
