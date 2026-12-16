@@ -1,6 +1,6 @@
 import { vars } from 'nativewind';
 import { createContext, type ReactNode, useContext, useMemo } from 'react';
-import { useColorScheme, View } from 'react-native';
+import { useColorScheme, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { type Colors, cssVariables, palette, type Scheme } from './palette';
 
@@ -33,10 +33,13 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 export function ThemeScope({
   children,
   scheme: forced,
+  style,
 }: {
   children: ReactNode;
   /** Always these colours, whatever the player's theme: a ceremony takes place at night (#315). */
   scheme?: Scheme;
+  /** On its view, the one its neighbours on the page see: its place in front or behind. */
+  style?: StyleProp<ViewStyle>;
 }) {
   const current = useTheme();
   const scheme = forced ?? current.scheme;
@@ -44,7 +47,7 @@ export function ThemeScope({
   const theme = useMemo(() => ({ scheme, colors: palette[scheme] }), [scheme]);
   return (
     <ThemeContext.Provider value={theme}>
-      <View style={[{ flex: 1 }, variables]}>{children}</View>
+      <View style={[{ flex: 1 }, variables, style]}>{children}</View>
     </ThemeContext.Provider>
   );
 }

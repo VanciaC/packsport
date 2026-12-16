@@ -125,7 +125,8 @@ export function PackCard({
 
   return (
     // The card is always a night one, whatever the player's theme: its drawings are.
-    <ThemeScope scheme="dark">
+    // Its aura goes past its place: behind what is around it on the page, never over it.
+    <ThemeScope scheme="dark" style={{ zIndex: -1 }}>
       <CardInkContext.Provider value={cardInk(art)}>
         <View onLayout={(event) => setMeasured(event.nativeEvent.layout.width || UNMEASURED)}>
           <View ref={frame} style={{ width, alignSelf: 'center' }}>

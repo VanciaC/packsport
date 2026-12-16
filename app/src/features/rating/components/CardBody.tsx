@@ -96,7 +96,8 @@ export function CardBody({
     return (
       // Two columns (#140), each as tall as its content: the card keeps its own size, capped in
       // width so it does not look huge; the radar panel, open, on the right (no fold: there is room).
-      <View className="flex-row flex-wrap items-start gap-6">
+      // Behind what is above it on the page: the card's aura may reach that far.
+      <View className="flex-row flex-wrap items-start gap-6" style={{ zIndex: -1 }}>
         <View className="min-w-[340px] max-w-[440px] flex-1 gap-4">
           {top}
           {cardFace}
