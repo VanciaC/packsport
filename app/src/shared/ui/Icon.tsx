@@ -42,6 +42,7 @@ export type IconName =
   | 'undo'
   | 'shuffle'
   | 'pause'
+  | 'veil'
   | 'play';
 
 /** The icons made of one line: the card editor's (#319). */
@@ -60,6 +61,7 @@ const LINES: Partial<Record<IconName, string>> = {
   undo: 'M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3',
   shuffle: 'M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5',
   pause: 'M8 5v14M16 5v14',
+  veil: 'M3 8c3-3 6 3 9 0s6 3 9 0M3 13c3-3 6 3 9 0s6 3 9 0M3 18c3-3 6 3 9 0s6 3 9 0',
   play: 'M7 4l12 8-12 8z',
 };
 

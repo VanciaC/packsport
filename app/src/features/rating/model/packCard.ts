@@ -13,14 +13,14 @@ import type { RecordSummary } from './record';
  */
 
 /**
- * The overall's change (RG-17), twice on the card: the sticker on the overall block ("▲ 0.3", or
- * none) and the legend at the card's foot, which repeats it and says what it is measured against.
+ * The overall's change (RG-17), twice on the card: the band under the rating (an arrow and "0.3",
+ * or none) and the legend at the card's foot, which repeats it and says what it is measured against.
  */
 export type Trend = {
-  /** "▲ 0.3", "▼ 0.2", "=" when it did not move; null when there is nothing to compare. */
-  badge: string | null;
+  /** "0.3", up or down by its tone; null when it did not move or there is nothing to compare. */
+  change: string | null;
   tone: 'up' | 'down' | 'steady' | 'none';
-  /** After the badge: "de mieux qu’au match d’avant". */
+  /** After the change: "de mieux qu’au match d’avant". */
   legend: string;
   /** The whole sentence, for screen readers. */
   spoken: string;
@@ -58,16 +58,16 @@ export function overallTrend(
   if (overall === null || overall === undefined) return null;
   const words = comparedWith(period);
   if (change === null || change === undefined || Number.isNaN(change)) {
-    return { badge: null, tone: 'none', legend: words.none, spoken: words.none };
+    return { change: null, tone: 'none', legend: words.none, spoken: words.none };
   }
   const text = formatRating(Math.abs(change));
   if (Number(text) === 0) {
-    return { badge: '=', tone: 'steady', legend: words.steady, spoken: words.steady };
+    return { change: null, tone: 'steady', legend: words.steady, spoken: words.steady };
   }
   const up = change > 0;
   const legend = `de ${up ? 'mieux' : 'moins'} ${words.than}`;
   return {
-    badge: `${up ? '▲' : '▼'} ${text}`,
+    change: text,
     tone: up ? 'up' : 'down',
     legend,
     spoken: `${text} ${legend}`,

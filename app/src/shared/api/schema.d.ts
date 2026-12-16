@@ -1655,6 +1655,7 @@ export interface components {
       aura?: string;
       background?: string;
       frame?: string;
+      ratingNumber?: string;
       ratingShape?: string;
       ratingStyle?: string;
       settings?: components['schemas']['CardSettings'];
@@ -1664,6 +1665,7 @@ export interface components {
       aura?: string;
       background: string;
       frame: string;
+      ratingNumber?: string;
       ratingShape?: string;
       ratingStyle?: string;
       settings?: components['schemas']['CardSettingsRequest'];
@@ -1688,23 +1690,27 @@ export interface components {
     CardSettings: {
       animated?: boolean;
       crest?: boolean;
+      frameDyed?: boolean;
       /** Format: int32 */
       opacity?: number;
       /** Format: int32 */
       shirtNumber?: number;
       teamColour1?: string;
       teamColour2?: string;
+      trend?: boolean;
       veil?: boolean;
     };
     CardSettingsRequest: {
       animated?: boolean;
       crest?: boolean;
+      frameDyed?: boolean;
       /** Format: int32 */
       opacity?: number;
       /** Format: int32 */
       shirtNumber?: number;
       teamColour1?: string;
       teamColour2?: string;
+      trend?: boolean;
       veil?: boolean;
     };
     Category: {
@@ -3788,7 +3794,14 @@ export interface operations {
       header?: never;
       path: {
         sportCode: string;
-        kind: 'BACKGROUND' | 'FRAME' | 'ACCENT' | 'AURA' | 'RATING_SHAPE' | 'RATING_STYLE';
+        kind:
+          | 'BACKGROUND'
+          | 'FRAME'
+          | 'ACCENT'
+          | 'AURA'
+          | 'RATING_SHAPE'
+          | 'RATING_STYLE'
+          | 'RATING_NUMBER';
         code: string;
       };
       cookie?: never;
@@ -3810,7 +3823,14 @@ export interface operations {
       header?: never;
       path: {
         sportCode: string;
-        kind: 'BACKGROUND' | 'FRAME' | 'ACCENT' | 'AURA' | 'RATING_SHAPE' | 'RATING_STYLE';
+        kind:
+          | 'BACKGROUND'
+          | 'FRAME'
+          | 'ACCENT'
+          | 'AURA'
+          | 'RATING_SHAPE'
+          | 'RATING_STYLE'
+          | 'RATING_NUMBER';
         code: string;
       };
       cookie?: never;

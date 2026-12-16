@@ -12,6 +12,6 @@ export function useFrameColours(playerIds: readonly string[], sportCode: string)
   const cards = useMiniCards(playerIds, sportCode).data;
   return (playerId: string | undefined): string | undefined => {
     const card = playerId ? cards?.[playerId] : undefined;
-    return card && frameColour(card.look?.frame, scheme);
+    return card && frameColour(card.look, scheme);
   };
 }

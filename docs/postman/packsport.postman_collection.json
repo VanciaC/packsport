@@ -3884,9 +3884,9 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"background\": \"PITCH\",\n  \"frame\": \"BRONZE\",\n  \"accent\": \"SKY\",\n  \"aura\": \"SPOTLIGHTS\",\n  \"ratingShape\": \"SHIELD\",\n  \"ratingStyle\": \"NIGHT\",\n  \"settings\": {\n    \"opacity\": 70,\n    \"veil\": true,\n    \"crest\": true,\n    \"animated\": true,\n    \"shirtNumber\": 10,\n    \"teamColour1\": \"#4F8BFF\",\n    \"teamColour2\": \"#FF3B5C\"\n  }\n}"
+              "raw": "{\n  \"background\": \"PITCH\",\n  \"frame\": \"BRONZE\",\n  \"accent\": \"SKY\",\n  \"aura\": \"SPOTLIGHTS\",\n  \"ratingShape\": \"SHIELD\",\n  \"ratingStyle\": \"NIGHT\",\n  \"ratingNumber\": \"TWO_TONE\",\n  \"settings\": {\n    \"opacity\": 70,\n    \"veil\": true,\n    \"crest\": true,\n    \"animated\": true,\n    \"shirtNumber\": 10,\n    \"teamColour1\": \"#4F8BFF\",\n    \"teamColour2\": \"#FF3B5C\",\n    \"frameDyed\": false,\n    \"trend\": true\n  }\n}"
             },
-            "description": "US-62 (#300), US-65 (#317): the background, the frame, the colour, the aura and the rating's plate, among the rewards you unlocked; CLASSIC for the default ones. The aura, the plate and the settings are optional: left out, they go back to their default. Everyone sees it on your card. In the demo data, Alice has the bronze frame from her badges."
+            "description": "US-62 (#300), US-65 (#317), US-74 (#336): the background, the frame, the colour, the aura, the rating's plate and its number, among the rewards you unlocked; CLASSIC for the default ones. The aura, the plate and the settings are optional: left out, they go back to their default. Everyone sees it on your card. In the demo data, Alice has the bronze frame from her badges."
           }
         },
         {

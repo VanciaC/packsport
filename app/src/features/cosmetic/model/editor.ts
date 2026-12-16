@@ -27,7 +27,7 @@ export const KINDS_OF: Record<Category, RewardKind[]> = {
   BACKGROUND: ['BACKGROUND'],
   AURA: ['AURA'],
   ACCENT: ['ACCENT'],
-  RATING: ['RATING_SHAPE', 'RATING_STYLE'],
+  RATING: ['RATING_NUMBER', 'RATING_SHAPE', 'RATING_STYLE'],
   TITLE: [],
   MYTHIC: [],
 };
@@ -142,7 +142,7 @@ export function surprise(
   random: () => number = Math.random,
 ): Draft {
   const pick = <T>(list: readonly T[]): T | undefined => list[Math.floor(random() * list.length)];
-  const kinds: RewardKind[] = ['FRAME', 'BACKGROUND', 'AURA', 'RATING_SHAPE', 'RATING_STYLE'];
+  const kinds: RewardKind[] = ['FRAME', 'BACKGROUND', 'AURA', ...KINDS_OF.RATING];
   let look: MyCardLook = { ...draft.look, accent: 'CLASSIC' };
   // The colours of the pieces themselves half the time: they were drawn together.
   if (random() < 0.5) kinds.push('ACCENT');

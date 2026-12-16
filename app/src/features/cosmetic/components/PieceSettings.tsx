@@ -2,8 +2,8 @@ import { useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
 import { useTheme } from '@/shared/theme';
-import { SHIRT_COLOURS } from '@/shared/theme/cardArt';
-import { Segmented, Slider, Toggle } from '@/shared/ui';
+import { cardArt, cardInk, COLOURS, SHIRT_COLOURS } from '@/shared/theme/cardArt';
+import { Segmented, Slider, TogglePill } from '@/shared/ui';
 
 import type { CardSettings, MyCardLook } from '../model/cardRewards';
 import {
@@ -33,6 +33,9 @@ export function PieceSettings({
   onChange: (change: Partial<CardSettings>, merge?: string) => void;
 }) {
   const { settings } = look;
+  // The switches light up in the colour of the card.
+  const { block, onBlock } = cardInk(cardArt(look));
+  const tint = { fill: block, on: onBlock };
   if (category === 'FRAME' && look.frame === 'NUMBER_TEN') {
     return (
       <ShirtNumber
@@ -58,7 +61,47 @@ export function PieceSettings({
             />
           </View>
         </View>
-        <Toggle label="Voile" value={settings.veil} onChange={(veil) => onChange({ veil })} />
+        <TogglePill
+          icon="veil"
+          label="Voile"
+          tint={tint}
+          value={settings.veil}
+          onChange={(veil) => onChange({ veil })}
+        />
+      </View>
+    );
+  }
+  if (category === 'ACCENT') {
+    // Nothing to dye the frame with until a colour is picked.
+    const coloured = !!COLOURS[look.accent];
+    return (
+      <View className="h-11 flex-row items-center gap-3">
+        <TogglePill
+          icon="frame"
+          label="Colorer aussi le cadre"
+          tint={tint}
+          value={coloured && settings.frameDyed}
+          disabled={!coloured}
+          onChange={(frameDyed) => onChange({ frameDyed })}
+        />
+        {coloured ? null : (
+          <Text className="min-w-0 flex-1 font-body text-[13px] leading-4 text-ink-muted">
+            Choisis d’abord une couleur
+          </Text>
+        )}
+      </View>
+    );
+  }
+  if (category === 'RATING') {
+    return (
+      <View className="h-11 flex-row items-center">
+        <TogglePill
+          icon="trend-up"
+          label="Montrer son évolution"
+          tint={tint}
+          value={settings.trend}
+          onChange={(trend) => onChange({ trend })}
+        />
       </View>
     );
   }
@@ -84,7 +127,13 @@ export function PieceSettings({
             onChange={onLevel}
           />
         </View>
-        <Toggle label="Écusson" value={settings.crest} onChange={(crest) => onChange({ crest })} />
+        <TogglePill
+          icon="crest"
+          label="Écusson"
+          tint={tint}
+          value={settings.crest}
+          onChange={(crest) => onChange({ crest })}
+        />
       </View>
     );
   }

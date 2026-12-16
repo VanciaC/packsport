@@ -177,19 +177,26 @@ export function ProfileForm({
   );
 
   const shows = [
-    { label: 'Mon poste', key: 'showPosition' },
-    { label: 'Mon pied fort', key: 'showStrongFoot' },
-    { label: 'Mon titre', key: 'showAtout' },
-    { label: 'Mes trophées de MVP', key: 'showManOfTheMatch' },
+    { icon: 'pin', label: 'Mon poste', detail: 'Sous ta note', key: 'showPosition' },
+    { icon: 'boot', label: 'Mon pied fort', detail: 'Sous ton nom', key: 'showStrongFoot' },
+    { icon: 'crest', label: 'Mon titre', detail: 'Son bandeau et son écusson', key: 'showAtout' },
+    {
+      icon: 'trophy',
+      label: 'Mes trophées de MVP',
+      detail: 'Avec tes buts et tes passes',
+      key: 'showManOfTheMatch',
+    },
   ] as const;
   const card = (
     <Panel dense={dense} title="Ma carte">
       <CardLookButton />
       <Labelled label="Ce qu’elle montre">
-        {shows.map(({ label, key }) => (
+        {shows.map(({ icon, label, detail, key }) => (
           <Toggle
             key={key}
+            icon={icon}
             label={label}
+            detail={detail}
             value={draft[key]}
             disabled={busy}
             onChange={(shown) => edit({ [key]: shown })}

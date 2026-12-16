@@ -30,13 +30,13 @@ function line(name: string, value: number | null, shown = value !== null): Radar
 describe('overallTrend', () => {
   it('says what the rating is compared with, period by period', () => {
     expect(overallTrend(7, 0.34, 'ALL_TIME')).toEqual({
-      badge: '▲ 0.3',
+      change: '0.3',
       tone: 'up',
       legend: 'de mieux qu’il y a 30 jours',
       spoken: '0.3 de mieux qu’il y a 30 jours',
     });
     expect(overallTrend(7, -0.2, 'SEASON')).toMatchObject({
-      badge: '▼ 0.2',
+      change: '0.2',
       tone: 'down',
       legend: 'de moins qu’il y a 30 jours',
     });
@@ -46,13 +46,13 @@ describe('overallTrend', () => {
   });
 
   it('is steady when the change rounds to 0.0', () => {
-    expect(overallTrend(7, 0.04, 'ALL_TIME')).toMatchObject({ badge: '=', tone: 'steady' });
+    expect(overallTrend(7, 0.04, 'ALL_TIME')).toMatchObject({ change: null, tone: 'steady' });
     expect(overallTrend(7, -0.04, 'LAST_MATCH')?.legend).toBe('Stable depuis le match d’avant');
   });
 
-  it('says why there is nothing to compare, without a badge', () => {
+  it('says why there is nothing to compare, without a change', () => {
     expect(overallTrend(7, null, 'LAST_30_DAYS')).toMatchObject({
-      badge: null,
+      change: null,
       tone: 'none',
       legend: 'Pas assez de notes les 30 jours d’avant',
     });

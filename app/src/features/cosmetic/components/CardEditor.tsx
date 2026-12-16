@@ -43,10 +43,10 @@ const HINTS: Record<Category, Told> = {
   AURA: { title: 'L’aura', detail: 'La lumière autour de ta carte', locked: false },
   ACCENT: {
     title: 'La couleur',
-    detail: 'Elle teinte le fond, la note et le titre. Le cadre garde son métal',
+    detail: 'Elle teinte le fond, la note et le titre. Le cadre aussi, si tu veux',
     locked: false,
   },
-  RATING: { title: 'La note', detail: 'Elle prend la couleur de ta carte', locked: false },
+  RATING: { title: 'La note', detail: 'Son chiffre, et ce qu’il y a derrière', locked: false },
   TITLE: { title: 'Le titre', detail: 'Parmi les badges que tu as obtenus', locked: false },
   MYTHIC: {
     title: 'Collection mythique',
@@ -312,6 +312,8 @@ function LiveCard({
     look.accent,
     look.ratingShape,
     look.ratingStyle,
+    look.ratingNumber,
+    look.settings.frameDyed,
     title?.value,
   ]);
   const [before, setBefore] = useState(pieces);

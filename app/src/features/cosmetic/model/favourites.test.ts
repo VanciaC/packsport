@@ -11,6 +11,7 @@ const look = (frame: string): MyCardLook => ({
   aura: 'CLASSIC',
   ratingShape: 'CLASSIC',
   ratingStyle: 'CLASSIC',
+  ratingNumber: 'CLASSIC',
   settings: DEFAULT_SETTINGS,
 });
 const wall: CardTitle = { value: 'WALL', title: 'Le mur', tier: null, family: null };

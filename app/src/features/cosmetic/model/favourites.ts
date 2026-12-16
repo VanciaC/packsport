@@ -24,6 +24,7 @@ const KINDS: { kind: RewardKind; label: string }[] = [
   { kind: 'BACKGROUND', label: 'Fonds' },
   { kind: 'AURA', label: 'Auras' },
   { kind: 'ACCENT', label: 'Couleurs' },
+  { kind: 'RATING_NUMBER', label: 'Chiffres de note' },
   { kind: 'RATING_SHAPE', label: 'Formes de note' },
   { kind: 'RATING_STYLE', label: 'Styles de note' },
 ];

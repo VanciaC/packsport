@@ -50,10 +50,25 @@ test('the front: the overall with its trend, the best rating starred (#281)', as
   await renderCard(CARD);
 
   expect(screen.getByLabelText('Note globale : 7.1, 0.3 de mieux qu’il y a 30 jours')).toBeTruthy();
-  // The legend at the foot says what the badge compares.
+  // The legend at the foot says what the band compares.
   expect(screen.getByText('de mieux qu’il y a 30 jours')).toBeTruthy();
   expect(screen.getByLabelText('Vitesse : 7.8 sur 10, meilleure note')).toBeTruthy();
   expect(screen.getByLabelText('Défense : 6.1 sur 10')).toBeTruthy();
+});
+
+test('a player can hide how their rating moves, on the card and in what is read out (#336)', async () => {
+  await renderCard({ ...CARD, look: { settings: { trend: false } } });
+
+  expect(screen.getByLabelText('Note globale : 7.1')).toBeTruthy();
+  expect(screen.queryByText('de mieux qu’il y a 30 jours')).toBeNull();
+});
+
+test('the strong foot is next to the handle, the position on its own (#336)', async () => {
+  await renderCard({ ...CARD, handle: 'Alice#DPA', position: 'DEFENDER', strongFoot: 'LEFT' });
+
+  expect(screen.getByText('@Alice#DPA')).toBeTruthy();
+  expect(screen.getByText(/· Pied gauche/)).toBeTruthy();
+  expect(screen.getByText('Défenseur')).toBeTruthy();
 });
 
 test('the back: fair-play, voters, signers, anonymous votes and the best match', async () => {

@@ -12,6 +12,7 @@ import {
   cardInk,
   COLOURS,
 } from './pieces';
+import { PHOTO, RATING } from './paint';
 import { STARTER, starterIcon } from './starters';
 
 /** The catalogue of the API (`CardReward`), by kind: a new piece there needs its drawing here. */
@@ -92,11 +93,36 @@ describe('the colours of a card (#325)', () => {
   });
 });
 
+describe('a dyed frame (#336)', () => {
+  const settings = { frameDyed: true };
+
+  it('takes the colour I chose, and keeps its metal without one', () => {
+    expect(cardArt({ frame: 'GOLD', accent: 'RED', settings }).metal).toEqual(COLOURS.RED);
+    expect(cardArt({ frame: 'GOLD', settings }).metal).toEqual(FRAMES.GOLD?.pal);
+  });
+
+  it('leaves the aura that matches it its own light', () => {
+    const look = { frame: 'GOLD', aura: 'FRAME', accent: 'RED' };
+    expect(cardArt({ ...look, settings }).glow).toEqual(cardArt(look).glow);
+  });
+});
+
+describe('the top of the card (#336)', () => {
+  it('keeps the rating and the photo apart, inside the frame', () => {
+    const inner = 146;
+    expect(RATING.x + RATING.room / 2).toBeLessThan(PHOTO.x - PHOTO.r);
+    expect(RATING.x - RATING.room / 2).toBeGreaterThan(-inner);
+    expect(PHOTO.x + PHOTO.r).toBeLessThan(inner);
+  });
+});
+
 describe('the ring of a photo (#331)', () => {
   it('has the metal of the frame, light at night and dark by day, the plain one when unknown', () => {
-    expect(frameColour('GOLD', 'dark')).toBe(FRAMES.GOLD.pal[0]);
-    expect(frameColour('GOLD', 'light')).toBe(FRAMES.GOLD.pal[1]);
-    expect(frameColour('GONE', 'dark')).toBe(FRAMES.CLASSIC.pal[0]);
+    expect(frameColour({ frame: 'GOLD' }, 'dark')).toBe(FRAMES.GOLD.pal[0]);
+    expect(frameColour({ frame: 'GOLD' }, 'light')).toBe(FRAMES.GOLD.pal[1]);
+    expect(frameColour({ frame: 'GONE' }, 'dark')).toBe(FRAMES.CLASSIC.pal[0]);
+    const dyed = { frame: 'GOLD', accent: 'RED', settings: { frameDyed: true } };
+    expect(frameColour(dyed, 'dark')).toBe(COLOURS.RED?.[0]);
   });
 });
 

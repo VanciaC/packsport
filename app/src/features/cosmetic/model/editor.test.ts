@@ -34,6 +34,7 @@ const LOOK: MyCardLook = {
   aura: 'CLASSIC',
   ratingShape: 'CLASSIC',
   ratingStyle: 'GLASS',
+  ratingNumber: 'CLASSIC',
   settings: DEFAULT_SETTINGS,
 };
 const BADGE: CardTitle = {

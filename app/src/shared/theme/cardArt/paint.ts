@@ -23,7 +23,8 @@ import {
 import { crest } from './crest';
 import { EFFECTS } from './effects';
 import { BRIGHTEST_GROUND, cardInk, crestHeight, type CardArt } from './pieces';
-import { rating } from './rating';
+import { FIGURES } from './number';
+import { rating, type RatingPlace } from './rating';
 import { aura } from './shader';
 import { SHADER_H, SHADER_W } from './matter.glsl';
 import type { Ctx, FrameArt, Palette, Plate } from './types';
@@ -32,12 +33,20 @@ import type { Ctx, FrameArt, Palette, Plate } from './types';
 const STILL_AT = 1.4;
 
 /** Where the photo and the title sit, in the card's world: the app lays the player's over them. */
-export const PHOTO = { y: 166, r: 54 };
+export const PHOTO = { x: 72, y: 141, r: 60 };
+/** The overall rating, beside the photo (#336): neither touches the other, nor the frame. */
+export const RATING = { x: -72, y: 97, high: 80, room: 108, inside: 54, plate: 1, tall: 0.88 };
+/** Under it: its change since the last time, then the position, higher when there is no change. */
+const TREND = { y: 169, half: 33, high: 20 };
+export const positionTop = (trend: boolean) => (trend ? 185 : 164);
 /**
  * A card in a list (#331), under 100 px wide: the photo and the rating fill it, its texts could not
  * be read.
  */
-const MINI = { photo: { y: 318, r: 108 }, rating: 1.5 };
+const MINI = {
+  photo: { x: 0, y: 318, r: 108 },
+  rating: { x: -76, y: 122, high: 100, room: 112, inside: 54, plate: 1.18, tall: 1 },
+};
 export const BAND = { top: 294, bottom: 326, half: 97 };
 
 /** A very dark shade of a colour, for the ground of the card. */
@@ -204,6 +213,7 @@ function under(
   live: boolean,
   band: boolean | null,
   photo = PHOTO,
+  shade: Shade | null = null,
 ) {
   const { frame: F, palette: p } = art;
   const R = plate(art, s);
@@ -261,32 +271,80 @@ function under(
     c.fillStyle = cap;
     c.fillRect(-200, 215, 400, 425);
   }
+  if (shade) {
+    // What is written up there has no veil behind it: a soft shadow of its own.
+    c.translate(RATING.x, shade.y);
+    c.scale(80, shade.r);
+    const soft = c.createRadialGradient(0, 0, 0, 0, 0, 1);
+    soft.addColorStop(0, 'rgba(5,8,24,.85)');
+    soft.addColorStop(0.55, 'rgba(5,8,24,.7)');
+    soft.addColorStop(1, 'rgba(5,8,24,0)');
+    c.fillStyle = soft;
+    c.fillRect(-1, -1, 2, 2);
+  }
   c.restore();
   if (band !== null) portrait(c, art, band, photo);
 }
 
+type Shade = { y: number; r: number };
+
+/** The light of the bands and of the photo's ring, in the card's colour. */
+function bandLight(c: Ctx, art: CardArt, x: number, width: number) {
+  if (art.mythic) return holoGradient(c, x, 0, x + width, 60, 0);
+  const g = c.createLinearGradient(x, 0, x + width, 0);
+  g.addColorStop(0, mix(art.palette[0], WHITE, 0.75));
+  g.addColorStop(1, mix(art.palette[0], WHITE, 0.4));
+  return g;
+}
+
+/** An arrow going up (#336), around 0: the change of the rating, on the card and in its legend. */
+export const ARROW = 'M0 -5.5L6.2 5L0 2L-6.2 5Z';
+
+/** How much the rating went up or down (#336), on a band like the title's. */
+function trendBand(c: Ctx, art: CardArt, { up, text }: TrendMark) {
+  const { y, half, high } = TREND;
+  const top = y - high / 2;
+  const left = RATING.x - half;
+  const right = RATING.x + half;
+  c.save();
+  c.shadowColor = 'rgba(3,5,16,.8)';
+  c.shadowBlur = 7;
+  c.fillStyle = bandLight(c, art, left, 2 * half);
+  c.fill(path(`M${left + 4} ${top}H${right + 4}L${right - 4} ${top + high}H${left - 4}Z`));
+  c.shadowColor = 'transparent';
+  c.fillStyle = cardInk(art).onBlock;
+  c.font = `20px ${FIGURES}`;
+  c.textAlign = 'left';
+  c.textBaseline = 'alphabetic';
+  // The arrow and the number together in the middle.
+  const x = RATING.x - (c.measureText(text).width + 19) / 2;
+  c.fillText(text, x + 19, y + 6.5);
+  c.translate(x + 7, y);
+  if (!up) c.scale(1, -1);
+  c.fill(path(ARROW));
+  c.restore();
+}
+
+/** The change of the rating since the last time, as it is written. */
+export type TrendMark = { up: boolean; text: string };
+
+/** How far the card sways at time `t`, in degrees: alive, and its ratings still easy to read. */
+export const swayAt = (t: number) => ({ x: Math.cos(t * 0.6) * 2, y: Math.sin(t * 0.8) * 3.5 });
+
 /** The ring around the photo and the band under the title. */
 function portrait(c: Ctx, art: CardArt, band: boolean, photo: typeof PHOTO) {
-  const main = art.palette[0];
-  const across = (x: number, width: number) => {
-    if (art.mythic) return holoGradient(c, x, 0, x + width, 60, 0);
-    const g = c.createLinearGradient(x, 0, x + width, 0);
-    g.addColorStop(0, mix(main, WHITE, 0.75));
-    g.addColorStop(1, mix(main, WHITE, 0.4));
-    return g;
-  };
   c.save();
   c.shadowColor = 'rgba(3,5,16,.85)';
   c.shadowBlur = 7;
   c.fillStyle = NAVY;
   c.lineWidth = art.mythic ? 6 : 5;
-  c.strokeStyle = across(-photo.r, photo.r * 2);
+  c.strokeStyle = bandLight(c, art, photo.x - photo.r, photo.r * 2);
   c.beginPath();
-  c.arc(0, photo.y, photo.r, 0, Math.PI * 2);
+  c.arc(photo.x, photo.y, photo.r, 0, Math.PI * 2);
   c.fill();
   c.stroke();
   if (band) {
-    c.fillStyle = across(-BAND.half, BAND.half * 2);
+    c.fillStyle = bandLight(c, art, -BAND.half, BAND.half * 2);
     c.fill(
       path(
         `M${5 - BAND.half} ${BAND.top}H${BAND.half + 5}L${BAND.half - 5} ${BAND.bottom}H${-BAND.half - 5}Z`,
@@ -303,8 +361,9 @@ function over(
   s: number,
   t: number,
   live: boolean,
-  value: string | null,
-  zoom = 1,
+  value: string,
+  ratingPlace: RatingPlace = RATING,
+  trend: TrendMark | null = null,
 ) {
   const { frame: F, metal: p } = art;
   const R = plate(art, s);
@@ -349,7 +408,17 @@ function over(
     ink.tint = null;
   }
   crest(c, F, art.crest, art.shirtNumber, p, crestHeight(F), time, live);
-  if (value !== null) rating(c, art, value, t, live, zoom);
+  if (trend) trendBand(c, art, trend);
+  const sway = swayAt(t);
+  rating(
+    c,
+    art,
+    value,
+    t,
+    live,
+    ratingPlace,
+    live ? { x: sway.y * 0.9, y: -sway.x * 0.8 } : undefined,
+  );
 }
 
 const FROST: Palette = [WHITE, '#CFEBFF', '#CFEBFF'];
@@ -409,11 +478,23 @@ export function paintCard(
     live,
     value,
     band,
-  }: { scale: number; t: number; live: boolean; value: string; band: boolean },
+    trend,
+    position,
+  }: {
+    scale: number;
+    t: number;
+    live: boolean;
+    value: string;
+    band: boolean;
+    trend: TrendMark | null;
+    /** The position is written under the rating. */
+    position: boolean;
+  },
 ) {
   ink.frame++;
-  under(ready(canvases.under, scale), art, scale, t, live, band);
-  over(ready(canvases.over, scale), art, scale, t, live, value);
+  const shade = trend ? { y: 184, r: 46 } : position ? { y: 176, r: 30 } : null;
+  under(ready(canvases.under, scale), art, scale, t, live, band, PHOTO, shade);
+  over(ready(canvases.over, scale), art, scale, t, live, value, RATING, trend);
 }
 
 /** What a small card shows of its player. */
@@ -442,7 +523,7 @@ export function paintSample(
   const place = face.mini ? MINI.photo : PHOTO;
   under(c, art, scale, STILL_AT, false, face.title !== null && !face.mini, place);
   player(c, art, face, place);
-  over(c, art, scale, STILL_AT, false, face.value, face.mini ? MINI.rating : 1);
+  over(c, art, scale, STILL_AT, false, face.value, face.mini ? MINI.rating : RATING);
 }
 
 const NAMES = 'BarlowCondensed_700Bold, sans-serif';
@@ -453,10 +534,10 @@ function player(
   { name, title, photo, mini }: SampleFace,
   place: typeof PHOTO,
 ) {
-  const write = (text: string, y: number, size: number, width: number, colour: string) => {
+  const write = (text: string, y: number, size: number, width: number, colour: string, x = 0) => {
     c.font = `${size}px ${NAMES}`;
     c.fillStyle = colour;
-    c.fillText(text.toUpperCase(), 0, y, width);
+    c.fillText(text.toUpperCase(), x, y, width);
   };
   const r = place.r - 3;
   c.save();
@@ -465,14 +546,14 @@ function player(
   if (photo && photo.naturalWidth > 0) {
     c.save();
     c.beginPath();
-    c.arc(0, place.y, r, 0, Math.PI * 2);
+    c.arc(place.x, place.y, r, 0, Math.PI * 2);
     c.clip();
     // Covering the circle, like on the card.
     const k = (2 * r) / Math.min(photo.naturalWidth, photo.naturalHeight);
     const [w, h] = [photo.naturalWidth * k, photo.naturalHeight * k];
-    c.drawImage(photo, -w / 2, place.y - h / 2, w, h);
+    c.drawImage(photo, place.x - w / 2, place.y - h / 2, w, h);
     c.restore();
-  } else write(name.slice(0, 1), place.y + 4, r, 2 * r, WHITE);
+  } else write(name.slice(0, 1), place.y + 4, r, 2 * r, WHITE, place.x);
   if (!mini) write(name, 254, 42, 280, WHITE);
   if (title !== null && !mini)
     write(title, (BAND.top + BAND.bottom) / 2 + 1, 23, 170, cardInk(art).onBlock);

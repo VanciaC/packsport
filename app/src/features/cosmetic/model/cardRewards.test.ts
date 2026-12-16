@@ -20,6 +20,7 @@ const look = {
   aura: 'CLASSIC',
   ratingShape: 'CLASSIC',
   ratingStyle: 'CLASSIC',
+  ratingNumber: 'CLASSIC',
   settings: DEFAULT_SETTINGS,
 };
 

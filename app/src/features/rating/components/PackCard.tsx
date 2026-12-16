@@ -1,19 +1,22 @@
 import { router } from 'expo-router';
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Platform, Pressable, ScrollView, Text, View } from 'react-native';
-import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
+import Svg, { Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 
 import { positionLabel } from '@/features/sport';
 import type { components } from '@/shared/api/schema';
 import { apiUrl } from '@/shared/config';
 import { ThemeScope, useTheme, type ColorToken } from '@/shared/theme';
 import {
+  ARROW,
   BAND,
   cardArt,
   cardBox,
   cardInk,
   crestOf,
   PHOTO,
+  positionTop,
+  RATING,
   type CardArt,
   type CardBox,
 } from '@/shared/theme/cardArt';
@@ -52,8 +55,8 @@ const FINE_SCROLLBAR =
 /**
  * The player card of "Mon Pack" (#281), a trading card that turns over. Its drawing (#317) is
  * `CardStage`'s: the frame, the background, the aura, the crest and the overall rating, in the
- * pieces the player picked. Its texts are here. The front: the position and strong foot, the
- * photo, the name, the title (US-56, #307) and the six ratings once, the best one starred. A tap
+ * pieces the player picked. Its texts are here. The front: the rating with its change and the
+ * position under it, the photo beside them (#336), the name and strong foot, the title (US-56, #307) and the six ratings once, the best one starred. A tap
  * anywhere, or a swipe left or right, turns it over. The back, without a title: fair-play, voters,
  * matches rated, the signed ratings (US-58) on one match, or on "Mon Pack" over a period the
  * follow-up with tips (US-36), and the best match. On the web, Escape or a click beside the card
@@ -206,7 +209,12 @@ function Front({
   const position = card.position ? positionLabel(card.position) : null;
   const foot = footLabel(card.strongFoot);
   const name = card.displayName ?? '';
-  const trend = overallTrend(card.overallValue, card.overallChange, card.period ?? DEFAULT_PERIOD);
+  // Its player may hide how their rating moves (#336).
+  const trend =
+    card.look?.settings?.trend === false
+      ? null
+      : overallTrend(card.overallValue, card.overallChange, card.period ?? DEFAULT_PERIOD);
+  const mark = trend?.change ? { up: trend.tone === 'up', text: trend.change } : null;
   const at = placed(box);
   const world = {
     width: box.width,
@@ -220,29 +228,27 @@ function Front({
       <CardStage
         {...look}
         value={formatRating(card.overallValue)}
+        trend={mark}
+        position={position !== null}
         titled={title !== null}
         animated={!still && !paused}
       >
         <View style={world}>
-          {position || foot ? (
-            <View className="items-end" style={at(60, 66, 84)}>
-              {position ? (
-                <Text
-                  numberOfLines={1}
-                  className="font-display-bold text-[19px] uppercase leading-6 text-ink"
-                >
-                  {position}
-                </Text>
-              ) : null}
-              {foot ? (
-                <Text numberOfLines={1} className="font-body text-xs text-ink-muted">
-                  {foot}
-                </Text>
-              ) : null}
+          {position ? (
+            <View
+              className="items-center"
+              style={at(RATING.x - 68, positionTop(mark !== null), 136)}
+            >
+              <Text
+                numberOfLines={1}
+                className="font-display-bold text-[19px] uppercase leading-6 text-ink"
+              >
+                {position}
+              </Text>
             </View>
           ) : null}
 
-          <View style={at(-PHOTO.r + 2, PHOTO.y - PHOTO.r + 2, 2 * PHOTO.r - 4)}>
+          <View style={at(PHOTO.x - PHOTO.r + 2, PHOTO.y - PHOTO.r + 2, 2 * PHOTO.r - 4)}>
             <Avatar
               name={name}
               photoUri={apiUrl(card.photoUrl)}
@@ -257,10 +263,23 @@ function Front({
             >
               {name}
             </Text>
-            {card.handle ? (
-              <Text numberOfLines={1} className="font-body text-[13px] leading-4 text-ink-muted">
-                @{card.handle}
-              </Text>
+            {card.handle || foot ? (
+              // A long handle is cut before the strong foot is.
+              <View className="max-w-full flex-row">
+                {card.handle ? (
+                  <Text
+                    numberOfLines={1}
+                    className="shrink font-body text-[13px] leading-4 text-ink-muted"
+                  >
+                    @{card.handle}
+                  </Text>
+                ) : null}
+                {foot ? (
+                  <Text className="font-body text-[13px] leading-4 text-ink-muted">
+                    {card.handle ? ` · ${foot}` : foot}
+                  </Text>
+                ) : null}
+              </View>
             ) : null}
           </View>
 
@@ -342,7 +361,7 @@ function Front({
           </View>
         </View>
       </CardStage>
-      {/* Over the drawing: the overall rating is painted, its trend is a sticker on its corner. */}
+      {/* Over the drawing, where the overall rating and its change are painted: what they say. */}
       <View pointerEvents="none" className="absolute left-0 top-0" style={world}>
         <View
           accessible
@@ -350,16 +369,12 @@ function Front({
             card.overallValue === null || card.overallValue === undefined
               ? 'pas encore assez de notes'
               : formatRating(card.overallValue)
-          }${trend?.badge ? `, ${trend.spoken.toLowerCase()}` : ''}`}
-          style={[at(-180, 48, 112), { height: 96 }]}
-        >
-          {/* No sticker when nothing moved: the legend says so. */}
-          {trend?.badge && trend.tone !== 'steady' ? (
-            <View className="absolute -right-2 -top-1" style={{ transform: [{ rotate: '6deg' }] }}>
-              <TrendBadge trend={trend} />
-            </View>
-          ) : null}
-        </View>
+          }${trend && trend.tone !== 'none' ? `, ${trend.spoken.toLowerCase()}` : ''}`}
+          style={[
+            at(RATING.x - RATING.room / 2, RATING.y - RATING.high / 2, RATING.room),
+            { height: RATING.high },
+          ]}
+        />
       </View>
     </Pressable>
   );
@@ -370,36 +385,33 @@ const BAND_HEIGHT = BAND.bottom - BAND.top;
 /** The title at its size, or smaller to hold whole on the band. */
 const titleSize = (title: string) => Math.min(22, (2 * BAND.half - 16) / (title.length * 0.5));
 
-const TREND_TONES: Record<Trend['tone'], { border: string; text: string }> = {
-  up: { border: 'border-success', text: 'text-success' },
-  down: { border: 'border-danger', text: 'text-danger' },
-  steady: { border: 'border-line', text: 'text-ink-muted' },
-  none: { border: 'border-line', text: 'text-ink-muted' },
-};
-
-/** The same badge on the rating and in the legend: the eye links the two. */
-function TrendBadge({ trend }: { trend: Trend }) {
-  const tone = TREND_TONES[trend.tone];
-  return (
-    <View className={`rounded-lg border-2 bg-canvas px-1.5 py-0.5 ${tone.border}`}>
-      <Text className={`font-body-bold text-xs ${tone.text}`}>{trend.badge}</Text>
-    </View>
-  );
-}
-
 /**
- * The card's legend, under its ratings: the trend badge again, then what it means, "de mieux qu’au
- * match d’avant". Without a badge it says why there is none. Read out with the overall rating
- * already when there is a badge.
+ * The card's legend, under its ratings: the change again, as on its band, then what it means, "de
+ * mieux qu’au match d’avant". Without a change it says why. Read out with the overall rating
+ * already when there is one.
  */
 function TrendLegend({ trend }: { trend: Trend }) {
+  const { text } = useAccent();
   return (
     <View
       accessible
       accessibilityLabel={trend.spoken}
-      className="max-w-full flex-row items-center gap-2 self-center"
+      className="max-w-full flex-row items-center gap-1.5 self-center"
     >
-      {trend.badge ? <TrendBadge trend={trend} /> : <View className="w-0.5" />}
+      {trend.change ? (
+        <>
+          <Svg width={12} height={11} viewBox="-7 -6 14 12">
+            <Path
+              d={ARROW}
+              fill={text}
+              transform={trend.tone === 'up' ? undefined : 'scale(1 -1)'}
+            />
+          </Svg>
+          <Text className="font-display-bold text-[17px] leading-5" style={{ color: text }}>
+            {trend.change}
+          </Text>
+        </>
+      ) : null}
       <Text numberOfLines={1} className="shrink font-body text-xs text-ink-muted">
         {trend.legend}
       </Text>

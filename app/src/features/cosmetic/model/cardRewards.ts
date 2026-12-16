@@ -3,7 +3,7 @@
 import type { components } from '@/shared/api/schema';
 
 export type RewardKind =
-  'BACKGROUND' | 'FRAME' | 'ACCENT' | 'AURA' | 'RATING_SHAPE' | 'RATING_STYLE';
+  'BACKGROUND' | 'FRAME' | 'ACCENT' | 'AURA' | 'RATING_SHAPE' | 'RATING_STYLE' | 'RATING_NUMBER';
 
 export type CardReward = {
   kind: RewardKind;
@@ -28,6 +28,7 @@ export type MyCardLook = {
   aura: string;
   ratingShape: string;
   ratingStyle: string;
+  ratingNumber: string;
   settings: CardSettings;
 };
 
@@ -40,6 +41,7 @@ const PIECES: Record<RewardKind, Exclude<keyof MyCardLook, 'settings'>> = {
   AURA: 'aura',
   RATING_SHAPE: 'ratingShape',
   RATING_STYLE: 'ratingStyle',
+  RATING_NUMBER: 'ratingNumber',
 };
 
 const KIND_LABELS: Record<RewardKind, string> = {
@@ -49,6 +51,7 @@ const KIND_LABELS: Record<RewardKind, string> = {
   ACCENT: 'Couleur',
   RATING_SHAPE: 'Forme de la note',
   RATING_STYLE: 'Style de la note',
+  RATING_NUMBER: 'Chiffre de la note',
 };
 
 /** The look with that piece on it. */
