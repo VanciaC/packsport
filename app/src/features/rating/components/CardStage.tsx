@@ -23,8 +23,6 @@ export type CardStageProps = {
   value: string;
   /** Its change, on a band under it; null for none, or when the player hides it (#336). */
   trend: TrendMark | null;
-  /** The position is written under the rating. */
-  position: boolean;
   /** There is a title under the name: a band is laid for it. */
   titled: boolean;
   /** False keeps it still: the player's choice, or the card is turned over. */

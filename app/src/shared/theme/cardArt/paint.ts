@@ -208,7 +208,6 @@ function under(
   live: boolean,
   band: boolean | null,
   photo: CardTop['photo'],
-  shade: Shade | null = null,
 ) {
   const { frame: F, palette: p } = art;
   const R = plate(art, s);
@@ -266,22 +265,9 @@ function under(
     c.fillStyle = cap;
     c.fillRect(-200, 215, 400, 425);
   }
-  if (shade) {
-    // What is written up there has no veil behind it: a soft shadow of its own.
-    c.translate(shade.x, shade.y);
-    c.scale(shade.rx, shade.ry);
-    const soft = c.createRadialGradient(0, 0, 0, 0, 0, 1);
-    soft.addColorStop(0, 'rgba(5,8,24,.85)');
-    soft.addColorStop(0.55, 'rgba(5,8,24,.7)');
-    soft.addColorStop(1, 'rgba(5,8,24,0)');
-    c.fillStyle = soft;
-    c.fillRect(-1, -1, 2, 2);
-  }
   c.restore();
   if (band !== null) portrait(c, art, band, photo);
 }
-
-type Shade = { x: number; y: number; rx: number; ry: number };
 
 /** The light of the bands and of the photo's ring, in the card's colour. */
 function bandLight(c: Ctx, art: CardArt, x: number, width: number) {
@@ -475,7 +461,6 @@ export function paintCard(
     value,
     band,
     trend,
-    position,
   }: {
     scale: number;
     t: number;
@@ -483,21 +468,12 @@ export function paintCard(
     value: string;
     band: boolean;
     trend: TrendMark | null;
-    /** The position is written under the rating. */
-    position: boolean;
   },
 ): boolean {
   ink.frame++;
   ink.missing = false;
   const top = cardTop(art.layout);
-  const { x, width } = top.position;
-  const rx = width * 0.6;
-  const shade = trend
-    ? { x, y: top.trend.y + 15, rx, ry: 46 }
-    : position
-      ? { x, y: top.position.bare + 12, rx, ry: 30 }
-      : null;
-  under(ready(canvases.under, scale), art, scale, t, live, band, top.photo, shade);
+  under(ready(canvases.under, scale), art, scale, t, live, band, top.photo);
   over(ready(canvases.over, scale), art, scale, t, live, value, top.rating, trend);
   return !ink.missing;
 }
