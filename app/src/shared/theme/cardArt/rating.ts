@@ -1,12 +1,12 @@
 import {
   alpha,
+  DISPLAY,
   dot,
   HOLO,
   holoGradient,
   line,
   mix,
   NAVY,
-  NUMBERS,
   noise,
   path,
   spark,
@@ -149,57 +149,45 @@ const MYTHIC_EFFECTS: Partial<Record<EffectName, (Drawer | null)[]>> = {
   ],
 };
 
-/** The widest a number may be before it is drawn smaller: "10.0". */
-const WIDEST = 122;
+/** The room for the number on each plate, inside its rim: it never sticks out (#325). */
+const ROOM: Record<string, number> = { CLASSIC: 80, SHIELD: 76, HEXAGON: 78, MEDAL: 76, NONE: 104 };
 
-/** The number, large, slanted and in relief: it sticks out of its plate. */
-function bigNumber(c: Ctx, value: string, top: string, low: string, edge: string, depth: string) {
+/** The number, in the letters of the card: straight, with a thin dark edge to stand off the plate. */
+function writeNumber(
+  c: Ctx,
+  value: string,
+  room: number,
+  { top, low, edge }: { top: string; low: string; edge: string | null },
+) {
+  c.save();
   if (!/\d/.test(value)) {
-    // No rating yet: a plain dash. In relief, the sign would be a block.
-    const dash = new Path2D();
-    dash.roundRect(-22, -6, 44, 12, 4);
-    line(c, dash, 6, edge);
+    // No rating yet: a plain dash.
     c.fillStyle = top;
-    c.fill(dash);
+    c.beginPath();
+    c.roundRect(-18, -4, 36, 8, 4);
+    c.fill();
+    c.restore();
     return;
   }
-  const [whole, ...rest] = value.split(/(?=[.,])/);
-  const decimals = rest.join('');
-  c.save();
-  c.transform(1, 0, -0.13, 1, 2, 0);
-  c.textAlign = 'left';
+  c.font = `68px ${DISPLAY}`;
+  c.textAlign = 'center';
+  c.textBaseline = 'alphabetic';
   c.lineJoin = 'round';
-  const large = `92px ${NUMBERS}`;
-  const small = `60px ${NUMBERS}`;
-  c.font = large;
-  const w1 = c.measureText(whole).width;
-  c.font = small;
-  const w2 = c.measureText(decimals).width;
-  const fit = Math.min(1, WIDEST / (w1 + w2));
+  const { width, actualBoundingBoxAscent: height } = c.measureText(value);
+  const fit = Math.min(1, room / width);
   c.scale(fit, fit);
-  const x = -(w1 + w2) / 2 + 1;
-  const y = 32;
-  const each = (dx: number, dy: number, draw: (s: string, x: number, y: number) => void) => {
-    c.font = large;
-    draw(whole, x + dx, y + dy);
-    c.font = small;
-    draw(decimals, x + w1 - 1 + dx, y + dy);
-  };
-  const stroke = (s: string, sx: number, sy: number) => c.strokeText(s, sx, sy);
-  const fill = (s: string, sx: number, sy: number) => c.fillText(s, sx, sy);
-  c.lineWidth = 11;
-  c.strokeStyle = edge;
-  each(0, 0, stroke);
-  each(4, 5, stroke);
-  c.fillStyle = depth;
-  for (let i = 5; i > 0; i--) each(i * 0.8, i, fill);
-  const g = c.createLinearGradient(0, y - 66, 0, y);
+  // In the middle by the height of the digits, not of the line.
+  const y = height / 2;
+  if (edge) {
+    c.lineWidth = 7;
+    c.strokeStyle = edge;
+    c.strokeText(value, 0, y);
+  }
+  const g = c.createLinearGradient(0, -y, 0, y);
   g.addColorStop(0, top);
-  g.addColorStop(0.5, top);
-  g.addColorStop(0.52, low);
-  g.addColorStop(1, mix(low, top, 0.35));
+  g.addColorStop(1, low);
   c.fillStyle = g;
-  each(0, 0, fill);
+  c.fillText(value, 0, y);
   c.restore();
 }
 
@@ -208,11 +196,14 @@ const stops = (g: CanvasGradient, list: [number, string][]) => {
   return g;
 };
 
-/** The overall rating, above everything else: a plate in the card's colours and its number. */
+/**
+ * The overall rating, above everything else. Its plate is forged like the crest (#325): the metal of
+ * the frame around a night in the card's colours, so it belongs to the card it stands on.
+ */
 export function rating(c: Ctx, art: CardArt, value: string, t: number, lv: boolean) {
   const p = art.palette;
   const style =
-    art.ratingStyle === 'CLASSIC' ? (art.mythic ? 'FEAT_NIGHT' : 'PLAIN') : art.ratingStyle;
+    art.ratingStyle === 'CLASSIC' ? (art.mythic ? 'FEAT_NIGHT' : 'NIGHT') : art.ratingStyle;
   const rare = style === 'HOLOGRAPHIC' || style === 'FEAT_NIGHT';
   const q = path(SHAPES[art.ratingShape] ?? SHAPES.CLASSIC);
   const effects = rare ? art.ratingFx && MYTHIC_EFFECTS[art.ratingFx] : RATING_EFFECTS[art.fx];
@@ -221,7 +212,7 @@ export function rating(c: Ctx, art: CardArt, value: string, t: number, lv: boole
   const beside = (side: 0 | 1) => {
     if (!lv || !effects) return;
     c.save();
-    effects[side]?.(c, t, p);
+    effects[side]?.(c, t, art.glow);
     c.restore();
   };
   c.save();
@@ -234,7 +225,7 @@ export function rating(c: Ctx, art: CardArt, value: string, t: number, lv: boole
       const a = (i * TAU) / 10 + time * 0.35;
       dot(c, Math.cos(a) * 50, Math.sin(a) * 40, 48, HOLO[i % 5], lv ? 0.3 : 0.15);
     });
-  } else if (lv) dot(c, 0, 0, 104, p[0], art.fx === 'none' ? 0.35 : 0.75);
+  } else if (lv && !art.frame.plain) dot(c, 0, 0, 84, p[0], art.fx === 'none' ? 0.2 : 0.45);
   beside(0);
 
   c.save();
@@ -297,18 +288,28 @@ export function rating(c: Ctx, art: CardArt, value: string, t: number, lv: boole
   if (style === 'FEAT_NIGHT') {
     line(c, q, 8, holoGradient(c, -57, -45, 57, 45, time));
     line(c, q, 1.5, 'rgba(255,255,255,.9)');
-  } else if (style === 'NIGHT')
+  } else {
+    // The same build as the crest: a rim of the frame's metal, then a thin dark gap.
+    const m = art.metal;
+    c.save();
+    c.clip(q);
+    if (!art.frame.plain) line(c, q, 15, mix(m[1 % m.length], NAVY, 0.62));
     line(
       c,
       q,
-      5,
-      stops(c.createLinearGradient(-57, -45, 57, 45), [
-        [0, mix(p[0], WHITE, 0.7)],
-        [0.5, p[0]],
-        [1, mix(p[p.length - 1], WHITE, 0.3)],
-      ]),
+      art.frame.plain ? 5 : 10,
+      art.frame.plain
+        ? m[0]
+        : stops(c.createLinearGradient(-57, -50, 57, 50), [
+            [0, mix(m[0], WHITE, 0.72)],
+            [0.3, m[0]],
+            [0.55, m[1 % m.length]],
+            [0.72, mix(m[0], WHITE, 0.4)],
+            [1, m[m.length - 1]],
+          ]),
     );
-  else line(c, q, 3.5, art.frame.calm && style === 'PLAIN' ? '#6B4820' : WHITE);
+    c.restore();
+  }
   if (rare && lv) {
     // A glint goes round the edge.
     c.save();
@@ -322,20 +323,16 @@ export function rating(c: Ctx, art: CardArt, value: string, t: number, lv: boole
   }
   beside(1);
 
-  const deep = p[1 % p.length];
-  const edge = mix(deep, '#060918', 0.78);
-  if (style === 'FEAT_NIGHT') bigNumber(c, value, WHITE, '#CDBBFF', '#0B0B2E', '#7A4DFF');
-  else if (style === 'HOLOGRAPHIC') bigNumber(c, value, WHITE, '#E4DCFF', '#1B1559', '#5B3BD6');
-  else if (style === 'PLAIN')
-    bigNumber(c, value, WHITE, mix(p[0], WHITE, 0.5), edge, mix(deep, '#060918', 0.35));
+  const room = ROOM[art.ratingShape] ?? ROOM.CLASSIC;
+  const bare = art.ratingShape === 'NONE';
+  if (style === 'PLAIN' && !bare) writeNumber(c, value, room, { top: NAVY, low: NAVY, edge: null });
+  else if (style === 'HOLOGRAPHIC' && !bare)
+    writeNumber(c, value, room, { top: WHITE, low: '#E4DCFF', edge: '#1B1559' });
   else
-    bigNumber(
-      c,
-      value,
-      mix(p[0], WHITE, 0.85),
-      mix(p[0], WHITE, 0.3),
-      edge,
-      mix(deep, '#060918', 0.4),
-    );
+    writeNumber(c, value, room, {
+      top: WHITE,
+      low: rare ? '#CDBBFF' : mix(p[0], WHITE, 0.45),
+      edge: bare ? '#060918' : null,
+    });
   c.restore();
 }

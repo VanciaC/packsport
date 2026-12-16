@@ -1,5 +1,6 @@
 import { contrastRatio, palette } from '../palette';
 
+import { crestOf } from './crest';
 import { FRAMES } from './frames';
 import {
   AURAS,
@@ -10,13 +11,14 @@ import {
   cardInk,
   COLOURS,
 } from './pieces';
+import { STARTER, starterIcon } from './starters';
 
 /** The catalogue of the API (`CardReward`), by kind: a new piece there needs its drawing here. */
 const CATALOGUE = {
   backgrounds:
     'CLASSIC PITCH NET FLOODLIGHTS JERSEY CHECKERS CONFETTI AURORA STANDS ALBUM TOP_CORNER NIGHT_PITCH LEGEND_SKY STAR_BIRTH GRAND_FINAL ETERNAL_SHIRTS CHAMPIONS_TUNNEL',
   frames:
-    'CLASSIC BRONZE SILVER GOLD PLATINUM DIAMOND LEGEND VINTAGE TROPHY BLAZE HIVE MATCH_NIGHT TOP_CORNER FLIGHT WALL SUPERNOVA NUMBER_TEN TIMELESS UNBEATEN',
+    'CLASSIC ORIGINAL BRONZE SILVER GOLD PLATINUM DIAMOND LEGEND VINTAGE TROPHY BLAZE HIVE MATCH_NIGHT TOP_CORNER FLIGHT WALL SUPERNOVA NUMBER_TEN TIMELESS UNBEATEN',
   accents: 'CLASSIC YELLOW RED SKY CHALK GREEN BLUE ORANGE VIOLET TEAL PINK BRONZE GOLD',
   auras:
     'CLASSIC FRAME BACKGROUND SPOTLIGHTS TEAM DERBY SACRED_GRASS COUNTER COLD_BLOOD BIG_NIGHT STOPPAGE_TIME CROWNING SHINY SUPERNOVA NUMBER_TEN TIMELESS UNBEATEN',
@@ -53,7 +55,59 @@ describe('the aura', () => {
 
   it('burns in the colours of my team', () => {
     const settings = { teamColour1: '#112233', teamColour2: '#445566' };
-    expect(cardArt({ aura: 'TEAM', settings }).palette).toEqual(['#112233', '#445566']);
+    expect(cardArt({ aura: 'TEAM', settings }).glow).toEqual(['#112233', '#445566']);
+  });
+});
+
+describe('the colours of a card (#325)', () => {
+  const metals = ['BRONZE', 'SILVER', 'GOLD', 'PLATINUM', 'DIAMOND', 'LEGEND'];
+
+  it.each([
+    {},
+    { accent: 'RED' },
+    { aura: 'DERBY' },
+    { aura: 'TEAM', accent: 'BLUE' },
+    { aura: 'BACKGROUND', background: 'NET' },
+  ])('keep every metal apart: %j', (look) => {
+    const seen = metals.map((frame) => cardArt({ ...look, frame }).metal.join());
+    expect(new Set(seen).size).toBe(metals.length);
+    expect(cardArt({ ...look, frame: 'GOLD' }).metal).toEqual(FRAMES.GOLD?.pal);
+  });
+
+  it('follow the one I choose, whatever the aura', () => {
+    for (const aura of codes('auras')) {
+      const art = cardArt({ frame: 'GOLD', aura, accent: 'GREEN' });
+      expect(art.palette).toEqual(COLOURS.GREEN);
+      expect(art.tint).toEqual(COLOURS.GREEN);
+    }
+  });
+
+  it('leave the aura its own light', () => {
+    const art = cardArt({ frame: 'GOLD', aura: 'DERBY', accent: 'GREEN' });
+    expect(art.glow).toEqual(['#FF4D42', '#D3124B']);
+    // Except the one that matches the background: it is dyed with it.
+    const matching = { frame: 'GOLD', background: 'PITCH', aura: 'BACKGROUND', accent: 'RED' };
+    expect(cardArt(matching).glow).toEqual(COLOURS.RED);
+  });
+});
+
+describe('the crest of a title', () => {
+  it('is the one of its badge, or a plain one for a title open to everyone', () => {
+    expect(crestOf({ title: 'Phénomène', family: 'PROGRESSION', tier: 'GOLD' })).toEqual({
+      family: 'PROGRESSION',
+      tier: 'GOLD',
+    });
+    expect(crestOf({ title: 'Le mur', code: 'WALL' })).toEqual({
+      family: STARTER,
+      tier: null,
+      code: 'WALL',
+    });
+    expect(crestOf({ title: '  ' })).toBeNull();
+  });
+
+  it('has a picture of its own for each title open to everyone', () => {
+    const icons = ['LAST_LINE', 'WALL', 'METRONOME', 'POACHER', 'SWISS_KNIFE'].map(starterIcon);
+    expect(new Set([...icons, starterIcon('LATER')]).size).toBe(6);
   });
 });
 

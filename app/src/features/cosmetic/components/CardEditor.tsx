@@ -6,7 +6,7 @@ import { formatRating, PackCard } from '@/features/rating';
 import type { components } from '@/shared/api/schema';
 import { apiUrl, DEFAULT_SPORT } from '@/shared/config';
 import { useTheme } from '@/shared/theme';
-import { cardArt, cardBox } from '@/shared/theme/cardArt';
+import { cardArt, cardBox, crestOf } from '@/shared/theme/cardArt';
 import {
   BackButton,
   Icon,
@@ -42,10 +42,10 @@ type PlayerCard = components['schemas']['PlayerCardResponse'];
 const HINTS: Record<Category, Told> = {
   FRAME: { title: 'Le cadre', detail: 'La forme de ta carte', locked: false },
   BACKGROUND: { title: 'Le fond', detail: 'Ce qu’on voit derrière toi', locked: false },
-  AURA: { title: 'L’aura', detail: 'L’effet autour de ta carte', locked: false },
+  AURA: { title: 'L’aura', detail: 'La lumière autour de ta carte', locked: false },
   ACCENT: {
     title: 'La couleur',
-    detail: 'Elle change l’aura, le cadre et la note ensemble',
+    detail: 'Elle teinte le fond, la note et le titre. Le cadre garde son métal',
     locked: false,
   },
   RATING: { title: 'La note', detail: 'Elle prend la couleur de ta carte', locked: false },
@@ -279,9 +279,7 @@ function LiveCard({
   const reduced = useReducedMotion();
   const [room, setRoom] = useState({ width: 0, height: 0 });
   const { look, title } = draft;
-  const box = cardBox(
-    cardArt(look, title?.family ? { family: title.family, tier: title.tier } : null),
-  );
+  const box = cardBox(cardArt(look, title && crestOf({ ...title, code: title.value })));
   const width = Math.floor(
     Math.min(
       room.width,
@@ -335,6 +333,7 @@ function LiveCard({
               ...card,
               look,
               atout: title?.title,
+              atoutCode: title?.value,
               atoutTier: title?.tier ?? undefined,
               atoutFamily: title?.family ?? undefined,
             }}

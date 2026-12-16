@@ -171,7 +171,30 @@ function orbit(c: Ctx, t: number, p: Palette, front: boolean) {
 }
 
 const SHAPED: Record<string, FrameArt> = {
+  // Where every card starts (#325): a flat sheet with a thin edge, so each piece to unlock is a
+  // step up from it.
   CLASSIC: {
+    fx: 'none',
+    pal: ['#A7B0C6', '#4B546E'],
+    calm: 1,
+    sheen: 0,
+    plain: 1,
+    in: [
+      [0, 2],
+      [172, 2],
+      [172, 576],
+      [0, 576],
+    ],
+    r: 14,
+    o: [
+      [0, -8],
+      [182, -8],
+      [182, 586],
+      [0, 586],
+    ],
+  },
+  // "La Classique", the card everyone had before #325.
+  ORIGINAL: {
     fx: 'none',
     pal: ['#FFD23F', '#4A63C8'],
     in: [
@@ -793,7 +816,7 @@ const SHAPED: Record<string, FrameArt> = {
 };
 
 /** The frames of #300: the plain card in the metal of a badge level. */
-const metal = (pal: Palette, fx: EffectName): FrameArt => ({ ...SHAPED.CLASSIC, pal, fx });
+const metal = (pal: Palette, fx: EffectName): FrameArt => ({ ...SHAPED.ORIGINAL, pal, fx });
 
 export const FRAMES: Record<string, FrameArt> = {
   ...SHAPED,

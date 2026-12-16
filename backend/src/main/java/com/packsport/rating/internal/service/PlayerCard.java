@@ -29,6 +29,7 @@ import java.util.UUID;
  * @param fairPlay      rated apart from the radar (§4.1); null if the sport has no fair-play category
  * @param atout         the title of the atout the player shows (US-56), e.g. "Le mur", or of a badge
  *                      (#307), e.g. "Phénomène"; null if none or hidden
+ * @param atoutCode     #325: the code of that title; null without one
  * @param atoutTier     #307: the tier of that badge, BRONZE to LEGEND or MYTHIC; null for an atout or a badge
  *                      with a single level
  * @param atoutBadge    #317: the code of that badge, and its family: the crest on the frame is drawn
@@ -60,6 +61,7 @@ public record PlayerCard(
         List<Line> categories,
         Line fairPlay,
         String atout,
+        String atoutCode,
         String atoutTier,
         String atoutBadge,
         String atoutFamily,

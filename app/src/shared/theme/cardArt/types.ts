@@ -33,6 +33,8 @@ export type FrameArt = {
   reach?: number;
   /** Goal posts: a lighter metal. */
   post?: number;
+  /** A flat edge, without the relief of a metal (#325). */
+  plain?: number;
   /** No light runs along the edge. */
   calm?: number;
   /** The fourth official's board replaces a missing crest. */

@@ -12,6 +12,7 @@ import {
   cardArt,
   cardBox,
   cardInk,
+  crestOf,
   PHOTO,
   type CardArt,
   type CardBox,
@@ -82,7 +83,12 @@ export function PackCard({
   const skin = cardSkin(card.look);
   const art = cardArt(
     card.look,
-    card.atoutFamily ? { family: card.atoutFamily, tier: card.atoutTier ?? null } : null,
+    crestOf({
+      title: card.atout,
+      family: card.atoutFamily,
+      tier: card.atoutTier,
+      code: card.atoutCode,
+    }),
   );
   const box = cardBox(art);
   const [measured, setMeasured] = useState(UNMEASURED);

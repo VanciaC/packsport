@@ -63,7 +63,9 @@ public record CardReward(RewardKind kind, String code, String title, Condition c
 
     private static List<CardReward> frames() {
         return of(RewardKind.FRAME, pieces -> pieces
-                .add(CardLook.DEFAULT, "La Classique", new Always())
+                // #325: plain on purpose; the card everyone had before is the first one to unlock.
+                .add(CardLook.DEFAULT, "La Basique", new Always())
+                .add("ORIGINAL", "La Classique", new OneBadge("FIRST_MATCH", false))
                 .add("BRONZE", "Bronze", new FirstAt(Metal.BRONZE))
                 .add("SILVER", "Argent", new FirstAt(Metal.SILVER))
                 .add("GOLD", "Or", new FirstAt(Metal.GOLD))

@@ -6,7 +6,7 @@ import { Animated, Pressable, ScrollView, Text, View } from 'react-native';
 import { BadgeEmblem, TIER_LABELS, type Badge } from '@/features/badge';
 import { CardSample } from '@/features/rating';
 import { useTheme } from '@/shared/theme';
-import { COLOURS } from '@/shared/theme/cardArt';
+import { COLOURS, crestOf } from '@/shared/theme/cardArt';
 import {
   Icon,
   NATIVE_DRIVER,
@@ -35,6 +35,7 @@ import {
   type Draft,
 } from '../model/editor';
 import { NAME_HEIGHT, OptionTile } from './OptionTile';
+import { StarterEmblem } from './StarterEmblem';
 
 /** An option touched: what the line above the options says of it. */
 export type Told = { title: string; detail: string; locked: boolean };
@@ -134,7 +135,7 @@ export function OptionsPane({
   const sample = (look: Draft['look'], dimmed: boolean, part: 'card' | 'rating' = 'card') => (
     <CardSample
       look={look}
-      badge={shown.title?.family ? { family: shown.title.family, tier: shown.title.tier } : null}
+      badge={shown.title && crestOf({ ...shown.title, code: shown.title.value })}
       face={{ ...player, title: shown.title?.title ?? null }}
       part={part}
       width={tile - 4}
@@ -399,7 +400,7 @@ function Titles({
                 ? title.tier
                   ? `Badge ${TIER_LABELS[title.tier]}`
                   : 'Badge'
-                : 'Un titre ouvert à tous, sans écusson',
+                : 'Un titre ouvert à tous',
               locked: false,
             },
           )
@@ -408,7 +409,7 @@ function Titles({
         {title.badge ? (
           <BadgeEmblem badge={title.badge} size={emblem} />
         ) : (
-          <Icon name="shield" size={emblem * 0.7} color={colors['ink-muted']} />
+          <StarterEmblem code={title.value} size={emblem} />
         )}
       </OptionTile>,
     );

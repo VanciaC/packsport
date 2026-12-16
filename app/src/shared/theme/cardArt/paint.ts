@@ -51,7 +51,7 @@ const dark = (hex: string, k: number) =>
 
 /** The metal of a frame and the masks its aura is cut with, drawn once per size and palette. */
 function plate(art: CardArt, s: number): Plate {
-  const { frame: F, palette: p } = art;
+  const { frame: F, metal: p } = art;
   return memo(`plate ${art.frameCode} ${s} ${p}`, () => {
     const layer = (): [HTMLCanvasElement, Ctx] => {
       const canvas = newCanvas(Math.floor(WORLD_W * s), Math.floor(WORLD_H * s));
@@ -77,6 +77,7 @@ function plate(art: CardArt, s: number): Plate {
     metal.addColorStop(0.64, p[0]);
     metal.addColorStop(0.85, last);
     metal.addColorStop(1, mix(last, WHITE, 0.6));
+    const rim = F.plain ? p[0] : metal;
     F.over?.(c, metal, p);
     const body = c.createLinearGradient(0, -60, 0, 620);
     body.addColorStop(0, dark(second, F.post ? 0.8 : 0.58));
@@ -88,9 +89,9 @@ function plate(art: CardArt, s: number): Plate {
     c.clip(band, 'evenodd');
     F.deco?.(c, metal, p);
     c.restore();
-    line(c, outline, 5, metal);
-    if (F.r !== 0) line(c, shape(F.o, 8, 0.974, 0.982), 1.3, 'rgba(255,255,255,.35)');
-    line(c, inner, 3, metal);
+    line(c, outline, F.plain ? 3 : 5, rim);
+    if (F.r !== 0 && !F.plain) line(c, shape(F.o, 8, 0.974, 0.982), 1.3, 'rgba(255,255,255,.35)');
+    if (!F.plain) line(c, inner, 3, metal);
 
     const [Z, z] = layer();
     z.setTransform(1, 0, 0, 1, 0, 0);
@@ -177,10 +178,10 @@ const place = (c: Ctx, image: HTMLCanvasElement) =>
 /** A mythic aura's colours turn into one another. */
 const turned = (art: CardArt, t: number): Palette =>
   art.turning
-    ? art.palette.map((colour, i) =>
-        mix(colour, art.palette[(i + 1) % art.palette.length], 0.35 - 0.35 * Math.cos(t * 0.9 + i)),
+    ? art.glow.map((colour, i) =>
+        mix(colour, art.glow[(i + 1) % art.glow.length], 0.35 - 0.35 * Math.cos(t * 0.9 + i)),
       )
-    : art.palette;
+    : art.glow;
 
 const effectOf = (art: CardArt, live: boolean) =>
   // A still card keeps a soft halo: a frozen flame or wave looks broken.
@@ -201,13 +202,13 @@ function under(c: Ctx, art: CardArt, s: number, t: number, live: boolean, band: 
     c.translate(0, 262);
     c.scale(1, 1.55);
     const glow = live ? (F.myth ? 0.5 : 0.34) + 0.06 * Math.sin(t * 1.5) : 0.16;
-    dot(c, 0, 0, 248, p[0], glow);
+    dot(c, 0, 0, 248, art.glow[0], glow);
     c.restore();
     // Composed apart, then cut where the outline's light ends: an aura never shows an edge.
     const layer = scratch('aura', c.canvas);
     layer.setTransform(s, 0, 0, s, ORIGIN_X * s, ORIGIN_Y * s);
     layer.save();
-    effectOf(art, live).b?.(layer, time, live ? turned(art, t) : p, F, R, 1);
+    effectOf(art, live).b?.(layer, time, live ? turned(art, t) : art.glow, F, R, 1);
     layer.restore();
     layer.setTransform(1, 0, 0, 1, 0, 0);
     layer.globalAlpha = 1;
@@ -215,7 +216,7 @@ function under(c: Ctx, art: CardArt, s: number, t: number, live: boolean, band: 
     layer.drawImage(R.D, 0, 0, c.canvas.width, c.canvas.height);
     place(c, layer.canvas);
   }
-  F.back?.(c, time, p);
+  F.back?.(c, time, art.metal);
 
   c.save();
   c.clip(shape(F.in, 12, 1.01, 1.006));
@@ -284,7 +285,7 @@ function portrait(c: Ctx, art: CardArt, band: boolean) {
 
 /** Over the texts: the metal, the light on it, what passes in front, the crest and the rating. */
 function over(c: Ctx, art: CardArt, s: number, t: number, live: boolean, value: string | null) {
-  const { frame: F, palette: p } = art;
+  const { frame: F, metal: p } = art;
   const R = plate(art, s);
   const time = live ? t : STILL_AT;
   const effect = effectOf(art, live);
@@ -303,10 +304,10 @@ function over(c: Ctx, art: CardArt, s: number, t: number, live: boolean, value: 
     line(c, inner, 3.5, holo);
     c.restore();
   }
-  // The effect runs through the metal too.
+  // The effect runs through the metal too, in the metal's colours.
   if (live && effect.band) {
     const [matter, strength] = effect.band;
-    aura(c, matter, t, art.fx === 'frost' ? FROST : colours, R.M, strength);
+    aura(c, matter, t, art.fx === 'frost' ? FROST : p, R.M, strength);
   }
   if (F.glow && (live || F.board)) {
     c.save();
@@ -356,7 +357,7 @@ function reflection(c: Ctx, art: CardArt, R: Plate, t: number) {
   const { width, height } = layer.canvas;
   const x = lerp(-width * 0.9, width * 1.3, (t * 0.16) % 1);
   const light = layer.createLinearGradient(x, 0, x + width * 0.5, height * 0.22);
-  const p = art.fx === 'foil' ? art.palette.map((colour) => mix(colour, NAVY, 0.35)) : art.palette;
+  const p = art.fx === 'foil' ? art.metal.map((colour) => mix(colour, NAVY, 0.35)) : art.metal;
   light.addColorStop(0, 'rgba(255,255,255,0)');
   p.forEach((colour, i) =>
     light.addColorStop(0.3 + (0.36 * i) / Math.max(1, p.length - 1), alpha(colour, 0.85)),
@@ -468,10 +469,11 @@ export function paintBack(canvas: HTMLCanvasElement, art: CardArt, scale: number
     ? holoGradient(c, -190, -40, 190, 620, 0)
     : c.createLinearGradient(-190, -40, 190, 620);
   if (!art.mythic) {
-    metal.addColorStop(0, mix(p[0], WHITE, 0.75));
-    metal.addColorStop(0.3, p[0]);
-    metal.addColorStop(0.7, p[1 % p.length]);
-    metal.addColorStop(1, mix(p[0], WHITE, 0.6));
+    const m = art.metal;
+    metal.addColorStop(0, mix(m[0], WHITE, 0.75));
+    metal.addColorStop(0.3, m[0]);
+    metal.addColorStop(0.7, m[1 % m.length]);
+    metal.addColorStop(1, mix(m[0], WHITE, 0.6));
   }
   // A thin line inside, at the same distance all along however jagged the outline is.
   c.save();
