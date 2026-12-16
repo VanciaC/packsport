@@ -3779,7 +3779,8 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('status 200', () => pm.response.to.have.status(200));",
-                  "pm.test('the default pieces are unlocked', () => pm.expect(pm.response.json().rewards.filter((reward) => reward.code === 'CLASSIC' && reward.unlocked).length).to.eql(6));"
+                  "pm.test('the default pieces are unlocked', () => pm.expect(pm.response.json().rewards.filter((reward) => reward.code === 'CLASSIC' && reward.unlocked).length).to.eql(6));",
+                  "pm.test('the classic frame takes the first match (#325)', () => pm.expect(pm.response.json().rewards.find((reward) => reward.kind === 'FRAME' && reward.code === 'ORIGINAL').goal).to.include('Débloquer le badge'));"
                 ]
               }
             }

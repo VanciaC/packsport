@@ -9,7 +9,10 @@ import type { EffectName, FrameArt, Palette } from './types';
  * the tests can read them.
  */
 
-/** The player's colour: it dyes the whole card. The default keeps the colours of its pieces. */
+/**
+ * The player's colour: it dyes the background, the rating and what is written. The default takes the
+ * frame's. The frame keeps its metal whatever the colour or the aura (#325).
+ */
 export const COLOURS: Record<string, Palette | null> = {
   CLASSIC: null,
   YELLOW: ['#FFD23F', '#FF9F2E'],
@@ -138,7 +141,12 @@ export type CardArt = {
   frameCode: string;
   frame: FrameArt;
   background: string;
+  /** What the background, the rating and the texts are coloured with. */
   palette: Palette;
+  /** The frame and the crest forged in it: always the frame's own colours (#325). */
+  metal: Palette;
+  /** The light around the card, its only piece in the aura's colours (#325). */
+  glow: Palette;
   fx: EffectName;
   /** The colours of the background: null for its own. */
   tint: Palette | null;
@@ -183,7 +191,7 @@ export function cardArt(look?: ArtLook | null, badge?: CrestBadge | null): CardA
             ? { fx: aura === 'none' ? 'none' : frame.fx, pal: frame.pal }
             : behind
           : aura;
-  const palette = colour ?? light.pal;
+  const palette = colour ?? frame.pal;
   const set = frame.myth ? frameCode : (SET_OF[background] ?? (isMythic(aura) ? auraCode : null));
   // A mythic background keeps its colours next to the pieces of its set.
   const atHome =
@@ -194,14 +202,18 @@ export function cardArt(look?: ArtLook | null, badge?: CrestBadge | null): CardA
       (own && frameCode === SET_OF[background]));
   const mythic = set !== null || badge?.tier === 'MYTHIC';
   const crest = settings.crest ? (badge ?? null) : null;
+  const tint = atHome ? null : palette;
   return {
     key: JSON.stringify([look, crest]),
     frameCode,
     frame,
     background,
     palette,
+    metal: frame.pal,
+    // An aura matching the background is in the colours the background is seen in.
+    glow: aura === 'background' ? (tint ?? behind.pal) : light.pal,
     fx: light.fx,
-    tint: atHome ? null : palette,
+    tint,
     dyed: !!colour,
     turning: isMythic(aura),
     mythic,

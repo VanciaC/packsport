@@ -50,11 +50,12 @@ const sceneOf = ({
   background,
   fx,
   palette,
+  glow,
   ratingShape,
   ratingStyle,
   crest,
 }: CardArt) =>
-  JSON.stringify([frameCode, background, fx, palette, ratingShape, ratingStyle, crest]);
+  JSON.stringify([frameCode, background, fx, palette, glow, ratingShape, ratingStyle, crest]);
 
 /** A copy of the look that leaves, fading out over the new one. */
 function fadeAway(from: HTMLCanvasElement, ghost: HTMLCanvasElement, box: CardBox, was: Shown) {
