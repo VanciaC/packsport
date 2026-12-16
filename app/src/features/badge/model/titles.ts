@@ -31,11 +31,6 @@ export function rarity(tier: BadgeTier | null | undefined): number {
   return RARITY.indexOf(tier ?? null);
 }
 
-/** Platine and above: the titles that stand out in the list and move on the card. */
-export function isRare(tier: BadgeTier | null | undefined): boolean {
-  return rarity(tier) <= RARITY.indexOf('PLATINUM');
-}
-
 /**
  * The badges I unlocked, as titles for my card, the rarest first; the showcase's order among
  * equals. A badge that unlocks an atout of its own (US-56) is offered as that atout, so a title

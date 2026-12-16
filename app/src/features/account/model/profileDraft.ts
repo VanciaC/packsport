@@ -3,8 +3,8 @@ import type { StrongFoot } from './strongFoot';
 
 /**
  * The "Réglages" form (#138): what the player edits before tapping "Enregistrer": their
- * identity (US-03: nickname, real name, tag), then position, strong foot and atout for the
- * card's sport, and what the card shows. Without React, so the rules below are unit tested.
+ * identity (US-03: nickname, real name, tag), then position and strong foot, and what
+ * the card shows. The title is chosen in the card editor (#327). Without React, so the rules below are unit tested.
  */
 export type ProfileDraft = {
   /** Empty when the player has none: the inputs hold strings. */
@@ -13,7 +13,6 @@ export type ProfileDraft = {
   tag: string;
   position: string | null;
   strongFoot: StrongFoot | null;
-  atout: string | null;
   showPosition: boolean;
   showStrongFoot: boolean;
   showAtout: boolean;
@@ -29,7 +28,6 @@ export type ProfileChanges = {
   sex?: DeclaredSex;
   position?: string;
   strongFoot?: StrongFoot;
-  atout?: string;
   display?: {
     showPosition: boolean;
     showStrongFoot: boolean;
@@ -76,7 +74,6 @@ export function draftChanges(saved: ProfileDraft, draft: ProfileDraft): ProfileC
   if (draft.strongFoot !== null && draft.strongFoot !== saved.strongFoot) {
     changes.strongFoot = draft.strongFoot;
   }
-  if (draft.atout !== null && draft.atout !== saved.atout) changes.atout = draft.atout;
   if (
     draft.showPosition !== saved.showPosition ||
     draft.showStrongFoot !== saved.showStrongFoot ||
