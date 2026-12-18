@@ -123,7 +123,7 @@ export function Toggle({
 }
 
 /** The light of a tile that is on, from its picture. */
-function Light({ colour }: { colour: string }) {
+export function Light({ colour }: { colour: string }) {
   const id = useId();
   // The dark brand colour of the light theme needs less to show.
   const strength = useTheme().scheme === 'dark' ? 0.22 : 0.1;
