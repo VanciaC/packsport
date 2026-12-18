@@ -2,7 +2,7 @@ import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
 
-import { MyAvatarLink } from '@/features/account';
+import { MyAvatarLink, useMe } from '@/features/account';
 import { useSport } from '@/features/sport';
 import { TeamRatingPanel } from '@/features/team';
 import { apiUrl, DEFAULT_SPORT } from '@/shared/config';
@@ -44,8 +44,10 @@ import { LineupPanel } from '../components/LineupPanel';
 import { MatchInvitePanel } from '../components/MatchInvitePanel';
 import { OpponentNote } from '../components/OpponentNote';
 import { ScoreContestNote } from '../components/ScoreContestNote';
+import { DeclarationsToAnswer, MyStatsDeclaration } from '../components/StatDeclarations';
 import { StatBudget, StatCounter } from '../components/StatEntry';
 import { ValidationNote } from '../components/ValidationNote';
+import { validationSummary } from '../model/declarations';
 import { matchStatus, matchWhen, outcome, sideLabel } from '../model/matchDisplay';
 import { isUpcoming } from '../model/matchTabs';
 import {
@@ -169,6 +171,14 @@ function Sheet({
       })),
     ),
   );
+  // #350: the stats players declared, waiting for the manager of their side.
+  const declarations = (stored.statDeclarations ?? []).map((declared) => ({
+    playerId: declared.playerId ?? '',
+    stats: declared.stats ?? {},
+  }));
+  const everyone = [...(match.sideA?.players ?? []), ...(match.sideB?.players ?? [])];
+  const nameOf = (playerId: string) =>
+    everyone.find((player) => player.id === playerId)?.displayName ?? 'Un joueur';
   const setStat = (playerId: string, code: string, value: number) =>
     setLines((current) =>
       current.map((line) =>
@@ -196,6 +206,14 @@ function Sheet({
       .catch(() => 'Pas de connexion au serveur. Réessaie.');
     if (error === null) show('Stats enregistrées');
   };
+
+  const myId = useMe().data?.playerId;
+  const myDeclaration = declarations.find((declared) => declared.playerId === myId)?.stats;
+  const validationGaps = validationSummary({
+    score: savedScore,
+    playerStats: stored.playerStats ?? [],
+    declarations: declarations.length,
+  });
 
   const validate = useValidateMatch(match.id!);
   const remove = useDeleteMatch(match.id!);
@@ -478,6 +496,15 @@ function Sheet({
           })}
         </View>
         {managed && savedScore ? (
+          <DeclarationsToAnswer
+            matchId={match.id!}
+            declarations={declarations.filter((declared) =>
+              (view?.players ?? []).some((player) => player.id === declared.playerId),
+            )}
+            nameOf={nameOf}
+          />
+        ) : null}
+        {managed && savedScore ? (
           // What is wrong (or a short hint) and the button on one line.
           <View className="gap-2">
             {recordStats.data && statsSide === side ? (
@@ -553,6 +580,12 @@ function Sheet({
         <Title subtitle={upcoming ? 'Match à venir' : 'Résultat du match'}>Le match</Title>
       </PageHeader>
       {creatorActions}
+      {/* #350: before validating, what is still missing, since nothing changes after. */}
+      {match.createdByMe && !locked && !upcoming && validationGaps ? (
+        <Text className="font-body text-xs text-ink-muted">
+          Avant de valider : {validationGaps}
+        </Text>
+      ) : null}
       {toast}
       {board}
       {/* Under the board, where the score and the stats are entered (#45). */}
@@ -566,6 +599,17 @@ function Sheet({
           validatesAt={stored.validatesAt}
         />
       )}
+      {/* #350: a player who does not manage their side declares their own stats. */}
+      {myId && match.mySide && !manages.has(match.mySide) && savedScore && !locked && !contested ? (
+        <MyStatsDeclaration
+          key={JSON.stringify(myDeclaration ?? savedStats[myId] ?? null)}
+          matchId={match.id!}
+          statCodes={statCodes}
+          scored={match.mySide === 'A' ? savedScore.a : savedScore.b}
+          accepted={stored.playerStats?.find((line) => line.playerId === myId)?.stats}
+          declared={myDeclaration}
+        />
+      ) : null}
       <Columns>
         <>{statsOf(leftKey)}</>
         <>{statsOf(rightKey)}</>

@@ -4,6 +4,7 @@ import com.packsport.match.TeamLook;
 import com.packsport.match.TeamLooks;
 import com.packsport.match.internal.model.Match;
 import com.packsport.match.internal.model.PlayerStat;
+import com.packsport.match.internal.model.StatDeclaration;
 import com.packsport.sport.PeriodScore;
 import com.packsport.sport.Side;
 
@@ -33,12 +34,15 @@ record MatchResponse(
         Instant createdAt,
         boolean verified,
         Instant opponentAnswerBy,
-        ScoreContest scoreContest) {
+        ScoreContest scoreContest,
+        List<StatDeclarationResponse> statDeclarations) {
 
     /*
      * verified (#270): the opponent is an app team that confirmed it played; only then does the
      * match count in the teams' records. opponentAnswerBy: while side B's team has not answered,
      * when its request expires; null otherwise. scoreContest (#297): null unless the score is contested.
+     * statDeclarations (#350): the stats players declared for themselves, waiting for the manager
+     * of their side; they count only once accepted. Empty once the match is validated.
      */
 
     /**
@@ -80,6 +84,10 @@ record MatchResponse(
     record PlayerStatsResponse(UUID playerId, Map<String, Integer> stats, UUID enteredBy, Instant enteredAt) {
     }
 
+    /** #350: what one player declared, e.g. {@code {"GOALS": 2}}, waiting for an answer. */
+    record StatDeclarationResponse(UUID playerId, Map<String, Integer> stats, Instant declaredAt) {
+    }
+
     static MatchResponse from(Match match, TeamLooks teamLooks) {
         Map<UUID, TeamLook> looks = teamLooks.of(java.util.Arrays.asList(match.teamId(Side.A), match.teamId(Side.B)));
         return new MatchResponse(
@@ -102,7 +110,23 @@ record MatchResponse(
                 match.getCreatedAt(),
                 match.isVerified(),
                 match.opponentAnswerBy().orElse(null),
-                ScoreContest.of(match));
+                ScoreContest.of(match),
+                declarations(match));
+    }
+
+    private static List<StatDeclarationResponse> declarations(Match match) {
+        if (match.isValidated(Instant.now())) {
+            return List.of();
+        }
+        return match.getDeclarations().stream()
+                .collect(Collectors.groupingBy(StatDeclaration::getPlayerId))
+                .values().stream()
+                .map(declared -> new StatDeclarationResponse(declared.getFirst().getPlayerId(),
+                        declared.stream().collect(Collectors.toMap(StatDeclaration::getStatCode,
+                                StatDeclaration::getValue)),
+                        declared.getFirst().getDeclaredAt()))
+                .sorted(Comparator.comparing(StatDeclarationResponse::playerId))
+                .toList();
     }
 
     private static SideResponse side(Match match, Side side, Map<UUID, TeamLook> looks) {

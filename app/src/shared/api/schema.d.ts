@@ -196,6 +196,54 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/matches/{id}/my-stats': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put: operations['declareStats'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/matches/{id}/players/{playerId}/stats/declaration': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete: operations['declineDeclaration'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/matches/{id}/players/{playerId}/stats/declaration/acceptance': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['acceptDeclaration'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/matches/{id}/players/{playerId}/stats': {
     parameters: {
       query?: never;
@@ -2045,6 +2093,7 @@ export interface components {
       sideA?: components['schemas']['SideResponse'];
       sideB?: components['schemas']['SideResponse'];
       sportCode?: string;
+      statDeclarations?: components['schemas']['StatDeclarationResponse'][];
       /** Format: date-time */
       validatedAt?: string;
       /** Format: date-time */
@@ -2157,6 +2206,8 @@ export interface components {
       /** Format: date-time */
       createdAt?: string;
       createdByMe?: boolean;
+      /** Format: int64 */
+      declarationsToAnswer?: number;
       /** Format: uuid */
       id?: string;
       location?: string;
@@ -2549,6 +2600,15 @@ export interface components {
       referentId?: string;
       /** Format: uuid */
       teamId?: string;
+    };
+    StatDeclarationResponse: {
+      /** Format: date-time */
+      declaredAt?: string;
+      /** Format: uuid */
+      playerId?: string;
+      stats?: {
+        [key: string]: number;
+      };
     };
     SideResponse: {
       color?: string;
@@ -3081,6 +3141,78 @@ export interface operations {
           [name: string]: unknown;
         };
         content?: never;
+      };
+    };
+  };
+  acceptDeclaration: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+        playerId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['MatchResponse'];
+        };
+      };
+    };
+  };
+  declareStats: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['RecordPlayerStatsRequest'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['MatchResponse'];
+        };
+      };
+    };
+  };
+  declineDeclaration: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+        playerId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['MatchResponse'];
+        };
       };
     };
   };

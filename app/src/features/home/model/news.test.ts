@@ -126,6 +126,19 @@ describe('scores to confirm and stats to enter (#349)', () => {
   });
 });
 
+describe('declared stats (#350)', () => {
+  it('ask the manager of the side to answer them', () => {
+    const items = homeNews({ ...nothing, statsToEnter: 1, declarationsToAnswer: 2 });
+    expect(items.map((item) => item.key)).toEqual(['stats-to-enter', 'declarations']);
+    expect(items[1]).toMatchObject({
+      label: 'Des stats à valider',
+      detail: '2 déclarations de tes joueurs en attente',
+      badge: 2,
+      focus: 'follow-ups',
+    });
+  });
+});
+
 describe('new badges (#56)', () => {
   it('come right after the card, to "Mes badges"', () => {
     const items = homeNews({

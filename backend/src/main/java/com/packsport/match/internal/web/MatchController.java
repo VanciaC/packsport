@@ -81,6 +81,33 @@ class MatchController {
                 .map(match -> MatchResponse.from(match, looks)));
     }
 
+    /**
+     * #350: the logged-in player declares their own stats, for the manager of their side to accept
+     * or correct. Replaces what they declared before.
+     */
+    @PutMapping("/{id}/my-stats")
+    ResponseEntity<MatchResponse> declareStats(
+            @CurrentPlayer UUID playerId, @PathVariable UUID id, @Valid @RequestBody RecordPlayerStatsRequest request) {
+        return ResponseEntity.of(matchService.declareStats(id, playerId, request.stats())
+                .map(match -> MatchResponse.from(match, looks)));
+    }
+
+    /** #350: the manager of the player's side accepts their declaration: it becomes their stats. */
+    @PostMapping("/{id}/players/{playerId}/stats/declaration/acceptance")
+    ResponseEntity<MatchResponse> acceptDeclaration(
+            @CurrentPlayer UUID currentPlayerId, @PathVariable UUID id, @PathVariable UUID playerId) {
+        return ResponseEntity.of(matchService.acceptDeclaration(id, playerId, currentPlayerId)
+                .map(match -> MatchResponse.from(match, looks)));
+    }
+
+    /** #350: the manager of the player's side turns their declaration down. */
+    @DeleteMapping("/{id}/players/{playerId}/stats/declaration")
+    ResponseEntity<MatchResponse> declineDeclaration(
+            @CurrentPlayer UUID currentPlayerId, @PathVariable UUID id, @PathVariable UUID playerId) {
+        return ResponseEntity.of(matchService.declineDeclaration(id, playerId, currentPlayerId)
+                .map(match -> MatchResponse.from(match, looks)));
+    }
+
     /** US-16: the creator validates the score and the stats; they can't change afterwards. */
     @PostMapping("/{id}/validation")
     ResponseEntity<MatchResponse> validate(@CurrentPlayer UUID playerId, @PathVariable UUID id) {

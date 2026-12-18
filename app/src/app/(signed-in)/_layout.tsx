@@ -61,6 +61,7 @@ export default function SignedInLayout() {
   const matchNews =
     (followUps?.scoresToConfirm ?? 0) +
     (followUps?.statsToEnter ?? 0) +
+    (followUps?.declarationsToAnswer ?? 0) +
     (useChallenges(status === 'signedIn').data?.received?.length ?? 0) +
     (useMatchInvitations(status === 'signedIn').data?.length ?? 0) +
     (useOpponentRequests(status === 'signedIn').data?.length ?? 0) +

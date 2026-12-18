@@ -21,6 +21,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -176,6 +177,15 @@ public class Match {
     @CollectionTable(name = "match_player_stat", joinColumns = @JoinColumn(name = "match_id"))
     private Set<PlayerStat> stats = new HashSet<>();
 
+    /**
+     * #350: the stats players declared for themselves, waiting for their side's manager. Named to
+     * come after "players": Hibernate writes the collections in the order of their names, and a
+     * declaration needs its player's row.
+     */
+    @ElementCollection(fetch = FetchType.EAGER)
+    @CollectionTable(name = "match_stat_declaration", joinColumns = @JoinColumn(name = "match_id"))
+    private Set<StatDeclaration> statDeclarations = new HashSet<>();
+
     /** Required by JPA. Not meant to be called by application code. */
     protected Match() {
     }
@@ -301,6 +311,7 @@ public class Match {
         }
         players.remove(new MatchPlayer(playerId, side));
         stats.removeIf(stat -> stat.getPlayerId().equals(playerId));
+        statDeclarations.removeIf(declared -> declared.getPlayerId().equals(playerId));
     }
 
     /** Not played yet: players can still be invited and join. */
@@ -489,6 +500,87 @@ public class Match {
         checkTotals.accept(score, statTotalsWith(playerId, stats));
         this.stats.removeIf(stat -> stat.getPlayerId().equals(playerId));
         stats.forEach((code, value) -> this.stats.add(new PlayerStat(playerId, code, value, enteredBy, now)));
+        // #350: entered by the manager, the stats answer the player's declaration.
+        statDeclarations.removeIf(declared -> declared.getPlayerId().equals(playerId));
+    }
+
+    /**
+     * #350: a player of the match declares their own stats, replacing what they declared before;
+     * the manager of their side accepts or corrects them. The caller checks the stat codes and the
+     * player's own limits; the side's totals are checked on acceptance, with the stats then
+     * entered.
+     *
+     * @throws IllegalArgumentException if the player is not in the match, the score is missing or
+     *                                  contested, or a value is negative
+     * @throws MatchValidatedException  once the match is validated
+     */
+    public void declareStats(UUID playerId, Map<String, Integer> stats, Instant now) {
+        requireNotValidated(now);
+        requireNoContest();
+        sideOf(playerId).orElseThrow(() -> new IllegalArgumentException("Only a player of the match declares their stats"));
+        if (scorePeriods.isEmpty()) {
+            throw new IllegalArgumentException("Wait for the score before declaring your stats");
+        }
+        requireValidValues(stats);
+        statDeclarations.removeIf(declared -> declared.getPlayerId().equals(playerId));
+        stats.forEach((code, value) -> statDeclarations.add(new StatDeclaration(playerId, code, value, now)));
+    }
+
+    /** #350: what this player declared and waits for an answer; empty when nothing waits. */
+    public Optional<Map<String, Integer>> declarationOf(UUID playerId) {
+        Map<String, Integer> declared = new HashMap<>();
+        statDeclarations.stream()
+                .filter(declaration -> declaration.getPlayerId().equals(playerId))
+                .forEach(declaration -> declared.put(declaration.getStatCode(), declaration.getValue()));
+        return declared.isEmpty() ? Optional.empty() : Optional.of(declared);
+    }
+
+    /** #350: the declarations waiting for an answer, as entered. */
+    public Set<StatDeclaration> getDeclarations() {
+        return Collections.unmodifiableSet(statDeclarations);
+    }
+
+    /** #350: how many players of this side wait for an answer to their declaration. */
+    public long declarationsWaiting(Side side) {
+        return statDeclarations.stream()
+                .map(StatDeclaration::getPlayerId)
+                .distinct()
+                .filter(player -> sideOf(player).filter(side::equals).isPresent())
+                .count();
+    }
+
+    /**
+     * #350: the manager of the player's side accepts their declaration: it becomes their stats,
+     * under the same rules as stats entered by hand.
+     *
+     * @throws IllegalArgumentException if the player declared nothing, or as for
+     *                                  {@link #recordPlayerStats(UUID, Map, UUID, Collection, Instant, BiConsumer)}
+     */
+    public void acceptDeclaration(UUID playerId, UUID by, Collection<UUID> teamsRepresented, Instant now,
+            BiConsumer<Score, Map<Side, Map<String, Integer>>> checkTotals) {
+        Map<String, Integer> declared = declarationOf(playerId)
+                .orElseThrow(() -> new IllegalArgumentException("This player has no stats waiting for an answer"));
+        recordPlayerStats(playerId, declared, by, teamsRepresented, now, checkTotals);
+    }
+
+    /**
+     * #350: the manager of the player's side turns their declaration down; the stats already
+     * entered stay.
+     *
+     * @throws IllegalArgumentException if the player declared nothing or the author does not
+     *                                  manage their side
+     * @throws MatchValidatedException  once the match is validated
+     */
+    public void declineDeclaration(UUID playerId, UUID by, Collection<UUID> teamsRepresented, Instant now) {
+        requireNotValidated(now);
+        Side side = sideOf(playerId)
+                .orElseThrow(() -> new IllegalArgumentException("Player " + playerId + " did not attend this match"));
+        if (!manages(by, side, teamsRepresented)) {
+            throw new IllegalArgumentException("Only the manager of side " + side + " answers its players' stats");
+        }
+        if (!statDeclarations.removeIf(declared -> declared.getPlayerId().equals(playerId))) {
+            throw new IllegalArgumentException("This player has no stats waiting for an answer");
+        }
     }
 
     /**
