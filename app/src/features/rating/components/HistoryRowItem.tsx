@@ -23,7 +23,13 @@ export function HistoryRowItem({ row, onPress }: { row: HistoryRow; onPress: () 
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={row.spoken}
-      accessibilityHint={row.locked ? 'Ouvre la page Noter' : 'Ouvre la carte de ce match'}
+      accessibilityHint={
+        row.locked
+          ? 'Ouvre la page Noter'
+          : row.hasCard
+            ? 'Ouvre la carte de ce match'
+            : 'Ouvre la page du match'
+      }
       onPress={(event) => {
         zoomFrom(event);
         onPress();
@@ -44,11 +50,22 @@ export function HistoryRowItem({ row, onPress }: { row: HistoryRow; onPress: () 
             </View>
           ) : null}
         </View>
+        {/* #343: a match without its rating yet says what it waits for. */}
+        {row.waiting ? (
+          <View className="flex-row items-center gap-1.5">
+            <Icon name="clock" color={colors['ink-muted']} size={14} />
+            <Text className="font-body text-xs text-ink-muted">{row.waiting}</Text>
+          </View>
+        ) : null}
       </View>
       {row.locked ? (
         <View className="h-16 w-16 items-center justify-center gap-0.5 rounded-xl border-2 border-brand bg-brand-soft">
           <Icon name="star" color={colors['brand-dark']} size={20} />
           <Text className="font-body-semibold text-[11px] text-brand-dark">Noter</Text>
+        </View>
+      ) : row.waiting ? (
+        <View className="h-16 w-16 items-center justify-center rounded-xl bg-raised">
+          <Text className="font-display text-3xl text-ink-muted">{row.rating}</Text>
         </View>
       ) : (
         <View className="h-16 w-16 items-center justify-center rounded-xl bg-highlight">

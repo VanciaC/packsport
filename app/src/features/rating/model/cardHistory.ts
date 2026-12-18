@@ -1,5 +1,6 @@
 import { formatRating, HIDDEN_VALUE } from './cardDisplay';
 import { shortDate, signed, type HistoryPeriod } from './cardPeriod';
+import { MIN_RATERS } from './cardWaiting';
 
 /** One row of the card history as the API gives it (US-18). */
 export type HistoryEntry = {
@@ -13,6 +14,8 @@ export type HistoryEntry = {
   result?: 'WIN' | 'DRAW' | 'LOSS' | null;
   overall?: number | null;
   locked?: boolean;
+  /** #343: distinct players whose ratings of the match count; 0 while locked or unrated. */
+  raters?: number;
   /** The player's own stats in the match (goals, assists). */
   stats?: readonly { code?: string; value?: number }[];
   /** Whether the player was man of the match in it; null if they hide it. */
@@ -20,16 +23,16 @@ export type HistoryEntry = {
 };
 
 const WHEN: Record<HistoryPeriod, string> = {
-  ALL_TIME: 'notés',
+  ALL_TIME: 'joués',
   SEASON: 'cette saison',
   LAST_30_DAYS: 'sur 30 jours',
 };
 
-/** "4 matchs sur 30 jours", "1 match cette saison", "12 matchs notés". */
+/** "4 matchs sur 30 jours", "1 match cette saison", "12 matchs joués" (#343: rated or not). */
 export function historyCount(count: number, period: HistoryPeriod): string {
   const matches = count > 1 ? `${count} matchs` : `${count} match`;
-  // "notés" agrees with the number.
-  const when = period === 'ALL_TIME' && count <= 1 ? 'noté' : WHEN[period];
+  // "joués" agrees with the number.
+  const when = period === 'ALL_TIME' && count <= 1 ? 'joué' : WHEN[period];
   return `${matches} ${when}`;
 }
 
@@ -48,6 +51,13 @@ export type HistoryRow = {
   /** "7.4", or the card's dash while hidden (RG-09) or locked (RG-04). */
   rating: string;
   locked: boolean;
+  /**
+   * #343: what a match without its rating waits for, "1 votant sur 3", or "Pas encore de note";
+   * null once the rating shows, or while locked.
+   */
+  waiting: string | null;
+  /** Whether the match has a card to open: some rating counts in it (#343). */
+  hasCard: boolean;
   /** Read out for the whole row. */
   spoken: string;
 };
@@ -65,10 +75,20 @@ export function historyRow(entry: HistoryEntry): HistoryRow {
   const result = entry.result ? RESULTS[entry.result] : null;
   const date = entry.playedAt ? shortDate(entry.playedAt) : '';
   const rating = entry.locked ? HIDDEN_VALUE : formatRating(entry.overall);
+  const raters = entry.raters ?? 0;
+  const waiting =
+    entry.locked || entry.overall != null
+      ? null
+      : raters === 0
+        ? 'Pas encore de note'
+        : // Three raters or more, yet no rating: a criterion was rated by fewer of them.
+          raters < MIN_RATERS
+          ? `${raters} votant${raters > 1 ? 's' : ''} sur ${MIN_RATERS}`
+          : 'Pas encore assez de notes';
   const said = entry.locked
     ? 'notes verrouillées, note des joueurs pour les voir'
-    : entry.overall == null
-      ? 'pas encore assez de notes'
+    : waiting
+      ? `en attente de notes, ${waiting.toLowerCase()}`
       : `note ${rating} sur 10`;
   return {
     matchId: entry.matchId ?? '',
@@ -78,6 +98,8 @@ export function historyRow(entry: HistoryEntry): HistoryRow {
     result,
     rating,
     locked: entry.locked ?? false,
+    waiting,
+    hasCard: !entry.locked && raters > 0,
     spoken: [date, opponent, result?.label, score, said].filter(Boolean).join(', '),
   };
 }

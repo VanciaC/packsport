@@ -24,9 +24,9 @@ describe('historyCount', () => {
   test('counts the matches over the period', () => {
     expect(historyCount(4, 'LAST_30_DAYS')).toBe('4 matchs sur 30 jours');
     expect(historyCount(1, 'SEASON')).toBe('1 match cette saison');
-    expect(historyCount(12, 'ALL_TIME')).toBe('12 matchs notés');
-    expect(historyCount(1, 'ALL_TIME')).toBe('1 match noté');
-    expect(historyCount(0, 'ALL_TIME')).toBe('0 match noté');
+    expect(historyCount(12, 'ALL_TIME')).toBe('12 matchs joués');
+    expect(historyCount(1, 'ALL_TIME')).toBe('1 match joué');
+    expect(historyCount(0, 'ALL_TIME')).toBe('0 match joué');
   });
 });
 
@@ -48,11 +48,37 @@ describe('historyRow', () => {
 
   test('a hidden rating and a locked match show a dash', () => {
     expect(historyRow({ ...entry, overall: null }).rating).toBe(HIDDEN_VALUE);
-    expect(historyRow({ ...entry, overall: null }).spoken).toContain('pas encore assez de notes');
+    expect(historyRow({ ...entry, overall: null, raters: 3 }).spoken).toContain(
+      'pas encore assez de notes',
+    );
     const locked = historyRow({ ...entry, overall: null, locked: true });
     expect(locked.rating).toBe(HIDDEN_VALUE);
     expect(locked.locked).toBe(true);
     expect(locked.spoken).toContain('notes verrouillées');
+  });
+
+  test('a match without its rating says what it waits for (#343)', () => {
+    const none = historyRow({ ...entry, overall: null, raters: 0 });
+    expect(none.waiting).toBe('Pas encore de note');
+    expect(none.hasCard).toBe(false);
+    const one = historyRow({ ...entry, overall: null, raters: 1 });
+    expect(one.waiting).toBe('1 votant sur 3');
+    expect(one.hasCard).toBe(true);
+    expect(one.spoken).toContain('en attente de notes, 1 votant sur 3');
+    expect(historyRow({ ...entry, overall: null, raters: 2 }).waiting).toBe('2 votants sur 3');
+    // Three raters, a criterion short of them.
+    expect(historyRow({ ...entry, overall: null, raters: 3 }).waiting).toBe(
+      'Pas encore assez de notes',
+    );
+  });
+
+  test('a shown rating or a locked match waits for nothing', () => {
+    const shown = historyRow({ ...entry, raters: 4 });
+    expect(shown.waiting).toBeNull();
+    expect(shown.hasCard).toBe(true);
+    const locked = historyRow({ ...entry, overall: null, locked: true, raters: 0 });
+    expect(locked.waiting).toBeNull();
+    expect(locked.hasCard).toBe(false);
   });
 
   test('no score, no result', () => {

@@ -15,7 +15,8 @@ import { historyRow, historySummary, ratingChanges } from '../model/cardHistory'
 import { HISTORY_PERIODS, type HistoryPeriod } from '../model/cardPeriod';
 
 /**
- * The card history (US-18): every match the player was rated in over the period, latest first.
+ * The card history (US-18): every match the player played over the period, latest first, rated
+ * or not (#343): one without its rating yet says what it waits for and opens the match itself.
  * On top, the period (matches, average and best rating, then the same progress chart as on the
  * home page);
  * then each match as the same card as in "Mes matchs" and "Noter", its card rating in the footer
@@ -43,7 +44,7 @@ export function CardHistorySection({ period: initial }: { period?: string }) {
       ) : entries.length === 0 ? (
         <Notice
           tone="info"
-          message="Aucun match noté sur cette période pour l’instant. Joue, note tes coéquipiers : tes cartes de match arriveront ici."
+          message="Aucun match joué sur cette période pour l’instant. Joue, note tes coéquipiers : tes cartes de match arriveront ici."
         />
       ) : (
         <>
@@ -59,7 +60,9 @@ export function CardHistorySection({ period: initial }: { period?: string }) {
               const open = () =>
                 row.locked
                   ? router.navigate('/rate')
-                  : router.navigate({ pathname: '/match-card', params: { matchId: row.matchId } });
+                  : row.hasCard
+                    ? router.navigate({ pathname: '/match-card', params: { matchId: row.matchId } })
+                    : router.navigate({ pathname: '/match', params: { id: row.matchId } });
               const match = myMatches.data?.find((mine) => mine.id === row.matchId);
               // Should "Mes matchs" not have it (still loading, or failed), the plain row.
               return match ? (
@@ -72,6 +75,7 @@ export function CardHistorySection({ period: initial }: { period?: string }) {
                       rating={row.rating}
                       change={changes[index] ?? null}
                       locked={row.locked}
+                      waiting={row.waiting}
                     />
                   }
                 />

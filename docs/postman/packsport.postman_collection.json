@@ -3695,7 +3695,7 @@
                 }
               ]
             },
-            "description": "US-18 (#37). The matches you were rated in, latest first, each with its own `overall` (`null` under 3 raters or while `locked`, RG-04). `period`: `ALL_TIME` (default), `SEASON` or `LAST_30_DAYS`. Saves the first unlocked match as `historyMatchId` for \"Get the card of one match\". Each row also gives `categories` (each radar category of that match, #52), which the home page's progress curve reads."
+            "description": "US-18 (#37). The matches you played, rated or not (#343), latest first, each with its own `overall` (`null` under 3 raters or while `locked`, RG-04) and `raters` (how many rated you in it; 0 while locked). `period`: `ALL_TIME` (default), `SEASON` or `LAST_30_DAYS`. Saves the first unlocked match with ratings as `historyMatchId` for \"Get the card of one match\". Each row also gives `categories` (each radar category of that match, #52), which the home page's progress curve reads."
           },
           "event": [
             {
@@ -3719,8 +3719,13 @@
                   "    row.categories.forEach((category) => pm.expect(category.code).to.be.a(\"string\"));",
                   "  });",
                   "});",
-                  "const open = history.matches.find((row) => !row.locked);",
+                  "// #343: an unrated match is listed too, without a card: keep one that has ratings.",
+                  "const open = history.matches.find((row) => !row.locked && row.raters > 0);",
                   "if (open) pm.collectionVariables.set(\"historyMatchId\", open.matchId);",
+                  "pm.test(\"#343: each row counts its raters, none while locked\", () => {",
+                  "  history.matches.forEach((row) => pm.expect(row.raters).to.be.a(\"number\"));",
+                  "  history.matches.filter((row) => row.locked).forEach((row) => pm.expect(row.raters).to.eql(0));",
+                  "});",
                   "pm.test(\"US-36: each row gives my stats and title in the match\", () => {",
                   "  history.matches.forEach((row) => {",
                   "    pm.expect(row.stats).to.be.an(\"array\");",

@@ -1863,6 +1863,8 @@ export interface components {
       ownName?: string;
       /** Format: date-time */
       playedAt?: string;
+      /** Format: int32 */
+      raters?: number;
       /** @enum {string} */
       result?: 'WIN' | 'DRAW' | 'LOSS';
       score?: components['schemas']['PeriodScore'][];

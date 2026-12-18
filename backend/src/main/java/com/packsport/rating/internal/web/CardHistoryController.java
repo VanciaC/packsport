@@ -23,8 +23,8 @@ import java.util.OptionalDouble;
 import java.util.UUID;
 
 /**
- * The logged-in player's card history (US-18): the matches of a period they were rated in, each
- * with the overall rating of that match. Each row opens the match card
+ * The logged-in player's card history (US-18): the matches of a period they played, rated or not
+ * (#343), each with the overall rating of that match. Each row opens the match card
  * ({@code /api/players/{id}/card?period=MATCH&matchId=}). Under /api/me: only for yourself.
  */
 @RestController
@@ -51,18 +51,20 @@ class CardHistoryController {
      * @param overall      the overall rating of this match, out of 10 with one decimal, as the card
      *                     shows it; null while hidden (RG-09) or locked
      * @param locked       RG-04: rate enough players of this match to see its ratings
+     * @param raters       #343: distinct players whose ratings of it count; its rating shows
+     *                     from 3 (RG-09). 0 while locked, or before any rating
      * @param categories   each radar category of this match, in the sport's order (US-31)
      * @param stats        the player's own stats in it (goals, assists), in the sport's order
      * @param manOfTheMatch whether the player was man of the match in it; null if they hide it
      */
     record EntryResponse(UUID matchId, Instant playedAt, String location, Side side, String ownName,
             String opponentName, List<PeriodScore> score, MatchResult result, Double overall, boolean locked,
-            List<CategoryRatingResponse> categories, List<StatResponse> stats, Boolean manOfTheMatch) {
+            int raters, List<CategoryRatingResponse> categories, List<StatResponse> stats, Boolean manOfTheMatch) {
 
         static EntryResponse from(CardHistory.Entry entry) {
             return new EntryResponse(entry.matchId(), entry.playedAt(), entry.location(), entry.side(),
                     entry.ownName(), entry.opponentName(), entry.score(), entry.result(), cardValue(entry.overall()),
-                    entry.locked(), entry.categories().stream()
+                    entry.locked(), entry.raters(), entry.categories().stream()
                             .map(category -> new CategoryRatingResponse(category.code(), cardValue(category.value())))
                             .toList(),
                     entry.stats().entrySet().stream().map(stat -> new StatResponse(stat.getKey(), stat.getValue()))

@@ -14,8 +14,8 @@ import java.util.OptionalDouble;
 import java.util.UUID;
 
 /**
- * The card history (US-18): one row per match of the period the player was rated in, latest
- * first, each with the overall rating of that match only. Computed from the ratings, never
+ * The card history (US-18): one row per match of the period the player played (#343: rated or
+ * not), latest first, each with the overall rating of that match only. Computed from the ratings, never
  * stored as a copy: a rating given late still changes its row until the window closes.
  *
  * @param periodStart first instant counted; null for every match
@@ -35,6 +35,8 @@ public record CardHistory(CardPeriod period, Instant periodStart, List<Entry> ma
      * @param overall      the overall rating of this match; empty while hidden (RG-09) or locked
      * @param locked       RG-04: the player has not rated enough players in it yet, so its
      *                     ratings stay hidden and the row only says it is waiting
+     * @param raters       #343: distinct players whose ratings of this match count, so a match
+     *                     short of raters (RG-09) says how many it has; 0 while locked
      * @param categories   each radar category of this match, in the sport's order (US-31: the
      *                     progress of one category); each empty while hidden or locked
      * @param stats        the player's own stats in it (US-17), in the sport's order, e.g. GOALS → 2;
@@ -44,7 +46,7 @@ public record CardHistory(CardPeriod period, Instant periodStart, List<Entry> ma
      */
     public record Entry(UUID matchId, Instant playedAt, String location, Side side, String ownName,
             String opponentName, List<PeriodScore> score, MatchResult result, OptionalDouble overall,
-            boolean locked, List<CategoryValue> categories, Map<String, Integer> stats, Boolean manOfTheMatch) {
+            boolean locked, int raters, List<CategoryValue> categories, Map<String, Integer> stats, Boolean manOfTheMatch) {
 
         public Entry {
             score = List.copyOf(score);
