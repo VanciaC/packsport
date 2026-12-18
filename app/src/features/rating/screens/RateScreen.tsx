@@ -40,7 +40,7 @@ import {
 import { useMatchesToRate, useRatePlayer, useSkipPlayer } from '../api/useMatchesToRate';
 import { ManOfTheMatchVote } from '../components/ManOfTheMatchVote';
 import { ProgressAvatars } from '../components/ProgressAvatars';
-import { RadarChart } from '../components/RadarChart';
+import { RadarBadge } from '../components/RadarBadge';
 import { RatingSlider } from '../components/RatingSlider';
 import { categoryLabel } from '../model/categoryLabel';
 import { keyboardStep } from '../model/keyboardStep';
@@ -828,6 +828,8 @@ function TeammateForm({
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [onPrevious, onNext]);
+  // The tip last dragged on the badge: lit until another is taken.
+  const [picked, setPicked] = useState(-1);
 
   const average = (
     <View className="items-center rounded-xl bg-highlight px-4 py-1.5">
@@ -839,7 +841,11 @@ function TeammateForm({
       </Text>
     </View>
   );
-  const radarSize = wide ? 200 : 116;
+  const radarSize = 124;
+  const drag = (index: number, value: number) => {
+    const code = radar[index]?.code;
+    if (code && !locked) setScores({ ...scores, [code]: value });
+  };
   // Skipped: the player's card is greyed, the arrows to the others stay as they are.
   const dim = resting ? 'opacity-40' : '';
 
@@ -867,19 +873,15 @@ function TeammateForm({
           {average}
         </View>
       </View>
-      <View style={{ width: radarSize }}>
-        <RadarChart
+      <View style={{ width: 340 }}>
+        {/* #367: the profile's badge, with its labels; its tips are dragged to rate (#45). */}
+        <RadarBadge
           lines={lines}
-          showSelf={false}
-          selected={-1}
-          onSelect={() => {}}
-          size={radarSize}
-          labels
-          // On a computer the tips can be dragged to rate (#45); the sliders follow.
-          onChange={(index, value) => {
-            const code = radar[index]?.code;
-            if (code && !locked) setScores({ ...scores, [code]: value });
-          }}
+          selected={picked}
+          onSelect={setPicked}
+          accent="brand"
+          maxRadius={96}
+          onChange={drag}
         />
       </View>
     </View>
@@ -889,13 +891,14 @@ function TeammateForm({
   const phoneCard = (
     <View className="flex-row items-center gap-4">
       <View style={{ width: radarSize }} className={dim}>
-        <RadarChart
+        {/* Small on a phone: no labels, the dragged tip is named over it; the sliders follow. */}
+        <RadarBadge
           lines={lines}
-          showSelf={false}
-          selected={-1}
-          onSelect={() => {}}
-          size={radarSize}
-          labels={false}
+          selected={picked}
+          onSelect={setPicked}
+          accent="brand"
+          compact={radarSize}
+          onChange={drag}
         />
       </View>
       <View className="min-w-0 flex-1 gap-1.5">

@@ -20,6 +20,7 @@ import {
 } from '@/shared/theme/cardArt';
 import { Avatar, FlipCard, Icon, Notice, type IconName, zoomFrom } from '@/shared/ui';
 
+import { BestStar } from './BestStar';
 import { CardInkContext, useAccent } from './CardFrame';
 import { CardReverse, CardStage } from './CardStage';
 import { useCardsPaused } from '../model/cardMotion';
@@ -349,7 +350,14 @@ function Front({
                   >
                     {line.name}
                   </Text>
-                  {starred ? <Icon name="star" size={15} color={accent.text} /> : null}
+                  {starred ? (
+                    // #367: filled, and shining in the aura's light when the card has one.
+                    <BestStar
+                      color={accent.text}
+                      aura={look.art.fx === 'none' ? null : look.art.glow[0]}
+                      animated={!still && !paused}
+                    />
+                  ) : null}
                   <Text
                     className={`font-display-bold text-[27px] ${
                       line.shown ? 'text-ink' : 'text-ink-muted'
