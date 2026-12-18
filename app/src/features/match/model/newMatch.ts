@@ -25,6 +25,11 @@ export type SideDraft = {
   /** The team of mine the side was filled with (US-19, #207), until it is composed by hand. */
   teamId?: string | null;
   /**
+   * #351: the side's referent, taken from the match replayed; sent only while they are still
+   * among the side's players.
+   */
+  referentId?: string | null;
+  /**
    * #270, the opponent only: a team of the app picked by its code, invited to say who played.
    * The side is then sent empty, under the team's name.
    */
@@ -158,6 +163,9 @@ export function newMatchRequest(form: NewMatchForm, sportCode: string) {
           guestNames: draft.guests.map((name) => name.trim()).filter(Boolean),
           // #270: the team of mine side A came from, so its members join directly.
           teamId: draft.teamId ?? undefined,
+          referentId: draft.players.some((player) => player.id === draft.referentId)
+            ? (draft.referentId ?? undefined)
+            : undefined,
         };
   return {
     sportCode,

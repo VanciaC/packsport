@@ -39,7 +39,7 @@ export function OpponentTeamPicker({
             {value.name}
           </Text>
           <Text numberOfLines={1} className="font-body text-xs text-ink-muted">
-            @{value.handle}
+            {value.handle ? `@${value.handle}` : 'Invitée à dire qui a joué'}
           </Text>
         </View>
         <Button label="Changer" variant="secondary" size="xs" onPress={() => onChange(null)} />
