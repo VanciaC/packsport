@@ -2,12 +2,12 @@ import { useState, type ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import type { components } from '@/shared/api/schema';
-import { useTheme } from '@/shared/theme';
+import { useTheme, type ColorToken } from '@/shared/theme';
 import { Fold, useWideLayout } from '@/shared/ui';
 
 import { AnonymousWaitingNotice, PackCard } from './PackCard';
 import { CoachComment } from './CoachComment';
-import { RadarChart } from './RadarChart';
+import { RadarBadge } from './RadarBadge';
 import { RadarHighlights } from './RadarHighlights';
 import { RecordPanel } from './RecordPanel';
 import { StatTotals } from './StatTotals';
@@ -80,20 +80,25 @@ export function CardBody({
     </>
   );
   const season = <StatTotals card={card} tone="surface" withMatches />;
-  const radar = (size?: number) => (
+  const accent = cardSkin(card.look).accent;
+  // #367: the radar in the card's own look, then what it says.
+  const radar = (maxRadius?: number) => (
     <>
-      <RadarChart
+      <RadarBadge
         lines={lines}
-        showSelf={selfShown}
+        look={card.look}
         selected={selected}
         onSelect={onSelect}
-        size={size}
-        color={colors[cardSkin(card.look).accent.text]}
+        accent={accent.text}
+        maxRadius={maxRadius}
+        showSelf={selfShown}
       />
       {toggle ? <View className="items-center">{toggle}</View> : null}
-      <CoachComment card={card} lines={lines} />
-      {chosen ? <CategoryDetails line={chosen} showSelf={selfShown} period={period} /> : null}
-      <RadarHighlights lines={lines} selected={selected} onSelect={onSelect} />
+      {chosen ? (
+        <CategoryDetails line={chosen} showSelf={selfShown} period={period} accent={accent.text} />
+      ) : null}
+      <CoachComment card={card} lines={lines} accent={accent.text} />
+      <RadarHighlights lines={lines} selected={selected} onSelect={onSelect} accent={accent} />
     </>
   );
 
@@ -110,7 +115,7 @@ export function CardBody({
         </View>
         <View className="min-w-[340px] flex-[1.4] gap-4 rounded-[28px] border border-line bg-surface p-6">
           <View className="border-b border-line pb-4">{season}</View>
-          {radar(280)}
+          {radar(120)}
           <RecordPanel card={card} />
         </View>
       </View>
@@ -161,21 +166,27 @@ function CategoryDetails({
   line,
   showSelf,
   period,
+  accent,
 }: {
   line: RadarLine;
   showSelf: boolean;
   period: CardPeriod;
+  accent: ColorToken;
 }) {
+  const { colors } = useTheme();
   const raters = line.raterCount > 1 ? `${line.raterCount} joueurs` : `${line.raterCount} joueur`;
   const trend = lineTrend(line.change);
   return (
     // #289: two lines, the evolution on the right of the raters rather than on a third line.
-    <View className="flex-row items-center justify-between gap-3 rounded-2xl bg-surface px-4 py-2.5">
-      <View className="min-w-0 flex-1 gap-0.5">
-        <Text className="font-body-bold text-sm text-ink">
-          {line.name}
-          {line.shown ? ` · ${formatRating(line.value)}` : ''}
+    // #367: the value large in the card's colour, like the rating on the card.
+    <View className="flex-row items-center gap-3 rounded-2xl border border-line bg-raised px-4 py-2.5">
+      {line.shown ? (
+        <Text className="font-display text-4xl leading-10" style={{ color: colors[accent] }}>
+          {formatRating(line.value)}
         </Text>
+      ) : null}
+      <View className="min-w-0 flex-1 gap-0.5">
+        <Text className="font-display-bold text-lg uppercase leading-5 text-ink">{line.name}</Text>
         <View className="flex-row flex-wrap gap-x-2">
           <Text className="font-body text-xs text-ink-muted">
             {line.shown ? `Noté par ${raters}` : `Pas encore assez de notes (${line.raterCount}/3)`}

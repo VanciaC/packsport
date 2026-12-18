@@ -6,6 +6,7 @@ import { Icon, NATIVE_DRIVER, useReducedMotion } from '@/shared/ui';
 
 import { formatRating } from '../model/cardDisplay';
 import { signed } from '../model/cardPeriod';
+import { DEFAULT_SKIN, type CardAccent } from '../model/cardSkin';
 import { radarHighlights, type Highlight } from '../model/radarHighlights';
 import type { RadarLine } from '../model/myCard';
 
@@ -20,10 +21,13 @@ export function RadarHighlights({
   lines,
   selected,
   onSelect,
+  accent = DEFAULT_SKIN.accent,
 }: {
   lines: readonly RadarLine[];
   selected: number;
   onSelect: (index: number) => void;
+  /** The card's accent (#367): the strengths are in its colours. */
+  accent?: CardAccent;
 }) {
   const { strengths, rising, falling } = radarHighlights(lines);
   const rows: { tone: Tone; title: string; items: Highlight[] }[] = [
@@ -37,17 +41,19 @@ export function RadarHighlights({
     <View className="gap-3">
       {rows.map((row, order) => (
         <Appear key={row.tone} order={order}>
-          <View className="gap-1.5">
-            <Text className="font-body-semibold text-xs uppercase tracking-wide text-ink-muted">
+          {/* #367: the title on the left of its chips: one line a row when it fits. */}
+          <View className="flex-row items-center gap-2">
+            <Text className="w-24 font-display-bold text-sm uppercase tracking-wide text-ink-muted">
               {row.title}
             </Text>
-            <View className="flex-row flex-wrap gap-2">
+            <View className="min-w-0 flex-1 flex-row flex-wrap gap-2">
               {row.items.map(({ index, line }) => (
                 <Chip
                   key={line.code}
                   tone={row.tone}
                   line={line}
                   active={index === selected}
+                  accent={accent}
                   onPress={() => onSelect(index)}
                 />
               ))}
@@ -60,7 +66,6 @@ export function RadarHighlights({
 }
 
 const TONES = {
-  strength: { box: 'border-brand bg-brand-soft', text: 'text-ink', icon: 'star' },
   up: { box: 'border-success bg-success-soft', text: 'text-success', icon: 'trend-up' },
   down: { box: 'border-danger bg-danger-soft', text: 'text-danger', icon: 'trend-up' },
 } as const;
@@ -69,23 +74,49 @@ function Chip({
   tone,
   line,
   active,
+  accent,
   onPress,
 }: {
   tone: Tone;
   line: RadarLine;
   active: boolean;
+  accent: CardAccent;
   onPress: () => void;
 }) {
   const { colors } = useTheme();
+  if (tone === 'strength') {
+    // #367: a slanted chip in the card's colours, like the app's tabs: the name, then the value
+    // set in a darker notch, like the rating on the card.
+    const ink = colors[accent.onBlock];
+    return (
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`${line.name}, point fort, ${formatRating(line.value)}`}
+        aria-pressed={active}
+        onPress={onPress}
+        className="min-h-9 flex-row items-center gap-2 rounded-md py-1 pl-3 pr-1"
+        style={{
+          backgroundColor: colors[accent.block],
+          transform: [{ skewX: '-8deg' }],
+          boxShadow: active
+            ? `0 0 0 2px ${colors.canvas}, 0 0 0 4px ${colors[accent.text]}`
+            : undefined,
+        }}
+      >
+        <Text className="font-display-bold text-sm tracking-widest" style={{ color: ink }}>
+          {line.short}
+        </Text>
+        <View className="rounded px-1.5" style={{ backgroundColor: colors.canvas }}>
+          <Text className="font-display text-lg leading-6" style={{ color: colors[accent.text] }}>
+            {formatRating(line.value)}
+          </Text>
+        </View>
+      </Pressable>
+    );
+  }
   const look = TONES[tone];
-  const figure =
-    tone === 'strength'
-      ? formatRating(line.value)
-      : line.change !== null
-        ? signed(line.change)
-        : '';
-  const iconColour =
-    tone === 'strength' ? colors.ink : tone === 'up' ? colors.success : colors.danger;
+  const figure = line.change !== null ? signed(line.change) : '';
+  const iconColour = tone === 'up' ? colors.success : colors.danger;
   return (
     <Pressable
       accessibilityRole="button"
