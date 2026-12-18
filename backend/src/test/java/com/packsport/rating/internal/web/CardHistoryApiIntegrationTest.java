@@ -20,6 +20,7 @@ import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
@@ -142,12 +143,41 @@ class CardHistoryApiIntegrationTest {
     }
 
     @Test
-    void aMatchWithoutRatingsIsNotListed() {
+    void aMatchWithoutRatingsIsListedWaitingForThem() {
         String match = createMatchWithScore(daysAgo(5), 3, 2);
         // Unlocked (RG-04), but nobody rated the target.
         unlock(match);
 
+        // #343: a match played is history, rated or not; it says it has no rater yet.
+        MvcTestResult history = history("ALL_TIME");
+        assertThat(history).bodyJson().extractingPath("$.matches.length()").isEqualTo(1);
+        assertThat(history).bodyJson().extractingPath("$.matches[0].matchId").isEqualTo(match);
+        assertThat(history).bodyJson().extractingPath("$.matches[0].locked").isEqualTo(false);
+        assertThat(history).bodyJson().extractingPath("$.matches[0].raters").isEqualTo(0);
+        assertThat(history).bodyJson().extractingPath("$.matches[0].overall").isNull();
+    }
+
+    @Test
+    void aMatchToComeIsNotHistoryYet() {
+        createMatch(Instant.now().plus(Duration.ofDays(3)));
+
         assertThat(history("ALL_TIME")).bodyJson().extractingPath("$.matches.length()").isEqualTo(0);
+    }
+
+    @Test
+    void eachRowCountsItsRaters() {
+        String match = createMatchWithScore(daysAgo(5), 3, 2);
+        unlock(match);
+        rate(match, teammates.get(0), target, HIGH);
+        rate(match, teammates.get(1), target, HIGH);
+        String other = createMatchWithScore(daysAgo(10), 3, 2);
+        unlock(other);
+        rateByThree(other, HIGH);
+
+        MvcTestResult history = history("ALL_TIME");
+
+        assertThat(history).bodyJson().extractingPath("$.matches[0].raters").isEqualTo(2);
+        assertThat(history).bodyJson().extractingPath("$.matches[1].raters").isEqualTo(3);
     }
 
     @Test
@@ -172,6 +202,8 @@ class CardHistoryApiIntegrationTest {
 
         assertThat(history).bodyJson().extractingPath("$.matches.length()").isEqualTo(1);
         assertThat(history).bodyJson().extractingPath("$.matches[0].locked").isEqualTo(true);
+        // RG-04: not even how many rated it.
+        assertThat(history).bodyJson().extractingPath("$.matches[0].raters").isEqualTo(0);
         assertThat(history).bodyJson().extractingPath("$.matches[0].overall").isNull();
         assertThat(history).bodyJson().extractingPath("$.matches[0].categories[0].rating").isNull();
         // Its card stays hidden too.
@@ -295,24 +327,7 @@ class CardHistoryApiIntegrationTest {
 
     /** @param targetStats the target's stats, entered before the validation; null for none */
     private String createMatchWithScore(Instant playedAt, int sideA, int sideB, String targetStats) {
-        List<String> sideAPlayers = new ArrayList<>(teammates);
-        sideAPlayers.add(target);
-        testFriends.befriend(teammates.get(0), sideAPlayers, opponents);
-        MvcTestResult created = mvc.post().uri("/api/matches")
-                .header(HttpHeaders.AUTHORIZATION, testPlayers.bearer(teammates.get(0)))
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("""
-                        {"sportCode": "FOOTBALL", "playedAt": "%s",
-                         "sideA": {"playerIds": %s}, "sideB": {"playerIds": %s}}
-                        """.formatted(playedAt, json(sideAPlayers), json(opponents)))
-                .exchange();
-        assertThat(created).hasStatus(HttpStatus.CREATED);
-        String matchId;
-        try {
-            matchId = JsonPath.read(created.getResponse().getContentAsString(), "$.id");
-        } catch (Exception e) {
-            throw new IllegalStateException(e);
-        }
+        String matchId = createMatch(playedAt);
         MvcTestResult score = mvc.put().uri("/api/matches/" + matchId + "/score")
                 .header(HttpHeaders.AUTHORIZATION, testPlayers.bearer(teammates.get(0)))
                 .contentType(MediaType.APPLICATION_JSON)
@@ -330,6 +345,27 @@ class CardHistoryApiIntegrationTest {
         assertThat(mvc.post().uri("/api/matches/" + matchId + "/validation")
                 .header(HttpHeaders.AUTHORIZATION, testPlayers.bearer(teammates.get(0))).exchange()).hasStatusOk();
         return matchId;
+    }
+
+    /** The target and the teammates on side A, the opponents on side B; no score. */
+    private String createMatch(Instant playedAt) {
+        List<String> sideAPlayers = new ArrayList<>(teammates);
+        sideAPlayers.add(target);
+        testFriends.befriend(teammates.get(0), sideAPlayers, opponents);
+        MvcTestResult created = mvc.post().uri("/api/matches")
+                .header(HttpHeaders.AUTHORIZATION, testPlayers.bearer(teammates.get(0)))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"sportCode": "FOOTBALL", "playedAt": "%s",
+                         "sideA": {"playerIds": %s}, "sideB": {"playerIds": %s}}
+                        """.formatted(playedAt, json(sideAPlayers), json(opponents)))
+                .exchange();
+        assertThat(created).hasStatus(HttpStatus.CREATED);
+        try {
+            return JsonPath.read(created.getResponse().getContentAsString(), "$.id");
+        } catch (Exception e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     private static String json(List<String> ids) {

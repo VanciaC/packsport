@@ -9,17 +9,21 @@ import { changeText } from '../model/cardHistory';
 /**
  * The footer of a match card in the history (US-18): that match's card rating in a small yellow
  * block, like the card's, with its change against the match before; or, for a locked match
- * (RG-04), that its ratings wait for the player to rate. Laid out like the footer of "Noter".
+ * (RG-04), that its ratings wait for the player to rate; or, for a match without its rating yet
+ * (#343), what it waits for. Laid out like the footer of "Noter".
  */
 export function CardRatingFooter({
   rating,
   change,
   locked,
+  waiting = null,
 }: {
   /** "7.4", or the card's dash while hidden. */
   rating: string;
   change: number | null;
   locked: boolean;
+  /** #343: "1 votant sur 3", "Pas encore de note"; null once the rating shows. */
+  waiting?: string | null;
 }) {
   const { colors } = useTheme();
   if (locked) {
@@ -34,6 +38,24 @@ export function CardRatingFooter({
           </Text>
           <Text numberOfLines={1} className="font-body text-sm text-ink-muted">
             Note tes coéquipiers pour les voir
+          </Text>
+        </View>
+        <Icon name="chevron-right" color={colors['ink-muted']} size={20} />
+      </View>
+    );
+  }
+  if (waiting) {
+    return (
+      <View className="flex-row items-center gap-3">
+        <View className="h-10 w-12 items-center justify-center rounded-lg bg-raised">
+          <Icon name="clock" color={colors['ink-muted']} size={20} />
+        </View>
+        <View className="min-w-0 flex-1">
+          <Text className="font-display-bold text-base uppercase text-ink">
+            Carte en attente de notes
+          </Text>
+          <Text numberOfLines={1} className="font-body-semibold text-sm text-ink-muted">
+            {waiting}
           </Text>
         </View>
         <Icon name="chevron-right" color={colors['ink-muted']} size={20} />

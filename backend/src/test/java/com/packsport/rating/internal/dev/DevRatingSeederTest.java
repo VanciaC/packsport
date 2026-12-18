@@ -92,8 +92,10 @@ class DevRatingSeederTest {
         CardHistory history = cards.history(alice, "FOOTBALL", CardPeriod.ALL_TIME, Instant.now()).orElseThrow();
 
         // Latest first: the progress curve (#52) has six points, ending higher than it starts.
+        // #343: the history lists her unrated matches too; the curve joins the rated ones.
         List<Double> overall = history.matches().stream()
-                .map(entry -> entry.overall().orElseThrow())
+                .filter(entry -> entry.overall().isPresent())
+                .map(entry -> entry.overall().getAsDouble())
                 .toList();
         assertThat(overall).hasSize(6);
         assertThat(overall.getFirst()).isGreaterThan(overall.getLast());
@@ -108,8 +110,10 @@ class DevRatingSeederTest {
 
         // #56: latest first. Her last three against her first three: a rise past 4.0 (progress,
         // legend) to a mean from 8.0 to 8.5 (peak, diamond).
+        // #343: the history lists her unrated matches too; the curve joins the rated ones.
         List<Double> overall = history.matches().stream()
-                .map(entry -> entry.overall().orElseThrow())
+                .filter(entry -> entry.overall().isPresent())
+                .map(entry -> entry.overall().getAsDouble())
                 .toList();
         double last = overall.subList(0, 3).stream().mapToDouble(Double::doubleValue).average().orElseThrow();
         double first = overall.subList(3, 6).stream().mapToDouble(Double::doubleValue).average().orElseThrow();

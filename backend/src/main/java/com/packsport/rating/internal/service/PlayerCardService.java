@@ -216,8 +216,9 @@ public class PlayerCardService {
     }
 
     /**
-     * The card history (US-18): the matches of the period the player was rated in, latest first,
-     * each with its own overall rating; a locked match (RG-04) is listed without it.
+     * The card history (US-18): the matches of the period the player played, latest first, each
+     * with its own overall rating; a locked match (RG-04), or one short of raters (RG-09, #343),
+     * is listed without it.
      *
      * @param period one that spans matches: ALL_TIME, SEASON or LAST_30_DAYS
      * @return empty if no player has this id
@@ -234,11 +235,15 @@ public class PlayerCardService {
             Map<UUID, List<PlayerRating>> byMatch = counted.ratings().stream()
                     .collect(Collectors.groupingBy(PlayerRating::getMatchId));
             Set<UUID> lockedIds = counted.locks().stream().map(PlayerCard.Lock::matchId).collect(Collectors.toSet());
-            Set<UUID> ids = new HashSet<>(byMatch.keySet());
-            ids.addAll(lockedIds);
-            Map<UUID, MatchSummary> summaries = matches.findSummaries(ids);
             Map<UUID, PlayedMatch> played = matches.playedBy(playerId, sport.code()).stream()
                     .collect(Collectors.toMap(PlayedMatch::matchId, match -> match));
+            Set<UUID> ids = new HashSet<>(byMatch.keySet());
+            ids.addAll(lockedIds);
+            // #343: every match already played, rated or not; one to come is not history yet.
+            played.values().stream()
+                    .filter(match -> !match.playedAt().isAfter(now))
+                    .forEach(match -> ids.add(match.matchId()));
+            Map<UUID, MatchSummary> summaries = matches.findSummaries(ids);
             Map<UUID, List<UUID>> winners = profile.showManOfTheMatch() ? manOfTheMatch.winnersOf(ids) : null;
             List<CardHistory.Entry> entries = summaries.values().stream()
                     .filter(match -> start.isEmpty() || !match.playedAt().isBefore(start.get()))
@@ -248,8 +253,11 @@ public class PlayerCardService {
                             .reversed())
                     .map(match -> {
                         boolean locked = lockedIds.contains(match.id());
+                        List<PlayerRating> received = byMatch.getOrDefault(match.id(), List.of());
                         // A locked match shows nothing (RG-04): no snapshot of its ratings.
-                        RatingSummary summary = locked ? null : snapshot(sport, byMatch.get(match.id())).summary();
+                        RatingSummary summary = locked ? null : snapshot(sport, received).summary();
+                        int raters = locked ? 0
+                                : (int) received.stream().map(PlayerRating::getRaterId).distinct().count();
                         OptionalDouble overall = locked ? OptionalDouble.empty() : summary.overall();
                         List<CardHistory.CategoryValue> categories = new ArrayList<>();
                         List<SportConfig.Category> radar = sport.radarCategories();
@@ -261,7 +269,7 @@ public class PlayerCardService {
                         PlayedMatch own = played.get(match.id());
                         return new CardHistory.Entry(match.id(), match.playedAt(), match.location(), side,
                                 nameOf(match, side), nameOf(match, side == Side.A ? Side.B : Side.A), match.score(),
-                                own == null ? null : own.result(), overall, locked, categories,
+                                own == null ? null : own.result(), overall, locked, raters, categories,
                                 statTotals(sport, own == null ? List.of() : List.of(own)),
                                 winners == null ? null : winners.getOrDefault(match.id(), List.of()).contains(playerId));
                     })
