@@ -23,3 +23,12 @@ export function takenInTeam(team: TeamLike): Set<string> {
 export function memberCount(count: number): string {
   return `${count} membre${count > 1 ? 's' : ''}`;
 }
+
+/** #357: the window shown once the player joined a team: which one, and what its page holds. */
+export function nowInTeamText(name: string | undefined): { title: string; message: string } {
+  const team = name?.trim();
+  return {
+    title: 'Bienvenue dans l’équipe !',
+    message: `Tu es maintenant dans l’équipe ${team || 'que tu as rejointe'}. Son effectif, ses matchs et ses défis sont sur sa page.`,
+  };
+}

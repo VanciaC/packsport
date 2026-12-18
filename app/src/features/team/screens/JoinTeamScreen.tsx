@@ -8,6 +8,7 @@ import { useTheme } from '@/shared/theme';
 import { Button, Crest, Logo, Notice, Panel, Screen, Title } from '@/shared/ui';
 
 import { useJoinTeam, useTeamLink } from '../api/useTeamLink';
+import { useNowInTeam } from '../components/useNowInTeam';
 import { joinPath } from '../model/teamLink';
 import { memberCount } from '../model/teams';
 
@@ -22,6 +23,7 @@ export function JoinTeamScreen() {
   const auth = useAuth();
   const link = useTeamLink(token);
   const join = useJoinTeam(token ?? '');
+  const nowInTeam = useNowInTeam();
   const [error, setError] = useState<string | null>(null);
   const next = joinPath(token ?? '');
 
@@ -71,7 +73,11 @@ export function JoinTeamScreen() {
     setError(null);
     const result = await join.mutateAsync();
     if ('error' in result) setError(result.error);
-    else router.replace('/teams');
+    else {
+      router.replace('/teams');
+      // #357: says it, the team's page one tap away.
+      nowInTeam({ id: result.teamId, name, crestUrl: team.crestUrl, color: team.color });
+    }
   }
 
   return (

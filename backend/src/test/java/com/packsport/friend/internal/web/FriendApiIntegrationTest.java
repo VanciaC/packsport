@@ -66,6 +66,23 @@ class FriendApiIntegrationTest {
     }
 
     @Test
+    void theOneWhoAskedLearnsTheRequestWasAccepted() {
+        put(alice, bob);
+        assertThat(list(alice)).bodyJson().extractingPath("$.newlyAccepted").asArray().isEmpty();
+
+        put(bob, alice);
+
+        assertThat(list(alice)).bodyJson().extractingPath("$.newlyAccepted[0].playerId").isEqualTo(bob);
+        // Bob accepted: he knows it already.
+        assertThat(list(bob)).bodyJson().extractingPath("$.newlyAccepted").asArray().isEmpty();
+        assertThat(mvc.post().uri("/api/me/friends/acceptances/seen")
+                .header(HttpHeaders.AUTHORIZATION, testPlayers.bearer(alice)).exchange())
+                .hasStatus(HttpStatus.NO_CONTENT);
+        assertThat(list(alice)).bodyJson().extractingPath("$.newlyAccepted").asArray().isEmpty();
+        assertThat(list(alice)).bodyJson().extractingPath("$.friends[0].playerId").isEqualTo(bob);
+    }
+
+    @Test
     void declineCancelOrUnfriendRemovesTheLink() {
         put(alice, bob);
         assertThat(delete(bob, alice)).hasStatus(HttpStatus.NO_CONTENT);

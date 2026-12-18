@@ -139,6 +139,29 @@ describe('declared stats (#350)', () => {
   });
 });
 
+describe('accepted friend requests (#357)', () => {
+  it('names who accepted, to the friends page', () => {
+    const [item] = homeNews({ ...nothing, acceptedFriends: ['Léa'] });
+    expect(item).toMatchObject({
+      key: 'friends-accepted',
+      label: 'Léa a accepté ta demande',
+      detail: 'Vous êtes maintenant amis',
+      badge: 1,
+      href: '/friends',
+    });
+  });
+
+  it('a few names, then the rest counted', () => {
+    expect(homeNews({ ...nothing, acceptedFriends: ['Léa', 'Hugo', 'Sami'] })[0]).toMatchObject({
+      label: '3 demandes acceptées',
+      detail: 'Vous êtes maintenant amis avec Léa, Hugo et Sami',
+    });
+    expect(
+      homeNews({ ...nothing, acceptedFriends: ['Léa', 'Hugo', 'Sami', 'Noé'] })[0].detail,
+    ).toBe('Vous êtes maintenant amis avec Léa, Hugo et 2 autres');
+  });
+});
+
 describe('new badges (#56)', () => {
   it('come right after the card, to "Mes badges"', () => {
     const items = homeNews({

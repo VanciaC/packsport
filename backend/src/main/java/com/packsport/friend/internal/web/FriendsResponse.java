@@ -12,8 +12,10 @@ import java.util.UUID;
  *
  * @param incoming requests received, to accept or decline
  * @param outgoing requests sent, not answered yet
+ * @param newlyAccepted #357: requests sent that were accepted since you last looked
  */
-record FriendsResponse(List<FriendResponse> friends, List<FriendResponse> incoming, List<FriendResponse> outgoing) {
+record FriendsResponse(List<FriendResponse> friends, List<FriendResponse> incoming, List<FriendResponse> outgoing,
+        List<FriendResponse> newlyAccepted) {
 
     /**
      * @param photoUrl relative to the API; null if none
@@ -31,6 +33,7 @@ record FriendsResponse(List<FriendResponse> friends, List<FriendResponse> incomi
         return new FriendsResponse(
                 friends.friends().stream().map(FriendResponse::from).toList(),
                 friends.incoming().stream().map(FriendResponse::from).toList(),
-                friends.outgoing().stream().map(FriendResponse::from).toList());
+                friends.outgoing().stream().map(FriendResponse::from).toList(),
+                friends.newlyAccepted().stream().map(FriendResponse::from).toList());
     }
 }

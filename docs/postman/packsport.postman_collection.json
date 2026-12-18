@@ -1613,11 +1613,44 @@
                   "const friendIds = lists.friends.map((friend) => friend.playerId);",
                   "pm.test(\"enough friends for the pickup match\", () => pm.expect(friendIds.length).to.be.at.least(6));",
                   "pm.collectionVariables.set(\"sideAPlayerIds\", JSON.stringify([me, ...friendIds.slice(0, 4)]));",
-                  "pm.collectionVariables.set(\"sideBPlayerIds\", JSON.stringify(friendIds.slice(4, 6)));"
+                  "pm.collectionVariables.set(\"sideBPlayerIds\", JSON.stringify(friendIds.slice(4, 6)));",
+                  "pm.test('newlyAccepted is a list (#357)', () => pm.expect(pm.response.json().newlyAccepted).to.be.an('array'));"
                 ]
               }
             }
           ]
+        },
+        {
+          "name": "Mark accepted requests seen",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/friends/acceptances/seen",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "friends",
+                "acceptances",
+                "seen"
+              ]
+            },
+            "description": "#357: the requests you sent that were accepted since you last looked are listed in `newlyAccepted` (GET /api/me/friends), for \"Du nouveau !\" (\"Léa a accepté ta demande\"). Opening the friends page marks them seen: `204`, and `newlyAccepted` is empty again."
+          }
         },
         {
           "name": "Ask a player to be friends",

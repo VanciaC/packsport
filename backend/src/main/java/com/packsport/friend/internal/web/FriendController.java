@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -43,6 +44,13 @@ class FriendController {
     @PutMapping("/{otherId}")
     FriendStatusResponse request(@CurrentPlayer UUID playerId, @PathVariable UUID otherId) {
         return new FriendStatusResponse(otherId, friendService.request(playerId, otherId));
+    }
+
+    /** #357: you saw that your requests were accepted: {@code newlyAccepted} is empty again. */
+    @PostMapping("/acceptances/seen")
+    ResponseEntity<Void> markAcceptancesSeen(@CurrentPlayer UUID playerId) {
+        friendService.markAcceptancesSeen(playerId);
+        return ResponseEntity.noContent().build();
     }
 
     /** Declines a request, cancels one sent, or ends a friendship. */

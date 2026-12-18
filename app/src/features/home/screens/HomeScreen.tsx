@@ -55,7 +55,12 @@ export function HomeScreen() {
   // #183: the texts agree with the teammates waiting, "joueuses" when they are all women.
   const leftSexes = useLeftToRateSexes(true);
   const wide = useWideLayout();
-  const friendRequests = useFriends().data?.incoming?.length ?? 0;
+  const friendLists = useFriends().data;
+  const friendRequests = friendLists?.incoming?.length ?? 0;
+  // #357: who accepted my requests, until the friends page is opened.
+  const acceptedFriends = (friendLists?.newlyAccepted ?? []).map(
+    (friend) => friend.displayName ?? 'Un joueur',
+  );
   const cardNews = useCardNewsLabel(DEFAULT_SPORT);
   const myBadges = useMyBadges(DEFAULT_SPORT).data;
   const cardRewards = useCardRewards(DEFAULT_SPORT).data?.rewards;
@@ -81,6 +86,7 @@ export function HomeScreen() {
     declarationsToAnswer: followUps?.declarationsToAnswer,
     teamInvitations,
     friendRequests,
+    acceptedFriends,
   });
   const name = me.data?.displayName ?? '';
   const greeting = <Title subtitle={me.data?.handle}>Salut {name || '…'}</Title>;

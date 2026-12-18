@@ -1,3 +1,5 @@
+import { agree, type Sex } from '@/shared/grammar';
+
 /** What the friends screen and the pickers need of a friend or a player found. */
 export type FriendLike = { playerId?: string; displayName?: string; handle?: string };
 
@@ -44,4 +46,19 @@ export function pickableFriends<T extends FriendLike>(
         fold(friend.handle ?? '').includes(wanted),
     )
     .sort((a, b) => (a.displayName ?? '').localeCompare(b.displayName ?? '', 'fr'));
+}
+
+/**
+ * #357: the window shown when two players just became friends: who, and what it opens up. A
+ * friend can be put straight into a match or a team, without an invitation to accept.
+ */
+export function nowFriendsText(
+  name: string | undefined,
+  sex?: Sex,
+): { title: string; message: string } {
+  const who = name?.trim() || agree(sex, 'ce joueur', 'cette joueuse');
+  return {
+    title: agree(sex, 'Nouvel ami !', 'Nouvelle amie !'),
+    message: `Vous êtes maintenant amis avec ${who}. Tu peux l’ajouter directement à tes matchs et à tes équipes, et suivre sa carte.`,
+  };
 }

@@ -34,6 +34,8 @@ export type NewsInput = {
   declarationsToAnswer?: number;
   teamInvitations: number;
   friendRequests: number;
+  /** #357: the names of who accepted my friend requests since I last looked. */
+  acceptedFriends?: readonly string[];
 };
 
 export type NewsItem = {
@@ -51,6 +53,14 @@ export type NewsItem = {
 const plural = (count: number, one: string, many: string) => `${count} ${count > 1 ? many : one}`;
 
 /** The rows of "Du nouveau !", most urgent first: rating closes after 72 hours. */
+/** "Léa, Hugo et Sami", "Léa, Hugo et 2 autres": a few names, the rest counted. */
+function listNames(names: readonly string[]): string {
+  if (names.length <= 3) {
+    return names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} et ${names.at(-1)}`;
+  }
+  return `${names.slice(0, 2).join(', ')} et ${names.length - 2} autres`;
+}
+
 export function homeNews(input: NewsInput): NewsItem[] {
   const items: NewsItem[] = [];
   if (input.leftToRate > 0) {
@@ -197,6 +207,23 @@ export function homeNews(input: NewsInput): NewsItem[] {
       label: 'Demandes d’amis',
       detail: `${plural(input.friendRequests, 'demande', 'demandes')} à accepter`,
       badge: input.friendRequests,
+      href: '/friends',
+    });
+  }
+  const accepted = input.acceptedFriends ?? [];
+  if (accepted.length > 0) {
+    items.push({
+      key: 'friends-accepted',
+      icon: 'user-plus',
+      label:
+        accepted.length > 1
+          ? `${accepted.length} demandes acceptées`
+          : `${accepted[0]} a accepté ta demande`,
+      detail:
+        accepted.length > 1
+          ? `Vous êtes maintenant amis avec ${listNames(accepted)}`
+          : 'Vous êtes maintenant amis',
+      badge: accepted.length,
       href: '/friends',
     });
   }

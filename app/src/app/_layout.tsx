@@ -9,7 +9,7 @@ import { useEffect, useState } from 'react';
 import { AuthProvider, connectApiToSession } from '@/features/account';
 import { setUpServiceWorker } from '@/shared/pwa';
 import { fonts, ThemeProvider, useTheme } from '@/shared/theme';
-import { ToastProvider } from '@/shared/ui';
+import { AnnounceProvider, ToastProvider } from '@/shared/ui';
 
 // Every `api` call carries the logged-in player's token (shared/ can't import features itself).
 connectApiToSession();
@@ -43,7 +43,10 @@ export default function RootLayout() {
       <QueryClientProvider client={queryClient}>
         <AuthProvider>
           <ToastProvider>
-            <ThemedStack />
+            {/* #357: "Vous êtes maintenant amis avec…", above every page. */}
+            <AnnounceProvider>
+              <ThemedStack />
+            </AnnounceProvider>
           </ToastProvider>
         </AuthProvider>
       </QueryClientProvider>
