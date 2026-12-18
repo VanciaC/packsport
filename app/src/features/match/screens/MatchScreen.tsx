@@ -186,6 +186,9 @@ function Sheet({
   };
   // The side of the last stats save: its error shows on that panel only, not on both (#45).
   const [statsSide, setStatsSide] = useState<Side | null>(null);
+  // #344: on a phone, one stat at a time, picked on the budget above the players.
+  const [pickedStat, setPickedStat] = useState<string | null>(null);
+  const phoneStat = statCodes.find(({ code }) => code === pickedStat) ?? statCodes[0];
   const saveStats = async (side: Side) => {
     setStatsSide(side);
     const error = await recordStats
@@ -369,6 +372,8 @@ function Sheet({
               labelOf={(code) =>
                 statLabel(code, statCodes.find((stat) => stat.code === code)?.name)
               }
+              selected={wide ? undefined : phoneStat?.code}
+              onSelect={wide || statCodes.length < 2 ? undefined : setPickedStat}
             />
           ) : null}
           {/* The stats' names once, above the rows (#45), not repeated on each player. While
@@ -391,7 +396,7 @@ function Sheet({
               <View
                 key={player.id}
                 className={`rounded-lg border border-line bg-canvas ${
-                  editable ? 'gap-2 p-2' : 'flex-row items-center gap-2 px-2 py-1'
+                  editable && wide ? 'gap-2 p-2' : 'flex-row items-center gap-2 px-2 py-1'
                 }`}
               >
                 <PlayerLink
@@ -405,19 +410,43 @@ function Sheet({
                       photoUri={apiUrl(player.photoUrl)}
                       size={26}
                     />
-                    <Text
-                      numberOfLines={1}
-                      className="min-w-0 flex-1 font-body-semibold text-sm text-ink"
-                    >
-                      {player.displayName}
-                      {/* US-06: "Joueur supprimé" says it all, no "invité" after it. */}
-                      {player.guest && !player.deleted ? (
-                        <Text className="text-ink-muted"> · invité</Text>
-                      ) : null}
-                    </Text>
+                    {editable && !wide ? (
+                      // #344: next to a phone's big counter, "invité" under the name, which
+                      // keeps the room it needs.
+                      <View className="min-w-0 flex-1">
+                        <Text numberOfLines={1} className="font-body-semibold text-sm text-ink">
+                          {player.displayName}
+                        </Text>
+                        {player.guest && !player.deleted ? (
+                          <Text className="font-body text-xs text-ink-muted">invité</Text>
+                        ) : null}
+                      </View>
+                    ) : (
+                      <Text
+                        numberOfLines={1}
+                        className="min-w-0 flex-1 font-body-semibold text-sm text-ink"
+                      >
+                        {player.displayName}
+                        {/* US-06: "Joueur supprimé" says it all, no "invité" after it. */}
+                        {player.guest && !player.deleted ? (
+                          <Text className="text-ink-muted"> · invité</Text>
+                        ) : null}
+                      </Text>
+                    )}
                   </View>
                 </PlayerLink>
-                {editable ? (
+                {editable && !wide ? (
+                  // #344: on a phone, the stat picked above, one counter a finger can press.
+                  phoneStat ? (
+                    <Stepper
+                      label={`${statLabel(phoneStat.code, phoneStat.name)} de ${player.displayName ?? ''}`}
+                      value={line?.stats[phoneStat.code] ?? null}
+                      onChange={(value) => setStat(player.id ?? '', phoneStat.code, value)}
+                      max={statMax(phoneStat.code, lines, player.id ?? '', scored ?? 0)}
+                      size="touch"
+                    />
+                  ) : null
+                ) : editable ? (
                   // #294: one labelled tile per stat, side by side under the name.
                   <View className="flex-row gap-2">
                     {statCodes.map(({ code, name }) => (

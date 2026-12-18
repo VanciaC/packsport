@@ -27,8 +27,11 @@ export function Stepper({
   onChange: (value: number) => void;
   min?: number;
   max?: number;
-  /** lg: the score of a side; md: a player's stat; sm: a dense table of stats. */
-  size?: 'sm' | 'md' | 'lg';
+  /**
+   * lg: the score of a side; md: a player's stat; sm: a dense table of stats; touch: a player's
+   * one stat on a phone (#344), buttons of 44 px, the size a finger needs.
+   */
+  size?: 'sm' | 'md' | 'lg' | 'touch';
   disabled?: boolean;
 }) {
   const { colors } = useTheme();
@@ -38,6 +41,7 @@ export function Stepper({
   // On a phone the two scores of a match must fit side by side in the board: a tighter lg.
   const wide = useWideLayout();
   const tight = big && !wide;
+  const touch = size === 'touch';
   // What is being typed, while the field has the focus; otherwise the value itself.
   const [typing, setTyping] = useState<string | null>(null);
   const shown = typing ?? (value === null ? '' : String(value));
@@ -51,6 +55,7 @@ export function Stepper({
         label={`${label} : un de moins`}
         big={big}
         tight={tight}
+        touch={touch}
         small={size === 'sm'}
         disabled={disabled || (value !== null && current <= min)}
         onPress={() => {
@@ -88,7 +93,9 @@ export function Stepper({
               ? 'h-16 w-20 text-6xl'
               : size === 'sm'
                 ? 'h-8 w-8 text-xl'
-                : 'h-10 w-10 text-2xl'
+                : touch
+                  ? 'h-11 w-9 text-3xl'
+                  : 'h-10 w-10 text-2xl'
         }`}
       />
       <StepButton
@@ -96,6 +103,7 @@ export function Stepper({
         label={`${label} : un de plus`}
         big={big}
         tight={tight}
+        touch={touch}
         small={size === 'sm'}
         disabled={disabled || current >= max}
         onPress={() => {
@@ -112,6 +120,7 @@ function StepButton({
   label,
   big,
   tight,
+  touch,
   small,
   disabled,
   onPress,
@@ -121,6 +130,8 @@ function StepButton({
   big: boolean;
   /** A big button narrowed for a phone. */
   tight: boolean;
+  /** 44 px, for a finger on a phone. */
+  touch: boolean;
   small: boolean;
   disabled: boolean;
   onPress: () => void;
@@ -138,13 +149,13 @@ function StepButton({
         accessibilityLabel={label}
         disabled={disabled}
         onPress={onPress}
-        className={`items-center justify-center rounded-md ${tight ? 'h-10 w-9' : big ? 'h-12 w-12' : small ? 'h-7 w-7' : 'h-9 w-9'} ${
+        className={`items-center justify-center rounded-md ${tight ? 'h-10 w-9' : big ? 'h-12 w-12' : small ? 'h-7 w-7' : touch ? 'h-11 w-11' : 'h-9 w-9'} ${
           plus ? 'bg-brand active:bg-brand-dark' : 'border-2 border-brand active:bg-brand-soft'
         } ${disabled ? 'opacity-40' : ''}`}
       >
         <Text
           style={{ transform: [{ skewX: '8deg' }] }}
-          className={`font-display-bold ${big ? 'text-3xl' : small ? 'text-base' : 'text-xl'} ${plus ? 'text-on-brand' : 'text-brand'}`}
+          className={`font-display-bold ${big ? 'text-3xl' : touch ? 'text-2xl' : small ? 'text-base' : 'text-xl'} ${plus ? 'text-on-brand' : 'text-brand'}`}
         >
           {sign}
         </Text>
