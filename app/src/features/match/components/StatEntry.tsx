@@ -1,4 +1,4 @@
-import { Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 import { useTheme } from '@/shared/theme';
 import { Icon, Stepper } from '@/shared/ui';
@@ -8,24 +8,44 @@ import { statIcon } from '../model/matchSheet';
 /**
  * What is left to share out (#294), above the players: for each stat, its icon, how many are
  * given out of the side's goals and a gauge, green once all are given, red past the score.
+ * With `onSelect` (#344, on a phone), the tiles are also the switch between the stats: the
+ * players' counters are those of the `selected` one, outlined.
  */
 export function StatBudget({
   budget,
   labelOf,
+  selected,
+  onSelect,
 }: {
   budget: readonly { code: string; used: number; total: number }[];
   labelOf: (code: string) => string;
+  selected?: string;
+  onSelect?: (code: string) => void;
 }) {
   const { colors } = useTheme();
   return (
-    <View className="flex-row gap-2">
+    <View
+      className="flex-row gap-2"
+      accessibilityRole={onSelect ? 'radiogroup' : undefined}
+      accessibilityLabel={onSelect ? 'Statistique à saisir' : undefined}
+    >
       {budget.map(({ code, used, total }) => {
         const icon = statIcon(code);
         const over = used > total;
         const full = total > 0 && used === total;
         const fill = over ? 'bg-danger' : full ? 'bg-success' : 'bg-brand';
+        const picked = onSelect !== undefined && code === selected;
         return (
-          <View key={code} className="min-w-0 flex-1 gap-1.5 rounded-xl bg-raised px-3 py-2">
+          <Pressable
+            key={code}
+            disabled={!onSelect}
+            onPress={onSelect ? () => onSelect(code) : undefined}
+            accessibilityRole={onSelect ? 'radio' : undefined}
+            aria-checked={onSelect ? picked : undefined}
+            className={`min-w-0 flex-1 gap-1.5 rounded-xl border-2 bg-raised px-3 py-2 ${
+              picked ? 'border-brand' : 'border-transparent'
+            } ${onSelect && !picked ? 'opacity-70 active:opacity-100' : ''}`}
+          >
             <View className="flex-row items-center gap-1.5">
               {icon ? <Icon name={icon} size={16} color={colors.brand} /> : null}
               <Text className="min-w-0 flex-1 font-body-bold text-[11px] uppercase tracking-wider text-ink-muted">
@@ -44,7 +64,7 @@ export function StatBudget({
                 style={{ width: `${total > 0 ? Math.min(100, (used / total) * 100) : 0}%` }}
               />
             </View>
-          </View>
+          </Pressable>
         );
       })}
     </View>
