@@ -282,26 +282,84 @@ public class MatchService {
     @Transactional
     public Optional<Match> recordPlayerStats(UUID matchId, UUID playerId, RecordPlayerStats command) {
         return matches.findById(matchId).map(match -> {
-            SportConfig sport = sports.findActive(match.getSportCode())
-                    .orElseThrow(() -> new UnknownSportException(match.getSportCode()));
-            Set<String> knownCodes = sport.stats().stream().map(SportConfig.Stat::code).collect(Collectors.toSet());
-            Set<String> unknownCodes = new LinkedHashSet<>(command.stats().keySet());
-            unknownCodes.removeAll(knownCodes);
-            if (!unknownCodes.isEmpty()) {
-                throw new InvalidStatsException("Unknown stats for " + sport.code() + ": " + unknownCodes);
-            }
-
-            SportRules rules = sports.rulesFor(match.getSportCode());
-            rules.validatePlayerStats(command.stats());
-            // Against the side's score when there is one; the match refuses stats without it.
-            match.score().ifPresent(score -> match.sideOf(playerId).ifPresent(side ->
-                    rules.validatePlayerStats(score, side, command.stats())));
+            SportRules rules = checkPlayerStats(match, playerId, command.stats());
             // The match checks the totals with the sport's rule before changing anything.
             // #349: the captain and managers of the side's team enter its stats too.
             match.recordPlayerStats(playerId, command.stats(), command.enteredBy(),
                     rosters.managedBy(command.enteredBy()), Instant.now(), rules::validateStatTotals);
             return match;
         });
+    }
+
+    /**
+     * #350: a player of the match declares their own stats, for the manager of their side to
+     * accept or correct.
+     *
+     * @return the updated match, or empty if no match has this id
+     * @throws InvalidStatsException    if a stat is unknown for the sport, a required one is missing,
+     *                                  or the player's stats exceed what their side's score allows
+     * @throws IllegalArgumentException if the player is not in the match, or the score is missing
+     */
+    @Transactional
+    public Optional<Match> declareStats(UUID matchId, UUID playerId, Map<String, Integer> stats) {
+        return matches.findById(matchId).map(match -> {
+            checkPlayerStats(match, playerId, stats);
+            match.declareStats(playerId, stats, Instant.now());
+            return match;
+        });
+    }
+
+    /**
+     * #350: the manager of the player's side accepts their declaration, checked again against the
+     * score and the side's totals as if entered by hand.
+     *
+     * @return the updated match, or empty if no match has this id
+     * @throws InvalidStatsException    if the stats no longer fit the score or the side's totals
+     * @throws IllegalArgumentException if nothing is declared, or the author does not manage the side
+     */
+    @Transactional
+    public Optional<Match> acceptDeclaration(UUID matchId, UUID playerId, UUID by) {
+        return matches.findById(matchId).map(match -> {
+            Map<String, Integer> declared = match.declarationOf(playerId)
+                    .orElseThrow(() -> new IllegalArgumentException("This player has no stats waiting for an answer"));
+            SportRules rules = checkPlayerStats(match, playerId, declared);
+            match.acceptDeclaration(playerId, by, rosters.managedBy(by), Instant.now(), rules::validateStatTotals);
+            return match;
+        });
+    }
+
+    /**
+     * #350: the manager of the player's side turns their declaration down.
+     *
+     * @return the updated match, or empty if no match has this id
+     * @throws IllegalArgumentException if nothing is declared, or the author does not manage the side
+     */
+    @Transactional
+    public Optional<Match> declineDeclaration(UUID matchId, UUID playerId, UUID by) {
+        return matches.findById(matchId).map(match -> {
+            match.declineDeclaration(playerId, by, rosters.managedBy(by), Instant.now());
+            return match;
+        });
+    }
+
+    /**
+     * The sport's rules for one player's stats: known codes, required ones, and what their side's
+     * score allows when there is one (the match refuses stats without it).
+     */
+    private SportRules checkPlayerStats(Match match, UUID playerId, Map<String, Integer> stats) {
+        SportConfig sport = sports.findActive(match.getSportCode())
+                .orElseThrow(() -> new UnknownSportException(match.getSportCode()));
+        Set<String> knownCodes = sport.stats().stream().map(SportConfig.Stat::code).collect(Collectors.toSet());
+        Set<String> unknownCodes = new LinkedHashSet<>(stats.keySet());
+        unknownCodes.removeAll(knownCodes);
+        if (!unknownCodes.isEmpty()) {
+            throw new InvalidStatsException("Unknown stats for " + sport.code() + ": " + unknownCodes);
+        }
+        SportRules rules = sports.rulesFor(match.getSportCode());
+        rules.validatePlayerStats(stats);
+        match.score().ifPresent(score -> match.sideOf(playerId).ifPresent(side ->
+                rules.validatePlayerStats(score, side, stats)));
+        return rules;
     }
 
     /**

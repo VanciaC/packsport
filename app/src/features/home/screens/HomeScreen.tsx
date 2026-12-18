@@ -78,6 +78,7 @@ export function HomeScreen() {
     scoreContests,
     scoresToConfirm: followUps?.scoresToConfirm,
     statsToEnter: followUps?.statsToEnter,
+    declarationsToAnswer: followUps?.declarationsToAnswer,
     teamInvitations,
     friendRequests,
   });

@@ -3109,6 +3109,122 @@
           ]
         },
         {
+          "name": "Declare my stats",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/matches/{{matchId}}/my-stats",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "matches",
+                "{{matchId}}",
+                "my-stats"
+              ]
+            },
+            "description": "#350: a player of the match declares their own stats, after the score and before the validation; the manager of their side accepts, corrects or turns them down. They count only once accepted. Replaces the previous declaration. Not in the match, no score yet, or beyond what the side scored: `400`; validated: `409`.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"stats\": {\n    \"GOALS\": 1,\n    \"ASSISTS\": 0\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('waiting for an answer', () => pm.expect(pm.response.json().statDeclarations.map(d => d.playerId)).to.include(pm.collectionVariables.get('playerId')));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Accept a declaration",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/matches/{{matchId}}/players/{{playerId}}/stats/declaration/acceptance",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "matches",
+                "{{matchId}}",
+                "players",
+                "{{playerId}}",
+                "stats",
+                "declaration",
+                "acceptance"
+              ]
+            },
+            "description": "#350: the manager of the player's side accepts their declaration: it becomes their stats, checked like stats entered by hand (the side's totals included). Alice manages her side. Nothing declared, not the manager, or totals beyond the score: `400`; validated: `409`."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('counts now', () => pm.expect(pm.response.json().playerStats.map(s => s.playerId)).to.include(pm.collectionVariables.get('playerId')));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Turn down a declaration (nothing left)",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/matches/{{matchId}}/players/{{playerId}}/stats/declaration",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "matches",
+                "{{matchId}}",
+                "players",
+                "{{playerId}}",
+                "stats",
+                "declaration"
+              ]
+            },
+            "description": "#350: the manager of the player's side turns their declaration down; the stats already entered stay. Accepted just before, nothing waits any more: `400`. Otherwise `200` with the match."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "Enter a player's stats",
           "request": {
             "method": "PUT",

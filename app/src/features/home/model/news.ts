@@ -30,6 +30,8 @@ export type NewsInput = {
   scoresToConfirm?: number;
   /** #349: matches with a score where a side I manage has no stats yet. */
   statsToEnter?: number;
+  /** #350: players of the sides I manage whose declared stats wait for my answer. */
+  declarationsToAnswer?: number;
   teamInvitations: number;
   friendRequests: number;
 };
@@ -150,6 +152,18 @@ export function homeNews(input: NewsInput): NewsItem[] {
       label: 'Saisis les stats de ton équipe',
       detail: `${plural(toEnter, 'match attend', 'matchs attendent')} les buts et les passes décisives`,
       badge: toEnter,
+      href: '/matches',
+    });
+  }
+  const declared = input.declarationsToAnswer ?? 0;
+  if (declared > 0) {
+    items.push({
+      key: 'declarations',
+      focus: 'follow-ups',
+      icon: 'check',
+      label: 'Des stats à valider',
+      detail: `${plural(declared, 'déclaration', 'déclarations')} de tes joueurs en attente`,
+      badge: declared,
       href: '/matches',
     });
   }

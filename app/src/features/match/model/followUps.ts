@@ -7,13 +7,23 @@ export type FollowUps = {
   scoresToConfirm: number;
   /** Matches where a side I manage has the score but no stats yet. */
   statsToEnter: number;
+  /** #350: players of the sides I manage whose declared stats wait for my answer. */
+  declarationsToAnswer: number;
 };
 
 export function followUps(
-  matches: readonly { canConfirmScore?: boolean; statsToEnter?: readonly string[] }[],
+  matches: readonly {
+    canConfirmScore?: boolean;
+    statsToEnter?: readonly string[];
+    declarationsToAnswer?: number;
+  }[],
 ): FollowUps {
   return {
     scoresToConfirm: matches.filter((match) => match.canConfirmScore === true).length,
     statsToEnter: matches.filter((match) => (match.statsToEnter?.length ?? 0) > 0).length,
+    declarationsToAnswer: matches.reduce(
+      (sum, match) => sum + (match.declarationsToAnswer ?? 0),
+      0,
+    ),
   };
 }

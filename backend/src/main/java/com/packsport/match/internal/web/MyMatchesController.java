@@ -111,6 +111,8 @@ class MyMatchesController {
      *                  answer the score: "Score correct" (or contest it)
      * @param statsToEnter #349: the sides the player manages whose score is entered but whose
      *                  players have no stats yet, until validation: "Saisis les stats de ton équipe"
+     * @param declarationsToAnswer #350: the players of the sides the player manages who declared
+     *                  their stats and wait for an answer, until validation
      */
     record MyMatchResponse(
             UUID id,
@@ -136,7 +138,8 @@ class MyMatchesController {
             boolean scoreAgreed,
             Instant scoreAnswerBy,
             boolean canConfirmScore,
-            List<Side> statsToEnter) {
+            List<Side> statsToEnter,
+            long declarationsToAnswer) {
 
         static MyMatchResponse from(Match match, UUID playerId, Map<UUID, PlayerProfile> profiles,
                 List<MatchInvitation> pending, Map<UUID, TeamLook> looks, Set<UUID> managedTeams,
@@ -160,7 +163,8 @@ class MyMatchesController {
                     match.getScoreAgreedAt() != null,
                     match.scoreAnswerBy().filter(now::isBefore).orElse(null),
                     match.isAwaitingScoreAnswer(now) && managedTeams.contains(match.teamId(Side.B)),
-                    open ? canManage.stream().filter(side -> !match.hasStats(side)).toList() : List.of());
+                    open ? canManage.stream().filter(side -> !match.hasStats(side)).toList() : List.of(),
+                    open ? canManage.stream().mapToLong(match::declarationsWaiting).sum() : 0);
         }
 
         private static SideView side(Match match, Side side, Map<UUID, PlayerProfile> profiles,

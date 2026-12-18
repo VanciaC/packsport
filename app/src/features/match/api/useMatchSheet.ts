@@ -84,6 +84,40 @@ export function useRecordStats(matchId: string) {
   );
 }
 
+/** #350: the player declares their own stats (PUT /api/matches/{id}/my-stats). */
+export function useDeclareStats(matchId: string) {
+  return useSheetMutation(async (stats: Record<string, number>) => {
+    const { response, error } = await api.PUT('/api/matches/{id}/my-stats', {
+      params: { path: { id: matchId } },
+      body: { stats },
+    });
+    return response.ok
+      ? null
+      : refusal(
+          response.status,
+          problemDetail(error),
+          'Tes stats n’ont pas pu être envoyées. Réessaie.',
+        );
+  });
+}
+
+/** #350: the manager of the player's side accepts their declaration, or turns it down. */
+export function useAnswerDeclaration(matchId: string) {
+  return useSheetMutation(async ({ playerId, accept }: { playerId: string; accept: boolean }) => {
+    const path = { params: { path: { id: matchId, playerId } } };
+    const { response, error } = accept
+      ? await api.POST('/api/matches/{id}/players/{playerId}/stats/declaration/acceptance', path)
+      : await api.DELETE('/api/matches/{id}/players/{playerId}/stats/declaration', path);
+    return response.ok
+      ? null
+      : refusal(
+          response.status,
+          problemDetail(error),
+          'Ta réponse n’a pas pu être envoyée. Réessaie.',
+        );
+  });
+}
+
 /**
  * The creator validates the match (POST /api/matches/{id}/validation, US-16): its score and stats
  * can't change afterwards.
