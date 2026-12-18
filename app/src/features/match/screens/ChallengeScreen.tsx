@@ -31,7 +31,7 @@ import { OpponentTeamPicker } from '../components/OpponentTeamPicker';
 import { LOCATION_MAX } from '../model/newMatch';
 
 /**
- * "Défier une équipe" (US-53): one of my teams invites another team to a match to come. The other
+ * "Organiser un match" ("Défier une équipe" before #352; US-53): one of my teams invites another team to a match to come. The other
  * team is found by a full handle, its own ("Les Bleus#X4K") or one of its players'
  * ("Hugo#K7Q"), never by a part of its name. Any of its members accepts or declines; accepting
  * creates the match with both line-ups, completed until kickoff.
@@ -65,7 +65,7 @@ export function ChallengeScreen() {
   const header = (
     // PageHeader: the title wraps instead of running off a phone's screen.
     <PageHeader leading={<BackButton fallback="/matches" />} action={<MyAvatarLink />}>
-      <Title subtitle="Un match à venir contre une autre équipe">Défier une équipe</Title>
+      <Title subtitle="Un match à jouer contre une autre équipe">Organiser un match</Title>
     </PageHeader>
   );
 
@@ -83,7 +83,7 @@ export function ChallengeScreen() {
         {header}
         <Notice
           tone="info"
-          message="Pour défier une équipe, il te faut d’abord la tienne."
+          message="Pour organiser un match contre une autre équipe, il te faut d’abord la tienne."
           action={
             <Button label="Mes équipes" size="sm" onPress={() => router.navigate('/teams')} />
           }

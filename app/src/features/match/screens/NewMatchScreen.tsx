@@ -41,9 +41,9 @@ import {
 const EMPTY: SideDraft = { players: [], guests: [] };
 
 /**
- * "Enregistrer un match" (US-13, US-14, #32 #33): when and where, the format, then who played on each
+ * "Ajouter un match joué" ("Enregistrer un match" before #352; US-13, US-14, #32 #33): when and where, the format, then who played on each
  * side, players of the app or guests. The rules of the API are checked while filling (side
- * sizes, nobody on both sides), so "Enregistrer le match" is only active once it would be accepted.
+ * sizes, nobody on both sides), so "Ajouter le match" is only active once it would be accepted.
  * The player starts in side A: they can take themselves out if they only organised.
  *
  * The form is kept as a draft on the device while it is filled (#153): leaving the page loses
@@ -56,7 +56,9 @@ export function NewMatchScreen() {
   if (me.isPending || draft.isPending) {
     return (
       <Screen insideTabs>
-        <Title subtitle="Un match déjà joué : quand, où, qui a joué">Enregistrer un match</Title>
+        <Title subtitle="Un match qui a déjà eu lieu : quand, où, qui a joué">
+          Ajouter un match joué
+        </Title>
         <ActivityIndicator color={colors.brand} accessibilityLabel="Chargement" />
       </Screen>
     );
@@ -162,7 +164,7 @@ function Form({
         <Text className="font-body-semibold text-sm text-ink-muted">{problem}</Text>
       ) : null}
       <Button
-        label="Enregistrer le match"
+        label="Ajouter le match"
         onPress={submit}
         loading={create.isPending}
         disabled={problem !== null}
@@ -179,7 +181,9 @@ function Form({
   return (
     <Screen insideTabs>
       <PageHeader leading={<BackButton fallback="/matches" />} action={<MyAvatarLink />}>
-        <Title subtitle="Un match déjà joué : quand, où, qui a joué">Enregistrer un match</Title>
+        <Title subtitle="Un match qui a déjà eu lieu : quand, où, qui a joué">
+          Ajouter un match joué
+        </Title>
       </PageHeader>
       <Segmented
         label="Type de match"
@@ -332,7 +336,7 @@ function KindNote({ kind }: { kind: MatchKind }) {
           </Text>
           <Text className="min-w-[200px] flex-1 font-body text-sm text-ink">
             Les matchs officiels arrivent. En attendant, enregistre-le en Loisir, ou prépare le
-            prochain avec « Défier une autre équipe ».
+            prochain avec « Organiser un match ».
           </Text>
         </View>
       )}

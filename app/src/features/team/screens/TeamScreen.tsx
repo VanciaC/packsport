@@ -136,7 +136,7 @@ function TeamPage({
 
 /**
  * The team as one block: a band of its colour, its crest (tapped to change by those who may),
- * its name and handle with the gear next to it, the player's role and the faces; "Défier" on the
+ * its name and handle with the gear next to it, the player's role and the faces; "Organiser un match" (#352) on the
  * right.
  */
 function TeamHero({
@@ -215,8 +215,8 @@ function TeamHero({
             ) : null}
             <View className="flex-1">
               <Button
-                label={wide ? 'Défier une autre équipe' : 'Défier'}
-                accessibilityLabel="Défier une autre équipe"
+                label={wide ? 'Organiser un match' : 'Organiser'}
+                accessibilityLabel="Organiser un match contre une autre équipe"
                 icon="shield"
                 variant="secondary"
                 size="sm"

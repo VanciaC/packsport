@@ -23,7 +23,7 @@ export function openTeam(teamId: string, manage = false) {
 /**
  * One team in "Mes équipes" (US-11): a band of its colour, then its crest, name, my role and
  * handle, which open the team's page (the chevron says so); its players' faces, its record and
- * form; then "Gérer" for its captain and managers and "Défier", side by side (#289: no more
+ * form; then "Gérer" for its captain and managers and "Organiser" (a match, #352), side by side (#289: no more
  * "Voir l'équipe" button repeating the header, nor buttons on two lines).
  */
 export function TeamCard({ team }: { team: TeamDetails }) {
@@ -117,8 +117,8 @@ export function TeamCard({ team }: { team: TeamDetails }) {
           ) : null}
           <View className="flex-1">
             <Button
-              label="Défier"
-              accessibilityLabel={`Défier une autre équipe avec ${team.name}`}
+              label="Organiser"
+              accessibilityLabel={`Organiser un match avec ${team.name}`}
               icon="shield"
               variant="secondary"
               size="xs"
