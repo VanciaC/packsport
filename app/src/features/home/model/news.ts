@@ -26,6 +26,10 @@ export type NewsInput = {
   opponentRequests: number;
   /** #297: contested scores waiting for my answer. */
   scoreContests: number;
+  /** #349: scores my team must answer ("Score correct" or contest them). */
+  scoresToConfirm?: number;
+  /** #349: matches with a score where a side I manage has no stats yet. */
+  statsToEnter?: number;
   teamInvitations: number;
   friendRequests: number;
 };
@@ -122,6 +126,30 @@ export function homeNews(input: NewsInput): NewsItem[] {
       label: input.scoreContests > 1 ? 'Des scores contestés' : 'Un score contesté',
       detail: 'Accepte ou propose le tien : sans accord, le match est supprimé',
       badge: input.scoreContests,
+      href: '/matches',
+    });
+  }
+  const toConfirm = input.scoresToConfirm ?? 0;
+  if (toConfirm > 0) {
+    items.push({
+      key: 'scores-to-confirm',
+      focus: 'follow-ups',
+      icon: 'shield',
+      label: toConfirm > 1 ? 'Des scores à confirmer' : 'Un score à confirmer',
+      detail: 'Score correct, ou conteste-le au nom de ton équipe',
+      badge: toConfirm,
+      href: '/matches',
+    });
+  }
+  const toEnter = input.statsToEnter ?? 0;
+  if (toEnter > 0) {
+    items.push({
+      key: 'stats-to-enter',
+      focus: 'follow-ups',
+      icon: 'ball',
+      label: 'Saisis les stats de ton équipe',
+      detail: `${plural(toEnter, 'match attend', 'matchs attendent')} les buts et les passes décisives`,
+      badge: toEnter,
       href: '/matches',
     });
   }

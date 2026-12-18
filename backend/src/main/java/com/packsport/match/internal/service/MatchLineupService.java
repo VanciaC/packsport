@@ -1,5 +1,6 @@
 package com.packsport.match.internal.service;
 
+import com.packsport.match.TeamRosters;
 import com.packsport.match.internal.model.Match;
 import com.packsport.match.internal.repository.MatchRepository;
 import com.packsport.player.PlayerDirectory;
@@ -8,12 +9,13 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.util.Collection;
 import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Editing the line-up of a match to come (#210, US-53): the manager of a side (its referent, or
- * the creator) adds a guest, someone without the app, or takes out a player who won't come.
+ * Editing the line-up of a match to come (#210, US-53): the manager of a side (its referent, its
+ * team's captain or managers, #349, or the creator) adds a guest, someone without the app, or takes out a player who won't come.
  * Friends with the app join through invitations (US-54). Nothing changes after kickoff.
  */
 @Service
@@ -23,8 +25,11 @@ public class MatchLineupService {
     private final MatchRepository matches;
     private final MatchInvitationService invitations;
     private final PlayerDirectory players;
+    private final TeamRosters rosters;
 
-    public MatchLineupService(MatchRepository matches, MatchInvitationService invitations, PlayerDirectory players) {
+    public MatchLineupService(MatchRepository matches, MatchInvitationService invitations, PlayerDirectory players,
+            TeamRosters rosters) {
+        this.rosters = rosters;
         this.matches = matches;
         this.invitations = invitations;
         this.players = players;
@@ -48,7 +53,7 @@ public class MatchLineupService {
             if (match.isValidated(now)) {
                 throw new LineupClosedException();
             }
-            if (!match.manages(by, side)) {
+            if (!match.manages(by, side, rosters.managedBy(by))) {
                 throw new NotSideManagerException(side);
             }
             // Invitations hold their spot (US-54): a guest only takes a free one.
@@ -75,17 +80,18 @@ public class MatchLineupService {
             Instant now = Instant.now();
             Side side = match.sideOf(playerId)
                     .orElseThrow(() -> new IllegalArgumentException("The player is not in the match"));
-            checkCanEdit(match, side, by, now);
+            checkCanEdit(match, side, by, rosters.managedBy(by), now);
             match.removePlayer(playerId, now);
             return match;
         });
     }
 
-    private static void checkCanEdit(Match match, Side side, UUID by, Instant now) {
+    private static void checkCanEdit(Match match, Side side, UUID by, Collection<UUID> teamsRepresented,
+            Instant now) {
         if (!match.isUpcoming(now)) {
             throw new LineupClosedException();
         }
-        if (!match.manages(by, side)) {
+        if (!match.manages(by, side, teamsRepresented)) {
             throw new NotSideManagerException(side);
         }
     }

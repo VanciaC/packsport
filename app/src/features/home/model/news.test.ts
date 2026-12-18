@@ -104,6 +104,28 @@ describe('score contests (#297)', () => {
   });
 });
 
+describe('scores to confirm and stats to enter (#349)', () => {
+  it('come after the contested scores, to the played matches', () => {
+    const items = homeNews({ ...nothing, scoreContests: 1, scoresToConfirm: 2, statsToEnter: 1 });
+    expect(items.map((item) => item.key)).toEqual([
+      'score-contests',
+      'scores-to-confirm',
+      'stats-to-enter',
+    ]);
+    expect(items[1]).toMatchObject({
+      label: 'Des scores à confirmer',
+      badge: 2,
+      href: '/matches',
+      focus: 'follow-ups',
+    });
+    expect(items[2]).toMatchObject({
+      label: 'Saisis les stats de ton équipe',
+      detail: '1 match attend les buts et les passes décisives',
+      badge: 1,
+    });
+  });
+});
+
 describe('new badges (#56)', () => {
   it('come right after the card, to "Mes badges"', () => {
     const items = homeNews({

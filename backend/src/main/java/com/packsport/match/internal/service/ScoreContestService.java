@@ -113,6 +113,23 @@ public class ScoreContestService {
         });
     }
 
+    /**
+     * #349: the opponent team says the score side A entered is right; it is final.
+     *
+     * @return the match, or empty if no match has this id
+     * @throws NotScoreRepresentativeException if the player does not captain or manage side B's team
+     * @throws IllegalArgumentException        if no answer is waited for
+     * @throws com.packsport.match.MatchValidatedException once the match is validated
+     */
+    @Transactional
+    public Optional<Match> confirm(UUID matchId, UUID by) {
+        return matches.findById(matchId).map(match -> {
+            requireRepresents(match, by, Side.B);
+            match.confirmScore(Instant.now());
+            return match;
+        });
+    }
+
     /** Deletes the matches whose contested score was not agreed on in time; how many there were. */
     @Transactional
     public int deleteWithoutAgreement() {

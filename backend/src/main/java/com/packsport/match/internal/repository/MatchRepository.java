@@ -73,13 +73,14 @@ public interface MatchRepository extends JpaRepository<Match, UUID> {
 
     /**
      * #297: the matches these teams confirmed as the opponent, with a score, created after this
-     * time or whose score is contested or was agreed on after it.
+     * time, whose score is contested or was agreed on after it, or waits for their answer (#349).
      */
     @Query("""
             select m from Match m
             where m.sideBTeamId in :teamIds and m.opponentPendingSince is null
               and m.validatedAt is null and m.scoreEnteredAt is not null
-              and (m.createdAt > :after or m.scoreContestedAt is not null or m.scoreAgreedAt > :after)
+              and (m.createdAt > :after or m.scoreContestedAt is not null or m.scoreAgreedAt > :after
+                or m.scoreAnswerSince is not null)
             """)
     List<Match> findScoredAgainst(Collection<UUID> teamIds, Instant after);
 

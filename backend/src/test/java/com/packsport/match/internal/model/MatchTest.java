@@ -173,8 +173,8 @@ class MatchTest {
     void creatorManagesSidesWithoutReferent() {
         Match match = match(new Lineup(null, players(5)), new Lineup(null, players(5)));
 
-        assertThat(match.manager(Side.A)).isEqualTo(CREATOR);
-        assertThat(match.manager(Side.B)).isEqualTo(CREATOR);
+        assertThat(match.manages(CREATOR, Side.A)).isTrue();
+        assertThat(match.manages(CREATOR, Side.B)).isTrue();
         assertThat(match.referentId(Side.A)).isNull();
     }
 
@@ -183,9 +183,10 @@ class MatchTest {
         List<UUID> sideB = players(5);
         Match match = match(new Lineup(null, players(5)), new Lineup(null, sideB, sideB.getFirst()));
 
-        assertThat(match.manager(Side.B)).isEqualTo(sideB.getFirst());
+        assertThat(match.manages(sideB.getFirst(), Side.B)).isTrue();
         assertThat(match.manages(CREATOR, Side.B)).isFalse();
-        assertThat(match.manager(Side.A)).isEqualTo(CREATOR);
+        assertThat(match.manages(CREATOR, Side.A)).isTrue();
+        assertThat(match.manages(sideB.getFirst(), Side.A)).isFalse();
     }
 
     @Test

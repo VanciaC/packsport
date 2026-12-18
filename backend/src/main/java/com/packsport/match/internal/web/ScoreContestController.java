@@ -80,6 +80,12 @@ class ScoreContestController {
                 .map(match -> MatchResponse.from(match, looks)));
     }
 
+    /** #349: the opponent team says the score entered is right: it is the match's, for good. */
+    @PostMapping("/api/matches/{matchId}/score-confirmation")
+    ResponseEntity<MatchResponse> confirm(@CurrentPlayer UUID playerId, @PathVariable UUID matchId) {
+        return ResponseEntity.of(contests.confirm(matchId, playerId).map(match -> MatchResponse.from(match, looks)));
+    }
+
     /** The side that must answer accepts the score proposed: it is the match's, for good. */
     @PostMapping("/api/matches/{matchId}/score-contest/accept")
     ResponseEntity<MatchResponse> accept(@CurrentPlayer UUID playerId, @PathVariable UUID matchId) {

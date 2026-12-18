@@ -32,6 +32,7 @@ import { OpponentRequests } from '../components/OpponentRequests';
 import { PlayedMatches } from '../components/PlayedMatches';
 import { ScoreContests } from '../components/ScoreContests';
 import { draftSummary } from '../model/draft';
+import { followUps } from '../model/followUps';
 import {
   firstTab,
   focusTab,
@@ -75,7 +76,12 @@ export function MatchesScreen() {
   const nextInvitations = invited.filter((invitation) => !invitation.played);
   const toAnswer = {
     upcoming: received.length + nextInvitations.length,
-    played: (requests.data?.length ?? 0) + (contests.data?.length ?? 0) + playedInvitations.length,
+    played:
+      (requests.data?.length ?? 0) +
+      (contests.data?.length ?? 0) +
+      playedInvitations.length +
+      // #349: the scores my team must answer.
+      followUps(matches.data ?? []).scoresToConfirm,
   };
 
   // The tab picked by hand, until a new link (another `at`) opens the page at a section.

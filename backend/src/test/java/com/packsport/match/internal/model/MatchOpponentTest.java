@@ -63,14 +63,18 @@ class MatchOpponentTest {
     }
 
     @Test
-    void aManagerWhoDidNotPlayLeavesTheSideToTheCreator() {
+    void aManagerWhoDidNotPlayStillManagesTheSideNotTheCreator() {
         Instant now = Instant.now();
         Match match = waitingForOpponent(now);
+        UUID captain = UUID.randomUUID();
 
-        match.acceptOpponent(players(5), List.of(), UUID.randomUUID(), now);
+        match.acceptOpponent(players(5), List.of(), captain, now);
 
+        // #349: no referent, since they did not play, but the team's captain and managers manage it.
         assertThat(match.referentId(Side.B)).isNull();
-        assertThat(match.manager(Side.B)).isEqualTo(CREATOR);
+        assertThat(match.manages(captain, Side.B, List.of(OPPONENT_TEAM))).isTrue();
+        assertThat(match.manages(CREATOR, Side.B)).isFalse();
+        assertThat(match.manages(CREATOR, Side.A)).isTrue();
     }
 
     @Test

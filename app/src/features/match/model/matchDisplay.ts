@@ -52,6 +52,8 @@ export function matchStatus(
     score?: readonly unknown[] | null;
     /** #297: set while both teams disagree on the score: no validation until they agree. */
     scoreContest?: object | null;
+    /** #349: until when the opponent team answers the score; no validation before. */
+    scoreAnswerBy?: string | null;
   },
   now: Date = new Date(),
 ): { label: string; tone: 'done' | 'pending' | 'todo' | 'contested' } {
@@ -59,6 +61,9 @@ export function matchStatus(
   if (match.validatedAt) return { label: 'Score définitif', tone: 'done' };
   if (!match.score || match.score.length === 0) return { label: 'Score à saisir', tone: 'todo' };
   if (match.scoreContest) return { label: 'Score contesté', tone: 'contested' };
+  if (match.scoreAnswerBy && Date.parse(match.scoreAnswerBy) > now.getTime()) {
+    return { label: 'Score à confirmer', tone: 'pending' };
+  }
   const hours = match.validatesAt
     ? Math.max(0, Math.ceil((Date.parse(match.validatesAt) - now.getTime()) / 3_600_000))
     : null;

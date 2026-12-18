@@ -128,7 +128,8 @@ class MatchScoreContestTest {
     void onlyTheStatsThatNoLongerFitAreRemoved() {
         UUID opponent = match.playerIds(Side.B).getFirst();
         match.recordPlayerStats(CREATOR, Map.of("GOALS", 4), CREATOR, now, (s, t) -> { });
-        match.recordPlayerStats(opponent, Map.of("GOALS", 2), CREATOR, now, (s, t) -> { });
+        // #349: side B's stats are its team's to enter, not the creator's.
+        match.recordPlayerStats(opponent, Map.of("GOALS", 2), CAPTAIN, List.of(OPPONENT_TEAM), now, (s, t) -> { });
         match.contestScore(Score.of(2, 2), CAPTAIN, now);
 
         match.acceptScore(Side.A, Set.of(Side.A), now);
@@ -155,9 +156,13 @@ class MatchScoreContestTest {
                 new Lineup(null, withFirst(CREATOR)), new Lineup("Les Lions", withFirst(UUID.randomUUID())));
         byHand.recordScore(RECORDED, CREATOR, now);
         assertThat(byHand.canContestScore(now)).as("side B composed by hand").isFalse();
+        // #349: the team said the score is right, so the creator can validate.
+        match.confirmScore(now);
         match.validate(CREATOR, now);
         assertThatThrownBy(() -> match.contestScore(REAL, CAPTAIN, now)).isInstanceOf(MatchValidatedException.class);
     }
+
+    private static final UUID OPPONENT_TEAM = UUID.randomUUID();
 
     private static Match scoredAgainstATeam(Instant now) {
         Match match = againstATeam(null);
@@ -169,7 +174,7 @@ class MatchScoreContestTest {
         return new Match("FOOTBALL", Instant.now().minus(Duration.ofHours(2)), null, 5, 0, CREATOR,
                 new Lineup("Les Bleus", withFirst(CREATOR), null, null),
                 new Lineup("Les Lions", withFirst(referentB == null ? UUID.randomUUID() : referentB), referentB,
-                        UUID.randomUUID()));
+                        OPPONENT_TEAM));
     }
 
     private static List<UUID> withFirst(UUID first) {

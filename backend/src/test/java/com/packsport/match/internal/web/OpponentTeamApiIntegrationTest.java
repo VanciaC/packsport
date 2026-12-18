@@ -126,6 +126,10 @@ class OpponentTeamApiIntegrationTest {
         assertThat(accepted).bodyJson().extractingPath("$.opponentAnswerBy").isNull();
         assertThat(get(leo, "/api/me/opponent-requests")).bodyJson().extractingPath("$").asArray().isEmpty();
 
+        // #349: the score entered meanwhile now waits for the Lions' answer.
+        assertThat(validate(match)).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(mvc.post().uri("/api/matches/" + match + "/score-confirmation")
+                .header(HttpHeaders.AUTHORIZATION, testPlayers.bearer(leo)).exchange()).hasStatusOk();
         assertThat(validate(match)).hasStatusOk();
         assertThat(matches.playedByTeam(lionsTeam)).singleElement()
                 .satisfies(result -> assertThat(result.matchId()).isEqualTo(UUID.fromString(match)));

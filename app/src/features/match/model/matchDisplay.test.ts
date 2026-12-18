@@ -33,6 +33,17 @@ describe('matchStatus', () => {
     });
   });
 
+  test('#349: the score waits for the opponent team’s answer, then the delay', () => {
+    const waiting = { score: [{}], validatesAt: '2026-12-04T12:00:00Z' };
+    expect(matchStatus({ ...waiting, scoreAnswerBy: '2026-12-02T12:00:00Z' }, now)).toEqual({
+      label: 'Score à confirmer',
+      tone: 'pending',
+    });
+    expect(matchStatus({ ...waiting, scoreAnswerBy: '2026-12-01T11:00:00Z' }, now).label).toBe(
+      'Validation auto dans 72 h',
+    );
+  });
+
   test('the score first', () => {
     expect(matchStatus({ score: null, validatesAt: '2026-12-03T12:00:00Z' }, now).tone).toBe(
       'todo',

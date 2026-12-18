@@ -243,7 +243,7 @@ public class MatchService {
 
     /**
      * Enters or replaces the final score of a match (US-15). Only a side's manager
-     * (its referent, or the creator) can do it.
+     * (its referent, its team's captain or managers, #349, or the creator) can do it.
      *
      * @return the updated match, or empty if no match has this id
      * @throws InvalidScoreException    if the score is not possible in the match's sport
@@ -262,14 +262,16 @@ public class MatchService {
             // No save() needed: the match is managed, Hibernate writes the changes at commit.
             Instant now = Instant.now();
             opponentFallback.settleIfExpired(match, now);
-            match.recordScore(command.score(), command.enteredBy(), now, openInvitations(match, now));
+            match.recordScore(command.score(), command.enteredBy(), now, openInvitations(match, now),
+                    rosters.managedBy(command.enteredBy()));
             return match;
         });
     }
 
     /**
      * Enters or replaces the stats of one player (US-17), after the score. Only the
-     * manager of the player's side (its referent, or the creator) can do it.
+     * manager of the player's side (its referent, its team's captain or managers, #349, or the
+     * creator) can do it.
      *
      * @return the updated match, or empty if no match has this id
      * @throws InvalidStatsException    if a stat is unknown for the sport, a required one is missing,
@@ -295,8 +297,9 @@ public class MatchService {
             match.score().ifPresent(score -> match.sideOf(playerId).ifPresent(side ->
                     rules.validatePlayerStats(score, side, command.stats())));
             // The match checks the totals with the sport's rule before changing anything.
-            match.recordPlayerStats(playerId, command.stats(), command.enteredBy(), Instant.now(),
-                    rules::validateStatTotals);
+            // #349: the captain and managers of the side's team enter its stats too.
+            match.recordPlayerStats(playerId, command.stats(), command.enteredBy(),
+                    rosters.managedBy(command.enteredBy()), Instant.now(), rules::validateStatTotals);
             return match;
         });
     }

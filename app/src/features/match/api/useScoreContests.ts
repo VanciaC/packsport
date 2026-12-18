@@ -53,9 +53,12 @@ export function useScoreContests(enabled = true) {
   });
 }
 
-/** What to do with a score: contest the one recorded, propose another, or accept the one proposed. */
+/**
+ * What to do with a score: contest the one recorded, propose another, accept the one proposed,
+ * or say the one recorded is right (#349).
+ */
 export type ScoreAnswer =
-  { kind: 'contest' | 'propose'; a: number; b: number } | { kind: 'accept' };
+  { kind: 'contest' | 'propose'; a: number; b: number } | { kind: 'accept' } | { kind: 'confirm' };
 
 /** Sends it. Resolves with an error message, or null. An agreed score changes the teams' records too. */
 export function useAnswerScore(matchId: string) {
@@ -66,12 +69,14 @@ export function useAnswerScore(matchId: string) {
       const { response } =
         answer.kind === 'accept'
           ? await api.POST('/api/matches/{matchId}/score-contest/accept', path)
-          : await api.POST(
-              answer.kind === 'contest'
-                ? '/api/matches/{matchId}/score-contest'
-                : '/api/matches/{matchId}/score-contest/proposal',
-              { ...path, body: { periods: [{ sideA: answer.a, sideB: answer.b }] } },
-            );
+          : answer.kind === 'confirm'
+            ? await api.POST('/api/matches/{matchId}/score-confirmation', path)
+            : await api.POST(
+                answer.kind === 'contest'
+                  ? '/api/matches/{matchId}/score-contest'
+                  : '/api/matches/{matchId}/score-contest/proposal',
+                { ...path, body: { periods: [{ sideA: answer.a, sideB: answer.b }] } },
+              );
       if (response.ok) return null;
       if (response.status === 404) return 'Ce match n’existe plus.';
       if (response.status === 409) return 'Ce match est validé : son score ne change plus.';
