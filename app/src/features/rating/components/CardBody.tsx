@@ -6,6 +6,7 @@ import { useTheme } from '@/shared/theme';
 import { Fold, useWideLayout } from '@/shared/ui';
 
 import { AnonymousWaitingNotice, PackCard } from './PackCard';
+import { CoachComment } from './CoachComment';
 import { RadarChart } from './RadarChart';
 import { RadarHighlights } from './RadarHighlights';
 import { RecordPanel } from './RecordPanel';
@@ -90,6 +91,7 @@ export function CardBody({
         color={colors[cardSkin(card.look).accent.text]}
       />
       {toggle ? <View className="items-center">{toggle}</View> : null}
+      <CoachComment card={card} lines={lines} />
       {chosen ? <CategoryDetails line={chosen} showSelf={selfShown} period={period} /> : null}
       <RadarHighlights lines={lines} selected={selected} onSelect={onSelect} />
     </>
