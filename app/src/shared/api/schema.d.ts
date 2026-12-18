@@ -916,6 +916,22 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/me/friends/acceptances/seen': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['markAcceptancesSeen'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/me/friends/{otherId}': {
     parameters: {
       query?: never;
@@ -1976,6 +1992,7 @@ export interface components {
       friends?: components['schemas']['FriendResponse'][];
       incoming?: components['schemas']['FriendResponse'][];
       outgoing?: components['schemas']['FriendResponse'][];
+      newlyAccepted?: components['schemas']['FriendResponse'][];
     };
     GivenRatingsResponse: {
       /** Format: date-time */
@@ -2855,6 +2872,24 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+  markAcceptancesSeen: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
   confirmEmail: {
     parameters: {
       query?: never;

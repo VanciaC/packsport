@@ -89,7 +89,16 @@ public class FriendService {
                 profilesOf(all, playerId, profiles,
                         friendship -> !friendship.isAccepted() && friendship.getAddresseeId().equals(playerId)),
                 profilesOf(all, playerId, profiles,
-                        friendship -> !friendship.isAccepted() && friendship.getRequesterId().equals(playerId)));
+                        friendship -> !friendship.isAccepted() && friendship.getRequesterId().equals(playerId)),
+                profilesOf(all, playerId, profiles, friendship -> friendship.isAcceptanceNewFor(playerId)));
+    }
+
+    /** #357: the player saw that their requests were accepted; "Du nouveau !" no longer says it. */
+    @Transactional
+    public void markAcceptancesSeen(UUID playerId) {
+        friendships.findAllOf(playerId).stream()
+                .filter(friendship -> friendship.isAcceptanceNewFor(playerId))
+                .forEach(Friendship::markAcceptanceSeen);
     }
 
     private static List<PlayerProfile> profilesOf(List<Friendship> all, UUID playerId,

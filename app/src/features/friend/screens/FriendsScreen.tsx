@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Text } from 'react-native';
 
 import { MyAvatarLink } from '@/features/account';
@@ -25,9 +25,16 @@ import {
   useWideLayout,
 } from '@/shared/ui';
 
-import { useAddFriend, useFriends, useRemoveFriend, type Friend } from '../api/useFriends';
+import {
+  useAddFriend,
+  useFriends,
+  useMarkAcceptancesSeen,
+  useRemoveFriend,
+  type Friend,
+} from '../api/useFriends';
 import { FriendActions, removalMessage } from '../components/FriendActions';
 import { PersonRow } from '../components/PersonRow';
+import { useNowFriends } from '../components/useNowFriends';
 import { friendStatusOf, pickableFriends } from '../model/friends';
 
 /** Past this many friends, a field searches among them; the list scrolls from the same point. */
@@ -76,11 +83,18 @@ export function FriendsContent({
   const { colors } = useTheme();
   const wide = useWideLayout();
   const friends = useFriends();
-  const add = useAddFriend();
+  const nowFriends = useNowFriends();
+  const add = useAddFriend(nowFriends);
   const remove = useRemoveFriend();
   const setError = useErrorToast();
   const lists = friends.data;
   const busy = add.isPending || remove.isPending;
+  // #357: the friends page shows who accepted: "Du nouveau !" no longer needs to.
+  const accepted = lists?.newlyAccepted?.length ?? 0;
+  const { mutate: markSeen } = useMarkAcceptancesSeen();
+  useEffect(() => {
+    if (accepted > 0) markSeen();
+  }, [accepted, markSeen]);
   const [query, setQuery] = useState('');
   const all = lists?.friends ?? [];
   // By name or nickname, accents aside: the "#" tag is not needed among friends.
@@ -232,7 +246,8 @@ export function FriendsContent({
 /** The friend requests received (#86), to accept or decline; nothing when there are none. */
 export function FriendRequests() {
   const friends = useFriends();
-  const add = useAddFriend();
+  const nowFriends = useNowFriends();
+  const add = useAddFriend(nowFriends);
   const remove = useRemoveFriend();
   const setError = useErrorToast();
   const busy = add.isPending || remove.isPending;

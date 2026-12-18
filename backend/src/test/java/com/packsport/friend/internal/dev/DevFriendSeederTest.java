@@ -39,6 +39,8 @@ class DevFriendSeederTest {
         assertThat(hers.friends()).hasSize(6);
         assertThat(hers.incoming()).hasSize(1);
         assertThat(hers.outgoing()).hasSize(1);
+        // #357: seeded friendships are old news.
+        assertThat(hers.newlyAccepted()).isEmpty();
     }
 
     @Test

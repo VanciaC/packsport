@@ -12,6 +12,7 @@ export { Crest } from './Crest';
 export { CountdownBadge } from './CountdownBadge';
 export { countdown, URGENT_HOURS } from './countdown';
 export { CountUp } from './CountUp';
+export { AnnounceProvider, useAnnounce, type Announcement } from './AnnounceProvider';
 export { Dialog } from './Dialog';
 export { EqualGrid } from './EqualGrid';
 export { FacePile, type Face } from './FacePile';

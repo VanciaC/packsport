@@ -36,6 +36,10 @@ public class Friendship {
     @Column(name = "accepted_at")
     private Instant acceptedAt;
 
+    /** #357: the requester saw that the request was accepted; true until it is. */
+    @Column(name = "acceptance_seen", nullable = false)
+    private boolean acceptanceSeen = true;
+
     /** Required by JPA. Not meant to be called by application code. */
     protected Friendship() {
     }
@@ -61,7 +65,18 @@ public class Friendship {
         }
         if (acceptedAt == null) {
             acceptedAt = now;
+            acceptanceSeen = false;
         }
+    }
+
+    /** #357: accepted, and the requester has not seen it yet. */
+    public boolean isAcceptanceNewFor(UUID playerId) {
+        return isAccepted() && !acceptanceSeen && requesterId.equals(playerId);
+    }
+
+    /** #357: the requester saw the acceptance. */
+    public void markAcceptanceSeen() {
+        acceptanceSeen = true;
     }
 
     public boolean isAccepted() {

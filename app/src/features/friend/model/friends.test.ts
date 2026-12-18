@@ -1,4 +1,4 @@
-import { friendStatusOf, pickableFriends } from './friends';
+import { friendStatusOf, nowFriendsText, pickableFriends } from './friends';
 
 describe('friendStatusOf', () => {
   const lists = {
@@ -44,5 +44,21 @@ describe('pickableFriends', () => {
       '3',
       '1',
     ]);
+  });
+});
+
+describe('nowFriendsText (#357)', () => {
+  it('names the new friend and agrees with their sex', () => {
+    expect(nowFriendsText('Léa', 'WOMAN')).toEqual({
+      title: 'Nouvelle amie !',
+      message:
+        'Vous êtes maintenant amis avec Léa. Tu peux l’ajouter directement à tes matchs et à tes équipes, et suivre sa carte.',
+    });
+    expect(nowFriendsText('Hugo', 'MAN').title).toBe('Nouvel ami !');
+  });
+
+  it('without a name yet', () => {
+    expect(nowFriendsText(undefined, 'WOMAN').message).toContain('amis avec cette joueuse.');
+    expect(nowFriendsText('  ').message).toContain('amis avec ce joueur.');
   });
 });

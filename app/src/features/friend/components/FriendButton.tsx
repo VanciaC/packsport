@@ -6,6 +6,7 @@ import { Button, Icon, useErrorToast } from '@/shared/ui';
 
 import { useAddFriend, useFriends, useRemoveFriend } from '../api/useFriends';
 import { friendStatusOf } from '../model/friends';
+import { useNowFriends } from './useNowFriends';
 
 /**
  * Where the logged-in player stands with someone, on their profile (US-60, US-61): ask them,
@@ -13,7 +14,7 @@ import { friendStatusOf } from '../model/friends';
  */
 export function FriendButton({ playerId, sex }: { playerId: string; sex?: Sex }) {
   const friends = useFriends();
-  const add = useAddFriend();
+  const add = useAddFriend(useNowFriends());
   const remove = useRemoveFriend();
   const setError = useErrorToast();
   const { colors } = useTheme();

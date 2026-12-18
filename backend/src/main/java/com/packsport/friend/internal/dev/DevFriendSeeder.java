@@ -60,5 +60,7 @@ class DevFriendSeeder implements ApplicationRunner {
     private void befriend(UUID a, UUID b) {
         friendService.request(a, b);
         friendService.request(b, a);
+        // #357: long-standing friends: "Du nouveau !" has nothing to say about them.
+        friendService.markAcceptancesSeen(a);
     }
 }

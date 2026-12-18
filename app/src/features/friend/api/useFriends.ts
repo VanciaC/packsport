@@ -24,15 +24,37 @@ export function useFriends(enabled = true) {
 
 /**
  * Asks a player to be friends, or accepts their request. Resolves with an error message, or null.
+ *
+ * @param onFriends #357: called with the new friend when the two just became friends (a request
+ *                  accepted, or asking someone who had asked), once the list knows them
  */
-export function useAddFriend() {
+export function useAddFriend(onFriends?: (friend: Friend) => void) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (playerId: string) => {
-      const { response, error } = await api.PUT('/api/me/friends/{otherId}', {
+      const before = queryClient.getQueryData<FriendList>(friendKeys.list());
+      const wasFriend = (before?.friends ?? []).some((friend) => friend.playerId === playerId);
+      const { data, response, error } = await api.PUT('/api/me/friends/{otherId}', {
         params: { path: { otherId: playerId } },
       });
-      return response.ok ? null : (problemDetail(error) ?? 'La demande n’a pas pu être envoyée.');
+      if (!response.ok) return problemDetail(error) ?? 'La demande n’a pas pu être envoyée.';
+      await queryClient.invalidateQueries({ queryKey: friendKeys.all });
+      if (data?.status === 'FRIEND' && !wasFriend && onFriends) {
+        const list = queryClient.getQueryData<FriendList>(friendKeys.list());
+        const friend = (list?.friends ?? []).find((candidate) => candidate.playerId === playerId);
+        onFriends(friend ?? { playerId });
+      }
+      return null;
+    },
+  });
+}
+
+/** #357: the requests I sent that were accepted, seen: "Du nouveau !" no longer shows them. */
+export function useMarkAcceptancesSeen() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async () => {
+      await api.POST('/api/me/friends/acceptances/seen');
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: friendKeys.all }),
   });

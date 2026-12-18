@@ -14,6 +14,7 @@ export function Dialog({
   message,
   danger = false,
   closeLabel = 'Annuler',
+  picture,
   onClose,
   children,
 }: {
@@ -23,6 +24,8 @@ export function Dialog({
   danger?: boolean;
   /** What a tap beside the window does, for screen readers. */
   closeLabel?: string;
+  /** #357: a picture above the title, e.g. a friend's photo or a team's crest. */
+  picture?: ReactNode;
   onClose: () => void;
   /** The buttons, the main one last. */
   children: ReactNode;
@@ -46,6 +49,7 @@ export function Dialog({
               danger ? 'border-danger' : 'border-brand'
             }`}
           >
+            {picture ? <View className="items-center">{picture}</View> : null}
             <View className="gap-2">
               <Text
                 accessibilityRole="header"

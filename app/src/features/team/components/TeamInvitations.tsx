@@ -10,6 +10,7 @@ import {
 } from '@/shared/ui';
 
 import { useAnswerTeamInvitation, useTeamInvitations } from '../api/useTeams';
+import { useNowInTeam } from './useNowInTeam';
 import { memberCount } from '../model/teams';
 
 /**
@@ -20,6 +21,7 @@ export function TeamInvitations() {
   const invitations = useTeamInvitations();
   const answer = useAnswerTeamInvitation();
   const setError = useErrorToast();
+  const nowInTeam = useNowInTeam();
   const list = invitations.data ?? [];
   if (list.length === 0) return null;
 
@@ -44,9 +46,21 @@ export function TeamInvitations() {
               label="Rejoindre"
               size="sm"
               disabled={answer.isPending}
-              onPress={async () =>
-                setError(await answer.mutateAsync({ teamId: invitation.teamId!, accept: true }))
-              }
+              onPress={async () => {
+                const error = await answer.mutateAsync({
+                  teamId: invitation.teamId!,
+                  accept: true,
+                });
+                setError(error);
+                if (error === null) {
+                  nowInTeam({
+                    id: invitation.teamId!,
+                    name: invitation.teamName,
+                    crestUrl: invitation.crestUrl,
+                    color: invitation.color,
+                  });
+                }
+              }}
             />
           }
         >
