@@ -28,6 +28,13 @@ public class FriendDirectory {
         return friendships.findPair(a, b).filter(Friendship::isAccepted).isPresent();
     }
 
+    /** #358: everyone the player is linked to: friends, and requests sent or received. */
+    public Set<UUID> linkedIds(UUID playerId) {
+        return friendships.findAllOf(playerId).stream()
+                .map(friendship -> friendship.other(playerId))
+                .collect(java.util.stream.Collectors.toSet());
+    }
+
     /** The player's friends, requests left out. */
     public Set<UUID> friendIds(UUID playerId) {
         return friendships.findAllOf(playerId).stream()

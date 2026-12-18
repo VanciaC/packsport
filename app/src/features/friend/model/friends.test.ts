@@ -1,4 +1,4 @@
-import { friendStatusOf, nowFriendsText, pickableFriends } from './friends';
+import { friendStatusOf, metText, nowFriendsText, pickableFriends } from './friends';
 
 describe('friendStatusOf', () => {
   const lists = {
@@ -60,5 +60,14 @@ describe('nowFriendsText (#357)', () => {
   it('without a name yet', () => {
     expect(nowFriendsText(undefined, 'WOMAN').message).toContain('amis avec cette joueuse.');
     expect(nowFriendsText('  ').message).toContain('amis avec ce joueur.');
+  });
+});
+
+describe('metText (#358)', () => {
+  it('says how the player was met', () => {
+    expect(metText({ together: 3, against: 0 })).toBe('3 matchs ensemble');
+    expect(metText({ together: 1 })).toBe('1 match ensemble');
+    expect(metText({ against: 2, sex: 'WOMAN' })).toBe('Affrontée 2 fois');
+    expect(metText({ together: 9, against: 13, sex: 'MAN' })).toBe('9 avec toi · 13 contre');
   });
 });

@@ -6,6 +6,7 @@ import type { components } from '@/shared/api/schema';
 
 export type Friend = components['schemas']['FriendResponse'];
 export type FriendList = components['schemas']['FriendsResponse'];
+export type PlayerMet = components['schemas']['PlayerMetResponse'];
 
 export const friendKeys = {
   all: ['friend'] as const,
@@ -19,6 +20,14 @@ export function useFriends(enabled = true) {
     enabled,
     queryFn: async () =>
       (await api.GET('/api/me/friends')).data ?? { friends: [], incoming: [], outgoing: [] },
+  });
+}
+
+/** #358: the players met in matches, not friends yet: suggested on the friends page. */
+export function useFriendSuggestions() {
+  return useQuery({
+    queryKey: [...friendKeys.all, 'suggestions'] as const,
+    queryFn: async () => (await api.GET('/api/me/friend-suggestions')).data ?? [],
   });
 }
 

@@ -62,3 +62,16 @@ export function nowFriendsText(
     message: `Vous êtes maintenant amis avec ${who}. Tu peux l’ajouter directement à tes matchs et à tes équipes, et suivre sa carte.`,
   };
 }
+
+/**
+ * #358: how a suggested player was met, short enough for one line on a phone: "3 matchs
+ * ensemble", "Affrontée 2 fois", or both counted ("9 avec toi · 13 contre"). Agrees with the
+ * player's sex.
+ */
+export function metText(met: { together?: number; against?: number; sex?: Sex }): string {
+  const together = met.together ?? 0;
+  const against = met.against ?? 0;
+  if (together > 0 && against > 0) return `${together} avec toi · ${against} contre`;
+  if (together > 0) return `${together} ${together > 1 ? 'matchs' : 'match'} ensemble`;
+  return `${agree(met.sex, 'Affronté', 'Affrontée')} ${against} fois`;
+}

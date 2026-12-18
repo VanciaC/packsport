@@ -900,6 +900,22 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/me/friend-suggestions': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['suggestions'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/me/friends': {
     parameters: {
       query?: never;
@@ -2363,6 +2379,21 @@ export interface components {
         [key: string]: number;
       };
     };
+    PlayerMetResponse: {
+      /** Format: int32 */
+      against?: number;
+      displayName?: string;
+      handle?: string;
+      /** Format: date-time */
+      lastMet?: string;
+      photoUrl?: string;
+      /** Format: uuid */
+      playerId?: string;
+      /** @enum {string} */
+      sex?: 'MAN' | 'WOMAN';
+      /** Format: int32 */
+      together?: number;
+    };
     PlayerSummary: {
       handle?: string;
       /** Format: uuid */
@@ -2872,6 +2903,26 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+  suggestions: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PlayerMetResponse'][];
+        };
+      };
+    };
+  };
   markAcceptancesSeen: {
     parameters: {
       query?: never;
