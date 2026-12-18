@@ -7,11 +7,13 @@ import { Fold, useWideLayout } from '@/shared/ui';
 
 import { AnonymousWaitingNotice, PackCard } from './PackCard';
 import { RadarChart } from './RadarChart';
+import { RadarHighlights } from './RadarHighlights';
 import { RecordPanel } from './RecordPanel';
 import { StatTotals } from './StatTotals';
 import { formatRating } from '../model/cardDisplay';
 import { cardSkin } from '../model/cardSkin';
 import { evolutionText, type CardPeriod } from '../model/cardPeriod';
+import { lineTrend } from '../model/radarHighlights';
 import type { FollowUp } from '../model/followUp';
 import { formatGap, hasSelfView, type RadarLine } from '../model/myCard';
 import { profileLines, recordLine, type BestMatch } from '../model/packCard';
@@ -89,6 +91,7 @@ export function CardBody({
       />
       {toggle ? <View className="items-center">{toggle}</View> : null}
       {chosen ? <CategoryDetails line={chosen} showSelf={selfShown} period={period} /> : null}
+      <RadarHighlights lines={lines} selected={selected} onSelect={onSelect} />
     </>
   );
 
@@ -162,6 +165,7 @@ function CategoryDetails({
   period: CardPeriod;
 }) {
   const raters = line.raterCount > 1 ? `${line.raterCount} joueurs` : `${line.raterCount} joueur`;
+  const trend = lineTrend(line.change);
   return (
     // #289: two lines, the evolution on the right of the raters rather than on a third line.
     <View className="flex-row items-center justify-between gap-3 rounded-2xl bg-surface px-4 py-2.5">
@@ -175,7 +179,17 @@ function CategoryDetails({
             {line.shown ? `Noté par ${raters}` : `Pas encore assez de notes (${line.raterCount}/3)`}
           </Text>
           {line.shown ? (
-            <Text className="font-body-semibold text-xs text-ink-muted">
+            // #360: up in green, down in red, each with its arrow; the words say it too.
+            <Text
+              className={`font-body-semibold text-xs ${
+                trend === 'up'
+                  ? 'text-success'
+                  : trend === 'down'
+                    ? 'text-danger'
+                    : 'text-ink-muted'
+              }`}
+            >
+              {trend === 'up' ? '▲ ' : trend === 'down' ? '▼ ' : ''}
               {evolutionText(line.change, period)}
             </Text>
           ) : null}

@@ -17,6 +17,7 @@ import { useReducedMotion } from '@/shared/ui';
 
 import type { RadarLine } from '../model/myCard';
 import { bestIndexes } from '../model/packCard';
+import { lineTrend } from '../model/radarHighlights';
 import { formatRating } from '../model/cardDisplay';
 import {
   labelPoint,
@@ -105,6 +106,33 @@ function Pulse({ x, y, color }: { x: number; y: number; color: string }) {
 }
 
 /**
+ * #360: from 0 to 1 each time another branch is selected, with a spring's overshoot: the chosen
+ * label and point grow into place. Redrawn from state like `Pulse`; 1 at once with reduced
+ * motion.
+ */
+function useGrow(selected: number): number {
+  const reduced = useReducedMotion();
+  const [grow, setGrow] = useState(1);
+  useEffect(() => {
+    if (reduced) return;
+    const progress = new Animated.Value(0);
+    const id = progress.addListener(({ value }) => setGrow(value));
+    const spring = Animated.spring(progress, {
+      toValue: 1,
+      friction: 5,
+      tension: 80,
+      useNativeDriver: false,
+    });
+    spring.start();
+    return () => {
+      spring.stop();
+      progress.removeListener(id);
+    };
+  }, [selected, reduced]);
+  return reduced ? 1 : grow;
+}
+
+/**
  * Tap handler for an SVG group. On the web, react-native-svg turns a truthy `onPress` into
  * `onClick` but also into responder props that a DOM `<g>` does not know, so React logs
  * "Unknown event handler property" once per group. There we pass `onClick` ourselves, with
@@ -176,6 +204,7 @@ export function RadarChart({
     !onChange,
   );
   const chosen = lines[selected];
+  const grow = useGrow(selected);
   // The best ratings, several when tied: a star and the accent on each label, the same for all.
   const bests = bestIndexes(lines);
   if (count < 3) return null; // fewer than three branches would not make a shape
@@ -233,6 +262,8 @@ export function RadarChart({
       {/* The spokes, from the center to each tip. */}
       {lines.map((line, index) => {
         const tip = pointOn(FRAME, count, index, RADAR_MAX);
+        // #360: the selected branch is lit from the center to its tip.
+        const lit = labels && index === selected;
         return (
           <Line
             key={`spoke-${line.code}`}
@@ -240,8 +271,9 @@ export function RadarChart({
             y1={center}
             x2={tip.x}
             y2={tip.y}
-            stroke={colors.line}
-            strokeWidth={1}
+            stroke={lit ? accent : colors.line}
+            strokeOpacity={lit ? 0.3 + 0.4 * Math.min(grow, 1) : 1}
+            strokeWidth={lit ? 2 : 1}
           />
         );
       })}
@@ -279,16 +311,20 @@ export function RadarChart({
         const value = values[index];
         if (line.value == null || value == null) return null;
         const dot = pointOn(FRAME, count, index, value);
+        // #360: a halo around the strengths, so they stand out on the shape too.
+        const strong = labels && !onChange && bests.includes(index);
         return (
-          <Circle
-            key={`dot-${line.code}`}
-            cx={dot.x}
-            cy={dot.y}
-            r={onChange ? 6 : 4}
-            fill={accent}
-            stroke={colors.canvas}
-            strokeWidth={2}
-          />
+          <G key={`dot-${line.code}`}>
+            {strong ? <Circle cx={dot.x} cy={dot.y} r={10} fill={accent} opacity={0.22} /> : null}
+            <Circle
+              cx={dot.x}
+              cy={dot.y}
+              r={onChange ? 6 : strong ? 5 : 4}
+              fill={accent}
+              stroke={colors.canvas}
+              strokeWidth={2}
+            />
+          </G>
         );
       })}
 
@@ -308,7 +344,7 @@ export function RadarChart({
         <Circle
           cx={marker.x}
           cy={marker.y}
-          r={6}
+          r={4 + 3 * grow}
           fill={colors.canvas}
           stroke={accent}
           strokeWidth={3}
@@ -321,6 +357,11 @@ export function RadarChart({
         const best = bests.includes(index);
         // The branch chosen is told by the ring on its point, so ties keep one colour.
         const lit = active || best;
+        // #360: the chosen label grows; up or down over the period, an arrow by the value.
+        const scale = active ? 1 + 0.25 * grow : 1;
+        const trend = line.shown ? lineTrend(line.change) : 'flat';
+        const value = formatRating(line.value);
+        const valueSize = 18 * scale;
         return (
           <G key={line.code} {...pressable(() => onSelect(index))}>
             {/* #289: a star before the best category, like on the card. */}
@@ -334,7 +375,7 @@ export function RadarChart({
               y={spot.y}
               textAnchor="middle"
               fontFamily="BarlowCondensed_700Bold"
-              fontSize={15}
+              fontSize={15 * scale}
               letterSpacing={1}
               fill={lit ? accent : colors['ink-muted']}
               opacity={line.shown || active ? 1 : 0.55}
@@ -344,15 +385,27 @@ export function RadarChart({
             {/* The value under the category (#252): the chart reads without the tiles. */}
             <SvgText
               x={spot.x}
-              y={spot.y + 18}
+              y={spot.y + 18 * scale}
               textAnchor="middle"
               fontFamily="BarlowCondensed_800ExtraBold"
-              fontSize={18}
+              fontSize={valueSize}
               fill={lit ? accent : colors.ink}
               opacity={line.shown || active ? 1 : 0.55}
             >
-              {formatRating(line.value)}
+              {value}
             </SvgText>
+            {trend !== 'flat' ? (
+              <SvgText
+                // Right of the value: about half a digit's width per character.
+                x={spot.x + value.length * valueSize * 0.26 + 3}
+                y={spot.y + 18 * scale - valueSize * 0.3}
+                textAnchor="start"
+                fontSize={10 * scale}
+                fill={trend === 'up' ? colors.success : colors.danger}
+              >
+                {trend === 'up' ? '▲' : '▼'}
+              </SvgText>
+            ) : null}
           </G>
         );
       })}
