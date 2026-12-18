@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { Text, useWindowDimensions, View } from 'react-native';
 
-import { positionLabel, useSport } from '@/features/sport';
+import { positionLabel, positionLook, useSport } from '@/features/sport';
 import { DEFAULT_SPORT } from '@/shared/config';
 import {
   Button,
@@ -77,7 +77,7 @@ export function ProfileForm({
 
   // The generated types leave every field optional: keep the entries that have a code.
   const positions = (sport.data?.positions ?? []).flatMap(({ code, name }) =>
-    code ? [{ value: code, label: positionLabel(code, name) }] : [],
+    code ? [{ value: code, label: positionLabel(code, name), ...positionLook(code) }] : [],
   );
   const submit = async () => {
     let error: string | null;
@@ -162,7 +162,8 @@ export function ProfileForm({
         />
       </Labelled>
       <Labelled label="Pied fort">
-        <Segmented
+        <ChoiceList
+          dense={dense}
           label="Pied fort"
           options={STRONG_FEET}
           value={draft.strongFoot}

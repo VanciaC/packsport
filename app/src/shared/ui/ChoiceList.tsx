@@ -3,21 +3,26 @@ import { Animated, Pressable, Text, View } from 'react-native';
 
 import { useTheme } from '@/shared/theme';
 
-import { Icon } from './Icon';
+import { Icon, type IconName } from './Icon';
 import { NATIVE_DRIVER, useReducedMotion } from './motion';
-import { usePressScale } from './usePressScale';
+import { Light } from './Toggle';
 
 export type ChoiceOption<T extends string> = {
   value: T;
   label: string;
   /** A second line, e.g. what the option means. */
   detail?: string;
+  /** The picture in the tile on the left. */
+  icon?: IconName;
+  /** The picture turned the other way: a left foot. */
+  mirrored?: boolean;
 };
 
 /**
- * One choice among many, as a list (#146): the positions of a sport. Each row shows its label, an optional detail, and a round mark
- * on the right that becomes a tick when chosen; the chosen row is filled with the brand colour
- * (#326), like the options of `Segmented`. Read as a group of radio buttons.
+ * One choice among many, as a list (#146): the positions of a sport, the strong foot. Drawn like
+ * the settings of `Toggle` (#359): a bordered tile with its picture, its label and a line under
+ * it; the chosen one lights up, its picture tilts and a tick pops in on the right, so the choice
+ * never rests on colour alone. Read as a group of radio buttons.
  */
 export function ChoiceList<T extends string>({
   options,
@@ -34,13 +39,13 @@ export function ChoiceList<T extends string>({
   /** What the choice is about, read before the options, e.g. "Poste préféré". */
   label: string;
   disabled?: boolean;
-  /** Shorter rows, for pages that should fit on one screen. */
+  /** Shorter tiles, for pages that should fit on one screen. */
   dense?: boolean;
 }) {
   return (
     <View accessibilityRole="radiogroup" accessibilityLabel={label} className="gap-2">
       {options.map((option) => (
-        <Row
+        <Tile
           key={option.value}
           option={option}
           selected={option.value === value}
@@ -53,7 +58,28 @@ export function ChoiceList<T extends string>({
   );
 }
 
-function Row<T extends string>({
+/** A value that springs from 0 to 1 and back, at once with reduced motion. */
+function useSpring(on: boolean, bounciness: number) {
+  const reduced = useReducedMotion();
+  const [value] = useState(() => new Animated.Value(on ? 1 : 0));
+  useEffect(() => {
+    const toValue = on ? 1 : 0;
+    if (reduced) value.setValue(toValue);
+    else
+      Animated.spring(value, {
+        toValue,
+        speed: 22,
+        bounciness,
+        useNativeDriver: NATIVE_DRIVER,
+      }).start();
+  }, [on, reduced, value, bounciness]);
+  return value;
+}
+
+const between = (value: Animated.Value, from: number, to: number) =>
+  value.interpolate({ inputRange: [0, 1], outputRange: [from, to] });
+
+function Tile<T extends string>({
   option,
   selected,
   disabled,
@@ -67,75 +93,111 @@ function Row<T extends string>({
   onPress: () => void;
 }) {
   const { colors } = useTheme();
-  const reduced = useReducedMotion();
-  const press = usePressScale(0.98);
-  // The tick pops in when the row is chosen: a small overshoot, like a ball hitting the net.
-  const [tick] = useState(() => new Animated.Value(selected ? 1 : 0));
-  useEffect(() => {
-    if (reduced) {
-      tick.setValue(selected ? 1 : 0);
-      return;
-    }
-    Animated.spring(tick, {
-      toValue: selected ? 1 : 0,
-      speed: 22,
-      bounciness: selected ? 14 : 0,
-      useNativeDriver: NATIVE_DRIVER,
-    }).start();
-  }, [selected, reduced, tick]);
+  const [held, setHeld] = useState(false);
+  // The tick pops in when the tile is chosen: a small overshoot, like a ball hitting the net.
+  const on = useSpring(selected, 12);
+  const press = useSpring(held, 4);
+  const picture = dense ? 34 : 42;
 
   return (
-    <Animated.View style={press.style}>
-      <Pressable
-        {...press.handlers}
-        accessibilityRole="radio"
-        accessibilityLabel={option.detail ? `${option.label}, ${option.detail}` : option.label}
-        aria-checked={selected}
-        disabled={disabled}
-        onPress={onPress}
-        className={`flex-row items-center gap-3 rounded-xl border px-4 ${
-          dense ? 'min-h-11 py-1.5' : 'min-h-14 py-2.5'
-        } ${
-          selected
-            ? 'border-brand bg-brand'
-            : 'border-line bg-canvas hover:border-ink-muted active:bg-raised'
-        } ${disabled ? 'opacity-60' : ''}`}
+    <Pressable
+      accessibilityRole="radio"
+      accessibilityLabel={option.detail ? `${option.label}, ${option.detail}` : option.label}
+      aria-checked={selected}
+      disabled={disabled}
+      onPress={onPress}
+      onPressIn={() => setHeld(true)}
+      onPressOut={() => setHeld(false)}
+      className={disabled ? 'opacity-50' : ''}
+    >
+      {/* Styled inline, as in Toggle: className is not applied to Animated views. */}
+      <Animated.View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 12,
+          minHeight: dense ? 52 : 64,
+          paddingHorizontal: 12,
+          paddingVertical: dense ? 6 : 8,
+          borderRadius: 18,
+          borderWidth: 2,
+          overflow: 'hidden',
+          borderColor: selected ? colors.brand : colors.line,
+          backgroundColor: colors.raised,
+          transform: [{ scale: between(press, 1, 0.98) }],
+        }}
       >
-        <View className="flex-1">
-          <Text
-            className={`font-display-bold uppercase tracking-wide ${dense ? 'text-base' : 'text-lg'} ${
-              selected ? 'text-on-brand' : 'text-ink'
-            }`}
+        <Animated.View
+          pointerEvents="none"
+          style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, opacity: on }}
+        >
+          <Light colour={colors.brand} />
+        </Animated.View>
+        {option.icon ? (
+          <Animated.View
+            style={{
+              width: picture,
+              height: picture,
+              flexShrink: 0,
+              alignItems: 'center',
+              justifyContent: 'center',
+              borderRadius: dense ? 11 : 13,
+              backgroundColor: selected ? colors.brand : colors.canvas,
+              transform: [
+                { rotate: on.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '-6deg'] }) },
+                { scale: between(on, 1, 1.06) },
+              ],
+            }}
           >
-            {option.label}
-          </Text>
+            <View style={option.mirrored ? { transform: [{ scaleX: -1 }] } : undefined}>
+              <Icon
+                name={option.icon}
+                size={dense ? 18 : 22}
+                color={selected ? colors['on-brand'] : colors['ink-muted']}
+              />
+            </View>
+          </Animated.View>
+        ) : null}
+        <View className="min-w-0 flex-1">
+          <Text className="font-body-semibold text-[15px] leading-5 text-ink">{option.label}</Text>
           {option.detail ? (
-            <Text className={`font-body text-xs ${selected ? 'text-on-brand' : 'text-ink-muted'}`}>
+            <Text className="font-body text-[13px] leading-[17px] text-ink-muted">
               {option.detail}
             </Text>
           ) : null}
         </View>
         <View
-          className={`h-6 w-6 items-center justify-center rounded-full ${
-            selected ? '' : 'border-2 border-line'
-          }`}
+          style={{
+            width: 26,
+            height: 26,
+            flexShrink: 0,
+            alignItems: 'center',
+            justifyContent: 'center',
+            borderRadius: 13,
+            borderWidth: 2,
+            borderColor: selected ? colors.brand : colors['ink-muted'],
+          }}
         >
           <Animated.View
             style={{
-              opacity: tick,
-              transform: [{ scale: tick }],
-              width: 24,
-              height: 24,
-              borderRadius: 12,
+              opacity: on,
+              transform: [{ scale: on }],
+              width: 26,
+              height: 26,
+              borderRadius: 13,
               alignItems: 'center',
               justifyContent: 'center',
+              // The thumb of Toggle's switch: the on-brand colour (yellow in light), its tick in brand.
               backgroundColor: colors['on-brand'],
+              borderWidth: 2,
+              borderColor: colors.brand,
+              boxShadow: selected ? `0 0 12px ${colors.brand}66` : undefined,
             }}
           >
             <Icon name="check" color={colors.brand} size={14} strokeWidth={3} />
           </Animated.View>
         </View>
-      </Pressable>
-    </Animated.View>
+      </Animated.View>
+    </Pressable>
   );
 }
