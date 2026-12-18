@@ -25,10 +25,12 @@ import {
 } from '@/shared/ui';
 
 import { useMatchDraft, useWriteMatchDraft } from '../api/useMatchDraft';
-import { useCreateMatch } from '../api/useMyMatches';
+import { useCreateMatch, useMyMatches } from '../api/useMyMatches';
 import { ValidationNote } from '../components/ValidationNote';
 import { SidePicker } from '../components/SidePicker';
 import { isWorthKeeping, type MatchDraft } from '../model/draft';
+import { matchWhen } from '../model/matchDisplay';
+import { latestPlayed, replayForm } from '../model/replay';
 import {
   formatDay,
   LOCATION_MAX,
@@ -102,6 +104,7 @@ function Form({
   me: Me;
   draft: MatchDraft | null;
 }) {
+  const { colors } = useTheme();
   const sport = useSport(DEFAULT_SPORT);
   const create = useCreateMatch();
   const write = useWriteMatchDraft(playerId);
@@ -115,6 +118,15 @@ function Form({
   // The draft this form was opened from, shown in the banner until it is deleted.
   const [resumed, setResumed] = useState<MatchDraft | null>(draft);
   const created = useRef(false);
+  // #351: my latest match, to play again with the same players; hidden once used.
+  const last = latestPlayed(useMyMatches().data ?? []);
+  const [replayed, setReplayed] = useState(false);
+  const replay = () => {
+    if (!last) return;
+    create.reset();
+    setForm((current) => replayForm(last, { ...fresh, date: current.date }));
+    setReplayed(true);
+  };
 
   // Saved half a second after the last change; a form only opened is not kept.
   const settled = useDebouncedValue(form, 500);
@@ -204,6 +216,20 @@ function Form({
           <Button label="Supprimer le brouillon" variant="danger" size="sm" onPress={dropDraft} />
         </View>
       ) : null}
+      {kind === 'official' || !last || replayed ? null : (
+        <View className="flex-row flex-wrap items-center gap-3 rounded-2xl border border-dashed border-brand px-4 py-3">
+          <Icon name="undo" size={20} color={colors.brand} />
+          <View className="min-w-[200px] flex-1 gap-0.5">
+            <Text className="font-body-bold text-sm text-ink">
+              Les mêmes que la dernière fois ?
+            </Text>
+            <Text className="font-body text-xs leading-4 text-ink-muted">
+              {`Les joueurs, le lieu et le format du match du ${matchWhen(last.playedAt)}. Tu choisis la date, et tout reste modifiable.`}
+            </Text>
+          </View>
+          <Button label="Rejouer avec la même équipe" size="sm" onPress={replay} />
+        </View>
+      )}
       {kind === 'official' ? null : (
         <Columns>
           <>
@@ -270,6 +296,8 @@ function Form({
           </>
           <>
             <SidePicker
+              // #351: drawn again after a replay, which may pick the opponent team.
+              key={`a-${replayed}`}
               title="Ton équipe"
               defaultName="Équipe A"
               meId={playerId}
@@ -280,6 +308,8 @@ function Form({
               maxPlayers={maxPlayers}
             />
             <SidePicker
+              // #351: drawn again after a replay, which may pick the opponent team.
+              key={`b-${replayed}`}
               title="Adversaire"
               defaultName="Équipe B"
               meId={playerId}
