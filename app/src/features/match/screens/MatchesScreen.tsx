@@ -46,8 +46,10 @@ import {
  * "Mes matchs" (US-13, #32), in two tabs so what is to come never mixes with what was played:
  * "À venir", the challenges (US-53), the invitations and the next matches, soonest first; "Joués",
  * the matches my team must confirm (#270), the contested scores (#297) and the history. Each tab counts what waits for an
- * answer in it. Above both, "Enregistrer un match" for one already played, "Défier une équipe" for
- * one to come. A link to a section (`?focus=`) opens its tab.
+ * answer in it. The action follows the tab (#352), so a match to come is never mistaken for one
+ * already played: "Organiser un match" in "À venir", "Ajouter un match joué" in "Joués", each
+ * saying what it is for. A draft being entered (#153) shows above both. A link to a section
+ * (`?focus=`) opens its tab.
  */
 export function MatchesScreen() {
   const { colors } = useTheme();
@@ -127,16 +129,7 @@ export function MatchesScreen() {
             </View>
           </View>
         </View>
-      ) : (
-        <View className={wide ? 'flex-row gap-3 self-start' : 'gap-3'}>
-          <Button label="Enregistrer un match" onPress={() => router.push('/new-match')} />
-          <Button
-            label="Défier une équipe"
-            variant="secondary"
-            onPress={() => router.push('/challenge')}
-          />
-        </View>
-      )}
+      ) : null}
       {tab === null ? (
         <ActivityIndicator color={colors.brand} accessibilityLabel="Chargement des matchs" />
       ) : (
@@ -159,6 +152,11 @@ export function MatchesScreen() {
           <SectionSlide key={tab} direction={tab === 'played' ? 1 : -1}>
             {tab === 'upcoming' ? (
               <>
+                <TabAction
+                  label="Organiser un match"
+                  hint="Un match à jouer contre une autre équipe"
+                  onPress={() => router.push('/challenge')}
+                />
                 {received.length > 0 ? (
                   <ScrollAnchor id="challenges">
                     <ChallengesReceived challenges={received} />
@@ -187,13 +185,21 @@ export function MatchesScreen() {
                 ) : received.length + nextInvitations.length + sent.length > 0 ? null : (
                   <Notice
                     tone="info"
-                    message="Aucun match prévu. Défie une équipe : si elle accepte, le match s’affiche ici jusqu’au coup d’envoi."
+                    message="Aucun match prévu. Organise-en un contre une autre équipe : si elle accepte, le match s’affiche ici jusqu’au coup d’envoi."
                   />
                 )}
                 {sent.length > 0 ? <ChallengesSent challenges={sent} /> : null}
               </>
             ) : (
               <>
+                {/* A draft already says "Reprendre" above the tabs. */}
+                {draft.data ? null : (
+                  <TabAction
+                    label="Ajouter un match joué"
+                    hint="Un match qui a déjà eu lieu : le score, les stats, puis les notes"
+                    onPress={() => router.push('/new-match')}
+                  />
+                )}
                 {(requests.data?.length ?? 0) > 0 ? (
                   <ScrollAnchor id="opponent-requests">
                     <OpponentRequests />
@@ -233,5 +239,21 @@ function MatchesLoading() {
 function MatchesError() {
   return (
     <Notice tone="error" message="Tes matchs n’ont pas pu être chargés. Réessaie plus tard." />
+  );
+}
+
+/**
+ * The action of a tab of "Mes matchs" (#352), with what it is for under it on a phone and next
+ * to it on a wide window.
+ */
+function TabAction({ label, hint, onPress }: { label: string; hint: string; onPress: () => void }) {
+  const wide = useWideLayout();
+  return (
+    <View className={wide ? 'flex-row items-center gap-4 self-start' : 'gap-1.5'}>
+      <Button label={label} onPress={onPress} />
+      <Text className={`font-body text-sm text-ink-muted ${wide ? '' : 'text-center'}`}>
+        {hint}
+      </Text>
+    </View>
   );
 }

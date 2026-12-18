@@ -53,7 +53,7 @@ export function PlayedMatches({ matches }: { matches: readonly MyMatch[] }) {
     return (
       <Notice
         tone="info"
-        message="Aucun match joué pour l’instant. Enregistre le premier : la date, le lieu et qui a joué."
+        message="Aucun match joué pour l’instant. Ajoute le premier avec « Ajouter un match joué » : la date, le lieu et qui a joué."
       />
     );
   }
