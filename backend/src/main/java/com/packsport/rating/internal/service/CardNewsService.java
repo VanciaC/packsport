@@ -30,8 +30,9 @@ public class CardNewsService {
 
     /**
      * @param newRatings   ratings counted since the last look (all of them if never looked)
-     * @param newMatchCard whether "Dernier match" shows another match than at the last look:
-     *                     the app shows it face down until the player turns it over
+     * @param newMatchCard whether "Dernier match" shows another match than at the last look, with
+     *                     its overall rating (#342): the app shows it face down until the player
+     *                     turns it over. A match short of raters is not one yet: nothing to reveal
      */
     public record CardNews(int newRatings, boolean newMatchCard) {
     }
@@ -68,7 +69,9 @@ public class CardNewsService {
         return cards.content(playerId, sportCode, now).map(content -> {
             CardView view = views.findById(new CardView.Key(playerId, sportCode))
                     .orElseGet(() -> new CardView(playerId, sportCode));
-            view.seen(now, content.ratingCount(), content.lastMatchId());
+            // #342: while "Dernier match" waits for raters, the card revealed last stays the one seen.
+            UUID lastMatch = content.lastMatchId() != null ? content.lastMatchId() : view.getLastMatchId();
+            view.seen(now, content.ratingCount(), lastMatch);
             views.save(view);
             return true;
         }).orElse(false);

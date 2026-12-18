@@ -285,14 +285,17 @@ public class PlayerCardService {
         SportConfig sport = sports.findActive(sportCode).orElseThrow(() -> new UnknownSportException(sportCode));
         return players.findProfile(playerId).map(profile -> {
             Counted counted = counted(profile, sport.code(), now);
-            return new CardContent(counted.ratings().size(),
-                    oneMatch(counted.ratings(), counted.playedAt(), null).matchId());
+            Selection last = oneMatch(counted.ratings(), counted.playedAt(), null);
+            // #342: a match short of raters (RG-09) shows no rating: not a card to reveal yet.
+            boolean shown = last.matchId() != null && snapshot(sport, last.received()).summary().overall().isPresent();
+            return new CardContent(counted.ratings().size(), shown ? last.matchId() : null);
         });
     }
 
     /**
      * @param ratingCount ratings the card counts, every period together
-     * @param lastMatchId the match "Dernier match" shows; null without a rated match
+     * @param lastMatchId the match "Dernier match" shows, once its overall rating shows (RG-09,
+     *                    RG-11); null without a rated match or while it waits for raters
      */
     public record CardContent(int ratingCount, UUID lastMatchId) {
     }
