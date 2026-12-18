@@ -100,6 +100,45 @@ class CardNewsApiIntegrationTest {
     }
 
     @Test
+    void aMatchShortOfRatersIsNoNewCardYet() {
+        String match = createMatchWithScore("2026-11-26T19:00:00Z");
+        unlock(match);
+
+        // #342: a signed rating counts at once (RG-05 only withholds a lone anonymous one), but
+        // one rater shows no category (RG-09): nothing to reveal.
+        rate(match, teammates.get(0), target, true);
+        assertNews(1, false);
+
+        rate(match, teammates.get(1), target, true);
+        assertNews(2, false);
+
+        // The third rater shows every category, so the overall rating: now a card to reveal.
+        rate(match, teammates.get(2), target, true);
+        assertNews(3, true);
+    }
+
+    @Test
+    void aNewerMatchShortOfRatersRevealsNothing() {
+        String first = createMatchWithScore("2026-11-19T19:00:00Z");
+        unlock(first);
+        rateByThree(first);
+        seen();
+
+        String second = createMatchWithScore("2026-11-26T19:00:00Z");
+        unlock(second);
+        rate(second, teammates.get(0), target, true);
+
+        // #342: "Dernier match" shows the second match, without a rating yet: no ceremony.
+        assertNews(1, false);
+        seen();
+        assertNews(0, false);
+
+        rate(second, teammates.get(1), target, true);
+        rate(second, teammates.get(2), target, true);
+        assertNews(2, true);
+    }
+
+    @Test
     void ratingsOfALockedMatchBecomeNewsWhenItUnlocks() {
         String match = createMatchWithScore("2026-11-26T19:00:00Z");
         rateByThree(match);
@@ -156,13 +195,18 @@ class CardNewsApiIntegrationTest {
     }
 
     private void rate(String matchId, String raterId, String ratedId) {
+        rate(matchId, raterId, ratedId, false);
+    }
+
+    /** @param signed US-58: a signed rating counts alone, an anonymous one waits for another (RG-05) */
+    private void rate(String matchId, String raterId, String ratedId, boolean signed) {
         MvcTestResult result = mvc.put().uri("/api/matches/" + matchId + "/ratings/" + ratedId)
                 .header(HttpHeaders.AUTHORIZATION, testPlayers.bearer(raterId))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                         {"scores": {"SPEED": 7, "TECHNIQUE": 7, "PASSING": 7, "SHOOTING": 7,
-                                    "DEFENDING": 7, "TEAMWORK": 7, "FAIR_PLAY": 8}}
-                        """)
+                                    "DEFENDING": 7, "TEAMWORK": 7, "FAIR_PLAY": 8}, "signed": %s}
+                        """.formatted(signed))
                 .exchange();
         assertThat(result).hasStatusOk();
     }

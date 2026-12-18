@@ -14,11 +14,13 @@ import { LockedMatchNotice } from '../components/LockedMatchNotice';
 import { NewCardCeremony } from '../components/NewCardCeremony';
 import { PackCard } from '../components/PackCard';
 import { PauseButton } from '../components/PauseButton';
+import { WaitingRatersNotice } from '../components/WaitingRatersNotice';
 import { cardSkin } from '../model/cardSkin';
 import { usePlayerCard } from '../api/usePlayerCard';
 import { CardBody } from '../components/CardBody';
 import { formatRating } from '../model/cardDisplay';
 import { lockOf } from '../model/cardLock';
+import { waitingRatersText } from '../model/cardWaiting';
 import { hasNews } from '../model/cardNews';
 import {
   CARD_PERIODS,
@@ -93,6 +95,8 @@ export function MyCardSection({
   const range = periodRange(period, card.data.periodStart);
   // RG-04: the latest match the player has not rated in yet is left out, whatever the period.
   const lock = lockOf(card.data.lockedMatch);
+  // #342: a match with ratings but too few raters to show them says what it waits for.
+  const waiting = waitingRatersText(card.data);
   const periods = (
     <View className="gap-2">
       <Segmented
@@ -108,6 +112,7 @@ export function MyCardSection({
       />
       {range ? <PeriodDates range={range} /> : null}
       {lock ? <LockedMatchNotice lock={lock} /> : null}
+      {waiting ? <WaitingRatersNotice text={waiting} /> : null}
     </View>
   );
   // One match is its own best: the back only names a best match over several.
