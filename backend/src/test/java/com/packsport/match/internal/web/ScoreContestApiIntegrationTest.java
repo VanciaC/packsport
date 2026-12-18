@@ -10,6 +10,7 @@ import com.packsport.match.internal.service.ScoreContestService;
 import com.packsport.player.PlayerDirectory;
 import com.packsport.team.internal.model.Team;
 import com.packsport.team.internal.model.TeamColor;
+import com.packsport.team.internal.model.TeamRole;
 import com.packsport.team.internal.service.CreateTeam;
 import com.packsport.team.internal.service.TeamService;
 import jakarta.persistence.EntityManager;
@@ -77,6 +78,7 @@ class ScoreContestApiIntegrationTest {
     /** A member of the Lions in the match, who manages nothing. */
     private String member;
     private UUID lions;
+    private Team team;
     /** Alice 3 - 1 Lions, the Lions having confirmed who played. */
     private String match;
 
@@ -92,6 +94,7 @@ class ScoreContestApiIntegrationTest {
         others.forEach(id -> team.addMember(UUID.fromString(id), Instant.now()));
         member = others.getFirst();
         lions = team.getId();
+        this.team = team;
         MvcTestResult created = post(alice, "/api/matches", """
                 {"sportCode": "FOOTBALL", "playedAt": "%s",
                  "sideA": {"playerIds": %s}, "sideB": {"playerIds": [], "teamId": "%s"}}
@@ -157,6 +160,9 @@ class ScoreContestApiIntegrationTest {
         assertThat(contest(leo, 3, 1)).hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(score(leo, 1, 3)).as("no overwriting").hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(answer(alice, "/accept", null)).as("nothing contested").hasStatus(HttpStatus.BAD_REQUEST);
+        // #349: the Lions must answer the score first.
+        assertThat(validate()).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(confirm(leo)).hasStatusOk();
         assertThat(validate()).hasStatusOk();
         assertThat(contest(leo, 3, 2)).as("final").hasStatus(HttpStatus.CONFLICT);
     }
@@ -211,6 +217,64 @@ class ScoreContestApiIntegrationTest {
         assertThat(contests.deleteWithoutAgreement()).isZero();
         assertThat(get(alice, "/api/matches/" + match)).hasStatusOk()
                 .bodyJson().extractingPath("$.scoreContest").isNull();
+    }
+
+    // #349: the opponent team answers the score side A entered.
+
+    @Test
+    void scoreCorrectMakesTheScoreFinalAndLetsTheCreatorValidate() {
+        assertThat(mine(alice)).bodyJson().extractingPath("$[0].scoreAnswerBy").isNotNull();
+        assertThat(mine(alice)).bodyJson().extractingPath("$[0].canConfirmScore").isEqualTo(false);
+        assertThat(mine(leo)).bodyJson().extractingPath("$[0].canConfirmScore").isEqualTo(true);
+        assertThat(mine(member)).bodyJson().extractingPath("$[0].canConfirmScore").isEqualTo(false);
+        assertThat(validate()).as("waits for the Lions").hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(confirm(member)).as("not a manager").hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(confirm(alice)).as("not their team").hasStatus(HttpStatus.FORBIDDEN);
+
+        assertThat(confirm(leo)).hasStatusOk();
+
+        entityManager.flush();
+        assertThat(mine(alice)).bodyJson().extractingPath("$[0].scoreAgreed").isEqualTo(true);
+        assertThat(mine(alice)).bodyJson().extractingPath("$[0].scoreAnswerBy").isNull();
+        assertThat(mine(leo)).bodyJson().extractingPath("$[0].canContestScore").isEqualTo(false);
+        assertThat(confirm(leo)).as("already answered").hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(score(alice, 4, 1)).as("final").hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(validate()).hasStatusOk();
+    }
+
+    @Test
+    void withoutAnAnswerInTwoDaysTheScoreStands() {
+        entityManager.flush();
+        jdbc.update("UPDATE match SET score_answer_since = ? WHERE id = ?",
+                java.sql.Timestamp.from(Instant.now().minus(Duration.ofHours(49))), UUID.fromString(match));
+        entityManager.clear();
+
+        assertThat(mine(leo)).bodyJson().extractingPath("$[0].canConfirmScore").isEqualTo(false);
+        assertThat(confirm(leo)).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(validate()).hasStatusOk();
+    }
+
+    @Test
+    void aManagerWhoDidNotPlayEntersTheirTeamsStats() {
+        String nina = testPlayers.create("Nina");
+        team.addMember(UUID.fromString(nina), Instant.now());
+        team.changeRole(UUID.fromString(nina), TeamRole.MANAGER);
+        entityManager.flush();
+        assertThat(mine(leo)).bodyJson().extractingPath("$[0].statsToEnter").asArray().containsExactly("B");
+        assertThat(mine(alice)).bodyJson().extractingPath("$[0].statsToEnter").asArray().containsExactly("A");
+        assertThat(mine(nina)).bodyJson().extractingPath("$[0].canManage").asArray().containsExactly("B");
+
+        assertThat(stats(alice, member, 1)).as("the creator no longer does").hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(stats(nina, member, 1)).hasStatusOk();
+
+        entityManager.flush();
+        assertThat(mine(leo)).bodyJson().extractingPath("$[0].statsToEnter").asArray().isEmpty();
+        assertThat(mine(alice)).bodyJson().extractingPath("$[0].statsToEnter").asArray().containsExactly("A");
+        assertThat(confirm(nina)).as("a manager answers the score too").hasStatusOk();
+    }
+
+    private MvcTestResult confirm(String player) {
+        return post(player, "/api/matches/" + match + "/score-confirmation", null);
     }
 
     private void contestedHoursAgo(int hours) {

@@ -87,7 +87,8 @@ class MyMatchesController {
      * One of "my" matches.
      *
      * @param mySide    A or B, the side the player played on; null if they only created it
-     * @param canManage the sides whose score and stats the player enters (US-15, US-17)
+     * @param canManage the sides whose score and stats the player enters (US-15, US-17): as their
+     *                  referent, as a captain or manager of their team (#349), or as the creator
      * @param score       null until somebody enters it
      * @param createdByMe the player created it: they validate it and may delete it (US-16)
      * @param validatedAt when it was validated, by its creator or by the delay; null while not
@@ -102,7 +103,14 @@ class MyMatchesController {
      * @param canContestScore the player captains or manages the opponent team, and can contest the
      *                  score with the real one (#297)
      * @param scoreContest the contest in progress (#297); null without one
-     * @param scoreAgreed both teams agreed on a contested score: it can no longer change (#297)
+     * @param scoreAgreed both teams agreed on the score, by a contest or "Score correct": it can no
+     *                  longer change (#297, #349)
+     * @param scoreAnswerBy #349: until when the opponent team answers the score side A entered;
+     *                  null when no answer is waited for. The match is not validated before
+     * @param canConfirmScore #349: the player captains or manages the opponent team, which must
+     *                  answer the score: "Score correct" (or contest it)
+     * @param statsToEnter #349: the sides the player manages whose score is entered but whose
+     *                  players have no stats yet, until validation: "Saisis les stats de ton équipe"
      */
     record MyMatchResponse(
             UUID id,
@@ -125,12 +133,18 @@ class MyMatchesController {
             boolean canEnterScore,
             boolean canContestScore,
             MatchResponse.ScoreContest scoreContest,
-            boolean scoreAgreed) {
+            boolean scoreAgreed,
+            Instant scoreAnswerBy,
+            boolean canConfirmScore,
+            List<Side> statsToEnter) {
 
         static MyMatchResponse from(Match match, UUID playerId, Map<UUID, PlayerProfile> profiles,
                 List<MatchInvitation> pending, Map<UUID, TeamLook> looks, Set<UUID> managedTeams,
                     Instant now) {
-            List<Side> canManage = Stream.of(Side.A, Side.B).filter(side -> match.manages(playerId, side)).toList();
+            List<Side> canManage = Stream.of(Side.A, Side.B)
+                    .filter(side -> match.manages(playerId, side, managedTeams))
+                    .toList();
+            boolean open = match.score().isPresent() && !match.isValidated(now);
             return new MyMatchResponse(match.getId(), match.getSportCode(), match.getPlayedAt(), match.getLocation(),
                     match.getPlayersPerSide(), side(match, Side.A, profiles, pending, looks),
                     side(match, Side.B, profiles, pending, looks),
@@ -140,10 +154,13 @@ class MyMatchesController {
                     match.validatesAt(), match.getCreatedAt(), match.maxPlayersPerSide(),
                     match.isUpcoming(now) && (match.getCreatedBy().equals(playerId) || match.attended(playerId)),
                     match.isUpcoming(now) ? canManage : List.of(),
-                    match.canEnterScore(playerId, now),
+                    match.canEnterScore(playerId, now, managedTeams),
                     match.canContestScore(now) && managedTeams.contains(match.teamId(Side.B)),
                     MatchResponse.ScoreContest.of(match),
-                    match.getScoreAgreedAt() != null);
+                    match.getScoreAgreedAt() != null,
+                    match.scoreAnswerBy().filter(now::isBefore).orElse(null),
+                    match.isAwaitingScoreAnswer(now) && managedTeams.contains(match.teamId(Side.B)),
+                    open ? canManage.stream().filter(side -> !match.hasStats(side)).toList() : List.of());
         }
 
         private static SideView side(Match match, Side side, Map<UUID, PlayerProfile> profiles,

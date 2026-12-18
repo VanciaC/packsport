@@ -158,6 +158,13 @@ public class Match {
     @Column(name = "score_agreed_at")
     private Instant scoreAgreedAt;
 
+    /**
+     * #349: since when the opponent team must answer the score side A entered ("Score correct" or
+     * "Contester"); null when no answer is waited for.
+     */
+    @Column(name = "score_answer_since")
+    private Instant scoreAnswerSince;
+
     /** #297: the score proposed while it is contested, else empty. */
     @ElementCollection(fetch = FetchType.EAGER)
     @CollectionTable(name = "match_score_proposal", joinColumns = @JoinColumn(name = "match_id"))
@@ -316,15 +323,32 @@ public class Match {
     }
 
     /**
-     * The player who manages a side: its referent, or the creator when it has none.
+     * Who manages a side, entering its score and its players' stats: its referent; the captain and
+     * managers of the app team it comes from (#349), whether they played or not; else the creator,
+     * except for an opponent team that confirmed it played, which handles its own side.
+     *
+     * @param teamsRepresented the teams the player captains or manages
      */
-    public UUID manager(Side side) {
-        UUID referent = side == Side.A ? sideAReferentId : sideBReferentId;
-        return referent != null ? referent : createdBy;
+    public boolean manages(UUID playerId, Side side, Collection<UUID> teamsRepresented) {
+        UUID referent = referentId(side);
+        if (playerId.equals(referent)) {
+            return true;
+        }
+        UUID team = representedTeam(side);
+        if (team != null && teamsRepresented.contains(team)) {
+            return true;
+        }
+        return referent == null && createdBy.equals(playerId) && !(side == Side.B && isVerified());
     }
 
+    /** {@link #manages(UUID, Side, Collection)} for a player who represents no team. */
     public boolean manages(UUID playerId, Side side) {
-        return manager(side).equals(playerId);
+        return manages(playerId, side, Set.of());
+    }
+
+    /** The team a side answers for: none for side B while its team has not confirmed it played. */
+    private UUID representedTeam(Side side) {
+        return side == Side.B && isAwaitingOpponent() ? null : teamId(side);
     }
 
     /**
@@ -341,10 +365,13 @@ public class Match {
      *                                  correct (#297)
      * @throws MatchValidatedException  once the match is validated
      */
-    public void recordScore(Score score, UUID enteredBy, Instant now, Map<Side, Long> pending) {
+    public void recordScore(Score score, UUID enteredBy, Instant now, Map<Side, Long> pending,
+            Collection<UUID> teamsRepresented) {
         Objects.requireNonNull(score, "score");
         requireNotValidated(now);
-        if (!manages(enteredBy, Side.A) && !manages(enteredBy, Side.B)) {
+        boolean sideA = manages(enteredBy, Side.A, teamsRepresented);
+        boolean sideB = manages(enteredBy, Side.B, teamsRepresented);
+        if (!sideA && !sideB) {
             throw new IllegalArgumentException("Only a side referent, or the creator for a side without one, "
                     + "can enter the score");
         }
@@ -355,7 +382,7 @@ public class Match {
         if (scoreAgreedAt != null) {
             throw new IllegalArgumentException("Both teams agreed on the score: it can no longer change");
         }
-        if (!mayReplaceScore(enteredBy)) {
+        if (!mayReplaceScore(enteredBy, teamsRepresented)) {
             throw new IllegalArgumentException("The score is already entered: contest it with the real one");
         }
         // A match created before kickoff (US-53) may still miss players: complete it first.
@@ -372,22 +399,35 @@ public class Match {
         score.periods().forEach(period -> scorePeriods.add(new ScorePeriod(period)));
         this.scoreEnteredBy = enteredBy;
         this.scoreEnteredAt = now;
+        // #349: entered for side A against a confirmed team, the score waits for its answer; the
+        // opponent's own score needs none, the creator validates the match.
+        this.scoreAnswerSince = isVerified() && !sideB ? now : null;
+    }
+
+    /** {@link #recordScore(Score, UUID, Instant, Map, Collection)} by a player who represents no team. */
+    public void recordScore(Score score, UUID enteredBy, Instant now, Map<Side, Long> pending) {
+        recordScore(score, enteredBy, now, pending, Set.of());
     }
 
     /**
      * #297: against a confirmed team, once a score is entered only the creator's side corrects it;
      * the opponent contests it instead, or the two would overwrite each other.
      */
-    private boolean mayReplaceScore(UUID playerId) {
+    private boolean mayReplaceScore(UUID playerId, Collection<UUID> teamsRepresented) {
         return scorePeriods.isEmpty() || !isVerified()
-                || createdBy.equals(playerId) || manages(playerId, Side.A);
+                || createdBy.equals(playerId) || manages(playerId, Side.A, teamsRepresented);
     }
 
     /** #297: this player can enter or correct the score now: what {@link #recordScore} allows. */
-    public boolean canEnterScore(UUID playerId, Instant now) {
-        return (manages(playerId, Side.A) || manages(playerId, Side.B))
+    public boolean canEnterScore(UUID playerId, Instant now, Collection<UUID> teamsRepresented) {
+        return (manages(playerId, Side.A, teamsRepresented) || manages(playerId, Side.B, teamsRepresented))
                 && !isUpcoming(now) && !isValidated(now)
-                && !isScoreContested() && scoreAgreedAt == null && mayReplaceScore(playerId);
+                && !isScoreContested() && scoreAgreedAt == null && mayReplaceScore(playerId, teamsRepresented);
+    }
+
+    /** {@link #canEnterScore(UUID, Instant, Collection)} for a player who represents no team. */
+    public boolean canEnterScore(UUID playerId, Instant now) {
+        return canEnterScore(playerId, now, Set.of());
     }
 
     /** Records the score of a match without any invitation pending. */
@@ -423,13 +463,24 @@ public class Match {
             UUID enteredBy,
             Instant now,
             BiConsumer<Score, Map<Side, Map<String, Integer>>> checkTotals) {
+        recordPlayerStats(playerId, stats, enteredBy, Set.of(), now, checkTotals);
+    }
+
+    /** @param teamsRepresented the teams the author captains or manages (#349) */
+    public void recordPlayerStats(
+            UUID playerId,
+            Map<String, Integer> stats,
+            UUID enteredBy,
+            Collection<UUID> teamsRepresented,
+            Instant now,
+            BiConsumer<Score, Map<Side, Map<String, Integer>>> checkTotals) {
         requireNotValidated(now);
         requireNoContest();
         Side side = sideOf(playerId)
                 .orElseThrow(() -> new IllegalArgumentException("Player " + playerId + " did not attend this match"));
-        if (!manages(enteredBy, side)) {
+        if (!manages(enteredBy, side, teamsRepresented)) {
             throw new IllegalArgumentException("Only the referent of side " + side
-                    + ", or the creator when it has none, can enter its players' stats");
+                    + ", its team's captain or managers, or the creator, can enter its players' stats");
         }
         // The score bounds the stats (a side's goals), so it comes first.
         Score score = score()
@@ -446,11 +497,14 @@ public class Match {
      */
     public Instant validatesAt() {
         Instant automatic = createdAt.plus(VALIDATION_DELAY);
+        // #349: not before the opponent's time to answer the score is over.
+        Instant answered = scoreAnswerBy().orElse(automatic);
+        Instant later = answered.isAfter(automatic) ? answered : automatic;
         if (scoreAgreedAt == null) {
-            return automatic;
+            return later;
         }
         Instant afterAgreement = scoreAgreedAt.plus(AGREEMENT_GRACE);
-        return afterAgreement.isAfter(automatic) ? afterAgreement : automatic;
+        return afterAgreement.isAfter(later) ? afterAgreement : later;
     }
 
     /**
@@ -463,7 +517,7 @@ public class Match {
         }
         // #270: not while the opponent team has not answered; it gets an answer before the delay.
         // #297: nor while the score is contested.
-        if (isAwaitingOpponent() || isScoreContested()) {
+        if (isAwaitingOpponent() || isScoreContested() || isAwaitingScoreAnswer(now)) {
             return Optional.empty();
         }
         Instant automatic = validatesAt();
@@ -500,6 +554,9 @@ public class Match {
             throw new IllegalArgumentException("Wait for the opponent team to say who played");
         }
         requireNoContest();
+        if (isAwaitingScoreAnswer(now)) {
+            throw new IllegalArgumentException("Wait for the opponent team to answer the score");
+        }
         // A player invited may have declined, or one registered may have withdrawn (#269).
         for (Side side : Side.values()) {
             int size = playerIds(side).size();
@@ -575,6 +632,42 @@ public class Match {
         }
         this.sideBReferentId = referentId != null && distinct.contains(referentId) ? referentId : null;
         this.opponentPendingSince = null;
+        // #349: a score entered while the team had not answered waits for its answer now.
+        if (!scorePeriods.isEmpty()) {
+            this.scoreAnswerSince = now;
+        }
+    }
+
+    /**
+     * #349: the opponent team must still answer the score side A entered: "Score correct" or
+     * "Contester", within {@link #CONTEST_DELAY}; past it, the score stands.
+     */
+    public boolean isAwaitingScoreAnswer(Instant now) {
+        return scoreAnswerBy().filter(now::isBefore).isPresent();
+    }
+
+    /** #349: until when the opponent team answers the score; empty when no answer is waited for. */
+    public Optional<Instant> scoreAnswerBy() {
+        if (scoreAnswerSince == null || scoreAgreedAt != null || isScoreContested() || scorePeriods.isEmpty()) {
+            return Optional.empty();
+        }
+        return Optional.of(scoreAnswerSince.plus(CONTEST_DELAY));
+    }
+
+    /**
+     * #349: the opponent team says the score is right: it is final, as when a contest ends in an
+     * agreement. The caller checks the player represents side B.
+     *
+     * @throws IllegalArgumentException if no answer is waited for
+     * @throws MatchValidatedException  once the match is validated
+     */
+    public void confirmScore(Instant now) {
+        requireNotValidated(now);
+        if (!isAwaitingScoreAnswer(now)) {
+            throw new IllegalArgumentException("No score of this match waits for the opponent's answer");
+        }
+        this.scoreAgreedAt = now;
+        this.scoreAnswerSince = null;
     }
 
     /**
@@ -627,6 +720,8 @@ public class Match {
             throw new IllegalArgumentException("Contest the score with a different one");
         }
         this.scoreContestedAt = Objects.requireNonNull(now, "now");
+        // #349: the contest is the answer; its own agreement makes the score final.
+        this.scoreAnswerSince = null;
         propose(real, by, Side.A);
     }
 
@@ -668,6 +763,7 @@ public class Match {
     /** #297: ends a contest nobody can settle any more (the opponent team was deleted); the score stays. */
     public void dropContest() {
         closeContest();
+        this.scoreAnswerSince = null;
     }
 
     private void propose(Score score, UUID by, Side answer) {
@@ -739,6 +835,11 @@ public class Match {
         if (isValidated(now)) {
             throw new MatchValidatedException();
         }
+    }
+
+    /** #349: a player of this side has stats entered. */
+    public boolean hasStats(Side side) {
+        return stats.stream().anyMatch(stat -> sideOf(stat.getPlayerId()).filter(side::equals).isPresent());
     }
 
     /** Stats of every player who has some, as entered. */

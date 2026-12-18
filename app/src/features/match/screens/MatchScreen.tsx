@@ -206,6 +206,7 @@ function Sheet({
     validatesAt: stored.validatesAt,
     score: stored.score?.periods,
     scoreContest: match.scoreContest,
+    scoreAnswerBy: match.scoreAnswerBy,
   });
   const locked = status.tone === 'done';
   // #297: both teams disagree on the score: it and the stats wait for their agreement.
@@ -506,7 +507,8 @@ function Sheet({
   // locks the result, deleting removes the match with its stats and the ratings given on it.
   const creatorActions = match.createdByMe ? (
     <View className="flex-row flex-wrap items-center gap-2">
-      {!locked && !upcoming && !contested ? (
+      {/* #349: not while the opponent team may still answer the score. */}
+      {!locked && !upcoming && !contested && !match.scoreAnswerBy ? (
         <ConfirmButton
           label="Valider le match"
           title="Valider le match ?"

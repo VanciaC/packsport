@@ -452,6 +452,22 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/matches/{matchId}/score-confirmation': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['confirm'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/matches/{matchId}/score-contest/proposal': {
     parameters: {
       query?: never;
@@ -2132,6 +2148,7 @@ export interface components {
       rewards?: components['schemas']['CardRewardResponse'][];
     };
     MyMatchResponse: {
+      canConfirmScore?: boolean;
       canContestScore?: boolean;
       canEditLineup?: ('A' | 'B')[];
       canEnterScore?: boolean;
@@ -2153,10 +2170,13 @@ export interface components {
       playersPerSide?: number;
       score?: components['schemas']['PeriodScore'][];
       scoreAgreed?: boolean;
+      /** Format: date-time */
+      scoreAnswerBy?: string;
       scoreContest?: components['schemas']['ScoreContest'];
       sideA?: components['schemas']['SideView'];
       sideB?: components['schemas']['SideView'];
       sportCode?: string;
+      statsToEnter?: ('A' | 'B')[];
       /** Format: date-time */
       validatedAt?: string;
       /** Format: date-time */
@@ -3474,6 +3494,28 @@ export interface operations {
     };
   };
   accept_3: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        matchId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['MatchResponse'];
+        };
+      };
+    };
+  };
+  confirm: {
     parameters: {
       query?: never;
       header?: never;

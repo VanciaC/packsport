@@ -4,6 +4,8 @@ import { api } from '@/shared/api/client';
 import type { components } from '@/shared/api/schema';
 import { problemDetail } from '@/shared/api/problem';
 
+import { followUps } from '../model/followUps';
+
 export type MyMatch = components['schemas']['MyMatchResponse'];
 type CreateMatch = components['schemas']['CreatePickupMatchRequest'];
 
@@ -12,12 +14,16 @@ export const matchKeys = {
   mine: () => [...matchKeys.all, 'mine'] as const,
 };
 
+const fetchMine = async () => (await api.GET('/api/me/matches')).data ?? [];
+
 /** "Mes matchs" (GET /api/me/matches): played in or created, latest first, players included. */
 export function useMyMatches() {
-  return useQuery({
-    queryKey: matchKeys.mine(),
-    queryFn: async () => (await api.GET('/api/me/matches')).data ?? [],
-  });
+  return useQuery({ queryKey: matchKeys.mine(), queryFn: fetchMine });
+}
+
+/** #349: the scores my team must answer and the stats to enter, from "Mes matchs". */
+export function useMatchFollowUps(enabled = true) {
+  return useQuery({ queryKey: matchKeys.mine(), queryFn: fetchMine, enabled, select: followUps });
 }
 
 /**

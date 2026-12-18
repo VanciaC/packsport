@@ -59,6 +59,7 @@ export function focusTab(
       return 'upcoming';
     case 'opponent-requests':
     case 'score-contests':
+    case 'follow-ups':
       return 'played';
     case 'match-invitations':
       return invitations.length > 0 && invitations.every((invitation) => invitation.played)

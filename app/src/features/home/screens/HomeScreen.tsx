@@ -5,7 +5,12 @@ import { MyAvatarLink, useMe, useResendConfirmation } from '@/features/account';
 import { useFriends } from '@/features/friend';
 import { badgeNews, useMyBadges } from '@/features/badge';
 import { rewardNews, useCardRewards } from '@/features/cosmetic';
-import { useMatchInvitations, useOpponentRequests, useScoreContests } from '@/features/match';
+import {
+  useMatchFollowUps,
+  useMatchInvitations,
+  useOpponentRequests,
+  useScoreContests,
+} from '@/features/match';
 import {
   CardPreview,
   ProgressPanel,
@@ -58,6 +63,7 @@ export function HomeScreen() {
   const challengesReceived = useChallenges().data?.received?.length ?? 0;
   const opponentRequests = useOpponentRequests().data?.length ?? 0;
   const scoreContests = useScoreContests().data?.length ?? 0;
+  const followUps = useMatchFollowUps().data;
   const teamInvitations = useTeamInvitations().data?.length ?? 0;
   const news = homeNews({
     leftToRate,
@@ -70,6 +76,8 @@ export function HomeScreen() {
     challengesReceived,
     opponentRequests,
     scoreContests,
+    scoresToConfirm: followUps?.scoresToConfirm,
+    statsToEnter: followUps?.statsToEnter,
     teamInvitations,
     friendRequests,
   });

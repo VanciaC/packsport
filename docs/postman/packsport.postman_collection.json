@@ -5099,6 +5099,46 @@
           }
         },
         {
+          "name": "Confirm a score (not the opponent team)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get('scoreContestMatchId')) { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/matches/{{scoreContestMatchId}}/score-confirmation",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "matches",
+                "{{scoreContestMatchId}}",
+                "score-confirmation"
+              ]
+            },
+            "description": "#349: against a confirmed team of the app, the score side A entered waits for that team's answer for 2 days: \"Score correct\" here, or a contest. Only a captain or a manager of that team answers. Alice created this match: `403`. For the team's captain: `200` (the score is final, `scoreAgreed` in \"Mes matchs\"), or `400` when no answer is waited for (none, contested, already answered or past the 2 days), `409` once validated. Until then the match is not validated, by hand or by the delay; \"Mes matchs\" gives `scoreAnswerBy`, `canConfirmScore` and `statsToEnter`."
+          }
+        },
+        {
           "name": "Accept the proposed score",
           "event": [
             {

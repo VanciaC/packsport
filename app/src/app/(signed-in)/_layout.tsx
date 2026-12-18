@@ -6,7 +6,12 @@ import { ActivityIndicator, View } from 'react-native';
 import { SideNavProfile, useAuth } from '@/features/account';
 import { badgeNews, useMyBadges } from '@/features/badge';
 import { useFriends } from '@/features/friend';
-import { useMatchInvitations, useOpponentRequests, useScoreContests } from '@/features/match';
+import {
+  useMatchFollowUps,
+  useMatchInvitations,
+  useOpponentRequests,
+  useScoreContests,
+} from '@/features/match';
 import { useCardNewsLabel, useLeftToRate } from '@/features/rating';
 import { useSport } from '@/features/sport';
 import { useChallenges, useTeamInvitations } from '@/features/team';
@@ -50,8 +55,12 @@ export default function SignedInLayout() {
   const friendRequests = useFriends(status === 'signedIn').data?.incoming?.length ?? 0;
   const teamInvitations = useTeamInvitations(status === 'signedIn').data?.length ?? 0;
   // What waits on the matches page, as "Du nouveau !" says: challenges to answer, match
-  // invitations, matches my team was declared the opponent of (#270), contested scores (#297).
+  // invitations, matches my team was declared the opponent of (#270), contested scores (#297),
+  // scores to confirm and stats to enter (#349).
+  const followUps = useMatchFollowUps(status === 'signedIn').data;
   const matchNews =
+    (followUps?.scoresToConfirm ?? 0) +
+    (followUps?.statsToEnter ?? 0) +
     (useChallenges(status === 'signedIn').data?.received?.length ?? 0) +
     (useMatchInvitations(status === 'signedIn').data?.length ?? 0) +
     (useOpponentRequests(status === 'signedIn').data?.length ?? 0) +

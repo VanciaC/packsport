@@ -2,7 +2,7 @@
  * Public API of the match feature: "Mes matchs", "Enregistrer un match" (#32, #33) and the
  * challenges between teams (US-53).
  */
-export { matchKeys, useMyMatches, type MyMatch } from './api/useMyMatches';
+export { matchKeys, useMatchFollowUps, useMyMatches, type MyMatch } from './api/useMyMatches';
 export { MatchCard } from './components/MatchCard';
 export { useMatchInvitations } from './api/useMatchInvitations';
 export { useOpponentRequests } from './api/useOpponentRequests';
