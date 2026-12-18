@@ -33,6 +33,7 @@ import {
   type Friend,
 } from '../api/useFriends';
 import { FriendActions, removalMessage } from '../components/FriendActions';
+import { FriendSuggestions } from '../components/FriendSuggestions';
 import { PersonRow } from '../components/PersonRow';
 import { useNowFriends } from '../components/useNowFriends';
 import { friendStatusOf, pickableFriends } from '../model/friends';
@@ -174,6 +175,9 @@ export function FriendsContent({
               }}
             </HandleLookup>
           </Panel>
+
+          {/* #358: the players met in matches, to add or look up. */}
+          <FriendSuggestions />
 
           <Panel
             title={`Mes amis (${all.length})`}

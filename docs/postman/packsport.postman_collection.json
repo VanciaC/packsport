@@ -1653,6 +1653,37 @@
           }
         },
         {
+          "name": "Friend suggestions (players met)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('most matches in common first', () => { const l = pm.response.json(); for (let i = 1; i < l.length; i++) pm.expect(l[i-1].together + l[i-1].against).to.be.at.least(l[i].together + l[i].against); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/friend-suggestions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "friend-suggestions"
+              ]
+            },
+            "description": "#358: the players with an account met in a match already played (`together`: same side, `against`: other side, `lastMet`), not friends yet and no request pending either way. The most matches in common first, the latest met on a tie; at most ten. Guests and deleted players are left out."
+          }
+        },
+        {
           "name": "Ask a player to be friends",
           "request": {
             "method": "PUT",
