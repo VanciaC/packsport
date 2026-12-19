@@ -2,6 +2,7 @@ import {
   currentSession,
   onSessionChange,
   refresh,
+  renewAccessToken,
   resetSessionForTests,
   startSession,
   validAccessToken,
@@ -108,4 +109,24 @@ test('keeps the session when the API cannot be reached', async () => {
   // Offline is not a logout: the next call tries again.
   expect(currentSession()?.refreshToken).toBe('refresh-1');
   expect(clearRefreshToken).not.toHaveBeenCalled();
+});
+
+test('uses the refresh token another tab stored, not the used one in memory', async () => {
+  const fetchMock = mockFetch({ ok: true, body: tokenResponse('access-3', 'refresh-3') });
+  await startSession(tokenResponse('access-1', 'refresh-1'), NOW);
+  // Another tab refreshed: refresh-1 is used, refresh-2 is stored.
+  jest.mocked(loadRefreshToken).mockResolvedValue('refresh-2');
+
+  await expect(validAccessToken(NOW + 900_000)).resolves.toBe('access-3');
+  expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ refreshToken: 'refresh-2' });
+});
+
+test('renews an access token the API refused although it looked valid', async () => {
+  const fetchMock = mockFetch({ ok: true, body: tokenResponse('access-2', 'refresh-2') });
+  await startSession(tokenResponse('access-1', 'refresh-1'), NOW);
+
+  await expect(renewAccessToken('access-1', NOW + 1_000)).resolves.toBe('access-2');
+  // Another call refused with access-1 gets access-2 without a second refresh.
+  await expect(renewAccessToken('access-1', NOW + 2_000)).resolves.toBe('access-2');
+  expect(fetchMock).toHaveBeenCalledTimes(1);
 });
