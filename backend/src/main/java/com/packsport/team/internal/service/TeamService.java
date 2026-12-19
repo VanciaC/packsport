@@ -9,6 +9,7 @@ import com.packsport.player.PlayerDirectory;
 import com.packsport.player.PlayerProfile;
 import com.packsport.sport.SportCatalog;
 import com.packsport.sport.UnknownSportException;
+import com.packsport.team.TeamNotice;
 import com.packsport.team.internal.model.Team;
 import com.packsport.team.internal.model.TeamColor;
 import com.packsport.team.internal.model.TeamInvitation;
@@ -16,6 +17,7 @@ import com.packsport.team.internal.model.TeamRole;
 import com.packsport.team.internal.repository.TeamInvitationRepository;
 import com.packsport.team.internal.repository.TeamInviteLinkRepository;
 import com.packsport.team.internal.repository.TeamRepository;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -41,13 +43,15 @@ public class TeamService {
     private final FriendDirectory friends;
     private final TeamTagGenerator tags;
     private final ImageLibrary images;
+    private final ApplicationEventPublisher events;
 
     /** With 32,768 tags per name, hitting this many taken tags in a row means something is wrong. */
     private static final int TAG_ATTEMPTS = 20;
 
     public TeamService(TeamRepository teams, TeamInvitationRepository invitations, TeamInviteLinkRepository links,
             SportCatalog sports, PlayerDirectory players, FriendDirectory friends, TeamTagGenerator tags,
-            ImageLibrary images) {
+            ImageLibrary images, ApplicationEventPublisher events) {
+        this.events = events;
         this.teams = teams;
         this.invitations = invitations;
         this.links = links;
@@ -344,8 +348,13 @@ public class TeamService {
             throw new IllegalArgumentException("The player is already in the team");
         }
         return invitations.findById(new TeamInvitation.Key(team.getId(), playerId))
-                .orElseGet(() -> invitations.save(
-                        new TeamInvitation(team.getId(), playerId, captainId, Instant.now())));
+                .orElseGet(() -> {
+                    TeamInvitation sent = invitations.save(
+                            new TeamInvitation(team.getId(), playerId, captainId, Instant.now()));
+                    // #382: heard once the transaction commits; inviting again sends nothing.
+                    events.publishEvent(new TeamNotice.Invited(team.getId(), team.getName(), playerId));
+                    return sent;
+                });
     }
 
     /**

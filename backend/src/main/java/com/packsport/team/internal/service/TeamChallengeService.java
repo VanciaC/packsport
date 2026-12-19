@@ -9,11 +9,14 @@ import com.packsport.player.PlayerProfile;
 import com.packsport.sport.SportCatalog;
 import com.packsport.sport.SportConfig;
 import com.packsport.sport.UnknownSportException;
+import com.packsport.team.TeamNotice;
 import com.packsport.team.internal.model.ChallengeClosedException;
 import com.packsport.team.internal.model.Team;
 import com.packsport.team.internal.model.TeamChallenge;
+import com.packsport.team.internal.model.TeamMember;
 import com.packsport.team.internal.repository.TeamChallengeRepository;
 import com.packsport.team.internal.repository.TeamRepository;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -48,10 +51,13 @@ public class TeamChallengeService {
     private final PlayerDirectory players;
     private final MatchScheduler matches;
     private final CenterDirectory centers;
+    private final ApplicationEventPublisher events;
 
     public TeamChallengeService(TeamChallengeRepository challenges, TeamRepository teams, SportCatalog sports,
-            PlayerDirectory players, MatchScheduler matches, CenterDirectory centers) {
+            PlayerDirectory players, MatchScheduler matches, CenterDirectory centers,
+            ApplicationEventPublisher events) {
         this.centers = centers;
+        this.events = events;
         this.challenges = challenges;
         this.teams = teams;
         this.sports = sports;
@@ -93,6 +99,10 @@ public class TeamChallengeService {
                 challenge.playAt(center.id(), center.label());
             }
             challenges.save(challenge);
+            // #382: every member of the challenged team sees it in "Mes matchs".
+            events.publishEvent(new TeamNotice.Challenged(challenge.getId(), team.getName(), opponent.getName(),
+                    opponent.getMembers().stream().map(TeamMember::getPlayerId)
+                            .filter(id -> !id.equals(command.sentBy())).toList()));
             return view(challenge, Map.of(team.getId(), team, opponent.getId(), opponent), Instant.now());
         });
     }

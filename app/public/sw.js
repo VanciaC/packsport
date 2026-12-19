@@ -113,6 +113,8 @@ self.addEventListener('push', (event) => {
       body: message.body,
       icon: PUSH_ICON,
       data: { url: message.url },
+      // #382: a push with the tag of one still shown replaces it, and rings again.
+      ...(message.tag ? { tag: message.tag, renotify: true } : {}),
     }),
   );
 });
@@ -129,6 +131,7 @@ function readPush(event) {
     title: typeof message.title === 'string' ? message.title : 'PackSport',
     body: typeof message.body === 'string' ? message.body : '',
     url: appPath(message.url),
+    tag: typeof message.tag === 'string' ? message.tag : null,
   };
 }
 

@@ -34,9 +34,11 @@ public class MatchInvitationService {
     private final MatchInvitationRepository invitations;
     private final FriendDirectory friends;
     private final PlayerDirectory players;
+    private final MatchNotices notices;
 
     public MatchInvitationService(MatchRepository matches, MatchInvitationRepository invitations,
-            FriendDirectory friends, PlayerDirectory players) {
+            FriendDirectory friends, PlayerDirectory players, MatchNotices notices) {
+        this.notices = notices;
         this.matches = matches;
         this.invitations = invitations;
         this.friends = friends;
@@ -107,7 +109,9 @@ public class MatchInvitationService {
         }
         // flush: the old row must be gone before the new one with the same key is inserted.
         invitations.flush();
-        return invitations.save(new MatchInvitation(matchId, playerId, side, inviterId, Instant.now()));
+        MatchInvitation sent = invitations.save(new MatchInvitation(matchId, playerId, side, inviterId, Instant.now()));
+        notices.invited(List.of(sent));
+        return sent;
     }
 
     /**

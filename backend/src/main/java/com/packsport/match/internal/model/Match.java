@@ -25,6 +25,7 @@ import java.util.Collections;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -32,6 +33,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.BiConsumer;
+import java.util.function.Function;
 
 /**
  * A match between two sides. The entity checks its own rules (each side has between
@@ -369,6 +371,28 @@ public class Match {
             return true;
         }
         return referent == null && createdBy.equals(playerId) && !(side == Side.B && isVerified());
+    }
+
+    /**
+     * #382: everyone {@link #manages(UUID, Side, Collection)} accepts for a side, as the pushes need
+     * them: its referent, the captain and managers of its team, else the creator.
+     *
+     * @param teamManagers the captain and managers of a team, by team id
+     */
+    public Set<UUID> managersOf(Side side, Function<UUID, Collection<UUID>> teamManagers) {
+        Set<UUID> managers = new LinkedHashSet<>();
+        UUID referent = referentId(side);
+        if (referent != null) {
+            managers.add(referent);
+        }
+        UUID team = representedTeam(side);
+        if (team != null) {
+            managers.addAll(teamManagers.apply(team));
+        }
+        if (referent == null && !(side == Side.B && isVerified())) {
+            managers.add(createdBy);
+        }
+        return managers;
     }
 
     /** {@link #manages(UUID, Side, Collection)} for a player who represents no team. */

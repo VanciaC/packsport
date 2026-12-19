@@ -44,10 +44,12 @@ public class MatchService {
     private final FriendDirectory friends;
     private final TeamRosters rosters;
     private final OpponentFallback opponentFallback;
+    private final MatchNotices notices;
 
     public MatchService(MatchRepository matches, SportCatalog sports, PlayerDirectory players,
             CenterDirectory centers, MatchInvitationRepository invitations, FriendDirectory friends,
-            TeamRosters rosters, OpponentFallback opponentFallback) {
+            TeamRosters rosters, OpponentFallback opponentFallback, MatchNotices notices) {
+        this.notices = notices;
         this.matches = matches;
         this.sports = sports;
         this.players = players;
@@ -103,7 +105,11 @@ public class MatchService {
         List<MatchInvitation> sent = new ArrayList<>();
         invitedA.forEach(id -> sent.add(new MatchInvitation(match.getId(), id, Side.A, creator, now)));
         invitedB.forEach(id -> sent.add(new MatchInvitation(match.getId(), id, Side.B, creator, now)));
-        return new RecordedMatch(match, invitations.saveAll(sent));
+        List<MatchInvitation> saved = invitations.saveAll(sent);
+        // #382: heard once the match is committed.
+        notices.invited(saved);
+        opponent.ifPresent(team -> notices.opponentDeclared(match, team));
+        return new RecordedMatch(match, saved);
     }
 
     /** #270: the team invited as the opponent, checked. */
@@ -265,6 +271,7 @@ public class MatchService {
             opponentFallback.settleIfExpired(match, now);
             match.recordScore(command.score(), command.enteredBy(), now, openInvitations(match, now),
                     rosters.managedBy(command.enteredBy()));
+            notices.scoreRecorded(match, command.enteredBy(), now);
             return match;
         });
     }
@@ -286,8 +293,10 @@ public class MatchService {
             SportRules rules = checkPlayerStats(match, playerId, command.stats());
             // The match checks the totals with the sport's rule before changing anything.
             // #349: the captain and managers of the side's team enter its stats too.
+            Instant now = Instant.now();
             match.recordPlayerStats(playerId, command.stats(), command.enteredBy(),
-                    rosters.managedBy(command.enteredBy()), Instant.now(), rules::validateStatTotals);
+                    rosters.managedBy(command.enteredBy()), now, rules::validateStatTotals);
+            notices.statsRecorded(match, playerId, now);
             return match;
         });
     }
@@ -306,6 +315,7 @@ public class MatchService {
         return matches.findById(matchId).map(match -> {
             checkPlayerStats(match, playerId, stats);
             match.declareStats(playerId, stats, Instant.now());
+            notices.statsDeclared(match, playerId);
             return match;
         });
     }
@@ -363,6 +373,7 @@ public class MatchService {
             Instant now = Instant.now();
             Collection<UUID> managed = rosters.managedBy(by);
             playerIds.forEach(playerId -> match.askStats(playerId, by, managed, now));
+            notices.statsAsked(match, playerIds);
             return match;
         });
     }

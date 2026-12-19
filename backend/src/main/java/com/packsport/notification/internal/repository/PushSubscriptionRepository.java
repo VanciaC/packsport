@@ -20,6 +20,10 @@ public interface PushSubscriptionRepository extends JpaRepository<PushSubscripti
     /** The player's devices, the most recently used first. */
     List<PushSubscription> findByPlayerIdOrderByLastUsedAtDesc(UUID playerId);
 
+    /** #382: the players with at least one device: the only ones the periodic check looks at. */
+    @Query("select distinct s.playerId from PushSubscription s")
+    List<UUID> findPlayerIds();
+
     /** The devices a push just reached, in one statement, outside any transaction of the caller. */
     @Transactional
     @Modifying
