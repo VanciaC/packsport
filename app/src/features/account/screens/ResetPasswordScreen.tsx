@@ -4,6 +4,8 @@ import { useState } from 'react';
 import { Button, Logo, Notice, Screen, TextField, Title } from '@/shared/ui';
 
 import { useResetPassword } from '../api/usePasswordReset';
+import { PasswordRules } from '../components/PasswordRules';
+import { passwordMissing } from '../model/signUp';
 
 /**
  * Opened from the reset email (US-02): /reset-password?token=... The API checks the
@@ -14,6 +16,8 @@ export function ResetPasswordScreen() {
   const [password, setPassword] = useState('');
   const [confirmation, setConfirmation] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
+  // #369: the rules missing turn red once the player tried to send.
+  const [tried, setTried] = useState(false);
   const reset = useResetPassword();
   const error = formError ?? reset.data ?? null;
   const done = reset.isSuccess && reset.data === null;
@@ -21,6 +25,12 @@ export function ResetPasswordScreen() {
   function submit() {
     if (!token) {
       setFormError('Ce lien est incomplet. Ouvre-le depuis l’email reçu.');
+      return;
+    }
+    setTried(true);
+    const missing = passwordMissing(password);
+    if (missing.length > 0) {
+      setFormError(`Ton mot de passe doit avoir ${missing.join(', ')}.`);
       return;
     }
     if (password !== confirmation) {
@@ -42,12 +52,12 @@ export function ResetPasswordScreen() {
         <>
           <TextField
             label="Nouveau mot de passe"
-            hint="8 à 64 caractères, avec une lettre, un chiffre et un caractère spécial."
             value={password}
             onChangeText={setPassword}
             secureTextEntry
             autoComplete="new-password"
           />
+          <PasswordRules password={password} strict={tried} />
           <TextField
             label="Confirme le mot de passe"
             value={confirmation}

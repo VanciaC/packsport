@@ -1,4 +1,10 @@
-import { confirmationProblem, passwordMissing, signUpProblem } from './signUp';
+import {
+  confirmationProblem,
+  passwordMissing,
+  passwordRules,
+  signUpErrors,
+  signUpProblem,
+} from './signUp';
 
 const valid = {
   email: 'zizou@example.test',
@@ -60,5 +66,48 @@ describe('signUpProblem', () => {
     expect(signUpProblem({ ...valid, confirmation: 'Zizou-1999' })).toBe(
       'Les deux mots de passe sont différents.',
     );
+  });
+});
+
+describe('passwordRules (#369)', () => {
+  test('the four rules, each ticked when met', () => {
+    expect(passwordRules('zizou1998')).toEqual([
+      { label: '8 caractères minimum', met: true },
+      { label: 'une lettre', met: true },
+      { label: 'un chiffre', met: true },
+      { label: 'un caractère spécial', met: false },
+    ]);
+  });
+
+  test('the maximum shows only once it is broken', () => {
+    expect(passwordRules(`a1!${'x'.repeat(62)}`).map((rule) => rule.label)).toContain(
+      '64 caractères maximum',
+    );
+    expect(passwordRules('Zizou-1998').map((rule) => rule.label)).not.toContain(
+      '64 caractères maximum',
+    );
+  });
+});
+
+describe('signUpErrors (#369)', () => {
+  test('nothing for a form that can be sent', () => {
+    expect(signUpErrors(valid)).toEqual({
+      email: null,
+      name: null,
+      password: null,
+      confirmation: null,
+    });
+  });
+
+  test('every field at fault at once, not only the first', () => {
+    expect(
+      signUpErrors({ ...valid, email: 'zizou', nickname: '', password: 'zizou', confirmation: '' }),
+    ).toEqual({
+      email: 'Indique une adresse email valide.',
+      name: 'Indique un pseudo ou ton nom.',
+      password:
+        'Ton mot de passe doit avoir 8 caractères minimum, un chiffre, un caractère spécial.',
+      confirmation: 'Confirme ton mot de passe.',
+    });
   });
 });
