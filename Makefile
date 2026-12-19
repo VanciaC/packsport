@@ -2,7 +2,7 @@
 # Each target is a plain shell command: read it to see what it does.
 
 .DEFAULT_GOAL := help
-.PHONY: help docker db mail storage stop db-reset psql api api-fresh test app app-install app-deps app-test api-client
+.PHONY: help docker db mail storage stop db-reset psql api api-fresh test app app-prod app-install app-deps app-test api-client
 
 # Run a command with the JDK of backend/pom.xml / the Node of app/.node-version, installed on the
 # first run when missing (SDKMAN, nvm): `make api` and `make app` work on a fresh machine.
@@ -67,6 +67,12 @@ app-deps:
 app: app-deps ## Run the player app on http://localhost:8081: open it in your browser (start the API with `make api` first)
 	@echo "Player app: open http://localhost:8081 once Metro has bundled (Ctrl+C to stop)"
 	cd app && BROWSER=none $(WITH_NODE) npm run web
+
+# The production build (#120): the service worker, so the installable app and the push
+# notifications, only runs there. No live reload: run it again after a change. Same port as `make
+# app`, the one the API accepts: stop that one first.
+app-prod: app-deps ## Build the player app as in production and serve it on http://localhost:8081, to try the PWA and the push notifications
+	cd app && $(WITH_NODE) sh -c 'npm run build:web && npm run serve:web'
 
 app-test: app-deps ## Lint, type check, format check and test the player app, like the CI
 	cd app && $(WITH_NODE) sh -c 'npm run lint && npm run typecheck && npm run format:check && npm test'
