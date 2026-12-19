@@ -39,6 +39,7 @@ import {
   type NewMatchForm,
   type SideDraft,
 } from '../model/newMatch';
+import { maskDate, maskTime } from '../model/dateTimeMask';
 
 const EMPTY: SideDraft = { players: [], guests: [] };
 
@@ -254,7 +255,8 @@ function Form({
                     label="Date"
                     hint="JJ/MM/AAAA"
                     value={form.date}
-                    onChangeText={(date) => set({ date })}
+                    onChangeText={(date) => set({ date: maskDate(date, form.date) })}
+                    maxLength={10}
                     inputMode="numeric"
                   />
                 </View>
@@ -263,7 +265,8 @@ function Form({
                     label="Heure"
                     hint="HH:MM"
                     value={form.time}
-                    onChangeText={(time) => set({ time })}
+                    onChangeText={(time) => set({ time: maskTime(time, form.time) })}
+                    maxLength={5}
                     inputMode="numeric"
                   />
                 </View>
