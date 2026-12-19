@@ -1,5 +1,6 @@
 package com.packsport.notification.internal.service;
 
+import com.packsport.notification.internal.repository.NewsDoneLog;
 import com.packsport.notification.internal.repository.PushDigestLog;
 import com.packsport.notification.internal.repository.PushSubscriptionRepository;
 import org.slf4j.Logger;
@@ -27,21 +28,25 @@ class PushDigestJob {
     private final PushSubscriptionRepository subscriptions;
     private final PushDigest digest;
     private final PushDigestLog digestLog;
+    private final NewsDoneLog newsDone;
 
     PushDigestJob(PushDispatcher dispatcher, PushSubscriptionRepository subscriptions, PushDigest digest,
-            PushDigestLog digestLog) {
+            PushDigestLog digestLog, NewsDoneLog newsDone) {
         this.dispatcher = dispatcher;
         this.subscriptions = subscriptions;
         this.digest = digest;
         this.digestLog = digestLog;
+        this.newsDone = newsDone;
     }
 
     @Scheduled(fixedDelayString = "${packsport.push.digest-every:PT5M}", initialDelayString = "PT2M")
     void run() {
+        Instant now = Instant.now();
+        // #394: the rows marked done name matches whose rating closed long ago.
+        newsDone.purge(now.minus(KEPT));
         if (!dispatcher.enabled()) {
             return;
         }
-        Instant now = Instant.now();
         for (UUID playerId : subscriptions.findPlayerIds()) {
             try {
                 digest.check(playerId, now);

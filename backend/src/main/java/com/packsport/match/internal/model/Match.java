@@ -22,6 +22,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -748,6 +749,17 @@ public class Match {
                 .distinct()
                 .filter(player -> sideOf(player).filter(side::equals).isPresent())
                 .count();
+    }
+
+    /**
+     * #394: when the latest declaration of the side's players came in; empty without one. A row
+     * marked done in a news panel comes back when a newer one arrives.
+     */
+    public Optional<Instant> latestDeclarationAt(Side side) {
+        return statDeclarations.stream()
+                .filter(declaration -> sideOf(declaration.getPlayerId()).filter(side::equals).isPresent())
+                .map(StatDeclaration::getDeclaredAt)
+                .max(Comparator.naturalOrder());
     }
 
     /**

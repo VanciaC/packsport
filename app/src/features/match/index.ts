@@ -3,6 +3,7 @@
  * challenges between teams (US-53).
  */
 export { matchKeys, useMatchFollowUps, useMyMatches, type MyMatch } from './api/useMyMatches';
+export { useSeeMatchNews } from './api/useMatchSheet';
 export { MatchCard } from './components/MatchCard';
 export { followUpCount, type FollowUps, type MatchRef } from './model/followUps';
 export { useMatchInvitations } from './api/useMatchInvitations';

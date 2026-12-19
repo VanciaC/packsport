@@ -1,11 +1,11 @@
-import { newsOf, type NewsItem } from './news';
+import { newsCount, newsOf, type NewsItem } from './news';
 
-const row = (key: string, pages: NewsItem['pages']): NewsItem => ({
+const row = (key: string, pages: NewsItem['pages'], badge = 0): NewsItem => ({
   key,
   icon: 'star',
   label: key,
   detail: '',
-  badge: 0,
+  badge,
   target: { pathname: '/' },
   pages,
 });
@@ -34,5 +34,18 @@ describe('newsOf (#392)', () => {
 
   it('is empty for a page with nothing new: no panel', () => {
     expect(newsOf(items, ['pack'])).toEqual([]);
+  });
+});
+
+describe('newsCount (#394)', () => {
+  it('counts each row once, or by its own count', () => {
+    const list = [
+      row('stats', ['matches']),
+      row('invitations', ['matches'], 3),
+      row('rate', ['rate'], 2),
+    ];
+    expect(newsCount(list, ['matches'])).toBe(4);
+    expect(newsCount(list, ['rate'])).toBe(2);
+    expect(newsCount(list, ['pack'])).toBe(0);
   });
 });

@@ -1,6 +1,7 @@
 package com.packsport.notification.internal.web;
 
 import com.packsport.account.CurrentPlayer;
+import com.packsport.notification.internal.service.NewsDoneService;
 import com.packsport.notification.internal.service.PushDispatcher;
 import com.packsport.notification.internal.service.PushSubscriptionService;
 import jakarta.validation.Valid;
@@ -18,22 +19,25 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.List;
 import java.util.UUID;
 
 /**
  * #380: the devices of the logged-in player that receive pushes, and the categories they want.
  * The app (#381) asks for the public key, subscribes the browser with it, then registers here
- * what the browser gave.
+ * what the browser gave. #394: the news rows marked done, which the periodic push skips too.
  */
 @RestController
 class MyPushController {
 
     private final PushSubscriptionService pushes;
     private final PushDispatcher dispatcher;
+    private final NewsDoneService newsDone;
 
-    MyPushController(PushSubscriptionService pushes, PushDispatcher dispatcher) {
+    MyPushController(PushSubscriptionService pushes, PushDispatcher dispatcher, NewsDoneService newsDone) {
         this.pushes = pushes;
         this.dispatcher = dispatcher;
+        this.newsDone = newsDone;
     }
 
     /** The server's VAPID public key, for {@code pushManager.subscribe}; 404 when it sends no push. */
@@ -84,12 +88,35 @@ class MyPushController {
         return ResponseEntity.ok(new PushTestResponse(dispatcher.sendTest(playerId)));
     }
 
+    /** #394: the keys of the news rows the player marked done, read by every panel and count. */
+    @GetMapping("/api/me/news/done")
+    NewsDoneResponse newsDone(@CurrentPlayer UUID playerId) {
+        return new NewsDoneResponse(newsDone.doneKeys(playerId));
+    }
+
+    /**
+     * #394: "Marquer comme fait" on a row that can wait: it leaves the panels and no reminder is
+     * pushed for it. 204, also when already marked; 400 for a key no row has.
+     */
+    @PostMapping("/api/me/news/done")
+    ResponseEntity<Void> markNewsDone(@CurrentPlayer UUID playerId, @RequestBody NewsDoneRequest body) {
+        newsDone.markDone(playerId, body.key());
+        return ResponseEntity.noContent().build();
+    }
+
     @ExceptionHandler(IllegalArgumentException.class)
     ProblemDetail handleInvalid(IllegalArgumentException ex) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, ex.getMessage());
     }
 
     record PublicKeyResponse(String publicKey) {
+    }
+
+    /** @param keys e.g. {@code rate:<match id>}, {@code declarations:<match id>:<epoch millis>} */
+    record NewsDoneResponse(List<String> keys) {
+    }
+
+    record NewsDoneRequest(String key) {
     }
 
     /** @param devices how many devices took the push */

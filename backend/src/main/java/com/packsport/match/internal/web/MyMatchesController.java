@@ -6,6 +6,7 @@ import com.packsport.match.TeamRosters;
 import com.packsport.account.CurrentPlayer;
 import com.packsport.match.internal.model.Match;
 import com.packsport.match.internal.model.MatchInvitation;
+import com.packsport.match.internal.model.StatRequest;
 import com.packsport.match.internal.service.MatchInvitationService;
 import com.packsport.match.internal.service.MatchService;
 import com.packsport.match.internal.service.ScoreContestService;
@@ -22,6 +23,7 @@ import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Stream;
@@ -113,8 +115,11 @@ class MyMatchesController {
      *                  players have no stats yet, while the stats are open (#373): "Saisis les stats de ton équipe"
      * @param declarationsToAnswer #350: the players of the sides the player manages who declared
      *                  their stats and wait for an answer, while the stats are open (#373)
+     * @param declarationsAt #394: when the latest of those declarations came in; null without one.
+     *                  It ends the key of the news row, so a new declaration shows it again
      * @param statsAsked #373: the player was asked for their stats and has not answered: "T'en as
      *                  mis combien ?"
+     * @param statsAskedAt #394: when they were asked; null when not asked. Ends the row's key too
      * @param statsCorrected #373: the manager corrected the stats the player declared, not seen yet
      * @param statsOpen #373: stats can be entered now, from the score to the end of the rating window
      * @param addedToSee someone else put the player in this match (a friend recording it, their
@@ -147,7 +152,9 @@ class MyMatchesController {
             boolean canConfirmScore,
             List<Side> statsToEnter,
             long declarationsToAnswer,
+            Instant declarationsAt,
             boolean statsAsked,
+            Instant statsAskedAt,
             boolean statsCorrected,
             boolean statsOpen,
             boolean addedToSee) {
@@ -177,7 +184,10 @@ class MyMatchesController {
                     match.isAwaitingScoreAnswer(now) && managedTeams.contains(match.teamId(Side.B)),
                     open ? canManage.stream().filter(side -> !match.hasStats(side)).toList() : List.of(),
                     open ? canManage.stream().mapToLong(match::declarationsWaiting).sum() : 0,
+                    open ? canManage.stream().map(match::latestDeclarationAt).flatMap(Optional::stream)
+                            .max(Comparator.naturalOrder()).orElse(null) : null,
                     open && match.statRequestOf(playerId).isPresent(),
+                    open ? match.statRequestOf(playerId).map(StatRequest::getAskedAt).orElse(null) : null,
                     match.statCorrectionOf(playerId).isPresent(),
                     open,
                     match.additionOf(playerId).isPresent());

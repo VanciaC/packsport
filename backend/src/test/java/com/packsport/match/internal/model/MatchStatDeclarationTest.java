@@ -48,6 +48,20 @@ class MatchStatDeclarationTest {
     }
 
     @Test
+    void theLatestDeclarationOfASideDatesItsNewsRow() {
+        match.recordScore(Score.of(3, 2), CREATOR, now);
+        assertThat(match.latestDeclarationAt(Side.B)).isEmpty();
+
+        match.declareStats(SIDE_B.get(1), Map.of("GOALS", 1), now);
+        match.declareStats(SIDE_B.get(2), Map.of("GOALS", 1), now.plusSeconds(60));
+        match.declareStats(SIDE_A.get(1), Map.of("GOALS", 1), now.plusSeconds(120));
+
+        // #394: a newer declaration gives the row a new key, so it comes back once marked done.
+        assertThat(match.latestDeclarationAt(Side.B)).contains(now.plusSeconds(60));
+        assertThat(match.latestDeclarationAt(Side.A)).contains(now.plusSeconds(120));
+    }
+
+    @Test
     void onlyTheManagerOfTheSideAnswers() {
         match.recordScore(Score.of(3, 2), CREATOR, now);
         UUID bob = SIDE_B.get(1);

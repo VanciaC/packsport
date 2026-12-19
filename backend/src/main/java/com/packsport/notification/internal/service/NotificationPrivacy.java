@@ -1,6 +1,7 @@
 package com.packsport.notification.internal.service;
 
 import com.packsport.notification.internal.model.PushCategory;
+import com.packsport.notification.internal.repository.NewsDoneLog;
 import com.packsport.player.PersonalDataSection;
 import com.packsport.player.PlayerDeleting;
 import org.springframework.context.event.EventListener;
@@ -20,15 +21,19 @@ import java.util.UUID;
 class NotificationPrivacy implements PersonalDataSection {
 
     private final PushSubscriptionService pushes;
+    private final NewsDoneLog newsDone;
 
-    NotificationPrivacy(PushSubscriptionService pushes) {
+    NotificationPrivacy(PushSubscriptionService pushes, NewsDoneLog newsDone) {
         this.pushes = pushes;
+        this.newsDone = newsDone;
     }
 
     @EventListener
     @Transactional
     public void onPlayerDeleting(PlayerDeleting event) {
         pushes.forget(event.playerId());
+        // #394: the news rows marked done.
+        newsDone.forget(event.playerId());
     }
 
     @Override

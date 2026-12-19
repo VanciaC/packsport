@@ -1,29 +1,62 @@
 import type { ReactNode } from 'react';
 
 import { useMe } from '@/features/account';
-import { badgeNews, useMyBadges } from '@/features/badge';
-import { rewardNews, useCardRewards } from '@/features/cosmetic';
-import { useFriends } from '@/features/friend';
+import { badgeNews, useMarkBadgesSeen, useMyBadges } from '@/features/badge';
+import { rewardNews, useCardRewards, useMarkCardRewardsSeen } from '@/features/cosmetic';
+import { useFriends, useMarkAcceptancesSeen } from '@/features/friend';
 import {
   useMatchFollowUps,
   useMatchInvitations,
   useOpponentRequests,
   useScoreContests,
+  useSeeMatchNews,
 } from '@/features/match';
-import { useCardNewsLabel, useLeftToRateByMatch } from '@/features/rating';
+import { useMarkNewsDone, useNewsDone } from '@/features/notification';
+import { useCardNewsLabel, useLeftToRateByMatch, useMarkCardSeen } from '@/features/rating';
 import { useChallenges, useTeamInvitations } from '@/features/team';
 import { DEFAULT_SPORT } from '@/shared/config';
-import { NewsContext } from '@/shared/ui';
+import { NewsContext, type News, type NewsItem } from '@/shared/ui';
 
+import { doneAction } from '../model/doneAction';
 import { homeNews, type NewsInput } from '../model/news';
 
 /**
  * Works out the news once for every page (#392): the signed-in layout wraps the tabs with it,
  * "Du nouveau !" on the home page shows all of it, and each main page its own rows. The queries
- * are the ones the tab bar's counts already read, so they cost no extra request.
+ * are the ones the tab bar's counts already read, so they cost no extra request. The tab bar
+ * counts from it too (#394), so a row marked done leaves the panels and the counts together.
  */
 export function NewsProvider({ children }: { children: ReactNode }) {
-  return <NewsContext.Provider value={useAllNews()}>{children}</NewsContext.Provider>;
+  const news: News = { items: useAllNews(), markDone: useMarkDone() };
+  return <NewsContext.Provider value={news}>{children}</NewsContext.Provider>;
+}
+
+/** #394: "Marquer comme fait", by what the row's key says. */
+function useMarkDone(): (item: NewsItem) => void {
+  const key = useMarkNewsDone();
+  const card = useMarkCardSeen(DEFAULT_SPORT);
+  const badges = useMarkBadgesSeen(DEFAULT_SPORT);
+  const rewards = useMarkCardRewardsSeen(DEFAULT_SPORT);
+  const accepted = useMarkAcceptancesSeen();
+  const match = useSeeMatchNews();
+  return (item) => {
+    if (!item.done) return;
+    const action = doneAction(item.done);
+    switch (action.kind) {
+      case 'key':
+        return key.mutate(action.key);
+      case 'card':
+        return card.mutate();
+      case 'badges':
+        return badges.mutate();
+      case 'rewards':
+        return rewards.mutate();
+      case 'friends-accepted':
+        return accepted.mutate();
+      case 'match':
+        return match.mutate({ matchId: action.matchId, what: action.what });
+    }
+  };
 }
 
 function useAllNews() {
@@ -52,6 +85,7 @@ function useAllNews() {
     playedAt,
   }));
   const followUps = useMatchFollowUps().data;
+  const done = useNewsDone();
   const teamInvitations = ids(
     (useTeamInvitations().data ?? []).map((invitation) => invitation.teamId),
   );
@@ -74,6 +108,7 @@ function useAllNews() {
     teamInvitations,
     friendRequests,
     acceptedFriends,
+    done,
   });
 }
 

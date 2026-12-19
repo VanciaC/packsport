@@ -1,4 +1,4 @@
-export { useMyBadges } from './api/useBadges';
+export { useMarkBadgesSeen, useMyBadges } from './api/useBadges';
 export { BadgeShowcase } from './components/BadgeShowcase';
 export { badgeNews, newBadges, TIER_LABELS, type Badge } from './model/badges';
 export { BadgesSection } from './screens/BadgesSection';
