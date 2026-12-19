@@ -9,36 +9,42 @@ import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 /** The words of the periodic pushes (#382), as "Du nouveau !" says them. */
 class DigestMessagesTest {
 
+    private static final UUID MATCH = UUID.fromString("00000000-0000-0000-0000-00000000000a");
+    private static final UUID OTHER = UUID.fromString("00000000-0000-0000-0000-00000000000b");
+
     @Test
     void teammatesToRateAgreeWithThem() {
-        Push two = DigestMessages.toRate(List.of(Sex.WOMAN, Sex.MAN));
-        Push her = DigestMessages.toRate(List.of(Sex.WOMAN));
+        Push two = DigestMessages.toRate(List.of(MATCH, OTHER), List.of(Sex.WOMAN, Sex.MAN));
+        Push her = DigestMessages.toRate(List.of(MATCH), List.of(Sex.WOMAN));
 
         assertThat(two.category()).isEqualTo(PushCategory.RATINGS);
         assertThat(two.message().title()).isEqualTo("Tes coéquipiers t’attendent");
         assertThat(two.message().body()).isEqualTo("2 joueurs attendent ta note");
-        assertThat(two.message().url()).isEqualTo("/rate");
+        assertThat(two.message().url()).as("two matches: the list").isEqualTo("/rate");
+        assertThat(her.message().url()).as("#393: one match opens at it").isEqualTo("/rate?match=" + MATCH);
         assertThat(her.message().title()).isEqualTo("Tes coéquipières t’attendent");
         assertThat(her.message().body()).isEqualTo("1 joueuse attend ta note");
-        assertThat(DigestMessages.toRate(Arrays.asList(Sex.WOMAN, null)).message().body())
+        assertThat(DigestMessages.toRate(List.of(MATCH), Arrays.asList(Sex.WOMAN, null)).message().body())
                 .isEqualTo("2 joueurs attendent ta note");
     }
 
     @Test
     void theReminderSaysTimeIsShort() {
-        Push reminder = DigestMessages.reminder(List.of(Sex.MAN, Sex.MAN, Sex.MAN));
+        Push reminder = DigestMessages.reminder(List.of(MATCH), List.of(Sex.MAN, Sex.MAN, Sex.MAN));
 
         assertThat(reminder.category()).isEqualTo(PushCategory.RATINGS);
         assertThat(reminder.message().title()).isEqualTo("Le vote ferme bientôt");
         assertThat(reminder.message().body()).isEqualTo("Plus que quelques heures : 3 joueurs attendent ta note");
         assertThat(reminder.message().tag()).as("replaces the push of the opening")
-                .isEqualTo(DigestMessages.toRate(List.of(Sex.MAN)).message().tag());
+                .isEqualTo(DigestMessages.toRate(List.of(MATCH), List.of(Sex.MAN)).message().tag());
+        assertThat(reminder.message().url()).isEqualTo("/rate?match=" + MATCH);
     }
 
     @Test

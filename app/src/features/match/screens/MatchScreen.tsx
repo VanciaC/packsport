@@ -7,6 +7,7 @@ import { useSport } from '@/features/sport';
 import { TeamRatingPanel } from '@/features/team';
 import { apiUrl, DEFAULT_SPORT } from '@/shared/config';
 import { agreeAll } from '@/shared/grammar';
+import { anchors } from '@/shared/links';
 import { useTheme } from '@/shared/theme';
 import {
   Avatar,
@@ -399,6 +400,17 @@ function Sheet({
     />
   );
 
+  // #393: the first declared stats to answer on the page, in its order, also answer a link
+  // that does not know whose ("Des stats à valider" on the home page).
+  const firstDeclared = [leftKey, rightKey]
+    .filter((side) => manages.has(side) && statsOpen && savedScore !== null)
+    .flatMap((side) => (side === 'A' ? match.sideA : match.sideB)?.players ?? [])
+    .map((player) => player.id ?? '')
+    .find(
+      (playerId) =>
+        !correcting.has(playerId) &&
+        declarations.some((declared) => declared.playerId === playerId),
+    );
   const statsOf = (side: Side) => {
     const view = side === 'A' ? match.sideA : match.sideB;
     const managed = manages.has(side) && statsOpen;
@@ -436,229 +448,247 @@ function Sheet({
         .catch(() => null);
     };
     return (
-      <Panel
-        key={side}
-        dense
-        title={sideLabel(view?.name, side)}
-        hint={
-          scored === null
-            ? 'Stats après le score.'
-            : editable
-              ? 'Mets ce que tu sais. Pour le reste, demande aux joueurs.'
-              : `${sideGoals(lines, side)} / ${scored} buts répartis`
-        }
-      >
-        {cardsOf?.(
-          view?.players ?? [],
-          [...(match.sideA?.players ?? []), ...(match.sideB?.players ?? [])],
-          sideLabel(view?.name, side),
-        )}
-        <View className={editable ? 'gap-2' : 'gap-1'}>
-          {/* #294: while entering, what is left to share out of the side's goals. */}
-          {editable && scored !== null ? (
-            <StatBudget
-              budget={statBudget(lines, side, scored)}
-              labelOf={(code) =>
-                statLabel(code, statCodes.find((stat) => stat.code === code)?.name)
-              }
-              selected={wide ? undefined : phoneStat?.code}
-              onSelect={wide || statCodes.length < 2 ? undefined : setPickedStat}
-            />
-          ) : null}
-          {/* The stats' names once, above the rows (#45), not repeated on each player. While
-              entering, each counter carries its own name instead (#294). */}
-          {editable ? null : (
-            <View className="flex-row items-center gap-2 px-2">
-              <View className="min-w-0 flex-1" />
-              {statCodes.map(({ code, name }) => (
-                <View key={code} className={STAT_COLUMN}>
-                  <Text className="font-body-bold text-[9px] uppercase tracking-widest text-ink-muted">
-                    {statLabel(code, name)}
-                  </Text>
-                </View>
-              ))}
-            </View>
+      // #393: "Saisis les stats de ton équipe" opens the page at the side's sheet.
+      <ScrollAnchor key={side} id={anchors.stats(side)}>
+        <Panel
+          dense
+          title={sideLabel(view?.name, side)}
+          hint={
+            scored === null
+              ? 'Stats après le score.'
+              : editable
+                ? 'Mets ce que tu sais. Pour le reste, demande aux joueurs.'
+                : `${sideGoals(lines, side)} / ${scored} buts répartis`
+          }
+        >
+          {cardsOf?.(
+            view?.players ?? [],
+            [...(match.sideA?.players ?? []), ...(match.sideB?.players ?? [])],
+            sideLabel(view?.name, side),
           )}
-          {(view?.players ?? []).map((player) => {
-            const playerId = player.id ?? '';
-            const line = lines.find((candidate) => candidate.playerId === playerId);
-            const state = stateOf(playerId);
-            const declared = declarations.find((candidate) => candidate.playerId === playerId);
-            // #373: an answer to validate or correct takes the place of the counters.
-            const answering = editable && state === 'declared' && declared !== undefined;
-            const fit =
-              answering && scored !== null
-                ? declarationFit(declared.stats, lines, playerId, side, scored)
+          <View className={editable ? 'gap-2' : 'gap-1'}>
+            {/* #294: while entering, what is left to share out of the side's goals. */}
+            {editable && scored !== null ? (
+              <StatBudget
+                budget={statBudget(lines, side, scored)}
+                labelOf={(code) =>
+                  statLabel(code, statCodes.find((stat) => stat.code === code)?.name)
+                }
+                selected={wide ? undefined : phoneStat?.code}
+                onSelect={wide || statCodes.length < 2 ? undefined : setPickedStat}
+              />
+            ) : null}
+            {/* The stats' names once, above the rows (#45), not repeated on each player. While
+              entering, each counter carries its own name instead (#294). */}
+            {editable ? null : (
+              <View className="flex-row items-center gap-2 px-2">
+                <View className="min-w-0 flex-1" />
+                {statCodes.map(({ code, name }) => (
+                  <View key={code} className={STAT_COLUMN}>
+                    <Text className="font-body-bold text-[9px] uppercase tracking-widest text-ink-muted">
+                      {statLabel(code, name)}
+                    </Text>
+                  </View>
+                ))}
+              </View>
+            )}
+            {(view?.players ?? []).map((player) => {
+              const playerId = player.id ?? '';
+              const line = lines.find((candidate) => candidate.playerId === playerId);
+              const state = stateOf(playerId);
+              const declared = declarations.find((candidate) => candidate.playerId === playerId);
+              // #373: an answer to validate or correct takes the place of the counters.
+              const answering = editable && state === 'declared' && declared !== undefined;
+              const fit =
+                answering && scored !== null
+                  ? declarationFit(declared.stats, lines, playerId, side, scored)
+                  : null;
+              const status = editable
+                ? rowStatus(state, {
+                    name: player.displayName ?? '',
+                    guest: player.guest === true && !player.deleted,
+                    enteredByMe:
+                      !savedStats[playerId] ||
+                      stored.playerStats?.find((saved) => saved.playerId === playerId)
+                        ?.enteredBy === myId,
+                  })
                 : null;
-            const status = editable
-              ? rowStatus(state, {
-                  name: player.displayName ?? '',
-                  guest: player.guest === true && !player.deleted,
-                  enteredByMe:
-                    !savedStats[playerId] ||
-                    stored.playerStats?.find((saved) => saved.playerId === playerId)?.enteredBy ===
-                      myId,
-                })
-              : null;
-            const forgettable = editable && (state === 'empty' || state === 'asked');
-            return (
-              <View
-                key={player.id}
-                className={`rounded-lg border bg-canvas ${
-                  answering ? (fit?.over ? 'border-danger' : 'border-brand') : 'border-line'
-                } ${
-                  editable && (wide || answering || status)
-                    ? 'gap-2 p-2'
-                    : 'flex-row items-center gap-2 px-2 py-1'
-                }`}
-              >
-                <View className={`flex-row items-center gap-2 ${editable ? '' : 'min-w-0 flex-1'}`}>
-                  <PlayerLink
-                    playerId={player.guest ? null : player.id}
-                    name={player.displayName ?? ''}
-                    className="min-w-0 flex-1"
+              const forgettable = editable && (state === 'empty' || state === 'asked');
+              const row = (
+                <View
+                  key={player.id}
+                  className={`rounded-lg border bg-canvas ${
+                    answering ? (fit?.over ? 'border-danger' : 'border-brand') : 'border-line'
+                  } ${
+                    editable && (wide || answering || status)
+                      ? 'gap-2 p-2'
+                      : 'flex-row items-center gap-2 px-2 py-1'
+                  }`}
+                >
+                  <View
+                    className={`flex-row items-center gap-2 ${editable ? '' : 'min-w-0 flex-1'}`}
                   >
-                    <View className="min-w-0 flex-1 flex-row items-center gap-2">
-                      <Avatar
-                        name={player.displayName ?? '?'}
-                        photoUri={apiUrl(player.photoUrl)}
-                        size={26}
-                      />
-                      {editable ? (
-                        // #373: where the player stands under their name ("invité" included),
-                        // which keeps the room it needs next to a phone's counter (#344).
-                        <View className="min-w-0 flex-1">
-                          <Text numberOfLines={1} className="font-body-semibold text-sm text-ink">
-                            {player.displayName}
-                          </Text>
+                    <PlayerLink
+                      playerId={player.guest ? null : player.id}
+                      name={player.displayName ?? ''}
+                      className="min-w-0 flex-1"
+                    >
+                      <View className="min-w-0 flex-1 flex-row items-center gap-2">
+                        <Avatar
+                          name={player.displayName ?? '?'}
+                          photoUri={apiUrl(player.photoUrl)}
+                          size={26}
+                        />
+                        {editable ? (
+                          // #373: where the player stands under their name ("invité" included),
+                          // which keeps the room it needs next to a phone's counter (#344).
+                          <View className="min-w-0 flex-1">
+                            <Text numberOfLines={1} className="font-body-semibold text-sm text-ink">
+                              {player.displayName}
+                            </Text>
+                            <Text
+                              numberOfLines={1}
+                              className={`font-body-semibold text-xs ${
+                                state === 'declared' ? 'text-ink' : 'text-ink-muted'
+                              }`}
+                            >
+                              {status}
+                            </Text>
+                          </View>
+                        ) : (
                           <Text
                             numberOfLines={1}
-                            className={`font-body-semibold text-xs ${
-                              state === 'declared' ? 'text-ink' : 'text-ink-muted'
-                            }`}
+                            className="min-w-0 flex-1 font-body-semibold text-sm text-ink"
                           >
-                            {status}
+                            {player.displayName}
+                            {/* US-06: "Joueur supprimé" says it all, no "invité" after it. */}
+                            {player.guest && !player.deleted ? (
+                              <Text className="text-ink-muted"> · invité</Text>
+                            ) : null}
+                          </Text>
+                        )}
+                      </View>
+                    </PlayerLink>
+                    {/* #373: a player with the app is asked for their own stats. */}
+                    {editable && askable.some((candidate) => candidate.id === playerId) ? (
+                      <Button
+                        label="Lui demander"
+                        icon="send"
+                        size="sm"
+                        accessibilityLabel={`Demander ses stats à ${player.displayName ?? ''}`}
+                        loading={ask.isPending && statsSide === side}
+                        onPress={() => askPlayers([playerId])}
+                      />
+                    ) : null}
+                    {editable && !wide && !answering ? (
+                      // #344: on a phone, the stat picked above, one counter a finger can press.
+                      phoneStat ? (
+                        <Stepper
+                          label={`${statLabel(phoneStat.code, phoneStat.name)} de ${player.displayName ?? ''}`}
+                          value={line?.stats[phoneStat.code] ?? null}
+                          onChange={(value) => setStat(player.id ?? '', phoneStat.code, value)}
+                          max={statMax(phoneStat.code, lines, player.id ?? '', scored ?? 0)}
+                          size="touch"
+                        />
+                      ) : null
+                    ) : null}
+                  </View>
+                  {answering && fit ? (
+                    <DeclaredAnswer
+                      matchId={match.id!}
+                      playerId={playerId}
+                      name={player.displayName ?? ''}
+                      declared={declared.stats}
+                      overText={fit.overText}
+                      onCorrect={() => correct(playerId, fit.fitted)}
+                    />
+                  ) : editable && wide ? (
+                    // #294: one labelled tile per stat, side by side under the name.
+                    <View className="flex-row gap-2">
+                      {statCodes.map(({ code, name }) => (
+                        <StatCounter
+                          key={code}
+                          code={code}
+                          label={statShortLabel(code, name)}
+                          player={player.displayName ?? ''}
+                          value={line?.stats[code] ?? null}
+                          onChange={(value) => setStat(player.id ?? '', code, value)}
+                          max={statMax(code, lines, player.id ?? '', scored ?? 0)}
+                        />
+                      ))}
+                    </View>
+                  ) : editable ? null : (
+                    <View className="flex-row items-center gap-2">
+                      {statCodes.map(({ code }) => (
+                        <View key={code} className={STAT_COLUMN}>
+                          <Text className="font-display text-xl text-ink">
+                            {savedStats[player.id ?? '']?.[code] ?? '–'}
                           </Text>
                         </View>
-                      ) : (
-                        <Text
-                          numberOfLines={1}
-                          className="min-w-0 flex-1 font-body-semibold text-sm text-ink"
-                        >
-                          {player.displayName}
-                          {/* US-06: "Joueur supprimé" says it all, no "invité" after it. */}
-                          {player.guest && !player.deleted ? (
-                            <Text className="text-ink-muted"> · invité</Text>
-                          ) : null}
-                        </Text>
-                      )}
+                      ))}
                     </View>
-                  </PlayerLink>
-                  {/* #373: a player with the app is asked for their own stats. */}
-                  {editable && askable.some((candidate) => candidate.id === playerId) ? (
+                  )}
+                  {forgettable ? (
                     <Button
-                      label="Lui demander"
-                      icon="send"
+                      label="Je sais plus"
+                      variant="secondary"
                       size="sm"
-                      accessibilityLabel={`Demander ses stats à ${player.displayName ?? ''}`}
-                      loading={ask.isPending && statsSide === side}
-                      onPress={() => askPlayers([playerId])}
+                      accessibilityLabel={`Je sais plus pour ${player.displayName ?? ''}`}
+                      onPress={() => forget(playerId)}
                     />
                   ) : null}
-                  {editable && !wide && !answering ? (
-                    // #344: on a phone, the stat picked above, one counter a finger can press.
-                    phoneStat ? (
-                      <Stepper
-                        label={`${statLabel(phoneStat.code, phoneStat.name)} de ${player.displayName ?? ''}`}
-                        value={line?.stats[phoneStat.code] ?? null}
-                        onChange={(value) => setStat(player.id ?? '', phoneStat.code, value)}
-                        max={statMax(phoneStat.code, lines, player.id ?? '', scored ?? 0)}
-                        size="touch"
-                      />
-                    ) : null
-                  ) : null}
                 </View>
-                {answering && fit ? (
-                  <DeclaredAnswer
-                    matchId={match.id!}
-                    playerId={playerId}
-                    name={player.displayName ?? ''}
-                    declared={declared.stats}
-                    overText={fit.overText}
-                    onCorrect={() => correct(playerId, fit.fitted)}
-                  />
-                ) : editable && wide ? (
-                  // #294: one labelled tile per stat, side by side under the name.
-                  <View className="flex-row gap-2">
-                    {statCodes.map(({ code, name }) => (
-                      <StatCounter
-                        key={code}
-                        code={code}
-                        label={statShortLabel(code, name)}
-                        player={player.displayName ?? ''}
-                        value={line?.stats[code] ?? null}
-                        onChange={(value) => setStat(player.id ?? '', code, value)}
-                        max={statMax(code, lines, player.id ?? '', scored ?? 0)}
-                      />
-                    ))}
-                  </View>
-                ) : editable ? null : (
-                  <View className="flex-row items-center gap-2">
-                    {statCodes.map(({ code }) => (
-                      <View key={code} className={STAT_COLUMN}>
-                        <Text className="font-display text-xl text-ink">
-                          {savedStats[player.id ?? '']?.[code] ?? '–'}
-                        </Text>
-                      </View>
-                    ))}
-                  </View>
-                )}
-                {forgettable ? (
-                  <Button
-                    label="Je sais plus"
-                    variant="secondary"
-                    size="sm"
-                    accessibilityLabel={`Je sais plus pour ${player.displayName ?? ''}`}
-                    onPress={() => forget(playerId)}
-                  />
-                ) : null}
-              </View>
-            );
-          })}
-        </View>
-        {managed && savedScore && askable.length > 1 ? (
-          <Button
-            label={`Demander aux ${askable.length} joueurs restants`}
-            icon="send"
-            variant="secondary"
-            loading={ask.isPending && statsSide === side}
-            onPress={() => askPlayers(askable.map((player) => player.id ?? ''))}
-          />
-        ) : null}
-        {managed && savedScore ? (
-          // What is wrong (or a short hint) and the button on one line.
-          <View className="gap-2">
-            {recordStats.data && statsSide === side ? (
-              <Notice tone="error" message={recordStats.data} />
-            ) : null}
-            {ask.data && statsSide === side ? <Notice tone="error" message={ask.data} /> : null}
-            <View className="flex-row flex-wrap items-center justify-between gap-3">
-              <Text
-                className={`min-w-[160px] flex-1 font-body text-xs ${problem ? 'text-danger' : 'text-ink-muted'}`}
-              >
-                {problem ?? 'Remplis ceux que tu connais : « – » veut dire inconnu, compté 0.'}
-              </Text>
-              <Button
-                label="Enregistrer les stats"
-                size="sm"
-                onPress={() => saveStats(side)}
-                loading={recordStats.isPending && statsSide === side}
-                disabled={problem !== null || changes.length === 0}
-              />
-            </View>
+              );
+              if (!answering) return row;
+              // #393: a push or a row about this answer opens the page at it.
+              return (
+                <ScrollAnchor
+                  key={player.id}
+                  id={
+                    playerId === firstDeclared
+                      ? [anchors.declaration(playerId), anchors.firstDeclaration]
+                      : anchors.declaration(playerId)
+                  }
+                >
+                  {row}
+                </ScrollAnchor>
+              );
+            })}
           </View>
-        ) : null}
-      </Panel>
+          {managed && savedScore && askable.length > 1 ? (
+            <Button
+              label={`Demander aux ${askable.length} joueurs restants`}
+              icon="send"
+              variant="secondary"
+              loading={ask.isPending && statsSide === side}
+              onPress={() => askPlayers(askable.map((player) => player.id ?? ''))}
+            />
+          ) : null}
+          {managed && savedScore ? (
+            // What is wrong (or a short hint) and the button on one line.
+            <View className="gap-2">
+              {recordStats.data && statsSide === side ? (
+                <Notice tone="error" message={recordStats.data} />
+              ) : null}
+              {ask.data && statsSide === side ? <Notice tone="error" message={ask.data} /> : null}
+              <View className="flex-row flex-wrap items-center justify-between gap-3">
+                <Text
+                  className={`min-w-[160px] flex-1 font-body text-xs ${problem ? 'text-danger' : 'text-ink-muted'}`}
+                >
+                  {problem ?? 'Remplis ceux que tu connais : « – » veut dire inconnu, compté 0.'}
+                </Text>
+                <Button
+                  label="Enregistrer les stats"
+                  size="sm"
+                  onPress={() => saveStats(side)}
+                  loading={recordStats.isPending && statsSide === side}
+                  disabled={problem !== null || changes.length === 0}
+                />
+              </View>
+            </View>
+          ) : null}
+        </Panel>
+      </ScrollAnchor>
     );
   };
 
@@ -713,12 +743,17 @@ function Sheet({
       </PageHeader>
       {creatorActions}
       {toast}
-      {board}
-      {/* Under the board, where the score and the stats are entered (#45). */}
-      {/* #270: the opponent team picked by its code, or why the match is not verified. */}
-      <OpponentNote match={stored} />
-      {/* #297: contesting the score, answering, or waiting for the other team. */}
-      <ScoreContestNote match={match} />
+      {/* #393: a score to confirm or contested opens the page here, its answer under it. */}
+      <ScrollAnchor id={anchors.score}>
+        <View className={wide ? 'gap-6' : 'gap-5'}>
+          {board}
+          {/* Under the board, where the score and the stats are entered (#45). */}
+          {/* #270: the opponent team picked by its code, or why the match is not verified. */}
+          <OpponentNote match={stored} />
+          {/* #297: contesting the score, answering, or waiting for the other team. */}
+          <ScoreContestNote match={match} />
+        </View>
+      </ScrollAnchor>
       {upcoming || contested ? null : (
         <ValidationNote
           stage={locked ? 'validated' : match.scoreAgreed ? 'agreed' : 'open'}
@@ -736,7 +771,7 @@ function Sheet({
       ) : null}
       {/* #350, #373: a player who does not manage their side gives their own stats. */}
       {myId && match.mySide && !manages.has(match.mySide) && savedScore && statsOpen ? (
-        <ScrollAnchor id="my-stats">
+        <ScrollAnchor id={anchors.myStats}>
           <MyStatsAnswer
             key={JSON.stringify(myDeclaration ?? savedStats[myId] ?? null)}
             matchId={match.id!}

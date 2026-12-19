@@ -28,8 +28,18 @@ const HIGHLIGHT_MS = 1600;
 /**
  * A section a link can open the page at (#232), e.g. the friend requests: `Screen` scrolls it to
  * the top and outlines it in yellow for a moment, so the eye finds what the link was about.
+ * Several ids: the same place under several names (#393), e.g. a player's declared stats that
+ * are also the first ones of the page.
  */
-export function ScrollAnchor({ id, children }: { id: string; children: ReactNode }) {
+export function ScrollAnchor({
+  id,
+  children,
+}: {
+  id: string | readonly string[];
+  children: ReactNode;
+}) {
+  // A string, so a list written inline does not register again on every render.
+  const key = typeof id === 'string' ? id : id.join('\n');
   const registry = useContext(AnchorContext);
   const reduced = useReducedMotion();
   const ref = useRef<ComponentRef<typeof View>>(null);
@@ -37,12 +47,13 @@ export function ScrollAnchor({ id, children }: { id: string; children: ReactNode
   const highlighted = registry?.highlighted;
 
   useEffect(() => {
-    registry?.register(id, ref.current);
-    return () => registry?.register(id, null);
-  }, [id, registry]);
+    const ids = key.split('\n');
+    ids.forEach((one) => registry?.register(one, ref.current));
+    return () => ids.forEach((one) => registry?.register(one, null));
+  }, [key, registry]);
 
   useEffect(() => {
-    if (!highlighted || highlighted.id !== id) return;
+    if (!highlighted || !key.split('\n').includes(highlighted.id)) return;
     glow.setValue(1);
     const fade = Animated.timing(glow, {
       toValue: 0,
@@ -52,10 +63,14 @@ export function ScrollAnchor({ id, children }: { id: string; children: ReactNode
     });
     fade.start();
     return () => fade.stop();
-  }, [highlighted, id, glow, reduced]);
+  }, [highlighted, key, glow, reduced]);
 
   return (
-    <View ref={ref} onLayout={() => registry?.laidOut(id)} collapsable={false}>
+    <View
+      ref={ref}
+      onLayout={() => key.split('\n').forEach((one) => registry?.laidOut(one))}
+      collapsable={false}
+    >
       {children}
       <Animated.View
         pointerEvents="none"

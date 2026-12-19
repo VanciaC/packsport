@@ -34,7 +34,8 @@ class NoticeMessagesTest {
         assertThat(push.category()).isEqualTo(PushCategory.MATCHES);
         assertThat(push.message().title()).isEqualTo("Invitée à un match");
         assertThat(push.message().body()).isEqualTo("Léa t’invite à un match");
-        assertThat(push.message().url()).isEqualTo("/matches?focus=match-invitations");
+        assertThat(push.message().url()).isEqualTo("/matches?focus=match-invitation-" + MATCH);
+        assertThat(push.message().tag()).as("one per match: none replaces another").isEqualTo("match-invitation:" + MATCH);
         assertThat(match(new MatchNotice.Invited(MATCH, LEA, HUGO), ME).message().title())
                 .isEqualTo("Invité à un match");
         assertThat(match(new MatchNotice.Invited(MATCH, LEA, HUGO), new Person("X", null)).message().title())
@@ -57,17 +58,22 @@ class NoticeMessagesTest {
     }
 
     @Test
-    void theMatchFollowUpsOpenMesMatchsAtTheirSection() {
+    void theMatchFollowUpsOpenTheExactPlace() {
         assertThat(match(new MatchNotice.OpponentDeclared(MATCH, "FC Boulot", List.of(HUGO)), ME).message())
                 .extracting(PushMessage::title, PushMessage::body, PushMessage::url)
                 .containsExactly("Un match à confirmer", "FC Boulot a été déclarée adversaire : qui a joué ?",
-                        "/matches?focus=opponent-requests");
-        assertThat(match(new MatchNotice.ScoreToConfirm(MATCH, List.of(HUGO)), ME).message().url())
-                .isEqualTo("/matches?focus=follow-ups");
-        assertThat(match(new MatchNotice.ScoreContested(MATCH, List.of(HUGO)), ME).message().url())
-                .isEqualTo("/matches?focus=score-contests");
+                        "/matches?focus=opponent-request-" + MATCH);
+        assertThat(match(new MatchNotice.ScoreToConfirm(MATCH, List.of(HUGO)), ME).message())
+                .extracting(PushMessage::url, PushMessage::tag)
+                .containsExactly("/match?id=" + MATCH + "&focus=score", "score:" + MATCH);
+        assertThat(match(new MatchNotice.ScoreContested(MATCH, List.of(HUGO)), ME).message())
+                .as("replaces the score to confirm of the same match")
+                .extracting(PushMessage::url, PushMessage::tag)
+                .containsExactly("/match?id=" + MATCH + "&focus=score", "score:" + MATCH);
         Push declared = match(new MatchNotice.StatsDeclared(MATCH, LEA, List.of(HUGO)), ME);
         assertThat(declared.message().body()).startsWith("Léa a déclaré ses stats");
+        assertThat(declared.message().url()).isEqualTo("/match?id=" + MATCH + "&focus=declaration-" + LEA);
+        assertThat(declared.message().tag()).isEqualTo("declaration:" + MATCH + ":" + LEA);
         assertThat(declared.category()).isEqualTo(PushCategory.MATCHES);
     }
 
@@ -85,17 +91,19 @@ class NoticeMessagesTest {
 
     @Test
     void teamInvitationsAndChallenges() {
-        Push invited = NoticeMessages.of(new TeamNotice.Invited(UUID.randomUUID(), "Les Bleus", HUGO), HER);
+        UUID team = UUID.randomUUID();
+        UUID challenge = UUID.randomUUID();
+        Push invited = NoticeMessages.of(new TeamNotice.Invited(team, "Les Bleus", HUGO), HER);
         Push challenged = NoticeMessages.of(
-                new TeamNotice.Challenged(UUID.randomUUID(), "FC Boulot", "Les Bleus", List.of(HUGO)), ME);
+                new TeamNotice.Challenged(challenge, "FC Boulot", "Les Bleus", List.of(HUGO)), ME);
 
         assertThat(invited.category()).isEqualTo(PushCategory.FRIENDS_AND_TEAMS);
         assertThat(invited.message().title()).isEqualTo("Invitée dans une équipe");
         assertThat(invited.message().body()).isEqualTo("Les Bleus t’invite à la rejoindre");
-        assertThat(invited.message().url()).isEqualTo("/teams?focus=team-invitations");
+        assertThat(invited.message().url()).isEqualTo("/teams?focus=team-invitation-" + team);
         assertThat(challenged.category()).as("a challenge leads to a match").isEqualTo(PushCategory.MATCHES);
         assertThat(challenged.message().body()).isEqualTo("FC Boulot défie Les Bleus");
-        assertThat(challenged.message().url()).isEqualTo("/matches?focus=challenges");
+        assertThat(challenged.message().url()).isEqualTo("/matches?focus=challenge-" + challenge);
     }
 
     @Test
@@ -105,7 +113,8 @@ class NoticeMessagesTest {
         assertThat(request.category()).isEqualTo(PushCategory.FRIENDS_AND_TEAMS);
         assertThat(request.message().title()).isEqualTo("Demande d’amie");
         assertThat(request.message().body()).isEqualTo("Léa veut devenir ton amie");
-        assertThat(request.message().url()).isEqualTo("/friends?focus=friend-requests");
+        assertThat(request.message().url()).isEqualTo("/friends?focus=friend-request-" + LEA);
+        assertThat(request.message().tag()).isEqualTo("friend-request:" + LEA);
 
         FriendNotice accepted = new FriendNotice.Accepted(LEA, HUGO);
         assertThat(NoticeMessages.of(accepted, ME, HER).message())
@@ -118,9 +127,11 @@ class NoticeMessagesTest {
     }
 
     @Test
-    void pushesOfOneKindShareATagAndReplaceEachOther() {
+    void aPushReplacesAnOlderOneAboutTheSameThingOnly() {
+        // #393: each opens its own place, so two invitations stay two pushes.
         assertThat(match(new MatchNotice.Invited(MATCH, LEA, HUGO), ME).message().tag())
-                .isEqualTo(match(new MatchNotice.Invited(UUID.randomUUID(), HUGO, HUGO), ME).message().tag());
+                .isEqualTo(match(new MatchNotice.Invited(MATCH, HUGO, HUGO), ME).message().tag())
+                .isNotEqualTo(match(new MatchNotice.Invited(UUID.randomUUID(), LEA, HUGO), ME).message().tag());
         assertThat(match(new MatchNotice.StatsAsked(MATCH, HUGO), ME).message().tag())
                 .as("one per match").isNotEqualTo(match(new MatchNotice.StatsAsked(UUID.randomUUID(), HUGO), ME)
                         .message().tag());

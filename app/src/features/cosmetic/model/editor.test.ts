@@ -12,6 +12,7 @@ import {
   UNDO_MAX,
   unlockedBy,
   wearingSet,
+  startCategory,
   type CardTitle,
   type Draft,
 } from './editor';
@@ -168,5 +169,21 @@ describe('my titles (#326)', () => {
   it('say how they were unlocked', () => {
     expect(unlockedBy('Tu as joué 10 matchs.')).toBe('Débloqué : tu as joué 10 matchs.');
     expect(unlockedBy(null)).toBeNull();
+  });
+});
+
+describe('startCategory (#393)', () => {
+  it('opens on the first category holding a new piece', () => {
+    expect(
+      startCategory([
+        reward({ kind: 'FRAME', code: 'GOLD' }),
+        reward({ kind: 'RATING_SHAPE', code: 'SHIELD', isNew: true }),
+        reward({ kind: 'AURA', code: 'FLAME', isNew: true }),
+      ]),
+    ).toBe('AURA');
+  });
+
+  it('opens on the frames when nothing is new', () => {
+    expect(startCategory([reward({})])).toBe('FRAME');
   });
 });

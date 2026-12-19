@@ -118,6 +118,29 @@ export function mythicSets(rewards: readonly CardReward[]): MythicSet[] {
   });
 }
 
+/** The categories holding a piece unlocked since my last visit, marked on their tab. */
+export function newCategories(rewards: readonly CardReward[]): Set<Category> {
+  return new Set(
+    CATEGORIES.filter(({ value }) =>
+      value === 'MYTHIC'
+        ? mythicSets(rewards).some((set) => set.isNew)
+        : rewards.some(
+            (reward) =>
+              reward.isNew && KINDS_OF[value].includes(reward.kind) && !isMythicPiece(reward),
+          ),
+    ).map(({ value }) => value),
+  );
+}
+
+/**
+ * The category the editor opens on (#393): the first one with a new piece, so "Nouvelle
+ * récompense !" lands on it; else the frames.
+ */
+export function startCategory(rewards: readonly CardReward[]): Category {
+  const news = newCategories(rewards);
+  return CATEGORIES.find(({ value }) => news.has(value))?.value ?? 'FRAME';
+}
+
 /** The whole set on my card, in its own colours. */
 export function wearingSet(look: MyCardLook, set: Pick<MythicSet, 'code' | 'background'>) {
   return {

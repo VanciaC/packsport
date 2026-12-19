@@ -61,6 +61,19 @@ describe('focusTab', () => {
     expect(focusTab('match-invitations', [{ played: true }])).toBe('played');
     expect(focusTab('match-invitations', [{ played: true }, { played: false }])).toBe('upcoming');
   });
+
+  it('opens the tab of the one row a link is about (#393)', () => {
+    expect(focusTab('challenge-c1', [])).toBe('upcoming');
+    expect(focusTab('opponent-request-m1', [])).toBe('played');
+    const invitations = [
+      { matchId: 'm1', played: true },
+      { matchId: 'm2', played: false },
+    ];
+    expect(focusTab('match-invitation-m1', invitations)).toBe('played');
+    expect(focusTab('match-invitation-m2', invitations)).toBe('upcoming');
+    // Answered since: the matches to come.
+    expect(focusTab('match-invitation-m3', invitations)).toBe('upcoming');
+  });
 });
 
 describe('firstTab', () => {

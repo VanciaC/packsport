@@ -24,6 +24,7 @@ import {
   useErrorToast,
   useWideLayout,
 } from '@/shared/ui';
+import { anchors } from '@/shared/links';
 
 import {
   useAddFriend,
@@ -259,43 +260,45 @@ export function FriendRequests() {
   if (incoming.length === 0) return null;
 
   return (
-    <ScrollAnchor id="friend-requests">
+    <ScrollAnchor id={anchors.friendRequests}>
       <Panel title="Demandes d’amis" hint="Ces joueurs veulent être tes amis">
         {incoming.map((friend) => (
-          <RequestCard
-            key={friend.playerId}
-            decline={
-              <DeclineButton
-                label="Refuser"
-                accessibilityLabel={`Refuser la demande de ${friend.displayName ?? ''}`}
-                disabled={busy}
-                onPress={async () => setError(await remove.mutateAsync(friend.playerId!))}
-              />
-            }
-            action={
-              <Button
-                label="Accepter"
-                size="sm"
-                disabled={busy}
-                onPress={async () => setError(await add.mutateAsync(friend.playerId!))}
-              />
-            }
-          >
-            {/* The photo and the name open the player's profile (US-61). */}
-            <PlayerLink playerId={friend.playerId} name={friend.displayName ?? ''}>
-              <RequestSubject
-                picture={
-                  <Avatar
-                    name={friend.displayName || '?'}
-                    photoUri={apiUrl(friend.photoUrl)}
-                    size={44}
-                  />
-                }
-                title={friend.displayName ?? ''}
-                detail={friend.handle ? `@${friend.handle}` : null}
-              />
-            </PlayerLink>
-          </RequestCard>
+          // #393: a push about this request opens the page at it.
+          <ScrollAnchor key={friend.playerId} id={anchors.friendRequest(friend.playerId ?? '')}>
+            <RequestCard
+              decline={
+                <DeclineButton
+                  label="Refuser"
+                  accessibilityLabel={`Refuser la demande de ${friend.displayName ?? ''}`}
+                  disabled={busy}
+                  onPress={async () => setError(await remove.mutateAsync(friend.playerId!))}
+                />
+              }
+              action={
+                <Button
+                  label="Accepter"
+                  size="sm"
+                  disabled={busy}
+                  onPress={async () => setError(await add.mutateAsync(friend.playerId!))}
+                />
+              }
+            >
+              {/* The photo and the name open the player's profile (US-61). */}
+              <PlayerLink playerId={friend.playerId} name={friend.displayName ?? ''}>
+                <RequestSubject
+                  picture={
+                    <Avatar
+                      name={friend.displayName || '?'}
+                      photoUri={apiUrl(friend.photoUrl)}
+                      size={44}
+                    />
+                  }
+                  title={friend.displayName ?? ''}
+                  detail={friend.handle ? `@${friend.handle}` : null}
+                />
+              </PlayerLink>
+            </RequestCard>
+          </ScrollAnchor>
         ))}
       </Panel>
     </ScrollAnchor>

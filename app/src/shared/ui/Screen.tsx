@@ -155,8 +155,9 @@ export function Screen({
     );
   }, []);
 
+  // A push opens the page anew with `focus` and no `at` (#393): the place is reached all the same.
   useEffect(() => {
-    if (!at) return;
+    if (!at && !focus) return;
     if (focus) {
       pending.current = focus;
       reach(focus);

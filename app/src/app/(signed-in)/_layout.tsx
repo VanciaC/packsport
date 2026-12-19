@@ -7,6 +7,7 @@ import { SideNavProfile, useAuth, WelcomeTourOnce } from '@/features/account';
 import { badgeNews, useMyBadges } from '@/features/badge';
 import { useFriends } from '@/features/friend';
 import {
+  followUpCount,
   useMatchFollowUps,
   useMatchInvitations,
   useOpponentRequests,
@@ -62,14 +63,8 @@ export default function SignedInLayout() {
   // scores to confirm and stats to enter (#349).
   const followUps = useMatchFollowUps(status === 'signedIn').data;
   const matchNews =
-    (followUps?.scoresToConfirm ?? 0) +
-    (followUps?.statsToEnter ?? 0) +
-    (followUps?.declarationsToAnswer ?? 0) +
-    // #373: my own stats asked, and their corrections.
-    (followUps?.statsAsked.length ?? 0) +
-    (followUps?.statsCorrected.length ?? 0) +
-    // The matches someone else put me in, not opened yet.
-    (followUps?.added.length ?? 0) +
+    // #373: my own stats asked and their corrections; the matches someone put me in.
+    (followUps ? followUpCount(followUps) : 0) +
     (useChallenges(status === 'signedIn').data?.received?.length ?? 0) +
     (useMatchInvitations(status === 'signedIn').data?.length ?? 0) +
     (useOpponentRequests(status === 'signedIn').data?.length ?? 0) +

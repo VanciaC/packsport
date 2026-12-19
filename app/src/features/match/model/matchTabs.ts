@@ -1,3 +1,5 @@
+import { anchors } from '@/shared/links';
+
 /**
  * The two tabs of "Mes matchs", without React: "À venir" (challenges and matches before kickoff)
  * and "Joués" (matches to confirm, contested scores and the history). What belongs to which is decided by the date
@@ -47,27 +49,36 @@ export function sentToShow<T extends SentChallenge>(
 }
 
 /**
- * The tab a link to a section opens (`?focus=`, from "Du nouveau !"), or null for a link to none.
- * Match invitations are in both: the ones to come first.
+ * The tab a link to a section opens (`?focus=`, from "Du nouveau !" or a push), or null for a
+ * link to none. Match invitations are in both: the ones to come first. #393: a link to one row
+ * (`challenge-<id>`, `match-invitation-<match id>`...) opens the tab that row is in.
  */
 export function focusTab(
   focus: string | undefined,
-  invitations: readonly { played?: boolean }[],
+  invitations: readonly { matchId?: string; played?: boolean }[],
 ): MatchTab | null {
-  switch (focus) {
-    case 'challenges':
-      return 'upcoming';
-    case 'opponent-requests':
-    case 'score-contests':
-    case 'follow-ups':
-      return 'played';
-    case 'match-invitations':
-      return invitations.length > 0 && invitations.every((invitation) => invitation.played)
-        ? 'played'
-        : 'upcoming';
-    default:
-      return null;
+  if (!focus) return null;
+  if (focus === anchors.challenges || focus.startsWith(anchors.challenge(''))) return 'upcoming';
+  if (
+    focus === anchors.opponentRequests ||
+    focus.startsWith(anchors.opponentRequest('')) ||
+    focus === 'score-contests' ||
+    focus === 'follow-ups'
+  ) {
+    return 'played';
   }
+  if (focus.startsWith(anchors.matchInvitation(''))) {
+    const invitation = invitations.find(
+      ({ matchId }) => focus === anchors.matchInvitation(matchId ?? ''),
+    );
+    return invitation?.played ? 'played' : 'upcoming';
+  }
+  if (focus === anchors.matchInvitations) {
+    return invitations.length > 0 && invitations.every((invitation) => invitation.played)
+      ? 'played'
+      : 'upcoming';
+  }
+  return null;
 }
 
 /** The tab the page opens on: where an answer is waited for, else the matches to come if any. */
