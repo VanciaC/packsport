@@ -17,6 +17,7 @@ import {
   CountdownBadge,
   EqualGrid,
   Icon,
+  type IconName,
   Label,
   NATIVE_DRIVER,
   Notice,
@@ -47,6 +48,15 @@ import { keyboardStep } from '../model/keyboardStep';
 import { waitingTitle } from '../model/waitingFor';
 import { closedEarly } from '../model/earlyClosure';
 import { formatRating } from '../model/cardDisplay';
+import {
+  EXPRESS_VOTES,
+  expressAverage,
+  expressScores,
+  type ExpressVote,
+  matchStats,
+  usualOverall,
+  usualScores,
+} from '../model/expressRating';
 import type { RadarLine } from '../model/myCard';
 import {
   afterSave,
@@ -692,8 +702,15 @@ function TeammateForm({
   // which keeps the touches aimed at it; two fingers are left to the page, to change section.
   const swipe = useSwipe({ onPrevious, onNext });
   // What was last saved, to tell whether the sliders moved since.
-  const [initial, setInitial] = useState<Scores>(() => startingScores(categories, teammate.given));
+  // #374: a player not rated yet starts from their card ("Comme d'hab"), not one flat value.
+  const [initial, setInitial] = useState<Scores>(() =>
+    teammate.given != null
+      ? startingScores(categories, teammate.given)
+      : usualScores(categories, teammate.usual),
+  );
   const [scores, setScores] = useState<Scores>(initial);
+  // #374: the three buttons first; "Affiner" opens the radar and the sliders in place.
+  const [refining, setRefining] = useState(false);
   // US-58: anonymous by default; a signed rating stays signed when changed.
   const [signedBefore, setSignedBefore] = useState(() => teammate.signed === true);
   const [signed, setSigned] = useState(signedBefore);
@@ -707,11 +724,26 @@ function TeammateForm({
   const resting = skipped && !editing;
   const locked = sheet.locked || resting;
   const canValidate = sheet.canValidate && !resting;
-  const submit = async () => {
-    if (!(await onSubmit({ scores, signed }))) return;
-    setInitial(scores);
+  const submitWith = async (values: Scores) => {
+    if (!(await onSubmit({ scores: values, signed }))) return;
+    setInitial(values);
+    setScores(values);
     setSignedBefore(signed);
     setEditing(false);
+  };
+  const submit = () => submitWith(scores);
+  /**
+   * #374: a button of the express rating. Closed, one tap rates the player and moves on; open,
+   * it presets the radar, which the player then adjusts.
+   */
+  const pick = (vote: ExpressVote) => {
+    const values = expressScores(categories, teammate.usual, vote);
+    if (!refining) {
+      void submitWith(values);
+      return;
+    }
+    if (validated) setEditing(true);
+    setScores(values);
   };
   useEffect(
     () => onPending(changed ? { scores, signed } : null),
@@ -831,13 +863,20 @@ function TeammateForm({
   // The tip last dragged on the badge: lit until another is taken.
   const [picked, setPicked] = useState(-1);
 
+  // #374: the yellow block says what the player usually gets in the express view, and the live
+  // average of the radar once refining, like before.
+  const usualMean = usualOverall(categories, teammate.usual);
   const average = (
     <View className="items-center rounded-xl bg-highlight px-4 py-1.5">
       <Text className="font-display text-3xl leading-9 text-on-highlight">
-        {formatRating(radarAverage(categories, scores))}
+        {refining
+          ? formatRating(radarAverage(categories, scores))
+          : usualMean === null
+            ? '–'
+            : formatRating(usualMean)}
       </Text>
       <Text className="font-body-bold text-[10px] uppercase tracking-widest text-on-highlight">
-        Moyenne
+        {refining ? 'Moyenne' : usualMean === null ? 'Pas de carte' : 'D’habitude'}
       </Text>
     </View>
   );
@@ -849,12 +888,36 @@ function TeammateForm({
   // Skipped: the player's card is greyed, the arrows to the others stay as they are.
   const dim = resting ? 'opacity-40' : '';
 
+  // #374: what the player did in this match, so nobody needs to remember it to rate them.
+  const stats = matchStats(teammate.stats);
+  const matchBlock = (
+    <View className={`gap-1 rounded-2xl bg-raised px-3 py-2.5 ${dim}`}>
+      <Text className="font-body-bold text-[10px] uppercase tracking-widest text-ink-muted">
+        Son match
+      </Text>
+      {stats ? (
+        <View className="flex-row items-center gap-5">
+          <MatchStat icon="ball" value={stats.goals} word={stats.goals > 1 ? 'buts' : 'but'} />
+          <MatchStat
+            icon="boot"
+            value={stats.assists}
+            word={stats.assists > 1 ? 'passes déc.' : 'passe déc.'}
+          />
+        </View>
+      ) : (
+        <Text className="font-body-semibold text-sm text-ink-muted">
+          {`Pas de stats saisies : ${agree(teammate.sex, 'note-le', 'note-la')} sur son jeu`}
+        </Text>
+      )}
+    </View>
+  );
+
   // Compact on a wide window (#45): the avatar beside the name, the average on the same line,
   // so the sheet and the whole page hold in one screen.
   const wideCard = (
     // Swipe here, or use the side arrows or the keyboard's, to change teammate (#45, #228).
-    <View className={`items-center gap-3 ${dim}`}>
-      <View className="flex-row items-center gap-3 self-stretch">
+    <View className="items-center gap-3">
+      <View className={`flex-row items-center gap-3 self-stretch ${dim}`}>
         <View className="min-w-0 flex-1 flex-row items-center gap-3">
           <Avatar name={name} photoUri={apiUrl(teammate.photoUrl)} size={56} />
           <View className="min-w-0 flex-1">
@@ -873,39 +936,50 @@ function TeammateForm({
           {average}
         </View>
       </View>
-      <View style={{ width: 340 }}>
-        {/* #367: the profile's badge, with its labels; its tips are dragged to rate (#45). */}
-        <RadarBadge
-          lines={lines}
-          selected={picked}
-          onSelect={setPicked}
-          accent="brand"
-          maxRadius={96}
-          onChange={drag}
-        />
-      </View>
+      <View className="self-stretch">{matchBlock}</View>
+      {refining ? (
+        <View style={{ width: 340 }} className={dim}>
+          {/* #367: the profile's badge, with its labels; its tips are dragged to rate (#45). */}
+          <RadarBadge
+            lines={lines}
+            selected={picked}
+            onSelect={setPicked}
+            accent="brand"
+            maxRadius={96}
+            onChange={drag}
+          />
+        </View>
+      ) : null}
     </View>
   );
-  // On a phone, like a player picked in a sports game: the radar drawing itself on the left, the
-  // name and the live average on the right, in one band; the sliders follow, one line each.
+  // On a phone, like a player picked in a sports game: once refining, the radar drawing itself on
+  // the left, the name and the live average on the right, in one band; the sliders follow.
   const phoneCard = (
     <View className="flex-row items-center gap-4">
-      <View style={{ width: radarSize }} className={dim}>
-        {/* Small on a phone: no labels, the dragged tip is named over it; the sliders follow. */}
-        <RadarBadge
-          lines={lines}
-          selected={picked}
-          onSelect={setPicked}
-          accent="brand"
-          compact={radarSize}
-          onChange={drag}
-        />
-      </View>
+      {refining ? (
+        <View style={{ width: radarSize }} className={dim}>
+          {/* Small on a phone: no labels, the dragged tip is named over it; the sliders follow. */}
+          <RadarBadge
+            lines={lines}
+            selected={picked}
+            onSelect={setPicked}
+            accent="brand"
+            compact={radarSize}
+            onChange={drag}
+          />
+        </View>
+      ) : (
+        <View className={dim}>
+          <Avatar name={name} photoUri={apiUrl(teammate.photoUrl)} size={64} />
+        </View>
+      )}
       <View className="min-w-0 flex-1 gap-1.5">
         <View className="flex-row items-center gap-2">
-          <View className={dim}>
-            <Avatar name={name} photoUri={apiUrl(teammate.photoUrl)} size={28} />
-          </View>
+          {refining ? (
+            <View className={dim}>
+              <Avatar name={name} photoUri={apiUrl(teammate.photoUrl)} size={28} />
+            </View>
+          ) : null}
           <View className="flex-1" />
           {/* On a phone the arrows sit here, clear of the sliders; a swipe works too. */}
           {stepButton('previous', onPrevious)}
@@ -929,6 +1003,102 @@ function TeammateForm({
   );
   const card = wide ? wideCard : phoneCard;
   const notSeen = agree(teammate.sex, 'Pas assez vu', 'Pas assez vue');
+  const pronoun = agree(teammate.sex, 'Il', 'Elle');
+  const question = refining
+    ? 'Pars d’un bouton, puis ajuste chaque catégorie.'
+    : validated && !editing
+      ? `Ta note : ${formatRating(radarAverage(categories, initial))}. Un bouton la remplace.`
+      : usualMean === null
+        ? `${pronoun} a joué comment ?`
+        : `${pronoun} a joué comment, par rapport à d’habitude ?`;
+
+  // #374: the three buttons, each with the average it gives. "Mieux" stands out, like on the
+  // mock-up; closed, a tap rates and moves on, so they are big.
+  const voteOff = sending || resting;
+  const voteButtons = (
+    <View className={`flex-row gap-3 ${resting ? 'opacity-40' : ''}`}>
+      {EXPRESS_VOTES.map(({ vote, label }) => {
+        const value = formatRating(expressAverage(categories, teammate.usual, vote));
+        const strong = vote === 'better';
+        return (
+          <Pressable
+            key={vote}
+            accessibilityRole="button"
+            accessibilityLabel={`${label} : ${value}`}
+            aria-disabled={voteOff}
+            disabled={voteOff}
+            onPress={() => pick(vote)}
+            className={`flex-1 items-center justify-center gap-0.5 rounded-2xl border-2 ${
+              refining ? 'h-16' : 'h-[88px]'
+            } ${strong ? 'border-highlight bg-highlight' : 'border-line bg-raised active:border-brand'}`}
+          >
+            <Text
+              className={`font-display text-2xl leading-7 ${strong ? 'text-on-highlight' : 'text-ink'}`}
+            >
+              {value}
+            </Text>
+            <Text
+              numberOfLines={1}
+              className={`font-body-bold text-sm ${strong ? 'text-on-highlight' : 'text-ink'}`}
+            >
+              {label}
+            </Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+
+  // "Affiner" opens the radar and the sliders in place; "Version express" closes them and puts
+  // back what was last saved.
+  const refineToggle = (
+    <Pressable
+      accessibilityRole="button"
+      aria-expanded={refining}
+      disabled={sending}
+      onPress={() => {
+        if (refining) {
+          setScores(initial);
+          setSigned(signedBefore);
+          if (!skipped) setEditing(false);
+        }
+        setRefining(!refining);
+      }}
+      className="min-h-11 flex-row items-center gap-2 self-end rounded-full border border-line px-4 active:border-brand"
+    >
+      <Icon name={refining ? 'undo' : 'target'} size={16} color={colors.brand} />
+      <Text className="font-body-semibold text-sm text-ink">
+        {refining ? 'Version express' : 'Affiner'}
+      </Text>
+    </Pressable>
+  );
+
+  // Back to "Pas assez vu" without rating, the sliders as they were.
+  const cancelButton = (
+    <Button
+      label="Annuler"
+      variant="secondary"
+      onPress={() => {
+        setScores(initial);
+        setSigned(signedBefore);
+        setEditing(false);
+      }}
+      disabled={sending}
+      fit
+    />
+  );
+  const skipButton = (
+    <Button label={notSeen} variant="secondary" onPress={onSkip} disabled={sending || locked} fit />
+  );
+  const rateAnywayButton = (
+    <Button
+      label="Noter quand même"
+      variant="secondary"
+      onPress={() => setEditing(true)}
+      disabled={sending}
+      fit
+    />
+  );
 
   const form = (
     <View className={wide ? 'justify-center gap-3' : 'gap-3'}>
@@ -941,20 +1111,27 @@ function TeammateForm({
           </Text>
         </View>
       ) : null}
-      <View className={`gap-1 ${resting ? 'opacity-40' : ''}`}>
-        {categories.map((category) => (
-          <RatingSlider
-            inline
-            key={category.code}
-            code={category.code}
-            apiName={category.name}
-            inRadar={category.inRadar}
-            value={scores[category.code]!}
-            onChange={(value) => setScores({ ...scores, [category.code]: value })}
-            disabled={locked}
-          />
-        ))}
-      </View>
+      {wide ? null : matchBlock}
+      <Text className={`font-body-semibold text-base text-ink ${resting ? 'opacity-40' : ''}`}>
+        {question}
+      </Text>
+      {voteButtons}
+      {refining ? (
+        <View className={`gap-1 ${resting ? 'opacity-40' : ''}`}>
+          {categories.map((category) => (
+            <RatingSlider
+              inline
+              key={category.code}
+              code={category.code}
+              apiName={category.name}
+              inRadar={category.inRadar}
+              value={scores[category.code]!}
+              onChange={(value) => setScores({ ...scores, [category.code]: value })}
+              disabled={locked}
+            />
+          ))}
+        </View>
+      ) : null}
       <View className={resting ? 'opacity-40' : ''}>
         <Toggle
           icon="pencil"
@@ -966,7 +1143,7 @@ function TeammateForm({
           }
           value={signed}
           onChange={setSigned}
-          disabled={sending || locked}
+          disabled={sending || resting || (refining && locked)}
         />
       </View>
       {error ? <Notice tone="error" message={error} /> : null}
@@ -978,60 +1155,44 @@ function TeammateForm({
       ) : null}
       {/* One line each and widths set by the labels, so the buttons keep their size when
           "Valider" turns into "Modifier"; the player's name is already at the top of the sheet. */}
-      {resting ? (
-        <Button
-          label="Noter quand même"
-          variant="secondary"
-          onPress={() => setEditing(true)}
-          disabled={sending}
-          fit
-        />
-      ) : (
-        <View className="flex-row gap-3">
-          <View className="grow">
-            {skipped ? (
-              // Back to "Pas assez vu" without rating, the sliders as they were.
-              <Button
-                label="Annuler"
-                variant="secondary"
-                onPress={() => {
-                  setScores(initial);
-                  setSigned(signedBefore);
-                  setEditing(false);
-                }}
-                disabled={sending}
-                fit
-              />
-            ) : (
-              <Button
-                label={notSeen}
-                variant="secondary"
-                onPress={onSkip}
-                disabled={sending || locked}
-                fit
-              />
-            )}
+      {!refining ? (
+        // #374: the express view, the buttons above rate; "Affiner" for the details.
+        <View className="flex-row items-center justify-between gap-3">
+          <View className="shrink">
+            {resting ? rateAnywayButton : skipped ? cancelButton : skipButton}
           </View>
-          <View className="grow">
-            {locked ? (
-              <Button
-                label="Modifier"
-                variant="secondary"
-                onPress={() => setEditing(true)}
-                disabled={sending}
-                fit
-              />
-            ) : (
-              <Button
-                label="Valider"
-                onPress={submit}
-                loading={sending}
-                disabled={!canValidate}
-                fit
-              />
-            )}
-          </View>
+          {refineToggle}
         </View>
+      ) : (
+        <>
+          {resting ? (
+            rateAnywayButton
+          ) : (
+            <View className="flex-row gap-3">
+              <View className="grow">{skipped ? cancelButton : skipButton}</View>
+              <View className="grow">
+                {locked ? (
+                  <Button
+                    label="Modifier"
+                    variant="secondary"
+                    onPress={() => setEditing(true)}
+                    disabled={sending}
+                    fit
+                  />
+                ) : (
+                  <Button
+                    label="Valider"
+                    onPress={submit}
+                    loading={sending}
+                    disabled={!canValidate}
+                    fit
+                  />
+                )}
+              </View>
+            </View>
+          )}
+          {refineToggle}
+        </>
       )}
     </View>
   );
@@ -1059,6 +1220,18 @@ function TeammateForm({
       </Animated.View>
       {wide ? arrow('previous', onPrevious) : null}
       {wide ? arrow('next', onNext) : null}
+    </View>
+  );
+}
+
+/** One stat of the player's match (#374): its icon, the number big, the word small. */
+function MatchStat({ icon, value, word }: { icon: IconName; value: number; word: string }) {
+  const { colors } = useTheme();
+  return (
+    <View className="flex-row items-center gap-1.5">
+      <Icon name={icon} size={18} color={colors.brand} />
+      <Text className="font-display text-2xl leading-7 text-ink">{value}</Text>
+      <Text className="font-body-semibold text-xs text-ink-muted">{word}</Text>
     </View>
   );
 }

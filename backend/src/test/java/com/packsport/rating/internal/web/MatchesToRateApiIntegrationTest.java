@@ -170,6 +170,46 @@ class MatchesToRateApiIntegrationTest {
     }
 
     @Test
+    void eachPlayerComesWithTheirStatsInTheMatchOrNull() {
+        String matchId = createMatchWithScore();
+        MvcTestResult entered = mvc.put().uri("/api/matches/" + matchId + "/players/" + sideA.get(1) + "/stats")
+                .header(HttpHeaders.AUTHORIZATION, testPlayers.bearer(sideA.get(0)))
+                .contentType(MediaType.APPLICATION_JSON).content("{\"stats\": {\"GOALS\": 2, \"ASSISTS\": 1}}")
+                .exchange();
+        assertThat(entered).hasStatusOk();
+
+        MvcTestResult result = toRate(sideA.get(0));
+
+        // #374: the express rating shows what the player did, or that nothing was entered.
+        assertThat(result).bodyJson()
+                .extractingPath("$[0].teammates[?(@.playerId == '" + sideA.get(1) + "')].stats.GOALS")
+                .asArray().containsExactly(2);
+        assertThat(result).bodyJson()
+                .extractingPath("$[0].teammates[?(@.playerId == '" + sideA.get(2) + "')].stats")
+                .asArray().containsExactly((Object) null);
+    }
+
+    @Test
+    void eachPlayerComesWithTheCardValuesTheCardShows() {
+        // An earlier match, closed, where three teammates rated the second player of side A.
+        String earlier = createMatchWithScore();
+        sideA.subList(2, 5).forEach(rater -> rate(earlier, rater, sideA.get(1)));
+        moveScoreEnteredAt(earlier, "73 hours");
+        createMatchWithScore();
+
+        MvcTestResult result = toRate(sideA.get(0));
+
+        // #374: "Comme d'hab" starts from the card: the median of 7.5, 7.5 and 7.5.
+        assertThat(result).bodyJson()
+                .extractingPath("$[0].teammates[?(@.playerId == '" + sideA.get(1) + "')].usual.SPEED")
+                .asArray().containsExactly(7.5);
+        // Never rated: the card shows nothing, so nothing to start from.
+        assertThat(result).bodyJson()
+                .extractingPath("$[0].teammates[?(@.playerId == '" + sideA.get(2) + "')].usual.SPEED")
+                .asArray().isEmpty();
+    }
+
+    @Test
     void aMatchWithoutScoreIsNotListed() {
         createMatch();
 
