@@ -9,8 +9,13 @@
 WITH_JAVA := $(CURDIR)/scripts/with-java.sh
 WITH_NODE := $(CURDIR)/scripts/with-node.sh
 
+# Local settings (VAPID keys...), like Laravel's .env: copy .env.example to .env. Every variable it
+# sets is passed to the commands below; nothing happens without the file.
+-include .env
+export $(shell sed -n 's/^\([A-Za-z_][A-Za-z0-9_]*\)=.*/\1/p' .env 2>/dev/null)
+
 help: ## List the available commands
-	@grep -E '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "}; {printf "  \033[36m%-12s\033[0m %s\n", $$1, $$2}'
+	@grep -hE '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "}; {printf "  \033[36m%-12s\033[0m %s\n", $$1, $$2}'
 
 # Docker needs root to install: it is the one prerequisite left to the developer.
 docker:

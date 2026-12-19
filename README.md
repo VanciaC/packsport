@@ -174,6 +174,8 @@ Enable the versioned Git hooks once per clone. The `pre-push` hook refuses direc
 git config core.hooksPath .githooks
 ```
 
+**Local settings** go in a `.env` file at the root, like in Laravel: `cp .env.example .env`, then fill in what you need (the VAPID keys of the [push notifications](#push-notifications), for instance). It is ignored by git, so secrets stay on your machine. The `Makefile` reads it and passes each variable to the commands it runs (`make api`, `make app`...); Spring Boot itself reads no `.env`, only environment variables, which its `application.yml` uses as `${PACKSPORT_...}`. Write `KEY=value` lines, without quotes. Without the file, the defaults apply.
+
 Common commands are in the root `Makefile` (run `make` to list them):
 
 | Command | What it does |
@@ -428,10 +430,10 @@ What sends a push (#382), each in the category the player can turn off, with the
 To try pushes locally (the service worker only runs in a production build, never with `npm run web`):
 
 1. Make a key pair once: `npx web-push generate-vapid-keys`.
-2. Start the API with it: `PACKSPORT_PUSH_VAPID_PUBLIC_KEY=<public> PACKSPORT_PUSH_VAPID_PRIVATE_KEY=<private> make api`.
+2. Put it in `.env` (`cp .env.example .env`, then fill in `PACKSPORT_PUSH_VAPID_PUBLIC_KEY` and `PACKSPORT_PUSH_VAPID_PRIVATE_KEY`), then `make api`. Without `make`, pass them as environment variables: `PACKSPORT_PUSH_VAPID_PUBLIC_KEY=<public> PACKSPORT_PUSH_VAPID_PRIVATE_KEY=<private> ./mvnw spring-boot:run ...`.
 3. Stop `make app` or `npm run web` if running, then `cd app && npm run build:web && npm run serve:web`, and open `http://localhost:8081/` in Chrome (or Edge). Rebuild after each change to the app.
 4. Log in as `alice@packsport.dev` (`packsport-dev1`), "Réglages" → "Notifications sur cet appareil", allow, then "M’envoyer un test". Nothing shows? Allow Chrome's notifications in the system (Windows: Settings → System → Notifications; macOS: System Settings → Notifications) and turn off "Do not disturb".
-5. The periodic pushes: Alice's demo card has a new match card to reveal, unseen badges and rewards. Start the API with `PACKSPORT_PUSH_DIGEST_EVERY=PT30S` too, turn notifications on, and they arrive within 2 minutes (the first check waits that long after startup).
+5. The periodic pushes: Alice's demo card has a new match card to reveal, unseen badges and rewards. Add `PACKSPORT_PUSH_DIGEST_EVERY=PT30S` to `.env`, turn notifications on, and they arrive within 2 minutes (the first check waits that long after startup).
 6. A real one: open a second Chrome profile (pushes don't work in a private window), log in as `lea@packsport.dev`, who is not Alice's friend yet, and send Alice a friend request: Alice gets "Demande d’amie" within a second, and a tap opens her friend requests.
 
 DevTools → Application → Service workers → "Push" sends a test payload to the worker without the API, e.g. `{"title": "Test", "body": "Hello", "url": "/matches"}`.
