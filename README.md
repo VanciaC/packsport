@@ -216,6 +216,8 @@ The player app lives in `app/`: Expo (React Native + TypeScript), run in the bro
   make app-prod   # npm run build:web (writes dist/), then npm run serve:web on http://localhost:8081
   ```
 
+  `serve:web` is `app/scripts/serve-web.js`, a small Node server that does what the production host must do: the web output is a single `index.html` holding every route, so any page path without a file (`/profile`, `/match?id=...`) gets that page. `expo serve` answered `404` there, on a reload or when a notification opened a page.
+
   Open `http://localhost:8081/` in Chrome: the install icon shows in the address bar, and DevTools > Application lists the manifest and the active service worker. Tick "Offline" in the Network tab and reload: the app still opens (API calls then fail, as expected). `expo serve` has no fallback to the page for deep links (`/card` answers 404 on reload): start from `/`. The real hosting must send `index.html` for every unknown path, serve `sw.js` without long-term caching, and use HTTPS: service workers only run on `https` or `localhost`, so a phone on your network can't install the app from your computer before the deployment (#71).
 
 ### Demo data
@@ -442,7 +444,7 @@ To turn pushes on in production, once:
 1. Generate the production key pair with `npx web-push generate-vapid-keys` and store both keys as secrets of the deployment, outside the repository. Never change them afterwards: a new pair cuts off every subscribed device.
 2. Set `PACKSPORT_PUSH_VAPID_PUBLIC_KEY`, `PACKSPORT_PUSH_VAPID_PRIVATE_KEY` and `PACKSPORT_PUSH_SUBJECT`, a `mailto:` address you actually read (the push services write there when something is wrong), then restart the API. It refuses to start if the keys are not a pair.
 3. Let the API's server make outgoing HTTPS calls (port 443) to the push services: `fcm.googleapis.com`, `updates.push.services.mozilla.com`, `web.push.apple.com`, `*.notify.windows.com`. Open by default on most hosts; check it behind a strict firewall or security group.
-4. Serve the web app over HTTPS, with `/sw.js` at the root, as `application/javascript`, and never cached for long: behind a CDN (Cloudflare caches it for 4 hours by default), add a rule that bypasses the cache for `/sw.js`, or purge it at each deployment, or new workers reach the players hours late. Serve `/manifest.webmanifest` as `application/manifest+json`.
+4. Serve the web app over HTTPS, with `index.html` for any page path that is not a file (`/profile`, `/match?id=...`: a tap on a notification opens one of them; `try_files $uri /index.html` with nginx, a rewrite of `/*` to `/index.html` on Netlify, Vercel or Cloudflare Pages), with `/sw.js` at the root, as `application/javascript`, and never cached for long: behind a CDN (Cloudflare caches it for 4 hours by default), add a rule that bypasses the cache for `/sw.js`, or purge it at each deployment, or new workers reach the players hours late. Serve `/manifest.webmanifest` as `application/manifest+json`.
 5. Keep the domain: a subscription belongs to the domain that created it. Moving to another one means every player turns notifications on again, and on an iPhone adds the app to the home screen again.
 6. Check: log in on Chrome (desktop or Android), "Réglages" → "Notifications sur cet appareil", then "M’envoyer un test". No "Notifications" section means the API has no key (`GET /api/push/public-key` answers `404`).
 
