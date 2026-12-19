@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams, type Href } from 'expo-router';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
 
 import { MyAvatarLink, useMe } from '@/features/account';
@@ -37,6 +37,7 @@ import {
   useMatch,
   useRecordScore,
   useRecordStats,
+  useSeeAddition,
   useValidateMatch,
   useWithdrawFromMatch,
 } from '../api/useMatchSheet';
@@ -85,6 +86,12 @@ export function MatchScreen({ cardsOf }: { cardsOf?: CardsOf } = {}) {
   const mine = useMyMatches();
   const sheet = useMatch(id);
   const match = (mine.data ?? []).find((candidate) => candidate.id === id);
+  // Opened: being put in this match is no longer news on the home page.
+  const { mutate: seeAddition } = useSeeAddition(id);
+  const addedToSee = match?.addedToSee === true;
+  useEffect(() => {
+    if (addedToSee) seeAddition();
+  }, [addedToSee, seeAddition]);
   // Here rather than in the sheet: the sheet starts again after a save, the toast must stay.
   const [toast, setToast] = useState<{ id: number; text: string } | null>(null);
   const notify = (text: string) => setToast((current) => ({ id: (current?.id ?? 0) + 1, text }));

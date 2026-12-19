@@ -119,6 +119,13 @@ class MatchController {
                 .map(match -> MatchResponse.from(match, looks)));
     }
 
+    /** The logged-in player opened the match someone else put them in: no longer news. */
+    @PostMapping("/{id}/added/seen")
+    ResponseEntity<MatchResponse> seeAddition(@CurrentPlayer UUID playerId, @PathVariable UUID id) {
+        return ResponseEntity.of(matchService.seeAddition(id, playerId)
+                .map(match -> MatchResponse.from(match, looks)));
+    }
+
     /** #373: the logged-in player saw that their declared stats were corrected: no longer news. */
     @PostMapping("/{id}/my-stats/correction/seen")
     ResponseEntity<MatchResponse> seeStatCorrection(@CurrentPlayer UUID playerId, @PathVariable UUID id) {

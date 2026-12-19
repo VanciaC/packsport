@@ -28,14 +28,14 @@ public class MatchScheduler {
 
     /**
      * Creates a match to come between two teams. Each side remembers its team, and is managed by
-     * its referent.
+     * its referent. Its players are told they were put in it.
      *
      * @return the new match's id
      * @throws IllegalArgumentException if the format is not one of the sport's, a player is on both
      *                                  sides, a side is too big, or the sides share a name
      */
     public UUID scheduleTeamMatch(TeamMatch match) {
-        return matches.createPickup(new CreatePickupMatch(match.sportCode(), match.playedAt(), match.location(),
+        return matches.createForTeams(new CreatePickupMatch(match.sportCode(), match.playedAt(), match.location(),
                 match.centerId(), match.playersPerSide(), null, match.createdBy(), side(match.sideA()), side(match.sideB())))
                 .getId();
     }

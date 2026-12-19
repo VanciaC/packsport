@@ -51,6 +51,7 @@ class NoticeListener {
         Set<UUID> named = new HashSet<>(notice.recipientIds());
         switch (notice) {
             case MatchNotice.Invited invited -> named.add(invited.inviterId());
+            case MatchNotice.Added added -> named.add(added.addedBy());
             case MatchNotice.StatsDeclared declared -> named.add(declared.playerId());
             default -> {
             }

@@ -121,8 +121,16 @@ class NoticePublicationIntegrationTest {
                 .exchange();
         assertThat(created).hasStatus(HttpStatus.CREATED);
         UUID match = UUID.fromString(JsonPath.read(created.getResponse().getContentAsString(), "$.id"));
-        assertThat(events.stream(MatchNotice.class)).as("only who is not a friend is invited")
-                .containsExactly(new MatchNotice.Invited(match, id(creator), id(stranger)));
+        assertThat(events.stream(MatchNotice.class).toList()).as("only who is not a friend is invited")
+                .hasSize(2)
+                .first().isEqualTo(new MatchNotice.Invited(match, id(creator), id(stranger)));
+        // The friends are put in at once: they are told they were, the creator is not.
+        MatchNotice.Added added = events.stream(MatchNotice.Added.class).findFirst().orElseThrow();
+        assertThat(added.addedBy()).isEqualTo(id(creator));
+        assertThat(added.played()).as("recorded after it was played").isTrue();
+        assertThat(added.recipientIds()).containsExactlyInAnyOrderElementsOf(
+                java.util.stream.Stream.concat(sideA.subList(0, 4).stream(), sideB.subList(0, 4).stream())
+                        .map(UUID::fromString).toList());
         assertThat(accept(stranger, match)).hasStatusOk();
 
         put(creator, "/api/matches/" + match + "/score", "{\"periods\": [{\"sideA\": 3, \"sideB\": 2}]}");
@@ -130,7 +138,7 @@ class NoticePublicationIntegrationTest {
         post(referent, "/api/matches/" + match + "/stat-requests", "{\"playerIds\": [\"" + sideB.get(2) + "\"]}");
         put(referent, "/api/matches/" + match + "/players/" + bob + "/stats", "{\"stats\": {\"GOALS\": 1}}");
 
-        assertThat(events.stream(MatchNotice.class).skip(1)).containsExactly(
+        assertThat(events.stream(MatchNotice.class).skip(2)).containsExactly(
                 new MatchNotice.StatsDeclared(match, id(bob), List.of(id(referent))),
                 new MatchNotice.StatsAsked(match, id(sideB.get(2))),
                 new MatchNotice.StatsCorrected(match, id(bob)));

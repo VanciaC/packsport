@@ -42,6 +42,21 @@ class NoticeMessagesTest {
     }
 
     @Test
+    void beingPutInAMatchSaysWhoDidItAndOpensTheMatch() {
+        Push recorded = match(new MatchNotice.Added(MATCH, LEA, true, List.of(HUGO)), HER);
+        assertThat(recorded.category()).isEqualTo(PushCategory.MATCHES);
+        assertThat(recorded.message().title()).isEqualTo("Inscrite à un match !");
+        assertThat(recorded.message().body()).isEqualTo("Léa a enregistré un match où tu as joué");
+        assertThat(recorded.message().url()).isEqualTo("/match?id=" + MATCH);
+
+        Push upcoming = match(new MatchNotice.Added(MATCH, LEA, false, List.of(HUGO)), ME);
+        assertThat(upcoming.message().title()).isEqualTo("Inscrit à un match !");
+        assertThat(upcoming.message().body()).isEqualTo("Léa t’a inscrit à un match à venir");
+        assertThat(match(new MatchNotice.Added(MATCH, LEA, false, List.of(HUGO)), HER).message().body())
+                .isEqualTo("Léa t’a inscrite à un match à venir");
+    }
+
+    @Test
     void theMatchFollowUpsOpenMesMatchsAtTheirSection() {
         assertThat(match(new MatchNotice.OpponentDeclared(MATCH, "FC Boulot", List.of(HUGO)), ME).message())
                 .extracting(PushMessage::title, PushMessage::body, PushMessage::url)

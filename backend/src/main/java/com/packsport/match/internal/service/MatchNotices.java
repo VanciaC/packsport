@@ -35,6 +35,11 @@ class MatchNotices {
                 invitation.getInvitedBy(), invitation.getPlayerId())));
     }
 
+    /** {@code by} put these players in the match ({@link Match#noteAdded}). */
+    void added(Match match, Collection<UUID> playerIds, UUID by, Instant now) {
+        publish(new MatchNotice.Added(match.getId(), by, !match.isUpcoming(now), List.copyOf(playerIds)));
+    }
+
     void opponentDeclared(Match match, TeamRosters.Roster team) {
         publish(new MatchNotice.OpponentDeclared(match.getId(), team.name(), team.managerIds()));
     }

@@ -106,10 +106,33 @@ public class MatchService {
         invitedA.forEach(id -> sent.add(new MatchInvitation(match.getId(), id, Side.A, creator, now)));
         invitedB.forEach(id -> sent.add(new MatchInvitation(match.getId(), id, Side.B, creator, now)));
         List<MatchInvitation> saved = invitations.saveAll(sent);
-        // #382: heard once the match is committed.
+        // #382: heard once the match is committed. Friends and team members are put in at once:
+        // they are told they were.
         notices.invited(saved);
+        noteAdded(match, creator, now);
         opponent.ifPresent(team -> notices.opponentDeclared(match, team));
         return new RecordedMatch(match, saved);
+    }
+
+    /**
+     * US-53: a match between two teams, set up when a challenge is accepted. Its players are told
+     * they were put in it.
+     */
+    @Transactional
+    public Match createForTeams(CreatePickupMatch command) {
+        Match match = createPickup(command);
+        noteAdded(match, command.createdBy(), Instant.now());
+        return match;
+    }
+
+    /** Every player of the match but {@code by} hears that {@code by} put them in it. */
+    private void noteAdded(Match match, UUID by, Instant now) {
+        // Guests have no account to be told with.
+        List<UUID> everyone = Stream.of(Side.A, Side.B)
+                .flatMap(side -> match.playerIds(side).stream())
+                .filter(playerId -> !players.isGuest(playerId))
+                .toList();
+        notices.added(match, match.noteAdded(everyone, by, now), by, now);
     }
 
     /** #270: the team invited as the opponent, checked. */
@@ -374,6 +397,15 @@ public class MatchService {
             Collection<UUID> managed = rosters.managedBy(by);
             playerIds.forEach(playerId -> match.askStats(playerId, by, managed, now));
             notices.statsAsked(match, playerIds);
+            return match;
+        });
+    }
+
+    /** The player opened the match someone else put them in: it is no longer news. */
+    @Transactional
+    public Optional<Match> seeAddition(UUID matchId, UUID playerId) {
+        return matches.findById(matchId).map(match -> {
+            match.seeAddition(playerId);
             return match;
         });
     }

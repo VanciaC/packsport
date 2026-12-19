@@ -205,6 +205,11 @@ public class Match {
     @CollectionTable(name = "match_stat_correction", joinColumns = @JoinColumn(name = "match_id"))
     private Set<StatCorrection> statCorrections = new HashSet<>();
 
+    /** The players someone else put in the match, until they open it. After "players", see above. */
+    @ElementCollection(fetch = FetchType.EAGER)
+    @CollectionTable(name = "match_player_addition", joinColumns = @JoinColumn(name = "match_id"))
+    private Set<PlayerAddition> additions = new HashSet<>();
+
     /** Required by JPA. Not meant to be called by application code. */
     protected Match() {
     }
@@ -303,6 +308,7 @@ public class Match {
         }
         // Equality is on the player id, like the table's primary key.
         players.remove(new MatchPlayer(playerId, side));
+        additions.removeIf(addition -> addition.getPlayerId().equals(playerId));
         return side;
     }
 
@@ -333,6 +339,7 @@ public class Match {
         statDeclarations.removeIf(declared -> declared.getPlayerId().equals(playerId));
         statRequests.removeIf(request -> request.getPlayerId().equals(playerId));
         statCorrections.removeIf(correction -> correction.getPlayerId().equals(playerId));
+        additions.removeIf(addition -> addition.getPlayerId().equals(playerId));
     }
 
     /** Not played yet: players can still be invited and join. */
@@ -608,6 +615,35 @@ public class Match {
         return statRequests.stream()
                 .filter(request -> sideOf(request.getPlayerId()).filter(side::equals).isPresent())
                 .count();
+    }
+
+    /**
+     * Notes the players {@code by} put in the match, so they are told they were (a friend recording
+     * the match, a manager saying who played, an accepted challenge). The one who did it and the
+     * players no longer in the match are skipped.
+     *
+     * @return the players noted
+     */
+    public List<UUID> noteAdded(Collection<UUID> playerIds, UUID by, Instant now) {
+        Objects.requireNonNull(by, "by");
+        List<UUID> noted = new ArrayList<>();
+        for (UUID playerId : new LinkedHashSet<>(playerIds)) {
+            if (!playerId.equals(by) && sideOf(playerId).isPresent()
+                    && additions.add(new PlayerAddition(playerId, by, now))) {
+                noted.add(playerId);
+            }
+        }
+        return noted;
+    }
+
+    /** Who put this player in the match, if they have not opened it since; empty otherwise. */
+    public Optional<PlayerAddition> additionOf(UUID playerId) {
+        return additions.stream().filter(addition -> addition.getPlayerId().equals(playerId)).findFirst();
+    }
+
+    /** The player opened the match: being in it is no longer news. */
+    public void seeAddition(UUID playerId) {
+        additions.removeIf(addition -> addition.getPlayerId().equals(playerId));
     }
 
     /** #373: the player has seen the correction of their stats: it is no longer news. */

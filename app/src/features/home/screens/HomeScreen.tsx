@@ -86,6 +86,7 @@ export function HomeScreen() {
     declarationsToAnswer: followUps?.declarationsToAnswer,
     statsAsked: followUps?.statsAsked,
     statsCorrected: followUps?.statsCorrected,
+    addedToMatches: followUps?.added,
     teamInvitations,
     friendRequests,
     acceptedFriends,

@@ -14,6 +14,8 @@ export type FollowUps = {
   statsAsked: string[];
   /** #373: the matches where my declared stats were corrected, which I have not seen. */
   statsCorrected: string[];
+  /** The matches someone else put me in (a friend recording it, my team), not opened since. */
+  added: string[];
 };
 
 export function followUps(
@@ -24,6 +26,7 @@ export function followUps(
     declarationsToAnswer?: number;
     statsAsked?: boolean;
     statsCorrected?: boolean;
+    addedToSee?: boolean;
   }[],
 ): FollowUps {
   return {
@@ -37,5 +40,6 @@ export function followUps(
     statsCorrected: matches.flatMap((match) =>
       match.statsCorrected && match.id ? [match.id] : [],
     ),
+    added: matches.flatMap((match) => (match.addedToSee && match.id ? [match.id] : [])),
   };
 }

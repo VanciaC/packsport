@@ -103,6 +103,27 @@ class PlayedMatchRegistrationApiIntegrationTest {
     }
 
     @Test
+    void aFriendPutInTheMatchIsToldUntilTheyOpenIt() {
+        String match = id(createPlayedMatch());
+        String friend = sideA.get(1);
+
+        assertThat(get(friend, "/api/me/matches")).bodyJson().extractingPath("$[0].addedToSee").isEqualTo(true);
+        assertThat(get(creator, "/api/me/matches")).as("the creator put them in")
+                .bodyJson().extractingPath("$[0].addedToSee").isEqualTo(false);
+
+        assertThat(mvc.post().uri("/api/matches/" + match + "/added/seen")
+                .header(HttpHeaders.AUTHORIZATION, testPlayers.bearer(friend)).exchange()).hasStatusOk();
+
+        assertThat(get(friend, "/api/me/matches")).bodyJson().extractingPath("$[0].addedToSee").isEqualTo(false);
+        assertThat(get(sideB.getFirst(), "/api/me/matches")).as("the others still see it")
+                .bodyJson().extractingPath("$[0].addedToSee").isEqualTo(true);
+        // The stranger joins by answering: nobody put them in.
+        assertThat(mvc.put().uri("/api/me/match-invitations/" + match)
+                .header(HttpHeaders.AUTHORIZATION, testPlayers.bearer(stranger)).exchange()).hasStatusOk();
+        assertThat(get(stranger, "/api/me/matches")).bodyJson().extractingPath("$[0].addedToSee").isEqualTo(false);
+    }
+
+    @Test
     void anUnansweredQuestionExpiresAfterTwoDays() {
         String match = id(createPlayedMatch());
         assertThat(score(match)).hasStatusOk();

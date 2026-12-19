@@ -36,6 +36,8 @@ export type NewsInput = {
   statsAsked?: readonly string[];
   /** #373: the matches where my declared stats were corrected, not seen yet. */
   statsCorrected?: readonly string[];
+  /** The matches someone else put me in (a friend recording it, my team), not opened yet. */
+  addedToMatches?: readonly string[];
   teamInvitations: number;
   friendRequests: number;
   /** #357: the names of who accepted my friend requests since I last looked. */
@@ -214,6 +216,22 @@ export function homeNews(input: NewsInput): NewsItem[] {
           : 'Ton équipe les a ajustées à la feuille du match',
       badge: corrected.length,
       ...toMatch(corrected),
+    });
+  }
+  const added = input.addedToMatches ?? [];
+  if (added.length > 0) {
+    items.push({
+      key: 'match-added',
+      icon: 'calendar',
+      label: agree(input.mySex, 'Inscrit à un match', 'Inscrite à un match'),
+      detail:
+        added.length > 1
+          ? `On t’a mis dans ${added.length} matchs`
+          : 'On t’a mis dans la feuille d’un match',
+      badge: added.length,
+      ...(added.length === 1
+        ? { href: '/match' as Href, params: { id: added[0] } }
+        : { href: '/matches' as Href }),
     });
   }
   if (input.matchInvitations > 0) {
