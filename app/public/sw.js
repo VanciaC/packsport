@@ -9,6 +9,9 @@
  *   (entry-3ec4….js), so a cached copy never goes stale: a new deployment brings new names.
  * - The API and anything else: not intercepted. Ratings, cards and tokens are never cached,
  *   so a player never sees old data or someone else's.
+ *
+ * It also shows the pushes the API sends (#381): `{title, body, url}`, and a tap opens the app
+ * on `url`.
  */
 
 // Bump when this file's caching rules change: activation then drops the old caches.
@@ -97,4 +100,56 @@ async function cacheFirst(request) {
 async function trim(cache, max) {
   const keys = await cache.keys();
   await Promise.all(keys.slice(0, Math.max(0, keys.length - max)).map((key) => cache.delete(key)));
+}
+
+const PUSH_ICON = '/icons/icon-192.png';
+
+self.addEventListener('push', (event) => {
+  const message = readPush(event);
+  // Chrome and Safari require every push to show a notification (userVisibleOnly): even an
+  // unreadable one shows something.
+  event.waitUntil(
+    self.registration.showNotification(message.title, {
+      body: message.body,
+      icon: PUSH_ICON,
+      data: { url: message.url },
+    }),
+  );
+});
+
+/** The API's `PushMessage`; a page of this app only, never another site. */
+function readPush(event) {
+  let message = {};
+  try {
+    message = event.data ? event.data.json() : {};
+  } catch {
+    // Not JSON: fall back on the defaults below.
+  }
+  return {
+    title: typeof message.title === 'string' ? message.title : 'PackSport',
+    body: typeof message.body === 'string' ? message.body : '',
+    url: appPath(message.url),
+  };
+}
+
+function appPath(url) {
+  if (typeof url !== 'string') return '/';
+  const target = new URL(url, self.location.origin);
+  return target.origin === self.location.origin ? target.pathname + target.search : '/';
+}
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const path = appPath(event.notification.data && event.notification.data.url);
+  event.waitUntil(openApp(path));
+});
+
+/** Brings an open window of the app to the front on that page, or opens one. */
+async function openApp(path) {
+  const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+  const open = windows.find((client) => new URL(client.url).origin === self.location.origin);
+  if (!open) return self.clients.openWindow(path);
+  const focused = await open.focus();
+  // navigate() only works on a page this worker controls; otherwise the focused page stays.
+  return focused.navigate(path).catch(() => focused);
 }

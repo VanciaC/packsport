@@ -125,7 +125,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    post: operations['register'];
+    post: operations['register_1'];
     delete?: never;
     options?: never;
     head?: never;
@@ -228,7 +228,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  '/api/matches/{id}/stat-requests': {
+  '/api/matches/{id}/players/{playerId}/stats': {
     parameters: {
       query?: never;
       header?: never;
@@ -236,8 +236,8 @@ export interface paths {
       cookie?: never;
     };
     get?: never;
-    put?: never;
-    post: operations['askStats'];
+    put: operations['recordPlayerStats'];
+    post?: never;
     delete?: never;
     options?: never;
     head?: never;
@@ -276,22 +276,6 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  '/api/matches/{id}/players/{playerId}/stats': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put: operations['recordPlayerStats'];
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
   '/api/matches/{id}/score': {
     parameters: {
       query?: never;
@@ -302,6 +286,22 @@ export interface paths {
     get?: never;
     put: operations['recordScore'];
     post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/matches/{id}/stat-requests': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['askStats'];
     delete?: never;
     options?: never;
     head?: never;
@@ -500,6 +500,22 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/matches/{matchId}/score-confirmation': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['confirm'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/matches/{matchId}/score-contest': {
     parameters: {
       query?: never;
@@ -526,22 +542,6 @@ export interface paths {
     get?: never;
     put?: never;
     post: operations['accept_3'];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/api/matches/{matchId}/score-confirmation': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    post: operations['confirm'];
     delete?: never;
     options?: never;
     head?: never;
@@ -1012,22 +1012,6 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  '/api/me/tips/{tip}': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put: operations['markSeen'];
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
   '/api/me/match-invitations': {
     parameters: {
       query?: never;
@@ -1135,6 +1119,54 @@ export interface paths {
     put: operations['changePosition'];
     post?: never;
     delete: operations['removePosition'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/me/push-preferences': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['preferences'];
+    put: operations['updatePreferences'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/me/push-subscriptions': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['register'];
+    delete: operations['unregister'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/me/push-test': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['test'];
+    delete?: never;
     options?: never;
     head?: never;
     patch?: never;
@@ -1263,6 +1295,22 @@ export interface paths {
     put?: never;
     post?: never;
     delete: operations['leave'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/me/tips/{tip}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put: operations['markSeen'];
+    post?: never;
+    delete?: never;
     options?: never;
     head?: never;
     patch?: never;
@@ -1404,6 +1452,22 @@ export interface paths {
       cookie?: never;
     };
     get: operations['preview'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/push/public-key': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['publicKey'];
     put?: never;
     post?: never;
     delete?: never;
@@ -1710,11 +1774,11 @@ export interface components {
     AddGuestRequest: {
       name: string;
     };
-    AskStatsRequest: {
-      playerIds: string[];
-    };
     AddMatchGuestRequest: {
       name: string;
+    };
+    AskStatsRequest: {
+      playerIds: string[];
     };
     Atout: {
       code?: string;
@@ -2058,8 +2122,8 @@ export interface components {
     FriendsResponse: {
       friends?: components['schemas']['FriendResponse'][];
       incoming?: components['schemas']['FriendResponse'][];
-      outgoing?: components['schemas']['FriendResponse'][];
       newlyAccepted?: components['schemas']['FriendResponse'][];
+      outgoing?: components['schemas']['FriendResponse'][];
     };
     GivenRatingsResponse: {
       /** Format: date-time */
@@ -2123,6 +2187,10 @@ export interface components {
       playerId?: string;
       /** @enum {string} */
       sex?: 'MAN' | 'WOMAN';
+    };
+    Keys: {
+      auth: string;
+      p256dh: string;
     };
     LeaderResponse: {
       /** Format: int32 */
@@ -2240,6 +2308,7 @@ export interface components {
       positions?: {
         [key: string]: string;
       };
+      seenTips?: ('WELCOME' | 'CARD' | 'RADAR' | 'RATE' | 'BADGES')[];
       /** @enum {string} */
       sex?: 'MAN' | 'WOMAN';
       showAtout?: boolean;
@@ -2252,7 +2321,6 @@ export interface components {
       unlockedAtouts?: {
         [key: string]: string[];
       };
-      seenTips?: ('WELCOME' | 'CARD' | 'RADAR' | 'RATE' | 'BADGES')[];
     };
     MemberResponse: {
       displayName?: string;
@@ -2408,6 +2476,21 @@ export interface components {
       /** @enum {string} */
       strongFoot?: 'RIGHT' | 'LEFT' | 'BOTH';
     };
+    PlayerMetResponse: {
+      /** Format: int32 */
+      against?: number;
+      displayName?: string;
+      handle?: string;
+      /** Format: date-time */
+      lastMet?: string;
+      photoUrl?: string;
+      /** Format: uuid */
+      playerId?: string;
+      /** @enum {string} */
+      sex?: 'MAN' | 'WOMAN';
+      /** Format: int32 */
+      together?: number;
+    };
     PlayerResponse: {
       /** Format: date-time */
       createdAt?: string;
@@ -2438,21 +2521,6 @@ export interface components {
       stats?: {
         [key: string]: number;
       };
-    };
-    PlayerMetResponse: {
-      /** Format: int32 */
-      against?: number;
-      displayName?: string;
-      handle?: string;
-      /** Format: date-time */
-      lastMet?: string;
-      photoUrl?: string;
-      /** Format: uuid */
-      playerId?: string;
-      /** @enum {string} */
-      sex?: 'MAN' | 'WOMAN';
-      /** Format: int32 */
-      together?: number;
     };
     PlayerSummary: {
       handle?: string;
@@ -2517,6 +2585,22 @@ export interface components {
       stats?: components['schemas']['StatTotalResponse'][];
       /** @enum {string} */
       strongFoot?: 'RIGHT' | 'LEFT' | 'BOTH';
+    };
+    PublicKeyResponse: {
+      publicKey?: string;
+    };
+    PushPreferencesBody: {
+      categories: {
+        [key: string]: boolean;
+      };
+    };
+    PushSubscriptionRequest: {
+      endpoint: string;
+      keys: components['schemas']['Keys'];
+    };
+    PushTestResponse: {
+      /** Format: int32 */
+      devices?: number;
     };
     RatePlayerRequest: {
       scores: {
@@ -2715,31 +2799,6 @@ export interface components {
       /** Format: uuid */
       teamId?: string;
     };
-    StatCorrectionResponse: {
-      /** Format: date-time */
-      correctedAt?: string;
-      /** Format: uuid */
-      correctedBy?: string;
-      /** Format: uuid */
-      playerId?: string;
-    };
-    StatDeclarationResponse: {
-      /** Format: date-time */
-      declaredAt?: string;
-      /** Format: uuid */
-      playerId?: string;
-      stats?: {
-        [key: string]: number;
-      };
-    };
-    StatRequestResponse: {
-      /** Format: date-time */
-      askedAt?: string;
-      /** Format: uuid */
-      askedBy?: string;
-      /** Format: uuid */
-      playerId?: string;
-    };
     SideResponse: {
       color?: string;
       crestUrl?: string;
@@ -2794,6 +2853,31 @@ export interface components {
     Stat: {
       code?: string;
       name?: string;
+    };
+    StatCorrectionResponse: {
+      /** Format: date-time */
+      correctedAt?: string;
+      /** Format: uuid */
+      correctedBy?: string;
+      /** Format: uuid */
+      playerId?: string;
+    };
+    StatDeclarationResponse: {
+      /** Format: date-time */
+      declaredAt?: string;
+      /** Format: uuid */
+      playerId?: string;
+      stats?: {
+        [key: string]: number;
+      };
+    };
+    StatRequestResponse: {
+      /** Format: date-time */
+      askedAt?: string;
+      /** Format: uuid */
+      askedBy?: string;
+      /** Format: uuid */
+      playerId?: string;
     };
     StatResponse: {
       code?: string;
@@ -2985,64 +3069,6 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
-  suggestions: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['PlayerMetResponse'][];
-        };
-      };
-    };
-  };
-  markSeen: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        tip: 'WELCOME' | 'CARD' | 'RADAR' | 'RATE' | 'BADGES';
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description No Content */
-      204: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content?: never;
-      };
-    };
-  };
-  markAcceptancesSeen: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description No Content */
-      204: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content?: never;
-      };
-    };
-  };
   confirmEmail: {
     parameters: {
       query?: never;
@@ -3197,7 +3223,7 @@ export interface operations {
       };
     };
   };
-  register: {
+  register_1: {
     parameters: {
       query?: never;
       header?: never;
@@ -3332,29 +3358,6 @@ export interface operations {
       };
     };
   };
-  acceptDeclaration: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        id: string;
-        playerId: string;
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['MatchResponse'];
-        };
-      };
-    };
-  };
   declareStats: {
     parameters: {
       query?: never;
@@ -3381,61 +3384,12 @@ export interface operations {
       };
     };
   };
-  askStats: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        id: string;
-      };
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['AskStatsRequest'];
-      };
-    };
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['MatchResponse'];
-        };
-      };
-    };
-  };
   seeStatCorrection: {
     parameters: {
       query?: never;
       header?: never;
       path: {
         id: string;
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['MatchResponse'];
-        };
-      };
-    };
-  };
-  declineDeclaration: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        id: string;
-        playerId: string;
       };
       cookie?: never;
     };
@@ -3479,6 +3433,52 @@ export interface operations {
       };
     };
   };
+  declineDeclaration: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+        playerId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['MatchResponse'];
+        };
+      };
+    };
+  };
+  acceptDeclaration: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+        playerId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['MatchResponse'];
+        };
+      };
+    };
+  };
   recordScore: {
     parameters: {
       query?: never;
@@ -3491,6 +3491,32 @@ export interface operations {
     requestBody: {
       content: {
         'application/json': components['schemas']['RecordScoreRequest'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['MatchResponse'];
+        };
+      };
+    };
+  };
+  askStats: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AskStatsRequest'];
       };
     };
     responses: {
@@ -3835,6 +3861,28 @@ export interface operations {
       };
     };
   };
+  confirm: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        matchId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['MatchResponse'];
+        };
+      };
+    };
+  };
   contest: {
     parameters: {
       query?: never;
@@ -3862,28 +3910,6 @@ export interface operations {
     };
   };
   accept_3: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        matchId: string;
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['MatchResponse'];
-        };
-      };
-    };
-  };
-  confirm: {
     parameters: {
       query?: never;
       header?: never;
@@ -4521,6 +4547,26 @@ export interface operations {
       };
     };
   };
+  suggestions: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PlayerMetResponse'][];
+        };
+      };
+    };
+  };
   list_3: {
     parameters: {
       query?: never;
@@ -4538,6 +4584,24 @@ export interface operations {
         content: {
           'application/json': components['schemas']['FriendsResponse'];
         };
+      };
+    };
+  };
+  markAcceptancesSeen: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
     };
   };
@@ -4823,6 +4887,114 @@ export interface operations {
       };
     };
   };
+  preferences: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PushPreferencesBody'];
+        };
+      };
+    };
+  };
+  updatePreferences: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['PushPreferencesBody'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PushPreferencesBody'];
+        };
+      };
+    };
+  };
+  register: {
+    parameters: {
+      query?: never;
+      header?: {
+        'User-Agent'?: string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['PushSubscriptionRequest'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  unregister: {
+    parameters: {
+      query: {
+        endpoint: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  test: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PushTestResponse'];
+        };
+      };
+    };
+  };
   toAnswer: {
     parameters: {
       query?: never;
@@ -5021,6 +5193,26 @@ export interface operations {
       header?: never;
       path: {
         id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  markSeen: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        tip: 'WELCOME' | 'CARD' | 'RADAR' | 'RATE' | 'BADGES';
       };
       cookie?: never;
     };
@@ -5237,6 +5429,26 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['TeamLinkResponse'];
+        };
+      };
+    };
+  };
+  publicKey: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PublicKeyResponse'];
         };
       };
     };

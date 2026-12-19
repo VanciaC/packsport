@@ -47,7 +47,7 @@ public class PushDispatcher {
     /** A push to check the devices work, whatever the categories ("Envoyer un test"). */
     public int sendTest(UUID playerId) {
         return deliver(playerId, new PushMessage("PackSport", "Les notifications marchent sur cet appareil.",
-                "/settings"));
+                "/profile"));
     }
 
     public boolean enabled() {

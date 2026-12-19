@@ -75,6 +75,7 @@ Early development. The web version comes first, mobile after V1.
 - "Ma carte" (#327): a button straight to the card editor, where the title is chosen with the rest of the card, then all the "show on my card" switches together (position, strong foot, title, MVP trophies), on by default.
 - "Enregistrer" saves (a toast confirms), "Annuler les modifications" drops the changes. On a wide window: a save bar on top and three dense columns from 1280 px.
 - "Comment ça marche ?" (#371): replays the welcome tour and lists the rules in plain words (matches, ratings, the card's medians and 3 raters, badges).
+- "Notifications" (#381): "Notifications sur cet appareil" turns pushes on for this phone or computer (the browser asks its permission then, never before), then one switch per category (matches, ratings, friends and teams, card and badges, the same on all devices) and "M’envoyer un test". Logging out turns them off here. See [Push notifications](#push-notifications).
 - "Mes données" (US-06, #23): "Télécharger mes données" saves a JSON file of everything the app keeps (account, profile, matches and stats, the cards as shown, ratings and votes given, self-assessments, teams, friends; never a rating received one by one). "Supprimer mon compte" asks for the password in place and says what happens, then deletes at once and for good, and opens the login page. In the played matches of the others, the player becomes "Joueur supprimé": the score, their stats and the ratings they gave stay, without their name, so no other card changes. Their card, friends, invitations and places in teams and upcoming matches go; an upcoming match they created is cancelled; a team they captained passes to a manager, or else to the member who joined first, or is deleted if only guests are left.
 
 **"Matchs"**
@@ -419,6 +420,8 @@ npx web-push generate-vapid-keys
 ```
 
 Then set `PACKSPORT_PUSH_VAPID_PUBLIC_KEY`, `PACKSPORT_PUSH_VAPID_PRIVATE_KEY` (keep it secret) and `PACKSPORT_PUSH_SUBJECT` (a `mailto:` the push services can write to, `mailto:contact@packsport.app` by default). The API refuses to start if the two keys are not a pair. It only calls the push services of Chrome/Edge/Android, Firefox, Safari and Windows (`packsport.push.allowed-hosts`): the endpoint comes from the browser, so any other address is refused.
+
+In the player app (#381), "Réglages" has a "Notifications" section: the switch "Notifications sur cet appareil" asks the browser's permission (only on that tap, never when a page opens), subscribes the browser through the service worker and registers it with the API; below it, one switch per category, and "M’envoyer un test". Logging out removes the device. A refused permission shows how to allow it again in the browser's settings; an iPhone in a Safari tab is told to add the app to the home screen first (iOS 16.4+ only sends pushes there); elsewhere (old browser, native build before #383, development build, API without VAPID keys) the section is hidden. `public/sw.js` shows each push with the app icon, and a tap opens or focuses the app on the push's page. To try it locally: start the API with the VAPID variables, then build and serve the production web app (see [Installable web app](#player-app) above: the service worker only runs there) and open it in Chrome.
 
 ### Manual testing with Postman
 
