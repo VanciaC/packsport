@@ -51,7 +51,7 @@
     "preweb": "node scripts/check-deps.js",
     "web": "expo start --web",
     "build:web": "expo export --platform web",
-    "serve:web": "expo serve --port 8081",
+    "serve:web": "node scripts/serve-web.js",
     "android": "expo start --android",
     "ios": "expo start --ios",
     "lint": "expo lint",

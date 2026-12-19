@@ -24,6 +24,19 @@ public sealed interface MatchNotice {
         }
     }
 
+    /**
+     * {@code addedBy} put the recipients in a match without asking them: a friend recording it, the
+     * manager of their team saying who played, an accepted challenge.
+     *
+     * @param played the match was already played when they were put in it (a recorded match)
+     */
+    record Added(UUID matchId, UUID addedBy, boolean played, List<UUID> recipientIds) implements MatchNotice {
+
+        public Added {
+            recipientIds = List.copyOf(recipientIds);
+        }
+    }
+
     /** #270: the team {@code teamName} was declared the opponent; its managers say who played. */
     record OpponentDeclared(UUID matchId, String teamName, List<UUID> recipientIds) implements MatchNotice {
 

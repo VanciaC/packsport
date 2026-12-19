@@ -40,6 +40,12 @@ public final class NoticeMessages {
                     agree(recipient.sex(), "Invité à un match", "Invitée à un match"),
                     people.apply(invited.inviterId()).name() + " t’invite à un match",
                     "/matches?focus=match-invitations", "match-invitations"));
+            case MatchNotice.Added added -> new Push(PushCategory.MATCHES, new PushMessage(
+                    agree(recipient.sex(), "Inscrit à un match !", "Inscrite à un match !"),
+                    people.apply(added.addedBy()).name() + (added.played()
+                            ? " a enregistré un match où tu as joué"
+                            : agree(recipient.sex(), " t’a inscrit à un match à venir", " t’a inscrite à un match à venir")),
+                    "/match?id=" + notice.matchId(), "added:" + notice.matchId()));
             case MatchNotice.OpponentDeclared declared -> new Push(PushCategory.MATCHES, new PushMessage(
                     "Un match à confirmer",
                     declared.teamName() + " a été déclarée adversaire : qui a joué ?",

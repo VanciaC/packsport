@@ -78,8 +78,23 @@ export function refresh(now = Date.now()): Promise<Tokens | null> {
   return refreshing;
 }
 
+/**
+ * An access token to replace one the API refused (401) although it looked valid: the API was
+ * restarted with another signing key, or the clock is off. Another call may have renewed it
+ * already; otherwise the pair is refreshed now. Null when the session is over.
+ */
+export async function renewAccessToken(rejected: string, now = Date.now()): Promise<string | null> {
+  if (current && current.accessToken !== rejected && now < current.expiresAt - EXPIRY_MARGIN_MS) {
+    return current.accessToken;
+  }
+  const refreshed = await refresh(now);
+  return refreshed?.accessToken ?? null;
+}
+
 async function doRefresh(now: number): Promise<Tokens | null> {
-  const refreshToken = current?.refreshToken ?? (await loadRefreshToken());
+  // The stored token first: another tab of the web app may have used the one in memory (it is
+  // single-use) and stored the next one. Sending the used one would close the whole session.
+  const refreshToken = (await loadRefreshToken()) ?? current?.refreshToken;
   if (!refreshToken) {
     setCurrent(null);
     return null;

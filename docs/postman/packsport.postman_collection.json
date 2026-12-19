@@ -3833,6 +3833,38 @@
           ]
         },
         {
+          "name": "I opened a match someone put me in",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/matches/{{matchId}}/added/seen",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "matches",
+                "{{matchId}}",
+                "added",
+                "seen"
+              ]
+            },
+            "description": "Someone else put the logged-in player in this match (a friend recording it, their team's manager, an accepted challenge): \"Inscrit à un match\" on the home page, `addedToSee` in GET /api/me/matches. The app calls this when the match page opens: no longer news. Answers the match."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "Rate a teammate",
           "request": {
             "method": "PUT",

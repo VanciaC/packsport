@@ -25,11 +25,13 @@ public class OpponentTeamService {
     private final MatchRepository matches;
     private final TeamRosters rosters;
     private final OpponentFallback fallback;
+    private final MatchNotices notices;
 
-    OpponentTeamService(MatchRepository matches, TeamRosters rosters, OpponentFallback fallback) {
+    OpponentTeamService(MatchRepository matches, TeamRosters rosters, OpponentFallback fallback, MatchNotices notices) {
         this.matches = matches;
         this.rosters = rosters;
         this.fallback = fallback;
+        this.notices = notices;
     }
 
     /** The requests the player can answer for one of the teams they captain or manage, latest first. */
@@ -69,7 +71,10 @@ public class OpponentTeamService {
                         + " players who played, got " + ticked);
             }
             List<UUID> guests = fallback.guests((int) Math.max(0, match.getPlayersPerSide() - ticked));
-            match.acceptOpponent(playerIds, guests, by, Instant.now());
+            Instant now = Instant.now();
+            match.acceptOpponent(playerIds, guests, by, now);
+            // The players the manager ticked are told they were put in the match.
+            notices.added(match, match.noteAdded(playerIds, by, now), by, now);
             return match;
         });
     }

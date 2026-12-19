@@ -196,6 +196,22 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/matches/{id}/added/seen': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['seeAddition'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/matches/{id}/my-stats': {
     parameters: {
       query?: never;
@@ -2355,6 +2371,7 @@ export interface components {
       rewards?: components['schemas']['CardRewardResponse'][];
     };
     MyMatchResponse: {
+      addedToSee?: boolean;
       canConfirmScore?: boolean;
       canContestScore?: boolean;
       canEditLineup?: ('A' | 'B')[];
@@ -3355,6 +3372,28 @@ export interface operations {
           [name: string]: unknown;
         };
         content?: never;
+      };
+    };
+  };
+  seeAddition: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['MatchResponse'];
+        };
       };
     };
   };

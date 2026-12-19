@@ -168,6 +168,17 @@ export function useSeeStatCorrection(matchId: string) {
   });
 }
 
+/** The player opened a match someone else put them in: "Inscrit à un match" goes away. */
+export function useSeeAddition(matchId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async () => {
+      await api.POST('/api/matches/{id}/added/seen', { params: { path: { id: matchId } } });
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: matchKeys.mine() }),
+  });
+}
+
 /**
  * The API writes a stat nobody remembers as null (#373), which its schema does not say: the map
  * of numbers it declares is what the generated client accepts.

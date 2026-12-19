@@ -22,6 +22,16 @@ describe('followUps (#349)', () => {
     ).toMatchObject({ statsAsked: ['m1', 'm3'], statsCorrected: ['m2', 'm3'] });
   });
 
+  it('lists the matches someone else put me in, until I open them', () => {
+    expect(
+      followUps([
+        { id: 'm1', addedToSee: true },
+        { id: 'm2', addedToSee: false },
+        { addedToSee: true },
+      ]),
+    ).toMatchObject({ added: ['m1'] });
+  });
+
   it('is nothing without matches', () => {
     expect(followUps([])).toEqual({
       scoresToConfirm: 0,
@@ -29,6 +39,7 @@ describe('followUps (#349)', () => {
       declarationsToAnswer: 0,
       statsAsked: [],
       statsCorrected: [],
+      added: [],
     });
   });
 });

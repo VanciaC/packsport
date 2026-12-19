@@ -163,6 +163,31 @@ describe('my stats asked or corrected (#373)', () => {
   });
 });
 
+describe('put in a match by someone else', () => {
+  it('one opens the match, agreeing with me', () => {
+    const [item] = homeNews({ ...nothing, mySex: 'WOMAN', addedToMatches: ['m1'] });
+    expect(item).toMatchObject({
+      key: 'match-added',
+      label: 'Inscrite à un match',
+      detail: 'On t’a mis dans la feuille d’un match',
+      badge: 1,
+      href: '/match',
+      params: { id: 'm1' },
+    });
+    expect(item.focus).toBeUndefined();
+  });
+
+  it('several open "Mes matchs"', () => {
+    const [item] = homeNews({ ...nothing, addedToMatches: ['m1', 'm2'] });
+    expect(item).toMatchObject({
+      label: 'Inscrit à un match',
+      detail: 'On t’a mis dans 2 matchs',
+      badge: 2,
+      href: '/matches',
+    });
+  });
+});
+
 describe('accepted friend requests (#357)', () => {
   it('names who accepted, to the friends page', () => {
     const [item] = homeNews({ ...nothing, acceptedFriends: ['Léa'] });

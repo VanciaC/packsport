@@ -117,6 +117,9 @@ class MyMatchesController {
      *                  mis combien ?"
      * @param statsCorrected #373: the manager corrected the stats the player declared, not seen yet
      * @param statsOpen #373: stats can be entered now, from the score to the end of the rating window
+     * @param addedToSee someone else put the player in this match (a friend recording it, their
+     *                  team's manager, a challenge), and they have not opened it since: "Inscrit à
+     *                  un match"
      */
     record MyMatchResponse(
             UUID id,
@@ -146,7 +149,8 @@ class MyMatchesController {
             long declarationsToAnswer,
             boolean statsAsked,
             boolean statsCorrected,
-            boolean statsOpen) {
+            boolean statsOpen,
+            boolean addedToSee) {
 
         static MyMatchResponse from(Match match, UUID playerId, Map<UUID, PlayerProfile> profiles,
                 List<MatchInvitation> pending, Map<UUID, TeamLook> looks, Set<UUID> managedTeams,
@@ -175,7 +179,8 @@ class MyMatchesController {
                     open ? canManage.stream().mapToLong(match::declarationsWaiting).sum() : 0,
                     open && match.statRequestOf(playerId).isPresent(),
                     match.statCorrectionOf(playerId).isPresent(),
-                    open);
+                    open,
+                    match.additionOf(playerId).isPresent());
         }
 
         private static SideView side(Match match, Side side, Map<UUID, PlayerProfile> profiles,
