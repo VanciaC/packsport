@@ -2,6 +2,7 @@ package com.packsport.account.internal.service;
 
 import com.packsport.account.internal.model.Account;
 import com.packsport.account.internal.model.RefreshToken;
+import com.packsport.account.internal.model.Tip;
 import com.packsport.account.internal.repository.AccountRepository;
 import com.packsport.account.internal.repository.RefreshTokenRepository;
 import com.packsport.player.PlayerDirectory;
@@ -154,6 +155,15 @@ public class AccountService {
         accounts.flush();
         players.delete(playerId);
         return true;
+    }
+
+    /** #371: false if the player has no account (a guest). */
+    @Transactional
+    public boolean markTipSeen(UUID playerId, Tip tip) {
+        return accounts.findByPlayerId(playerId).map(account -> {
+            account.markTipSeen(tip);
+            return true;
+        }).orElse(false);
     }
 
     public Optional<Account> findByPlayerId(UUID playerId) {

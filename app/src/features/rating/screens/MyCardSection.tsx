@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Text, useWindowDimensions, View } from 'react-native';
 
-import { useMe } from '@/features/account';
+import { FirstTip, useMe } from '@/features/account';
 import { DEFAULT_SPORT } from '@/shared/config';
 import { useTheme } from '@/shared/theme';
 import { Button, Icon, Notice, Segmented, useWideLayout } from '@/shared/ui';
@@ -153,19 +153,25 @@ export function MyCardSection({
         top={periods}
         best={best}
         followUp={tracking}
+        // #371: the first time, what the radar says, once the card's tip is closed.
+        radarTip={<FirstTip tip="RADAR" point="down" after="CARD" />}
         action={
-          // On a wide window, customising is in the page's header (PackScreen).
-          <View className="flex-row items-center justify-center gap-3">
-            {wide ? null : (
-              <Button
-                label="Personnaliser ma carte"
-                variant="secondary"
-                size="sm"
-                onPress={() => router.push('/card-look')}
-              />
-            )}
-            <PauseButton />
-          </View>
+          <>
+            {/* #371: the first time, what makes the card change. */}
+            <FirstTip tip="CARD" />
+            {/* On a wide window, customising is in the page's header (PackScreen). */}
+            <View className="flex-row items-center justify-center gap-3">
+              {wide ? null : (
+                <Button
+                  label="Personnaliser ma carte"
+                  variant="secondary"
+                  size="sm"
+                  onPress={() => router.push('/card-look')}
+                />
+              )}
+              <PauseButton />
+            </View>
+          </>
         }
       />
     </>

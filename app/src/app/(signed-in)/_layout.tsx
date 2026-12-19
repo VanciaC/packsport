@@ -3,7 +3,7 @@ import { TabList, Tabs, TabSlot, TabTrigger } from 'expo-router/ui';
 import { useMemo } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 
-import { SideNavProfile, useAuth } from '@/features/account';
+import { SideNavProfile, useAuth, WelcomeTourOnce } from '@/features/account';
 import { badgeNews, useMyBadges } from '@/features/badge';
 import { useFriends } from '@/features/friend';
 import {
@@ -142,6 +142,7 @@ export default function SignedInLayout() {
               </TabTrigger>
               <TabTrigger name="badges" href="/badges" style={HIDDEN} />
               <TabTrigger name="profile" href="/profile" style={HIDDEN} />
+              <TabTrigger name="how-it-works" href="/how-it-works" style={HIDDEN} />
               <TabTrigger name="self-assessment" href="/self-assessment" style={HIDDEN} />
               <TabTrigger name="card-look" href="/card-look" style={HIDDEN} />
               <TabTrigger name="new-match" href="/new-match" style={HIDDEN} />
@@ -159,6 +160,8 @@ export default function SignedInLayout() {
           </TabList>
           <TabSlot style={SLOT} />
         </Tabs>
+        {/* #371: once, after sign-up. */}
+        <WelcomeTourOnce />
       </PageMotionContext.Provider>
     );
   }
@@ -192,6 +195,7 @@ export default function SignedInLayout() {
               <Tab label="Social" icon="team" badge={teamInvitations + friendRequests} />
             </TabTrigger>
             <TabTrigger name="profile" href="/profile" style={HIDDEN} />
+            <TabTrigger name="how-it-works" href="/how-it-works" style={HIDDEN} />
             <TabTrigger name="self-assessment" href="/self-assessment" style={HIDDEN} />
             <TabTrigger name="card-look" href="/card-look" style={HIDDEN} />
             <TabTrigger name="new-match" href="/new-match" style={HIDDEN} />
@@ -208,6 +212,7 @@ export default function SignedInLayout() {
           </TabBar>
         </TabList>
       </Tabs>
+      <WelcomeTourOnce />
     </PageMotionContext.Provider>
   );
 }

@@ -10,6 +10,7 @@ import {
   View,
 } from 'react-native';
 
+import { FirstTip } from '@/features/account';
 import { DEFAULT_SPORT } from '@/shared/config';
 import { useTheme } from '@/shared/theme';
 import {
@@ -156,6 +157,8 @@ export function BadgesSection() {
 
   return (
     <>
+      {/* #371: the first time, how badges unlock, pointing down at the counts. */}
+      <FirstTip tip="BADGES" point="down" />
       <Summary
         badges={list}
         tier={tier}

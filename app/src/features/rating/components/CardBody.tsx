@@ -44,6 +44,7 @@ export function CardBody({
   action,
   ownCard = true,
   title = 'Mon profil',
+  radarTip,
 }: {
   card: PlayerCard;
   lines: RadarLine[];
@@ -62,6 +63,8 @@ export function CardBody({
   ownCard?: boolean;
   /** The profile section: "Mon profil", or "Son profil" on someone else's (US-61). */
   title?: string;
+  /** #371: the tip explaining the radar, right above it ("Mon Pack" only). */
+  radarTip?: ReactNode;
 }) {
   const [showSelf, setShowSelf] = useState(true);
   const wide = useWideLayout();
@@ -84,6 +87,7 @@ export function CardBody({
   // #367: the radar in the card's own look, then what it says.
   const radar = (maxRadius?: number) => (
     <>
+      {radarTip}
       <RadarBadge
         lines={lines}
         look={card.look}

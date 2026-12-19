@@ -1,15 +1,24 @@
 package com.packsport.account.internal.model;
 
+import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
+import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
 import jakarta.persistence.Table;
 
 import java.time.Instant;
+import java.util.EnumSet;
+import java.util.HashSet;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 
 /** The credentials a player logs in with (#15, US-01). The identity lives in the player module. */
@@ -36,6 +45,16 @@ public class Account {
     /** Null until the player clicks the link of the confirmation email (US-01). */
     @Column(name = "email_verified_at")
     private Instant emailVerifiedAt;
+
+    /**
+     * #371: the tips the player has already seen, on any device. Loaded with the account: GET /api/me
+     * reads them after the service's transaction has ended, and there are five at most.
+     */
+    @ElementCollection(fetch = FetchType.EAGER)
+    @CollectionTable(name = "account_tip", joinColumns = @JoinColumn(name = "account_id"))
+    @Column(name = "tip", nullable = false)
+    @Enumerated(EnumType.STRING)
+    private Set<Tip> seenTips = new HashSet<>();
 
     /** Required by JPA. Not meant to be called by application code. */
     protected Account() {
@@ -75,6 +94,16 @@ public class Account {
      */
     public void changePassword(String newPasswordHash) {
         this.passwordHash = Objects.requireNonNull(newPasswordHash, "newPasswordHash");
+    }
+
+    /** Seeing a tip again changes nothing. */
+    public void markTipSeen(Tip tip) {
+        seenTips.add(Objects.requireNonNull(tip, "tip"));
+    }
+
+    /** A copy, in the order of {@link Tip}. */
+    public Set<Tip> getSeenTips() {
+        return seenTips.isEmpty() ? EnumSet.noneOf(Tip.class) : EnumSet.copyOf(seenTips);
     }
 
     public UUID getId() {

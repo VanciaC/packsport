@@ -224,6 +224,13 @@ export function ProfileScreen() {
           }
           account={
             <>
+              {/* #371: the welcome tour again, and the rules that make a card change. */}
+              <Button
+                label="Comment ça marche ?"
+                variant="secondary"
+                size={wide ? 'sm' : 'md'}
+                onPress={() => router.push('/how-it-works')}
+              />
               {/* US-06: download my data, delete my account. */}
               <MyDataPanel dense={wide} />
               {/* The sidebar already has it on a computer; a phone has no sidebar. */}
