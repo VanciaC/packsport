@@ -6,6 +6,7 @@ import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -45,8 +46,11 @@ public class Account {
     @Column(name = "email_verified_at")
     private Instant emailVerifiedAt;
 
-    /** #371: the tips the player has already seen, on any device. */
-    @ElementCollection
+    /**
+     * #371: the tips the player has already seen, on any device. Loaded with the account: GET /api/me
+     * reads them after the service's transaction has ended, and there are five at most.
+     */
+    @ElementCollection(fetch = FetchType.EAGER)
     @CollectionTable(name = "account_tip", joinColumns = @JoinColumn(name = "account_id"))
     @Column(name = "tip", nullable = false)
     @Enumerated(EnumType.STRING)
