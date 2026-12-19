@@ -11,6 +11,7 @@ import {
   Button,
   ConfirmButton,
   DeclineButton,
+  NewsPanel,
   PageHeader,
   Panel,
   PeopleScroll,
@@ -62,6 +63,8 @@ export function FriendsScreen({
       <PageHeader action={<MyAvatarLink />}>
         <Title subtitle="Tu peux inviter tes amis dans tes équipes et tes matchs">Mes amis</Title>
       </PageHeader>
+      {/* #392: friend requests, and who accepted mine. */}
+      <NewsPanel pages={['friends']} />
       <FriendsContent friendAction={friendAction} ringOf={ringOf} />
     </Screen>
   );

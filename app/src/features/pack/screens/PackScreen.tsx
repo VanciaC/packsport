@@ -7,6 +7,7 @@ import { BadgesSection } from '@/features/badge';
 import { CardHistorySection, MyCardSection, type HistoryPeriod } from '@/features/rating';
 import {
   Button,
+  NewsPanel,
   PageHeader,
   Screen,
   SectionSlide,
@@ -62,6 +63,8 @@ export function PackScreen() {
         >
           <Title>Mon Pack</Title>
         </PageHeader>
+        {/* #392: a new card, new ratings, badges and rewards. */}
+        <NewsPanel pages={['pack']} />
         <SectionStage
           section={section}
           header={<PackTabs value={section} onChange={go} />}

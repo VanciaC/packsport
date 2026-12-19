@@ -1,13 +1,13 @@
 import { agree, agreeAll, type Sex } from '@/shared/grammar';
 import { anchors, targets, type Target } from '@/shared/links';
-import type { IconName } from '@/shared/ui';
+import type { NewsItem, NewsPage } from '@/shared/ui';
 
 /**
  * "Du nouveau !" on the home page (#221), without React: only what is new or waiting for the
  * player. Each row opens the exact place where it is dealt with (#393): a match at its score,
  * its stats sheet or a player's declared stats, "Noter" at that match, the request to answer
  * highlighted. Several matches waiting for the same thing make one row each. Nothing left:
- * "Rien à signaler".
+ * "Rien à signaler". Each row also names the main pages whose own panel shows it (#392).
  */
 
 /** A match waiting for something: its id, and its date to tell the rows apart. */
@@ -52,16 +52,19 @@ export type NewsInput = {
   acceptedFriends?: readonly string[];
 };
 
-export type NewsItem = {
-  key: string;
-  icon: IconName;
-  label: string;
-  detail: string;
-  /** The count on the row; 0 shows none. */
-  badge: number;
-  /** The page and the place on it (`focus`) the row opens. */
-  target: Target;
-};
+export type { NewsItem };
+
+/** The pages a row shows on, besides the home page. */
+const on = {
+  matches: ['matches'],
+  rate: ['rate'],
+  pack: ['pack'],
+  teams: ['teams'],
+  friends: ['friends'],
+} as const satisfies Record<NewsPage, readonly NewsPage[]>;
+
+/** A challenge is answered on "Mes matchs", and a team's manager looks for it on "Mes équipes". */
+const CHALLENGE_PAGES: readonly NewsPage[] = ['matches', 'teams'];
 
 const plural = (count: number, one: string, many: string) => `${count} ${count > 1 ? many : one}`;
 
@@ -103,6 +106,7 @@ export function homeNews(input: NewsInput): NewsItem[] {
         : agreeAll(match.sexes, 'joueur attend', 'joueuse attend');
     items.push({
       key: `rate:${match.matchId}`,
+      pages: on.rate,
       icon: 'star',
       label: agreeAll(match.sexes, 'Noter mes coéquipiers', 'Noter mes coéquipières'),
       detail: onDay(match.playedAt, `${match.left} ${waiting} ta note`),
@@ -114,6 +118,7 @@ export function homeNews(input: NewsInput): NewsItem[] {
     const newCard = input.cardNews === 'nouvelle carte';
     items.push({
       key: 'card',
+      pages: on.pack,
       icon: 'card',
       label: newCard ? 'Nouvelle carte dispo !' : 'Nouvelles notes !',
       detail: newCard ? 'La carte de ton dernier match t’attend' : 'Ta carte a bougé, va voir',
@@ -125,6 +130,7 @@ export function homeNews(input: NewsInput): NewsItem[] {
   if (input.badgeNews) {
     items.push({
       key: 'badges',
+      pages: on.pack,
       icon: 'trophy',
       label: input.badgeNews.label,
       detail: input.badgeNews.detail,
@@ -135,6 +141,7 @@ export function homeNews(input: NewsInput): NewsItem[] {
   if (input.rewardNews) {
     items.push({
       key: 'rewards',
+      pages: on.pack,
       icon: 'card',
       label: input.rewardNews.label,
       detail: input.rewardNews.detail,
@@ -146,6 +153,7 @@ export function homeNews(input: NewsInput): NewsItem[] {
   if (challenges.length > 0) {
     items.push({
       key: 'challenges',
+      pages: CHALLENGE_PAGES,
       icon: 'trophy',
       label: challenges.length > 1 ? 'Des équipes te défient' : 'Une équipe te défie',
       detail: `${plural(challenges.length, 'défi', 'défis')} à accepter ou refuser`,
@@ -157,6 +165,7 @@ export function homeNews(input: NewsInput): NewsItem[] {
   if (opponents.length > 0) {
     items.push({
       key: 'opponent-requests',
+      pages: on.matches,
       icon: 'shield',
       label: opponents.length > 1 ? 'Des matchs à confirmer' : 'Un match à confirmer',
       detail: 'Ton équipe a été déclarée adversaire : qui a joué ?',
@@ -172,6 +181,7 @@ export function homeNews(input: NewsInput): NewsItem[] {
   for (const match of input.scoreContests) {
     items.push({
       key: `score-contest:${match.id}`,
+      pages: on.matches,
       icon: 'shield',
       label: 'Un score contesté',
       detail: onDay(match.playedAt, 'Accepte ou propose le tien'),
@@ -182,6 +192,7 @@ export function homeNews(input: NewsInput): NewsItem[] {
   for (const match of input.scoresToConfirm ?? []) {
     items.push({
       key: `score-to-confirm:${match.id}`,
+      pages: on.matches,
       icon: 'shield',
       label: 'Un score à confirmer',
       detail: onDay(match.playedAt, 'Score correct, ou conteste-le'),
@@ -192,6 +203,7 @@ export function homeNews(input: NewsInput): NewsItem[] {
   for (const match of input.statsToEnter ?? []) {
     items.push({
       key: `stats-to-enter:${match.id}`,
+      pages: on.matches,
       icon: 'ball',
       label: 'Saisis les stats de ton équipe',
       detail: onDay(match.playedAt, 'Les buts et les passes décisives'),
@@ -202,6 +214,7 @@ export function homeNews(input: NewsInput): NewsItem[] {
   for (const match of input.declarationsToAnswer ?? []) {
     items.push({
       key: `declarations:${match.id}`,
+      pages: on.matches,
       icon: 'check',
       label: 'Des stats à valider',
       detail: onDay(
@@ -215,6 +228,7 @@ export function homeNews(input: NewsInput): NewsItem[] {
   for (const match of input.statsAsked ?? []) {
     items.push({
       key: `stats-asked:${match.id}`,
+      pages: on.matches,
       icon: 'ball',
       label: 'T’en as mis combien ?',
       detail: onDay(match.playedAt, 'Ton équipe te demande tes buts et passes décisives'),
@@ -225,6 +239,7 @@ export function homeNews(input: NewsInput): NewsItem[] {
   for (const match of input.statsCorrected ?? []) {
     items.push({
       key: `stats-corrected:${match.id}`,
+      pages: on.matches,
       icon: 'check',
       label: 'Tes stats ont été corrigées',
       detail: onDay(match.playedAt, 'Ton équipe les a ajustées à la feuille du match'),
@@ -235,6 +250,7 @@ export function homeNews(input: NewsInput): NewsItem[] {
   for (const match of input.addedToMatches ?? []) {
     items.push({
       key: `match-added:${match.id}`,
+      pages: on.matches,
       icon: 'calendar',
       label: agree(input.mySex, 'Inscrit à un match', 'Inscrite à un match'),
       detail: onDay(match.playedAt, 'On t’a mis dans la feuille du match'),
@@ -246,6 +262,7 @@ export function homeNews(input: NewsInput): NewsItem[] {
   if (invitations.length > 0) {
     items.push({
       key: 'match-invitations',
+      pages: on.matches,
       icon: 'calendar',
       label: agree(input.mySex, 'Invité à un match', 'Invitée à un match'),
       detail: `${plural(invitations.length, 'invitation', 'invitations')} à un match`,
@@ -262,6 +279,7 @@ export function homeNews(input: NewsInput): NewsItem[] {
   if (teams.length > 0) {
     items.push({
       key: 'team-invitations',
+      pages: on.teams,
       icon: 'team',
       label: agree(input.mySex, 'Invité dans une équipe', 'Invitée dans une équipe'),
       detail: `${plural(teams.length, 'invitation', 'invitations')} à rejoindre une équipe`,
@@ -273,6 +291,7 @@ export function homeNews(input: NewsInput): NewsItem[] {
   if (friends.length > 0) {
     items.push({
       key: 'friends',
+      pages: on.friends,
       icon: 'user-plus',
       label: 'Demandes d’amis',
       detail: `${plural(friends.length, 'demande', 'demandes')} à accepter`,
@@ -289,6 +308,7 @@ export function homeNews(input: NewsInput): NewsItem[] {
   if (accepted.length > 0) {
     items.push({
       key: 'friends-accepted',
+      pages: on.friends,
       icon: 'user-plus',
       label:
         accepted.length > 1

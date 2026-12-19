@@ -6,6 +6,7 @@ import { ActivityIndicator, View } from 'react-native';
 import { SideNavProfile, useAuth, WelcomeTourOnce } from '@/features/account';
 import { badgeNews, useMyBadges } from '@/features/badge';
 import { useFriends } from '@/features/friend';
+import { NewsProvider } from '@/features/home';
 import {
   followUpCount,
   useMatchFollowUps,
@@ -46,6 +47,8 @@ import {
  * the player came from, not to the first tab.
  * Each page comes in from the side of the tab pressed, along the tab bar or down the sidebar
  * (#285): `PageMotionContext` tells the screens where the player comes from.
+ * `NewsProvider` works out the news once (#392): "Du nouveau !" on the home page and the panel
+ * under each main page's title read it.
  */
 export default function SignedInLayout() {
   const { status } = useAuth();
@@ -97,50 +100,106 @@ export default function SignedInLayout() {
   if (wide) {
     return (
       <PageMotionContext.Provider value={motion}>
+        <NewsProvider>
+          <Tabs
+            options={{ backBehavior: 'history' }}
+            style={{ flex: 1, flexDirection: 'row', backgroundColor: colors.canvas }}
+          >
+            <TabList asChild>
+              <SideNav
+                subtitle={sport.data?.name}
+                footer={
+                  // #233: the teams and the friends, two pages right above the player's own profile.
+                  // Not TabTriggers: the tabs only read the triggers among the list's children, so
+                  // the hidden ones below declare the routes and these entries navigate to them.
+                  <View className="gap-1.5">
+                    <SideNavItem
+                      label="Mes équipes"
+                      icon="team"
+                      badge={teamInvitations}
+                      isFocused={TEAM_PATHS.includes(pathname)}
+                      onPress={() => router.navigate('/teams')}
+                    />
+                    <SideNavItem
+                      label="Mes amis"
+                      icon="user-plus"
+                      badge={friendRequests}
+                      isFocused={pathname === '/friends'}
+                      onPress={() => router.navigate('/friends')}
+                    />
+                    <View className="h-3" />
+                    <SideNavProfile active={pathname === '/profile'} />
+                  </View>
+                }
+              >
+                <TabTrigger name="index" href="/" asChild>
+                  <SideNavItem label="Accueil" icon="home" />
+                </TabTrigger>
+                <TabTrigger name="card" href="/card" asChild>
+                  <SideNavItem label="Mon Pack" icon="card" news={packNews} isFocused={inPack} />
+                </TabTrigger>
+                <TabTrigger name="rate" href="/rate" asChild>
+                  <SideNavItem label="Noter" icon="star" badge={leftToRate} />
+                </TabTrigger>
+                <TabTrigger name="matches" href="/matches" asChild>
+                  <SideNavItem label="Mes matchs" icon="calendar" badge={matchNews} />
+                </TabTrigger>
+                <TabTrigger name="badges" href="/badges" style={HIDDEN} />
+                <TabTrigger name="profile" href="/profile" style={HIDDEN} />
+                <TabTrigger name="how-it-works" href="/how-it-works" style={HIDDEN} />
+                <TabTrigger name="self-assessment" href="/self-assessment" style={HIDDEN} />
+                <TabTrigger name="card-look" href="/card-look" style={HIDDEN} />
+                <TabTrigger name="new-match" href="/new-match" style={HIDDEN} />
+                <TabTrigger name="challenge" href="/challenge" style={HIDDEN} />
+                <TabTrigger name="match" href="/match" style={HIDDEN} />
+                <TabTrigger name="card-history" href="/card-history" style={HIDDEN} />
+                <TabTrigger name="match-card" href="/match-card" style={HIDDEN} />
+                <TabTrigger name="social" href="/social" style={HIDDEN} />
+                <TabTrigger name="teams" href="/teams" style={HIDDEN} />
+                <TabTrigger name="friends" href="/friends" style={HIDDEN} />
+                <TabTrigger name="team" href="/team" style={HIDDEN} />
+                <TabTrigger name="player" href="/player" style={HIDDEN} />
+                <TabTrigger name="new-team" href="/new-team" style={HIDDEN} />
+              </SideNav>
+            </TabList>
+            <TabSlot style={SLOT} />
+          </Tabs>
+          {/* #371: once, after sign-up. */}
+          <WelcomeTourOnce />
+        </NewsProvider>
+      </PageMotionContext.Provider>
+    );
+  }
+
+  return (
+    <PageMotionContext.Provider value={motion}>
+      <NewsProvider>
         <Tabs
           options={{ backBehavior: 'history' }}
-          style={{ flex: 1, flexDirection: 'row', backgroundColor: colors.canvas }}
+          style={{ flex: 1, backgroundColor: colors.canvas }}
         >
+          {/* #289: two fingers swiping sideways turn to the tab beside. */}
+          <TabSwipeArea tabs={TAB_BAR_ORDER} parents={TAB_BAR_PARENTS}>
+            <TabSlot style={SLOT} />
+          </TabSwipeArea>
           <TabList asChild>
-            <SideNav
-              subtitle={sport.data?.name}
-              footer={
-                // #233: the teams and the friends, two pages right above the player's own profile.
-                // Not TabTriggers: the tabs only read the triggers among the list's children, so
-                // the hidden ones below declare the routes and these entries navigate to them.
-                <View className="gap-1.5">
-                  <SideNavItem
-                    label="Mes équipes"
-                    icon="team"
-                    badge={teamInvitations}
-                    isFocused={TEAM_PATHS.includes(pathname)}
-                    onPress={() => router.navigate('/teams')}
-                  />
-                  <SideNavItem
-                    label="Mes amis"
-                    icon="user-plus"
-                    badge={friendRequests}
-                    isFocused={pathname === '/friends'}
-                    onPress={() => router.navigate('/friends')}
-                  />
-                  <View className="h-3" />
-                  <SideNavProfile active={pathname === '/profile'} />
-                </View>
-              }
-            >
+            <TabBar hidden={pathname === '/card-look'}>
               <TabTrigger name="index" href="/" asChild>
-                <SideNavItem label="Accueil" icon="home" />
-              </TabTrigger>
-              <TabTrigger name="card" href="/card" asChild>
-                <SideNavItem label="Mon Pack" icon="card" news={packNews} isFocused={inPack} />
-              </TabTrigger>
-              <TabTrigger name="rate" href="/rate" asChild>
-                <SideNavItem label="Noter" icon="star" badge={leftToRate} />
+                <Tab label="Accueil" icon="home" />
               </TabTrigger>
               <TabTrigger name="matches" href="/matches" asChild>
-                <SideNavItem label="Mes matchs" icon="calendar" badge={matchNews} />
+                <Tab label="Matchs" icon="calendar" badge={matchNews} />
               </TabTrigger>
-              <TabTrigger name="badges" href="/badges" style={HIDDEN} />
+              <TabTrigger name="rate" href="/rate" asChild>
+                <TabAction label="Noter un match" icon="star" badge={leftToRate} />
+              </TabTrigger>
+              <TabTrigger name="card" href="/card" asChild>
+                <Tab label="Mon Pack" icon="card" news={packNews} isFocused={inPack} />
+              </TabTrigger>
+              {/* #233: the teams and the friends share one tab on a phone; the badges are a tab of "Mon Pack" (#56). */}
+              <TabTrigger name="social" href="/social" asChild>
+                <Tab label="Social" icon="team" badge={teamInvitations + friendRequests} />
+              </TabTrigger>
               <TabTrigger name="profile" href="/profile" style={HIDDEN} />
               <TabTrigger name="how-it-works" href="/how-it-works" style={HIDDEN} />
               <TabTrigger name="self-assessment" href="/self-assessment" style={HIDDEN} />
@@ -149,70 +208,18 @@ export default function SignedInLayout() {
               <TabTrigger name="challenge" href="/challenge" style={HIDDEN} />
               <TabTrigger name="match" href="/match" style={HIDDEN} />
               <TabTrigger name="card-history" href="/card-history" style={HIDDEN} />
+              <TabTrigger name="badges" href="/badges" style={HIDDEN} />
               <TabTrigger name="match-card" href="/match-card" style={HIDDEN} />
-              <TabTrigger name="social" href="/social" style={HIDDEN} />
               <TabTrigger name="teams" href="/teams" style={HIDDEN} />
               <TabTrigger name="friends" href="/friends" style={HIDDEN} />
               <TabTrigger name="team" href="/team" style={HIDDEN} />
               <TabTrigger name="player" href="/player" style={HIDDEN} />
               <TabTrigger name="new-team" href="/new-team" style={HIDDEN} />
-            </SideNav>
+            </TabBar>
           </TabList>
-          <TabSlot style={SLOT} />
         </Tabs>
-        {/* #371: once, after sign-up. */}
         <WelcomeTourOnce />
-      </PageMotionContext.Provider>
-    );
-  }
-
-  return (
-    <PageMotionContext.Provider value={motion}>
-      <Tabs
-        options={{ backBehavior: 'history' }}
-        style={{ flex: 1, backgroundColor: colors.canvas }}
-      >
-        {/* #289: two fingers swiping sideways turn to the tab beside. */}
-        <TabSwipeArea tabs={TAB_BAR_ORDER} parents={TAB_BAR_PARENTS}>
-          <TabSlot style={SLOT} />
-        </TabSwipeArea>
-        <TabList asChild>
-          <TabBar hidden={pathname === '/card-look'}>
-            <TabTrigger name="index" href="/" asChild>
-              <Tab label="Accueil" icon="home" />
-            </TabTrigger>
-            <TabTrigger name="matches" href="/matches" asChild>
-              <Tab label="Matchs" icon="calendar" badge={matchNews} />
-            </TabTrigger>
-            <TabTrigger name="rate" href="/rate" asChild>
-              <TabAction label="Noter un match" icon="star" badge={leftToRate} />
-            </TabTrigger>
-            <TabTrigger name="card" href="/card" asChild>
-              <Tab label="Mon Pack" icon="card" news={packNews} isFocused={inPack} />
-            </TabTrigger>
-            {/* #233: the teams and the friends share one tab on a phone; the badges are a tab of "Mon Pack" (#56). */}
-            <TabTrigger name="social" href="/social" asChild>
-              <Tab label="Social" icon="team" badge={teamInvitations + friendRequests} />
-            </TabTrigger>
-            <TabTrigger name="profile" href="/profile" style={HIDDEN} />
-            <TabTrigger name="how-it-works" href="/how-it-works" style={HIDDEN} />
-            <TabTrigger name="self-assessment" href="/self-assessment" style={HIDDEN} />
-            <TabTrigger name="card-look" href="/card-look" style={HIDDEN} />
-            <TabTrigger name="new-match" href="/new-match" style={HIDDEN} />
-            <TabTrigger name="challenge" href="/challenge" style={HIDDEN} />
-            <TabTrigger name="match" href="/match" style={HIDDEN} />
-            <TabTrigger name="card-history" href="/card-history" style={HIDDEN} />
-            <TabTrigger name="badges" href="/badges" style={HIDDEN} />
-            <TabTrigger name="match-card" href="/match-card" style={HIDDEN} />
-            <TabTrigger name="teams" href="/teams" style={HIDDEN} />
-            <TabTrigger name="friends" href="/friends" style={HIDDEN} />
-            <TabTrigger name="team" href="/team" style={HIDDEN} />
-            <TabTrigger name="player" href="/player" style={HIDDEN} />
-            <TabTrigger name="new-team" href="/new-team" style={HIDDEN} />
-          </TabBar>
-        </TabList>
-      </Tabs>
-      <WelcomeTourOnce />
+      </NewsProvider>
     </PageMotionContext.Provider>
   );
 }

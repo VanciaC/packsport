@@ -21,6 +21,7 @@ import {
   Label,
   NATIVE_DRIVER,
   Notice,
+  NewsPanel,
   PageHeader,
   Panel,
   Scoreboard,
@@ -146,6 +147,8 @@ export function RateScreen() {
   return (
     <Screen insideTabs>
       <Header />
+      {/* #392: the matches waiting for my ratings. */}
+      <NewsPanel pages={['rate']} />
       {validated.map((match) => (
         <Notice
           key={match.matchId}

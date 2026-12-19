@@ -10,7 +10,15 @@ import {
   TeamsContent,
   useTeamInvitations,
 } from '@/features/team';
-import { BackButton, PageHeader, Screen, SectionTitle, Segmented, Title } from '@/shared/ui';
+import {
+  BackButton,
+  NewsPanel,
+  PageHeader,
+  Screen,
+  SectionTitle,
+  Segmented,
+  Title,
+} from '@/shared/ui';
 
 import { useFriendRings } from '../api/useFriendRings';
 import { isHorizontalSwipe, socialTab, swipedTab, type SocialTab } from '../model/social';
@@ -62,6 +70,8 @@ export function SocialScreen() {
       <PageHeader leading={params.back ? <BackButton /> : undefined} action={<MyAvatarLink />}>
         <Title subtitle="Tes équipes et tes amis">Social</Title>
       </PageHeader>
+      {/* #392: the news of both pages it gathers. */}
+      <NewsPanel pages={['teams', 'friends']} />
 
       {waiting > 0 ? (
         <View className="gap-3">

@@ -9,6 +9,7 @@ import {
   Button,
   EqualGrid,
   Notice,
+  NewsPanel,
   PageHeader,
   PageTabs,
   Screen,
@@ -106,6 +107,8 @@ export function MatchesScreen() {
       <PageHeader action={<MyAvatarLink />}>
         <Title subtitle="Ceux qui arrivent, et ceux que tu as joués">Mes matchs</Title>
       </PageHeader>
+      {/* #392: what waits on the matches, one row per thing to do. */}
+      <NewsPanel pages={['matches']} />
       {draft.data ? (
         // A match being entered (#153): resumed where the player left it, or thrown away.
         // Centred on a phone, the buttons sharing the line; on one line on a wide window.
