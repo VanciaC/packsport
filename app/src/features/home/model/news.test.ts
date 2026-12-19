@@ -1,3 +1,4 @@
+import { newsOf } from '@/shared/ui';
 import { targetUrl } from '@/shared/links';
 
 import { homeNews, type NewsInput } from './news';
@@ -272,5 +273,70 @@ describe('new badges (#56) and card rewards (#300)', () => {
     expect(items.map((item) => item.key)).toEqual(['card', 'badges', 'rewards', 'challenges']);
     expect(items[1]).toMatchObject({ label: '3 nouveaux badges', badge: 3 });
     expect(items[2].badge).toBe(0);
+  });
+});
+
+describe('the page of each row (#392)', () => {
+  const everything: NewsInput = {
+    ...nothing,
+    toRate: [{ matchId: 'm1', playedAt: DEC_10, left: 2, sexes: ['MAN'] }],
+    cardNews: 'nouvelle carte',
+    badgeNews: { label: 'Nouveau badge', detail: 'Buteur', count: 1 },
+    rewardNews: { label: 'Nouvelle récompense', detail: 'Cadre', count: 1 },
+    matchInvitations: ['m2'],
+    challengesReceived: ['c1'],
+    opponentRequests: ['m3'],
+    scoreContests: [{ id: 'm4' }],
+    scoresToConfirm: [{ id: 'm5' }],
+    statsToEnter: [{ id: 'm6', side: 'A' }],
+    declarationsToAnswer: [{ id: 'm7', count: 2 }],
+    statsAsked: [{ id: 'm8' }],
+    statsCorrected: [{ id: 'm9' }],
+    addedToMatches: [{ id: 'm10', playedAt: DEC_12 }],
+    teamInvitations: ['t1'],
+    friendRequests: ['p1'],
+    acceptedFriends: ['Léa'],
+  };
+  const pages = Object.fromEntries(homeNews(everything).map((item) => [item.key, item.pages]));
+
+  it('puts what waits on a match on "Mes matchs", one row per match', () => {
+    const onMatches = newsOf(homeNews(everything), ['matches']).map((item) => item.key);
+    expect(onMatches).toEqual([
+      'challenges',
+      'opponent-requests',
+      'score-contest:m4',
+      'score-to-confirm:m5',
+      'stats-to-enter:m6',
+      'declarations:m7',
+      'stats-asked:m8',
+      'stats-corrected:m9',
+      'match-added:m10',
+      'match-invitations',
+    ]);
+  });
+
+  it('puts the ratings on "Noter", the card and its rewards on "Mon Pack"', () => {
+    expect(pages['rate:m1']).toEqual(['rate']);
+    expect(pages.card).toEqual(['pack']);
+    expect(pages.badges).toEqual(['pack']);
+    expect(pages.rewards).toEqual(['pack']);
+  });
+
+  it('shows a challenge on "Mes équipes" too, with the team invitations', () => {
+    expect(newsOf(homeNews(everything), ['teams']).map((item) => item.key)).toEqual([
+      'challenges',
+      'team-invitations',
+    ]);
+  });
+
+  it('puts the friend requests and the accepted ones on "Mes amis"', () => {
+    expect(newsOf(homeNews(everything), ['friends']).map((item) => item.key)).toEqual([
+      'friends',
+      'friends-accepted',
+    ]);
+  });
+
+  it('gives every row a page: nothing shows only on the home page', () => {
+    expect(Object.values(pages).every((list) => list.length > 0)).toBe(true);
   });
 });

@@ -6,6 +6,7 @@ import { useTheme } from '@/shared/theme';
 import {
   Button,
   EqualGrid,
+  NewsPanel,
   PageHeader,
   Screen,
   ScrollAnchor,
@@ -31,6 +32,8 @@ export function TeamsScreen() {
       <PageHeader action={<MyAvatarLink />}>
         <Title subtitle="Tes équipes, leurs joueurs et leurs résultats">Mes équipes</Title>
       </PageHeader>
+      {/* #392: team invitations and challenges to answer. */}
+      <NewsPanel pages={['teams']} />
       <TeamsContent />
     </Screen>
   );
