@@ -7,12 +7,12 @@ import { Button, Logo, Notice, Screen, Segmented, TextField, Title } from '@/sha
 import { useAuth } from '../api/AuthProvider';
 import { useGuestClaim } from '../api/useGuestClaim';
 import { claimPath } from '../model/guestClaim';
+import { PasswordRules } from '../components/PasswordRules';
 import {
   FULL_NAME_MAX,
   NICKNAME_MAX,
-  PASSWORD_MAX,
   confirmationProblem,
-  passwordMissing,
+  signUpErrors,
   signUpProblem,
   type SignUpForm,
 } from '../model/signUp';
@@ -48,6 +48,8 @@ export function SignUpScreen() {
   });
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  // #369: once the player pressed "Créer mon compte", every field at fault says so in red.
+  const [tried, setTried] = useState(false);
   const [done, setDone] = useState(false);
   const offered = useRef(false);
 
@@ -68,14 +70,17 @@ export function SignUpScreen() {
   }
 
   const problem = signUpProblem(form);
-  const missing = passwordMissing(form.password);
+  const errors = tried ? signUpErrors(form) : null;
   const set = (change: Partial<SignUpForm>) => {
     setError(null);
     setForm({ ...form, ...change });
   };
 
   async function submit() {
-    if (problem) return;
+    if (problem) {
+      setTried(true);
+      return;
+    }
     setSubmitting(true);
     const refused = await signUp(form, claimable ?? undefined);
     setSubmitting(false);
@@ -113,24 +118,22 @@ export function SignUpScreen() {
         autoComplete="email"
         keyboardType="email-address"
         inputMode="email"
+        error={errors?.email}
       />
       <TextField
         label="Mot de passe"
-        hint={
-          missing.length > 0
-            ? `Encore : ${missing.join(', ')}.`
-            : `C’est bon. ${PASSWORD_MAX} caractères maximum.`
-        }
         value={form.password}
         onChangeText={(password) => set({ password })}
+        error={errors?.password ? 'Il manque encore une règle ci-dessous.' : null}
         secureTextEntry
         autoComplete="new-password"
       />
+      <PasswordRules password={form.password} strict={tried} />
       <TextField
         label="Confirme le mot de passe"
         value={form.confirmation}
         onChangeText={(confirmation) => set({ confirmation })}
-        error={confirmationProblem(form.password, form.confirmation)}
+        error={errors?.confirmation ?? confirmationProblem(form.password, form.confirmation)}
         secureTextEntry
         autoComplete="new-password"
       />
@@ -140,6 +143,7 @@ export function SignUpScreen() {
         value={form.nickname}
         maxLength={NICKNAME_MAX}
         onChangeText={(nickname) => set({ nickname })}
+        error={errors?.name}
         autoCapitalize="none"
         autoCorrect={false}
       />
@@ -166,16 +170,13 @@ export function SignUpScreen() {
           » se précise plus tard dans ton profil.
         </Text>
       </View>
-      {/* Only once something is typed: an empty form is not an error yet. */}
-      {problem && form.email && form.password ? (
-        <Text className="font-body text-sm text-ink-muted">{problem}</Text>
+      {/* #369: the button stays pressable; pressed too early, it says what to fix, in red. */}
+      {tried && problem ? (
+        <Text accessibilityLiveRegion="polite" className="font-body-semibold text-sm text-danger">
+          {problem}
+        </Text>
       ) : null}
-      <Button
-        label="Créer mon compte"
-        onPress={submit}
-        loading={submitting}
-        disabled={problem !== null}
-      />
+      <Button label="Créer mon compte" onPress={submit} loading={submitting} />
       <Link
         href={next ? { pathname: '/login', params: { next } } : '/login'}
         className="self-center font-body-semibold text-base text-brand underline"
