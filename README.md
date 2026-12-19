@@ -423,6 +423,15 @@ Then set `PACKSPORT_PUSH_VAPID_PUBLIC_KEY`, `PACKSPORT_PUSH_VAPID_PRIVATE_KEY` (
 
 In the player app (#381), "Réglages" has a "Notifications" section: the switch "Notifications sur cet appareil" asks the browser's permission (only on that tap, never when a page opens), subscribes the browser through the service worker and registers it with the API; below it, one switch per category, and "M’envoyer un test". Logging out removes the device. A refused permission shows how to allow it again in the browser's settings; an iPhone in a Safari tab is told to add the app to the home screen first (iOS 16.4+ only sends pushes there); elsewhere (old browser, native build before #383, development build, API without VAPID keys) the section is hidden. `public/sw.js` shows each push with the app icon, and a tap opens or focuses the app on the push's page. To try it locally: start the API with the VAPID variables, then build and serve the production web app (see [Installable web app](#player-app) above: the service worker only runs there) and open it in Chrome.
 
+To turn pushes on in production, once:
+
+1. Generate the production key pair with `npx web-push generate-vapid-keys` and store both keys as secrets of the deployment, outside the repository. Never change them afterwards: a new pair cuts off every subscribed device.
+2. Set `PACKSPORT_PUSH_VAPID_PUBLIC_KEY`, `PACKSPORT_PUSH_VAPID_PRIVATE_KEY` and `PACKSPORT_PUSH_SUBJECT`, a `mailto:` address you actually read (the push services write there when something is wrong), then restart the API. It refuses to start if the keys are not a pair.
+3. Let the API's server make outgoing HTTPS calls (port 443) to the push services: `fcm.googleapis.com`, `updates.push.services.mozilla.com`, `web.push.apple.com`, `*.notify.windows.com`. Open by default on most hosts; check it behind a strict firewall or security group.
+4. Serve the web app over HTTPS, with `/sw.js` at the root, as `application/javascript`, and never cached for long: behind a CDN (Cloudflare caches it for 4 hours by default), add a rule that bypasses the cache for `/sw.js`, or purge it at each deployment, or new workers reach the players hours late. Serve `/manifest.webmanifest` as `application/manifest+json`.
+5. Keep the domain: a subscription belongs to the domain that created it. Moving to another one means every player turns notifications on again, and on an iPhone adds the app to the home screen again.
+6. Check: log in on Chrome (desktop or Android), "Réglages" → "Notifications sur cet appareil", then "M’envoyer un test". No "Notifications" section means the API has no key (`GET /api/push/public-key` answers `404`).
+
 ### Manual testing with Postman
 
 `docs/postman/packsport.postman_collection.json` covers every route: login and token rotation, sign-up with email confirmation and password reset (it reads the links from the Mailpit API), players and their profile photo (uploads `docs/postman/photo.png`), teams, a pickup match with its score and stats, the errors the API must return, and logout. Each request checks its status code.
