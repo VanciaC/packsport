@@ -29,6 +29,7 @@ import {
 } from '../model/challenge';
 import { OpponentTeamPicker } from '../components/OpponentTeamPicker';
 import { LOCATION_MAX } from '../model/newMatch';
+import { maskDate, maskTime } from '../model/dateTimeMask';
 
 /**
  * "Organiser un match" ("Défier une équipe" before #352; US-53): one of my teams invites another team to a match to come. The other
@@ -129,7 +130,8 @@ export function ChallengeScreen() {
                   label="Date"
                   hint="JJ/MM/AAAA"
                   value={form.date}
-                  onChangeText={(date) => set({ date })}
+                  onChangeText={(date) => set({ date: maskDate(date, form.date) })}
+                  maxLength={10}
                   inputMode="numeric"
                 />
               </View>
@@ -138,7 +140,8 @@ export function ChallengeScreen() {
                   label="Heure"
                   hint="HH:MM"
                   value={form.time}
-                  onChangeText={(time) => set({ time })}
+                  onChangeText={(time) => set({ time: maskTime(time, form.time) })}
+                  maxLength={5}
                   inputMode="numeric"
                 />
               </View>
