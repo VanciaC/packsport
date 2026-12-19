@@ -1142,6 +1142,267 @@
           ]
         },
         {
+          "name": "Push public key",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/push/public-key",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "push",
+                "public-key"
+              ]
+            },
+            "description": "#380: the server's VAPID public key, which the app gives to pushManager.subscribe. 404 while PACKSPORT_PUSH_VAPID_PUBLIC_KEY and PACKSPORT_PUSH_VAPID_PRIVATE_KEY are not set (the default of make api)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200, or 404 without VAPID keys\", () => pm.expect(pm.response.code).to.be.oneOf([200, 404]));",
+                  "if (pm.response.code === 200) {",
+                  "    pm.test(\"a 65-byte key in base64url\", () => pm.expect(pm.response.json().publicKey).to.match(/^[A-Za-z0-9_-]{87}$/));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Register a push device",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/push-subscriptions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "push-subscriptions"
+              ]
+            },
+            "description": "#380: what the browser's PushSubscription.toJSON() gives, sent as is. The keys here are the example of RFC 8291 (a real P-256 point), the endpoint a made-up one of Firebase: pushes to it will fail, but it is stored. 400 for an endpoint outside the known push services or an invalid key.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"endpoint\": \"{{pushEndpoint}}\",\n  \"expirationTime\": null,\n  \"keys\": {\n    \"p256dh\": \"BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4\",\n    \"auth\": \"BTBZMqHH6r4Tts7J_aSIgg\"\n  }\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"pushEndpoint\", \"https://fcm.googleapis.com/fcm/send/postman-\" + pm.variables.replaceIn(\"{{$guid}}\"));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Register a device of another site (refused)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/push-subscriptions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "push-subscriptions"
+              ]
+            },
+            "description": "#380: the API only calls the known push services, so a player cannot make it call any address.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"endpoint\": \"https://localhost:8080/actuator/health\",\n  \"keys\": {\n    \"p256dh\": \"BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4\",\n    \"auth\": \"BTBZMqHH6r4Tts7J_aSIgg\"\n  }\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "My push preferences",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/push-preferences",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "push-preferences"
+              ]
+            },
+            "description": "#380: every category with whether it is on; all on for a player who never changed them."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"the four categories\", () => pm.expect(Object.keys(pm.response.json().categories)).to.have.members([\"MATCHES\", \"RATINGS\", \"FRIENDS_AND_TEAMS\", \"CARD_AND_BADGES\"]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Turn the ratings pushes off",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/push-preferences",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "push-preferences"
+              ]
+            },
+            "description": "#380: only the categories given change; the answer lists them all.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"categories\": {\n    \"RATINGS\": false\n  }\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"ratings off, matches still on\", () => {",
+                  "    const categories = pm.response.json().categories;",
+                  "    pm.expect(categories.RATINGS).to.equal(false);",
+                  "    pm.expect(categories.MATCHES).to.equal(true);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Send a test push",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/push-test",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "push-test"
+              ]
+            },
+            "description": "#380: a push to every device of the player, whatever the categories; devices = how many took it (0 here: the endpoint above is made up). 404 without VAPID keys."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200, or 404 without VAPID keys\", () => pm.expect(pm.response.code).to.be.oneOf([200, 404]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Forget the push device",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/push-subscriptions?endpoint={{pushEndpoint}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "push-subscriptions"
+              ],
+              "query": [
+                {
+                  "key": "endpoint",
+                  "value": "{{pushEndpoint}}"
+                }
+              ]
+            },
+            "description": "#380: pushes turned off on this device, or logout. 204, also when the device is unknown or someone else's (nothing happens then)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "Set my strong foot",
           "request": {
             "method": "PUT",
@@ -6714,6 +6975,10 @@
     },
     {
       "key": "favouriteCardId",
+      "value": ""
+    },
+    {
+      "key": "pushEndpoint",
       "value": ""
     }
   ]
