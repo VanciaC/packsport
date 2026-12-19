@@ -3742,7 +3742,9 @@
                   "pm.test(\"the skipped teammate is flagged\", () => pm.expect(match.teammates.find(t => t.playerId === pm.collectionVariables.get(\"skippedId\")).skipped).to.be.true);",
                   "pm.test(\"one rated and one skipped: two teammates less to rate\", () => pm.expect(match.leftToRate).to.eql(match.teammates.length - 2));",
                   "pm.test(\"lists the other side as optional opponents\", () => pm.expect(match.opponents.filter(o => !o.guest).map(o => o.playerId)).to.have.members(JSON.parse(pm.collectionVariables.get(\"sideBPlayerIds\"))));",
-                  "pm.test(\"counts the other players who have not finished rating, never who (#244)\", () => { pm.expect(match.stillRating).to.be.a(\"number\"); pm.expect(match.finished).to.be.a(\"boolean\"); });"
+                  "pm.test(\"counts the other players who have not finished rating, never who (#244)\", () => { pm.expect(match.stillRating).to.be.a(\"number\"); pm.expect(match.finished).to.be.a(\"boolean\"); });",
+                  "pm.test(\"each player comes with their card values, by category (#374)\", () => match.teammates.forEach(t => pm.expect(t.usual).to.be.an(\"object\")));",
+                  "pm.test(\"stats are an object, or null when none was entered (#374)\", () => match.teammates.forEach(t => pm.expect(t.stats === null || typeof t.stats === \"object\").to.be.true));"
                 ]
               }
             }

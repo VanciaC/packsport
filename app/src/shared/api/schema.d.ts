@@ -2526,6 +2526,12 @@ export interface components {
       sex?: 'MAN' | 'WOMAN';
       signed?: boolean;
       skipped?: boolean;
+      stats?: {
+        [key: string]: number;
+      };
+      usual?: {
+        [key: string]: number;
+      };
     };
     RatingResponse: {
       /** Format: date-time */

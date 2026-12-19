@@ -2,6 +2,7 @@ package com.packsport.rating.internal.web;
 
 import com.packsport.match.TeamLook;
 import com.packsport.match.MatchSummary;
+import com.packsport.rating.internal.service.CardScale;
 import com.packsport.rating.internal.service.MatchToRate;
 import com.packsport.sport.Side;
 import com.packsport.player.Sex;
@@ -10,6 +11,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 /**
  * JSON of a match the logged-in player can still rate. The player's side comes first, so the
@@ -60,10 +62,14 @@ record MatchToRateResponse(
      * @param signed   the rating given is signed (US-58); false until rated
      * @param skipped  the player said "Pas assez vu" (US-21)
      * @param sex      null when not defined (#183), for grammatical agreement
+     * @param usual    #374: the player's card values by category code, 1 to 10 with one decimal
+     *                 like the card shows them; a category the card hides is left out
+     * @param stats    #374: the player's stats in this match by stat code; null when none was entered
      */
     record RateablePlayerResponse(
             UUID playerId, String displayName, String handle, String photoUrl, boolean guest,
-            Map<String, Double> given, boolean signed, boolean skipped, Sex sex) {
+            Map<String, Double> given, boolean signed, boolean skipped, Sex sex,
+            Map<String, Double> usual, Map<String, Integer> stats) {
 
         static RateablePlayerResponse from(MatchToRate.RateablePlayer player) {
             return new RateablePlayerResponse(
@@ -75,7 +81,10 @@ record MatchToRateResponse(
                     player.given(),
                     player.signed(),
                     player.skipped(),
-                    player.profile().sex());
+                    player.profile().sex(),
+                    player.usual().entrySet().stream().collect(Collectors.toMap(
+                            Map.Entry::getKey, entry -> CardScale.toCardValue(entry.getValue()))),
+                    player.stats());
         }
     }
 

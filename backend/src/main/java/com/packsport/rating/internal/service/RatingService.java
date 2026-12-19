@@ -14,12 +14,14 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 @Service
 @Transactional(readOnly = true)
@@ -31,11 +33,13 @@ public class RatingService {
     private final PlayerDirectory players;
     private final RatingSkipRepository skips;
     private final RatingWindows windows;
+    private final PlayerCardService cards;
 
     public RatingService(
             PlayerRatingRepository ratings, MatchDirectory matches, RatingCategories categories,
-            PlayerDirectory players, RatingSkipRepository skips, RatingWindows windows) {
+            PlayerDirectory players, RatingSkipRepository skips, RatingWindows windows, PlayerCardService cards) {
         this.ratings = ratings;
+        this.cards = cards;
         this.windows = windows;
         this.skips = skips;
         this.matches = matches;
@@ -154,16 +158,21 @@ public class RatingService {
         Side otherSide = side == Side.A ? Side.B : Side.A;
         Set<UUID> stillRating = windows.stillRating(match);
         boolean finished = !stillRating.contains(raterId);
+        Map<UUID, Map<String, Integer>> stats = matches.statsOf(match.id());
         return new MatchToRate(
                 match, side, windows.closesAt(match).orElseThrow(),
-                rateable(match.playersOf(side), raterId, given, skipped),
-                rateable(match.playersOf(otherSide), raterId, given, skipped),
+                rateable(match, match.playersOf(side), raterId, given, skipped, stats),
+                rateable(match, match.playersOf(otherSide), raterId, given, skipped, stats),
                 stillRating.size() - (finished ? 0 : 1), finished);
     }
 
-    /** The players of one side but the rater, by display name, with what the rater did about them. */
-    private List<MatchToRate.RateablePlayer> rateable(
-            List<UUID> playerIds, UUID raterId, Map<UUID, PlayerRating> given, Set<UUID> skipped) {
+    /**
+     * The players of one side but the rater, by display name, with what the rater did about them,
+     * their card values and their stats in the match (#374, the express rating).
+     */
+    private List<MatchToRate.RateablePlayer> rateable(MatchSummary match,
+            List<UUID> playerIds, UUID raterId, Map<UUID, PlayerRating> given, Set<UUID> skipped,
+            Map<UUID, Map<String, Integer>> stats) {
         return playerIds.stream()
                 .filter(playerId -> !playerId.equals(raterId))
                 .flatMap(playerId -> players.findProfile(playerId).stream())
@@ -173,9 +182,28 @@ public class RatingService {
                 .map(profile -> {
                     PlayerRating rating = given.get(profile.id());
                     return new MatchToRate.RateablePlayer(profile, rating == null ? null : rating.getScores(),
-                            rating != null && rating.isSigned(), skipped.contains(profile.id()));
+                            rating != null && rating.isSigned(), skipped.contains(profile.id()),
+                            usual(profile.id(), match.sportCode()), stats.get(profile.id()));
                 })
                 .toList();
+    }
+
+    /**
+     * #374: what the card shows of a player, all time, by category code: the categories the card
+     * hides (under three raters, RG-09) are left out, fair play included when shown. It is the
+     * card any logged-in player can open, so it reveals nothing new; a match still locked for the
+     * player (RG-04) is not in it.
+     */
+    private Map<String, Double> usual(UUID playerId, String sportCode) {
+        return cards.card(playerId, sportCode)
+                .map(card -> {
+                    Map<String, Double> values = new LinkedHashMap<>();
+                    Stream.concat(card.categories().stream(), Stream.ofNullable(card.fairPlay()))
+                            .filter(PlayerCard.Line::isShown)
+                            .forEach(line -> values.put(line.code(), line.value().getAsDouble()));
+                    return values;
+                })
+                .orElse(new LinkedHashMap<>());
     }
 
     /** Who may rate or skip whom; the window is checked apart. */

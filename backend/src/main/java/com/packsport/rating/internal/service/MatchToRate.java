@@ -41,8 +41,18 @@ public record MatchToRate(
      * @param given   the values the player already gave, to prefill a change; null if not rated yet
      * @param signed  the rating given is signed (US-58); false until rated
      * @param skipped the player said "Pas assez vu" (US-21)
+     * @param usual   #374: the player's card values (all time, 1 to 10, full precision) by category
+     *                code, the express rating's "Comme d'hab"; only the categories the card shows
+     *                (RG-09), so empty for a player rated too little
+     * @param stats   #374: the player's stats in this match, e.g. GOALS → 2; null when none was entered
      */
-    public record RateablePlayer(PlayerProfile profile, Map<String, Double> given, boolean signed, boolean skipped) {
+    public record RateablePlayer(PlayerProfile profile, Map<String, Double> given, boolean signed, boolean skipped,
+            Map<String, Double> usual, Map<String, Integer> stats) {
+
+        public RateablePlayer {
+            usual = Map.copyOf(usual);
+            stats = stats == null ? null : Map.copyOf(stats);
+        }
 
         /** Neither rated nor skipped yet. */
         public boolean untouched() {
