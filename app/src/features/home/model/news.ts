@@ -32,6 +32,10 @@ export type NewsInput = {
   statsToEnter?: number;
   /** #350: players of the sides I manage whose declared stats wait for my answer. */
   declarationsToAnswer?: number;
+  /** #373: the matches whose manager asked me for my stats. */
+  statsAsked?: readonly string[];
+  /** #373: the matches where my declared stats were corrected, not seen yet. */
+  statsCorrected?: readonly string[];
   teamInvitations: number;
   friendRequests: number;
   /** #357: the names of who accepted my friend requests since I last looked. */
@@ -48,6 +52,8 @@ export type NewsItem = {
   href: Href;
   /** The section of the page to show (#232); none: the top of the page. */
   focus?: string;
+  /** #373: what the page needs besides, e.g. the match to open. */
+  params?: Record<string, string>;
 };
 
 const plural = (count: number, one: string, many: string) => `${count} ${count > 1 ? many : one}`;
@@ -175,6 +181,39 @@ export function homeNews(input: NewsInput): NewsItem[] {
       detail: `${plural(declared, 'déclaration', 'déclarations')} de tes joueurs en attente`,
       badge: declared,
       href: '/matches',
+    });
+  }
+  // #373: one match opens at my stats, several at "Mes matchs".
+  const toMatch = (ids: readonly string[]) =>
+    ids.length === 1
+      ? { href: '/match' as Href, params: { id: ids[0] }, focus: 'my-stats' }
+      : { href: '/matches' as Href };
+  const asked = input.statsAsked ?? [];
+  if (asked.length > 0) {
+    items.push({
+      key: 'stats-asked',
+      icon: 'ball',
+      label: 'T’en as mis combien ?',
+      detail:
+        asked.length > 1
+          ? `Ton équipe te demande tes stats de ${asked.length} matchs`
+          : 'Ton équipe te demande tes buts et passes décisives',
+      badge: asked.length,
+      ...toMatch(asked),
+    });
+  }
+  const corrected = input.statsCorrected ?? [];
+  if (corrected.length > 0) {
+    items.push({
+      key: 'stats-corrected',
+      icon: 'check',
+      label: 'Tes stats ont été corrigées',
+      detail:
+        corrected.length > 1
+          ? `Ton équipe a ajusté tes stats de ${corrected.length} matchs`
+          : 'Ton équipe les a ajustées à la feuille du match',
+      badge: corrected.length,
+      ...toMatch(corrected),
     });
   }
   if (input.matchInvitations > 0) {

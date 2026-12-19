@@ -84,6 +84,8 @@ export function HomeScreen() {
     scoresToConfirm: followUps?.scoresToConfirm,
     statsToEnter: followUps?.statsToEnter,
     declarationsToAnswer: followUps?.declarationsToAnswer,
+    statsAsked: followUps?.statsAsked,
+    statsCorrected: followUps?.statsCorrected,
     teamInvitations,
     friendRequests,
     acceptedFriends,
@@ -154,6 +156,7 @@ function Shortcut({
   badge = 0,
   href,
   focus,
+  params,
 }: {
   icon: IconName;
   label: string;
@@ -161,6 +164,7 @@ function Shortcut({
   badge?: number;
   href: Href;
   focus?: string;
+  params?: Record<string, string>;
 }) {
   const { colors } = useTheme();
   return (
@@ -168,7 +172,9 @@ function Shortcut({
       accessibilityRole="link"
       accessibilityLabel={`${label}. ${detail}`}
       // At the section it is about, or the top: the tabs keep their scroll (#232).
-      onPress={() => router.push({ pathname: href, params: focusParams(focus) } as Href)}
+      onPress={() =>
+        router.push({ pathname: href, params: { ...params, ...focusParams(focus) } } as Href)
+      }
       className="flex-row items-center gap-3 rounded-xl border border-line bg-canvas px-3 py-3 active:border-brand active:bg-raised"
     >
       <View className="h-10 w-10 items-center justify-center rounded-lg bg-raised">

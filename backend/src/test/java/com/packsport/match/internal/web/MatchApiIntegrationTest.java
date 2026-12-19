@@ -645,16 +645,20 @@ class MatchApiIntegrationTest {
                 .contains("more than their side's score of 3");
     }
 
+    /** #373: goals and assists are both optional, and null says nobody remembers. */
     @Test
-    void goalsAreRequired() throws Exception {
+    void everyStatIsOptionalAndMayBeUnknown() throws Exception {
         List<String> sideA = createPlayers(5);
         String matchId = createFullMatch(sideA, createPlayers(5), List.of());
         putScore(matchId, creator, "[{\"sideA\": 1, \"sideB\": 0}]");
 
-        MvcTestResult result = putStats(matchId, sideA.getFirst(), creator, "{\"ASSISTS\": 1}");
+        assertThat(putStats(matchId, sideA.getFirst(), creator, "{\"ASSISTS\": 1}")).hasStatusOk();
+        MvcTestResult unknown = putStats(matchId, sideA.get(1), creator, "{\"GOALS\": null, \"ASSISTS\": null}");
 
-        assertThat(result).hasStatus(HttpStatus.BAD_REQUEST);
-        assertThat(result).bodyJson().extractingPath("$.detail").asString().contains("Goals are required");
+        assertThat(unknown).hasStatusOk();
+        assertThat(unknown).bodyJson().extractingPath("$.playerStats[?(@.playerId == '" + sideA.get(1) + "')].stats")
+                .asArray().singleElement().asInstanceOf(org.assertj.core.api.InstanceOfAssertFactories.MAP)
+                .containsEntry("GOALS", null).containsEntry("ASSISTS", null);
     }
 
     @Test

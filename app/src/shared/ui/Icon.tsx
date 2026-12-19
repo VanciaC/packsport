@@ -46,7 +46,8 @@ export type IconName =
   | 'shuffle'
   | 'pause'
   | 'veil'
-  | 'play';
+  | 'play'
+  | 'send';
 
 /** The icons made of one line: the card editor's (#319). */
 const LINES: Partial<Record<IconName, string>> = {
@@ -186,6 +187,8 @@ export function Icon({
         </>
       ) : null}
       {name === 'check' ? <Path {...stroke} d="M5 12.5l4.5 4.5L19 7.5" /> : null}
+      {/* A paper plane: a request sent to a player (#373). */}
+      {name === 'send' ? <Path {...stroke} d="M22 2L11 13M22 2l-7 20-4-9-9-4z" /> : null}
       {name === 'arrow-right' ? <Path {...stroke} d="M4 12h15M13 6l6 6-6 6" /> : null}
       {name === 'chevron-right' ? <Path {...stroke} d="M9 5l7 7-7 7" /> : null}
       {/* A football: the pentagon in the middle and its seams (goals, #54). */}

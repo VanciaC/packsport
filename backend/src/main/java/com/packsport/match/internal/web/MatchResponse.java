@@ -10,9 +10,11 @@ import com.packsport.sport.Side;
 
 import java.time.Instant;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /** JSON representation of a match returned by the API. */
@@ -35,14 +37,22 @@ record MatchResponse(
         boolean verified,
         Instant opponentAnswerBy,
         ScoreContest scoreContest,
-        List<StatDeclarationResponse> statDeclarations) {
+        List<StatDeclarationResponse> statDeclarations,
+        boolean statsOpen,
+        Instant statsCloseAt,
+        List<StatRequestResponse> statRequests,
+        List<StatCorrectionResponse> statCorrections) {
 
     /*
      * verified (#270): the opponent is an app team that confirmed it played; only then does the
      * match count in the teams' records. opponentAnswerBy: while side B's team has not answered,
      * when its request expires; null otherwise. scoreContest (#297): null unless the score is contested.
      * statDeclarations (#350): the stats players declared for themselves, waiting for the manager
-     * of their side; they count only once accepted. Empty once the match is validated.
+     * of their side; they count only once accepted. Empty once the stats are closed.
+     * statsOpen (#373): stats can be entered, declared and answered now: from the score until the
+     * end of the rating window, statsCloseAt (null while the match is not validated).
+     * statRequests (#373): the players asked for their stats who have not answered yet.
+     * statCorrections (#373): the players whose declared stats were corrected, until they see it.
      */
 
     /**
@@ -84,11 +94,23 @@ record MatchResponse(
     record PlayerStatsResponse(UUID playerId, Map<String, Integer> stats, UUID enteredBy, Instant enteredAt) {
     }
 
-    /** #350: what one player declared, e.g. {@code {"GOALS": 2}}, waiting for an answer. */
+    /**
+     * #350: what one player declared, e.g. {@code {"GOALS": 2}}, waiting for an answer; a null
+     * value says they don't remember it (#373).
+     */
     record StatDeclarationResponse(UUID playerId, Map<String, Integer> stats, Instant declaredAt) {
     }
 
+    /** #373: a player asked for their stats, waiting for their answer. */
+    record StatRequestResponse(UUID playerId, UUID askedBy, Instant askedAt) {
+    }
+
+    /** #373: a player whose declared stats were corrected, until they have seen it. */
+    record StatCorrectionResponse(UUID playerId, UUID correctedBy, Instant correctedAt) {
+    }
+
     static MatchResponse from(Match match, TeamLooks teamLooks) {
+        Instant now = Instant.now();
         Map<UUID, TeamLook> looks = teamLooks.of(java.util.Arrays.asList(match.teamId(Side.A), match.teamId(Side.B)));
         return new MatchResponse(
                 match.getId(),
@@ -111,19 +133,30 @@ record MatchResponse(
                 match.isVerified(),
                 match.opponentAnswerBy().orElse(null),
                 ScoreContest.of(match),
-                declarations(match));
+                declarations(match, now),
+                match.areStatsOpen(now),
+                match.statsCloseAt(now).orElse(null),
+                match.getStatRequests().stream()
+                        .map(request -> new StatRequestResponse(request.getPlayerId(), request.getAskedBy(),
+                                request.getAskedAt()))
+                        .sorted(Comparator.comparing(StatRequestResponse::playerId))
+                        .toList(),
+                match.getStatCorrections().stream()
+                        .map(correction -> new StatCorrectionResponse(correction.getPlayerId(),
+                                correction.getCorrectedBy(), correction.getCorrectedAt()))
+                        .sorted(Comparator.comparing(StatCorrectionResponse::playerId))
+                        .toList());
     }
 
-    private static List<StatDeclarationResponse> declarations(Match match) {
-        if (match.isValidated(Instant.now())) {
+    private static List<StatDeclarationResponse> declarations(Match match, Instant now) {
+        if (!match.areStatsOpen(now)) {
             return List.of();
         }
         return match.getDeclarations().stream()
                 .collect(Collectors.groupingBy(StatDeclaration::getPlayerId))
                 .values().stream()
                 .map(declared -> new StatDeclarationResponse(declared.getFirst().getPlayerId(),
-                        declared.stream().collect(Collectors.toMap(StatDeclaration::getStatCode,
-                                StatDeclaration::getValue)),
+                        byCode(declared, StatDeclaration::getStatCode, StatDeclaration::getValue),
                         declared.getFirst().getDeclaredAt()))
                 .sorted(Comparator.comparing(StatDeclarationResponse::playerId))
                 .toList();
@@ -142,11 +175,17 @@ record MatchResponse(
                 .values().stream()
                 .map(stats -> {
                     PlayerStat first = stats.getFirst();
-                    Map<String, Integer> values = stats.stream()
-                            .collect(Collectors.toMap(PlayerStat::getStatCode, PlayerStat::getValue));
+                    Map<String, Integer> values = byCode(stats, PlayerStat::getStatCode, PlayerStat::getValue);
                     return new PlayerStatsResponse(first.getPlayerId(), values, first.getEnteredBy(), first.getEnteredAt());
                 })
                 .sorted(Comparator.comparing(PlayerStatsResponse::playerId))
                 .toList();
+    }
+
+    /** Values by stat code, nulls kept (#373: "Je sais plus"), which Collectors.toMap refuses. */
+    private static <T> Map<String, Integer> byCode(List<T> stats, Function<T, String> code, Function<T, Integer> value) {
+        Map<String, Integer> values = new HashMap<>();
+        stats.forEach(stat -> values.put(code.apply(stat), value.apply(stat)));
+        return values;
     }
 }

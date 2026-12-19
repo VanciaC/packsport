@@ -17,8 +17,9 @@ public class PlayerStat {
     @Column(name = "stat_code", nullable = false)
     private String statCode;
 
-    @Column(nullable = false)
-    private int value;
+    /** #373: null when nobody remembers it ("Je sais plus"); it then counts as zero. */
+    @Column
+    private Integer value;
 
     @Column(name = "entered_by", nullable = false)
     private UUID enteredBy;
@@ -30,7 +31,7 @@ public class PlayerStat {
     protected PlayerStat() {
     }
 
-    PlayerStat(UUID playerId, String statCode, int value, UUID enteredBy, Instant enteredAt) {
+    PlayerStat(UUID playerId, String statCode, Integer value, UUID enteredBy, Instant enteredAt) {
         this.playerId = playerId;
         this.statCode = statCode;
         this.value = value;
@@ -46,7 +47,8 @@ public class PlayerStat {
         return statCode;
     }
 
-    public int getValue() {
+    /** The value, or null when unknown ("Je sais plus", #373). */
+    public Integer getValue() {
         return value;
     }
 
@@ -56,6 +58,11 @@ public class PlayerStat {
 
     public Instant getEnteredAt() {
         return enteredAt;
+    }
+
+    /** #373: the value as it counts, zero when unknown. */
+    public int countedValue() {
+        return value == null ? 0 : value;
     }
 
     /** Same identity as the table's primary key: one value per player and stat. */

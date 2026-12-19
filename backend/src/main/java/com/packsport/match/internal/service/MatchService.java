@@ -22,6 +22,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -296,8 +297,8 @@ public class MatchService {
      * accept or correct.
      *
      * @return the updated match, or empty if no match has this id
-     * @throws InvalidStatsException    if a stat is unknown for the sport, a required one is missing,
-     *                                  or the player's stats exceed what their side's score allows
+     * @throws InvalidStatsException    if a stat is unknown for the sport, or the player's stats
+     *                                  exceed what their side's score allows
      * @throws IllegalArgumentException if the player is not in the match, or the score is missing
      */
     @Transactional
@@ -338,6 +339,43 @@ public class MatchService {
     public Optional<Match> declineDeclaration(UUID matchId, UUID playerId, UUID by) {
         return matches.findById(matchId).map(match -> {
             match.declineDeclaration(playerId, by, rosters.managedBy(by), Instant.now());
+            return match;
+        });
+    }
+
+    /**
+     * #373: the manager of a side asks some of its players for their stats ("Lui demander", or
+     * "Demander aux N joueurs restants" with several), all or none.
+     *
+     * @return the updated match, or empty if no match has this id
+     * @throws IllegalArgumentException if no player is given, one is a guest (no account to answer
+     *                                  with), or as for {@link Match#askStats}
+     */
+    @Transactional
+    public Optional<Match> askStats(UUID matchId, Collection<UUID> playerIds, UUID by) {
+        if (playerIds.isEmpty()) {
+            throw new IllegalArgumentException("Choose the players to ask");
+        }
+        if (playerIds.stream().anyMatch(players::isGuest)) {
+            throw new IllegalArgumentException("A guest has no account to answer: fill in their stats yourself");
+        }
+        return matches.findById(matchId).map(match -> {
+            Instant now = Instant.now();
+            Collection<UUID> managed = rosters.managedBy(by);
+            playerIds.forEach(playerId -> match.askStats(playerId, by, managed, now));
+            return match;
+        });
+    }
+
+    /**
+     * #373: the player has seen that their declared stats were corrected.
+     *
+     * @return the updated match, or empty if no match has this id
+     */
+    @Transactional
+    public Optional<Match> seeStatCorrection(UUID matchId, UUID playerId) {
+        return matches.findById(matchId).map(match -> {
+            match.seeStatCorrection(playerId);
             return match;
         });
     }

@@ -14,7 +14,8 @@ import java.util.Optional;
 /**
  * Football is scored as a single period (spec §7.11: "un score unique").
  * Draws are allowed. The same rules apply to every format (5, 7, 8 or 11 a side).
- * Players enter their goals, and their assists only if they remember them (US-17).
+ * Goals and assists are both optional: in a 5-a-side nobody remembers who scored what, so a stat
+ * may be unknown ("Je sais plus", a null value), which counts as zero (#373).
  */
 @Component
 public class FootballRules implements SportRules {
@@ -49,12 +50,10 @@ public class FootballRules implements SportRules {
         return Optional.empty();
     }
 
+    /** #373: no stat is required; the goals were until US-17 was relaxed. */
     @Override
     public void validatePlayerStats(Map<String, Integer> stats) {
-        // Zero goals is an answer; a missing value is not.
-        if (!stats.containsKey(GOALS)) {
-            throw new InvalidStatsException("Goals are required, even when zero");
-        }
+        // Nothing to check: every football stat is optional.
     }
 
     /**
@@ -65,8 +64,8 @@ public class FootballRules implements SportRules {
     @Override
     public void validatePlayerStats(Score score, Side side, Map<String, Integer> stats) {
         int sideScore = sideScore(score, side);
-        int goals = stats.getOrDefault(GOALS, 0);
-        int assists = stats.getOrDefault(ASSISTS, 0);
+        int goals = counted(stats, GOALS);
+        int assists = counted(stats, ASSISTS);
         if (goals + assists > sideScore) {
             throw new InvalidStatsException("A player has " + goals + " goals and " + assists
                     + " assists, more than their side's score of " + sideScore
@@ -84,17 +83,23 @@ public class FootballRules implements SportRules {
         for (Side side : Side.values()) {
             Map<String, Integer> totals = totalsBySide.getOrDefault(side, Map.of());
             int sideScore = sideScore(score, side);
-            int goals = totals.getOrDefault(GOALS, 0);
+            int goals = counted(totals, GOALS);
             if (goals > sideScore) {
                 throw new InvalidStatsException("Side " + side + " players have " + goals
                         + " goals in total, more than the side's score of " + sideScore);
             }
-            int assists = totals.getOrDefault(ASSISTS, 0);
+            int assists = counted(totals, ASSISTS);
             if (assists > sideScore) {
                 throw new InvalidStatsException("Side " + side + " players have " + assists
                         + " assists in total, more than the side's score of " + sideScore);
             }
         }
+    }
+
+    /** A stat as it counts: zero when missing or unknown (#373). */
+    private static int counted(Map<String, Integer> stats, String code) {
+        Integer value = stats.get(code);
+        return value == null ? 0 : value;
     }
 
     private int sideScore(Score score, Side side) {

@@ -20,8 +20,9 @@ public class StatDeclaration {
     @Column(name = "stat_code", nullable = false)
     private String statCode;
 
-    @Column(nullable = false)
-    private int value;
+    /** #373: null when nobody remembers it ("Je sais plus"); it then counts as zero. */
+    @Column
+    private Integer value;
 
     @Column(name = "declared_at", nullable = false)
     private Instant declaredAt;
@@ -30,7 +31,7 @@ public class StatDeclaration {
     protected StatDeclaration() {
     }
 
-    StatDeclaration(UUID playerId, String statCode, int value, Instant declaredAt) {
+    StatDeclaration(UUID playerId, String statCode, Integer value, Instant declaredAt) {
         this.playerId = playerId;
         this.statCode = statCode;
         this.value = value;
@@ -45,12 +46,18 @@ public class StatDeclaration {
         return statCode;
     }
 
-    public int getValue() {
+    /** The value, or null when unknown ("Je sais plus", #373). */
+    public Integer getValue() {
         return value;
     }
 
     public Instant getDeclaredAt() {
         return declaredAt;
+    }
+
+    /** #373: the value as it counts, zero when unknown. */
+    public int countedValue() {
+        return value == null ? 0 : value;
     }
 
     /** Same identity as the table's primary key: one value per player and stat. */

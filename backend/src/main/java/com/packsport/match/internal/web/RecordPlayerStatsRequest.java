@@ -9,11 +9,12 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Request body for PUT /api/matches/{id}/players/{playerId}/stats. In football, goals
- * are required and assists optional: {@code {"stats": {"GOALS": 2, "ASSISTS": 1}}}. The logged-in player enters them.
+ * Request body for PUT /api/matches/{id}/players/{playerId}/stats and PUT /api/matches/{id}/my-stats.
+ * Every stat is optional; null says nobody remembers it ("Je sais plus", #373), which counts as
+ * zero: {@code {"stats": {"GOALS": 2, "ASSISTS": null}}}.
  */
 record RecordPlayerStatsRequest(
-        @NotNull Map<@NotBlank String, @NotNull @PositiveOrZero Integer> stats) {
+        @NotNull Map<@NotBlank String, @PositiveOrZero Integer> stats) {
 
     RecordPlayerStats toCommand(UUID enteredBy) {
         return new RecordPlayerStats(enteredBy, stats);

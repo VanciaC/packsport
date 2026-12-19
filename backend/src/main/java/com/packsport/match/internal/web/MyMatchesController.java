@@ -110,9 +110,13 @@ class MyMatchesController {
      * @param canConfirmScore #349: the player captains or manages the opponent team, which must
      *                  answer the score: "Score correct" (or contest it)
      * @param statsToEnter #349: the sides the player manages whose score is entered but whose
-     *                  players have no stats yet, until validation: "Saisis les stats de ton équipe"
+     *                  players have no stats yet, while the stats are open (#373): "Saisis les stats de ton équipe"
      * @param declarationsToAnswer #350: the players of the sides the player manages who declared
-     *                  their stats and wait for an answer, until validation
+     *                  their stats and wait for an answer, while the stats are open (#373)
+     * @param statsAsked #373: the player was asked for their stats and has not answered: "T'en as
+     *                  mis combien ?"
+     * @param statsCorrected #373: the manager corrected the stats the player declared, not seen yet
+     * @param statsOpen #373: stats can be entered now, from the score to the end of the rating window
      */
     record MyMatchResponse(
             UUID id,
@@ -139,7 +143,10 @@ class MyMatchesController {
             Instant scoreAnswerBy,
             boolean canConfirmScore,
             List<Side> statsToEnter,
-            long declarationsToAnswer) {
+            long declarationsToAnswer,
+            boolean statsAsked,
+            boolean statsCorrected,
+            boolean statsOpen) {
 
         static MyMatchResponse from(Match match, UUID playerId, Map<UUID, PlayerProfile> profiles,
                 List<MatchInvitation> pending, Map<UUID, TeamLook> looks, Set<UUID> managedTeams,
@@ -147,7 +154,8 @@ class MyMatchesController {
             List<Side> canManage = Stream.of(Side.A, Side.B)
                     .filter(side -> match.manages(playerId, side, managedTeams))
                     .toList();
-            boolean open = match.score().isPresent() && !match.isValidated(now);
+            // #373: the sheet stays open after validation, until the end of the rating window.
+            boolean open = match.areStatsOpen(now);
             return new MyMatchResponse(match.getId(), match.getSportCode(), match.getPlayedAt(), match.getLocation(),
                     match.getPlayersPerSide(), side(match, Side.A, profiles, pending, looks),
                     side(match, Side.B, profiles, pending, looks),
@@ -164,7 +172,10 @@ class MyMatchesController {
                     match.scoreAnswerBy().filter(now::isBefore).orElse(null),
                     match.isAwaitingScoreAnswer(now) && managedTeams.contains(match.teamId(Side.B)),
                     open ? canManage.stream().filter(side -> !match.hasStats(side)).toList() : List.of(),
-                    open ? canManage.stream().mapToLong(match::declarationsWaiting).sum() : 0);
+                    open ? canManage.stream().mapToLong(match::declarationsWaiting).sum() : 0,
+                    open && match.statRequestOf(playerId).isPresent(),
+                    match.statCorrectionOf(playerId).isPresent(),
+                    open);
         }
 
         private static SideView side(Match match, Side side, Map<UUID, PlayerProfile> profiles,

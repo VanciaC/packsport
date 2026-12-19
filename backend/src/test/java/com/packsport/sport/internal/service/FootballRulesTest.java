@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -73,11 +74,22 @@ class FootballRulesTest {
         assertThatCode(() -> rules.validatePlayerStats(Map.of("GOALS", 0, "ASSISTS", 1))).doesNotThrowAnyException();
     }
 
+    /** #373: nobody remembers who scored what in a 5-a-side, so no stat is required. */
     @Test
-    void goalsAreRequired() {
-        assertThatThrownBy(() -> rules.validatePlayerStats(Map.of("ASSISTS", 1)))
-                .isInstanceOf(InvalidStatsException.class)
-                .hasMessageContaining("Goals are required");
+    void goalsAndAssistsAreBothOptional() {
+        assertThatCode(() -> rules.validatePlayerStats(Map.of("ASSISTS", 1))).doesNotThrowAnyException();
+        assertThatCode(() -> rules.validatePlayerStats(Map.of())).doesNotThrowAnyException();
+        assertThatCode(() -> rules.validatePlayerStats(unknown())).doesNotThrowAnyException();
+    }
+
+    /** #373: "Je sais plus" is a null value, which counts as zero against the score. */
+    @Test
+    void anUnknownStatCountsAsZero() {
+        Map<String, Integer> stats = unknown();
+        stats.put("GOALS", 2);
+
+        assertThatCode(() -> rules.validatePlayerStats(Score.of(2, 0), Side.A, stats)).doesNotThrowAnyException();
+        assertThatCode(() -> rules.validatePlayerStats(Score.of(0, 0), Side.A, unknown())).doesNotThrowAnyException();
     }
 
     @Test
@@ -154,5 +166,13 @@ class FootballRulesTest {
     void playerWithoutAssistsOnlyCountsGoals() {
         assertThatCode(() -> rules.validatePlayerStats(Score.of(3, 0), Side.A, Map.of("GOALS", 3)))
                 .doesNotThrowAnyException();
+    }
+
+    /** Goals and assists nobody remembers: null values, which Map.of refuses. */
+    private static Map<String, Integer> unknown() {
+        Map<String, Integer> stats = new HashMap<>();
+        stats.put("GOALS", null);
+        stats.put("ASSISTS", null);
+        return stats;
     }
 }

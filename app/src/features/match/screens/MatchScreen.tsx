@@ -23,6 +23,7 @@ import {
   Scoreboard,
   ScoreBoxes,
   Screen,
+  ScrollAnchor,
   Stepper,
   Title,
   Toast,
@@ -31,6 +32,7 @@ import {
 } from '@/shared/ui';
 
 import {
+  useAskStats,
   useDeleteMatch,
   useMatch,
   useRecordScore,
@@ -44,14 +46,14 @@ import { LineupPanel } from '../components/LineupPanel';
 import { MatchInvitePanel } from '../components/MatchInvitePanel';
 import { OpponentNote } from '../components/OpponentNote';
 import { ScoreContestNote } from '../components/ScoreContestNote';
-import { DeclarationsToAnswer, MyStatsDeclaration } from '../components/StatDeclarations';
+import { DeclaredAnswer, MyStatsAnswer } from '../components/StatDeclarations';
 import { StatBudget, StatCounter } from '../components/StatEntry';
 import { ValidationNote } from '../components/ValidationNote';
-import { validationSummary } from '../model/declarations';
 import { matchStatus, matchWhen, outcome, sideLabel } from '../model/matchDisplay';
 import { isUpcoming } from '../model/matchTabs';
 import {
   changedStats,
+  isFilled,
   scoreProblem,
   sideGoals,
   statBudget,
@@ -63,11 +65,14 @@ import {
   type Side,
   type StatLine,
 } from '../model/matchSheet';
+import { canAsk, declarationFit, rowState, rowStatus } from '../model/playerSheet';
 
 /**
  * The page of a played match (#156), from "Mes matchs": both sides and the score, then each
  * player's stats. The manager of a side (its referent, or the creator) enters the score (US-15)
- * and the goals and assists of the side's players (US-17); everyone else reads them.
+ * and the goals and assists of the side's players (US-17); everyone else reads them. #373: the
+ * sheet is filled player by player with what is known, the players are asked for their own, and
+ * it stays open during the rating window.
  * `cardsOf` adds each side's cards on top of its stats (#331).
  */
 export function MatchScreen({ cardsOf }: { cardsOf?: CardsOf } = {}) {
@@ -157,7 +162,8 @@ function Sheet({
     b: savedScore?.b ?? null,
   });
 
-  const savedStats: Record<string, Record<string, number>> = Object.fromEntries(
+  // #373: a null stat is "Je sais plus", which the generated types don't say.
+  const savedStats: Record<string, Record<string, number | null>> = Object.fromEntries(
     (stored.playerStats ?? []).map((line) => [line.playerId ?? '', line.stats ?? {}]),
   );
   const [lines, setLines] = useState<StatLine[]>(() =>
@@ -168,23 +174,54 @@ function Sheet({
         stats: Object.fromEntries(
           statCodes.map(({ code }) => [code, savedStats[player.id ?? '']?.[code] ?? null]),
         ),
+        filled: savedStats[player.id ?? ''] !== undefined,
       })),
     ),
   );
   // #350: the stats players declared, waiting for the manager of their side.
   const declarations = (stored.statDeclarations ?? []).map((declared) => ({
     playerId: declared.playerId ?? '',
-    stats: declared.stats ?? {},
+    stats: (declared.stats ?? {}) as Record<string, number | null>,
   }));
+  // #373: the players asked for their stats, and the answers being corrected here.
+  const askedIds = new Set((stored.statRequests ?? []).map((request) => request.playerId ?? ''));
+  const [correcting, setCorrecting] = useState<ReadonlySet<string>>(new Set());
   const everyone = [...(match.sideA?.players ?? []), ...(match.sideB?.players ?? [])];
   const nameOf = (playerId: string) =>
     everyone.find((player) => player.id === playerId)?.displayName ?? 'Un joueur';
   const setStat = (playerId: string, code: string, value: number) =>
     setLines((current) =>
       current.map((line) =>
-        line.playerId === playerId ? { ...line, stats: { ...line.stats, [code]: value } } : line,
+        line.playerId === playerId
+          ? { ...line, stats: { ...line.stats, [code]: value }, filled: true }
+          : line,
       ),
     );
+  // #373: "Je sais plus" for every stat of a player, which blocks nothing.
+  const forget = (playerId: string) =>
+    setLines((current) =>
+      current.map((line) =>
+        line.playerId === playerId
+          ? {
+              ...line,
+              stats: Object.fromEntries(Object.keys(line.stats).map((code) => [code, null])),
+              filled: true,
+            }
+          : line,
+      ),
+    );
+  // #373, "Corriger": the counters take the answer, cut down to what is left, to save.
+  const correct = (playerId: string, fitted: Record<string, number | null>) => {
+    setCorrecting((current) => new Set([...current, playerId]));
+    setLines((current) =>
+      current.map((line) =>
+        line.playerId === playerId
+          ? { ...line, stats: { ...line.stats, ...fitted }, filled: true }
+          : line,
+      ),
+    );
+  };
+  const ask = useAskStats(match.id!);
 
   const show = onSaved;
   const saveScore = async () => {
@@ -209,11 +246,7 @@ function Sheet({
 
   const myId = useMe().data?.playerId;
   const myDeclaration = declarations.find((declared) => declared.playerId === myId)?.stats;
-  const validationGaps = validationSummary({
-    score: savedScore,
-    playerStats: stored.playerStats ?? [],
-    declarations: declarations.length,
-  });
+  const myRequest = (stored.statRequests ?? []).find((request) => request.playerId === myId);
 
   const validate = useValidateMatch(match.id!);
   const remove = useDeleteMatch(match.id!);
@@ -229,6 +262,8 @@ function Sheet({
   const locked = status.tone === 'done';
   // #297: both teams disagree on the score: it and the stats wait for their agreement.
   const contested = status.tone === 'contested';
+  // #373: the stats stay open after validation, until the end of the rating window.
+  const statsOpen = stored.statsOpen === true && !contested;
   // The score can be entered by a manager, from kickoff until the match is validated; against a
   // confirmed team, the opponent contests it instead of correcting it (#297).
   const upcoming = isUpcoming(match);
@@ -359,12 +394,40 @@ function Sheet({
 
   const statsOf = (side: Side) => {
     const view = side === 'A' ? match.sideA : match.sideB;
-    const managed = manages.has(side) && !locked && !contested;
+    const managed = manages.has(side) && statsOpen;
     // Steppers to enter the stats, or the numbers once entered.
     const editable = managed && savedScore !== null;
     const problem = managed ? statsProblem(lines, side, savedScore) : null;
     const changes = changedStats(lines, savedStats, side);
     const scored = savedScore ? (side === 'A' ? savedScore.a : savedScore.b) : null;
+    // #373: where each player stands, and who can still be asked for their stats.
+    // What is typed counts before it is saved: a player filled here is no longer "Pas encore rempli".
+    const stateOf = (playerId: string) => {
+      const line = lines.find((candidate) => candidate.playerId === playerId);
+      return rowState({
+        saved: line && isFilled(line) ? line.stats : undefined,
+        declared: correcting.has(playerId)
+          ? undefined
+          : declarations.find((declared) => declared.playerId === playerId)?.stats,
+        asked: askedIds.has(playerId),
+      });
+    };
+    const askable = (view?.players ?? []).filter((player) =>
+      canAsk(
+        stateOf(player.id ?? ''),
+        { id: player.id ?? '', guest: player.guest === true, deleted: player.deleted },
+        myId,
+      ),
+    );
+    const askPlayers = (ids: string[]) => {
+      setStatsSide(side);
+      void ask
+        .mutateAsync(ids)
+        .then((error) => {
+          if (error === null) show(ids.length > 1 ? 'Demandes envoyées' : 'Demande envoyée');
+        })
+        .catch(() => null);
+    };
     return (
       <Panel
         key={side}
@@ -374,7 +437,7 @@ function Sheet({
           scored === null
             ? 'Stats après le score.'
             : editable
-              ? 'Qui a marqué, qui a fait la passe ?'
+              ? 'Mets ce que tu sais. Pour le reste, demande aux joueurs.'
               : `${sideGoals(lines, side)} / ${scored} buts répartis`
         }
       >
@@ -410,62 +473,114 @@ function Sheet({
             </View>
           )}
           {(view?.players ?? []).map((player) => {
-            const line = lines.find((candidate) => candidate.playerId === player.id);
+            const playerId = player.id ?? '';
+            const line = lines.find((candidate) => candidate.playerId === playerId);
+            const state = stateOf(playerId);
+            const declared = declarations.find((candidate) => candidate.playerId === playerId);
+            // #373: an answer to validate or correct takes the place of the counters.
+            const answering = editable && state === 'declared' && declared !== undefined;
+            const fit =
+              answering && scored !== null
+                ? declarationFit(declared.stats, lines, playerId, side, scored)
+                : null;
+            const status = editable
+              ? rowStatus(state, {
+                  name: player.displayName ?? '',
+                  guest: player.guest === true && !player.deleted,
+                  enteredByMe:
+                    !savedStats[playerId] ||
+                    stored.playerStats?.find((saved) => saved.playerId === playerId)?.enteredBy ===
+                      myId,
+                })
+              : null;
+            const forgettable = editable && (state === 'empty' || state === 'asked');
             return (
               <View
                 key={player.id}
-                className={`rounded-lg border border-line bg-canvas ${
-                  editable && wide ? 'gap-2 p-2' : 'flex-row items-center gap-2 px-2 py-1'
+                className={`rounded-lg border bg-canvas ${
+                  answering ? (fit?.over ? 'border-danger' : 'border-brand') : 'border-line'
+                } ${
+                  editable && (wide || answering || status)
+                    ? 'gap-2 p-2'
+                    : 'flex-row items-center gap-2 px-2 py-1'
                 }`}
               >
-                <PlayerLink
-                  playerId={player.guest ? null : player.id}
-                  name={player.displayName ?? ''}
-                  className="min-w-0 flex-1"
-                >
-                  <View className="min-w-0 flex-1 flex-row items-center gap-2">
-                    <Avatar
-                      name={player.displayName ?? '?'}
-                      photoUri={apiUrl(player.photoUrl)}
-                      size={26}
-                    />
-                    {editable && !wide ? (
-                      // #344: next to a phone's big counter, "invité" under the name, which
-                      // keeps the room it needs.
-                      <View className="min-w-0 flex-1">
-                        <Text numberOfLines={1} className="font-body-semibold text-sm text-ink">
+                <View className={`flex-row items-center gap-2 ${editable ? '' : 'min-w-0 flex-1'}`}>
+                  <PlayerLink
+                    playerId={player.guest ? null : player.id}
+                    name={player.displayName ?? ''}
+                    className="min-w-0 flex-1"
+                  >
+                    <View className="min-w-0 flex-1 flex-row items-center gap-2">
+                      <Avatar
+                        name={player.displayName ?? '?'}
+                        photoUri={apiUrl(player.photoUrl)}
+                        size={26}
+                      />
+                      {editable ? (
+                        // #373: where the player stands under their name ("invité" included),
+                        // which keeps the room it needs next to a phone's counter (#344).
+                        <View className="min-w-0 flex-1">
+                          <Text numberOfLines={1} className="font-body-semibold text-sm text-ink">
+                            {player.displayName}
+                          </Text>
+                          <Text
+                            numberOfLines={1}
+                            className={`font-body-semibold text-xs ${
+                              state === 'declared' ? 'text-ink' : 'text-ink-muted'
+                            }`}
+                          >
+                            {status}
+                          </Text>
+                        </View>
+                      ) : (
+                        <Text
+                          numberOfLines={1}
+                          className="min-w-0 flex-1 font-body-semibold text-sm text-ink"
+                        >
                           {player.displayName}
+                          {/* US-06: "Joueur supprimé" says it all, no "invité" after it. */}
+                          {player.guest && !player.deleted ? (
+                            <Text className="text-ink-muted"> · invité</Text>
+                          ) : null}
                         </Text>
-                        {player.guest && !player.deleted ? (
-                          <Text className="font-body text-xs text-ink-muted">invité</Text>
-                        ) : null}
-                      </View>
-                    ) : (
-                      <Text
-                        numberOfLines={1}
-                        className="min-w-0 flex-1 font-body-semibold text-sm text-ink"
-                      >
-                        {player.displayName}
-                        {/* US-06: "Joueur supprimé" says it all, no "invité" after it. */}
-                        {player.guest && !player.deleted ? (
-                          <Text className="text-ink-muted"> · invité</Text>
-                        ) : null}
-                      </Text>
-                    )}
-                  </View>
-                </PlayerLink>
-                {editable && !wide ? (
-                  // #344: on a phone, the stat picked above, one counter a finger can press.
-                  phoneStat ? (
-                    <Stepper
-                      label={`${statLabel(phoneStat.code, phoneStat.name)} de ${player.displayName ?? ''}`}
-                      value={line?.stats[phoneStat.code] ?? null}
-                      onChange={(value) => setStat(player.id ?? '', phoneStat.code, value)}
-                      max={statMax(phoneStat.code, lines, player.id ?? '', scored ?? 0)}
-                      size="touch"
+                      )}
+                    </View>
+                  </PlayerLink>
+                  {/* #373: a player with the app is asked for their own stats. */}
+                  {editable && askable.some((candidate) => candidate.id === playerId) ? (
+                    <Button
+                      label="Lui demander"
+                      icon="send"
+                      size="sm"
+                      accessibilityLabel={`Demander ses stats à ${player.displayName ?? ''}`}
+                      loading={ask.isPending && statsSide === side}
+                      onPress={() => askPlayers([playerId])}
                     />
-                  ) : null
-                ) : editable ? (
+                  ) : null}
+                  {editable && !wide && !answering ? (
+                    // #344: on a phone, the stat picked above, one counter a finger can press.
+                    phoneStat ? (
+                      <Stepper
+                        label={`${statLabel(phoneStat.code, phoneStat.name)} de ${player.displayName ?? ''}`}
+                        value={line?.stats[phoneStat.code] ?? null}
+                        onChange={(value) => setStat(player.id ?? '', phoneStat.code, value)}
+                        max={statMax(phoneStat.code, lines, player.id ?? '', scored ?? 0)}
+                        size="touch"
+                      />
+                    ) : null
+                  ) : null}
+                </View>
+                {answering && fit ? (
+                  <DeclaredAnswer
+                    matchId={match.id!}
+                    playerId={playerId}
+                    name={player.displayName ?? ''}
+                    declared={declared.stats}
+                    overText={fit.overText}
+                    onCorrect={() => correct(playerId, fit.fitted)}
+                  />
+                ) : editable && wide ? (
                   // #294: one labelled tile per stat, side by side under the name.
                   <View className="flex-row gap-2">
                     {statCodes.map(({ code, name }) => (
@@ -480,7 +595,7 @@ function Sheet({
                       />
                     ))}
                   </View>
-                ) : (
+                ) : editable ? null : (
                   <View className="flex-row items-center gap-2">
                     {statCodes.map(({ code }) => (
                       <View key={code} className={STAT_COLUMN}>
@@ -491,17 +606,26 @@ function Sheet({
                     ))}
                   </View>
                 )}
+                {forgettable ? (
+                  <Button
+                    label="Je sais plus"
+                    variant="secondary"
+                    size="sm"
+                    accessibilityLabel={`Je sais plus pour ${player.displayName ?? ''}`}
+                    onPress={() => forget(playerId)}
+                  />
+                ) : null}
               </View>
             );
           })}
         </View>
-        {managed && savedScore ? (
-          <DeclarationsToAnswer
-            matchId={match.id!}
-            declarations={declarations.filter((declared) =>
-              (view?.players ?? []).some((player) => player.id === declared.playerId),
-            )}
-            nameOf={nameOf}
+        {managed && savedScore && askable.length > 1 ? (
+          <Button
+            label={`Demander aux ${askable.length} joueurs restants`}
+            icon="send"
+            variant="secondary"
+            loading={ask.isPending && statsSide === side}
+            onPress={() => askPlayers(askable.map((player) => player.id ?? ''))}
           />
         ) : null}
         {managed && savedScore ? (
@@ -510,11 +634,12 @@ function Sheet({
             {recordStats.data && statsSide === side ? (
               <Notice tone="error" message={recordStats.data} />
             ) : null}
+            {ask.data && statsSide === side ? <Notice tone="error" message={ask.data} /> : null}
             <View className="flex-row flex-wrap items-center justify-between gap-3">
               <Text
                 className={`min-w-[160px] flex-1 font-body text-xs ${problem ? 'text-danger' : 'text-ink-muted'}`}
               >
-                {problem ?? 'Remplis ceux que tu connais, le reste plus tard.'}
+                {problem ?? 'Remplis ceux que tu connais : « – » veut dire inconnu, compté 0.'}
               </Text>
               <Button
                 label="Enregistrer les stats"
@@ -539,7 +664,7 @@ function Sheet({
         <ConfirmButton
           label="Valider le match"
           title="Valider le match ?"
-          message="Le score et les stats seront figés tout de suite, sans attendre la validation automatique, et les notes s’ouvriront. Plus personne ne pourra les modifier."
+          message="Le score sera figé tout de suite, sans attendre la validation automatique, et les notes s’ouvriront. Les stats restent ouvertes pendant les 72 h de la notation."
           confirmLabel="Valider le match"
           icon="check"
           size="sm"
@@ -580,12 +705,6 @@ function Sheet({
         <Title subtitle={upcoming ? 'Match à venir' : 'Résultat du match'}>Le match</Title>
       </PageHeader>
       {creatorActions}
-      {/* #350: before validating, what is still missing, since nothing changes after. */}
-      {match.createdByMe && !locked && !upcoming && validationGaps ? (
-        <Text className="font-body text-xs text-ink-muted">
-          Avant de valider : {validationGaps}
-        </Text>
-      ) : null}
       {toast}
       {board}
       {/* Under the board, where the score and the stats are entered (#45). */}
@@ -597,18 +716,31 @@ function Sheet({
         <ValidationNote
           stage={locked ? 'validated' : match.scoreAgreed ? 'agreed' : 'open'}
           validatesAt={stored.validatesAt}
+          statsCloseAt={statsOpen ? stored.statsCloseAt : null}
         />
       )}
-      {/* #350: a player who does not manage their side declares their own stats. */}
-      {myId && match.mySide && !manages.has(match.mySide) && savedScore && !locked && !contested ? (
-        <MyStatsDeclaration
-          key={JSON.stringify(myDeclaration ?? savedStats[myId] ?? null)}
-          matchId={match.id!}
-          statCodes={statCodes}
-          scored={match.mySide === 'A' ? savedScore.a : savedScore.b}
-          accepted={stored.playerStats?.find((line) => line.playerId === myId)?.stats}
-          declared={myDeclaration}
+      {/* #373: rating never waits for the stats. */}
+      {locked && match.mySide && statsOpen ? (
+        <Button
+          label="Noter les joueurs · pas besoin d’attendre les stats"
+          icon="star"
+          onPress={() => router.push('/rate')}
         />
+      ) : null}
+      {/* #350, #373: a player who does not manage their side gives their own stats. */}
+      {myId && match.mySide && !manages.has(match.mySide) && savedScore && statsOpen ? (
+        <ScrollAnchor id="my-stats">
+          <MyStatsAnswer
+            key={JSON.stringify(myDeclaration ?? savedStats[myId] ?? null)}
+            matchId={match.id!}
+            statCodes={statCodes}
+            scored={match.mySide === 'A' ? savedScore.a : savedScore.b}
+            askedBy={myRequest?.askedBy ? nameOf(myRequest.askedBy) : undefined}
+            accepted={savedStats[myId]}
+            declared={myDeclaration}
+            corrected={match.statsCorrected === true}
+          />
+        </ScrollAnchor>
       ) : null}
       <Columns>
         <>{statsOf(leftKey)}</>
