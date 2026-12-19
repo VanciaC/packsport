@@ -47,6 +47,16 @@ public class MatchDirectory {
         return summaries;
     }
 
+    /**
+     * #396: rating closed early, every player having finished: the match's stats close with it,
+     * once no player's answer waits. Called by the rating module, in its transaction.
+     */
+    @Transactional
+    public void noteRatingClosed(UUID matchId, Instant at) {
+        // Managed entity: Hibernate writes the change at commit.
+        matches.findById(matchId).ifPresent(match -> match.noteRatingClosed(at));
+    }
+
     /** Matches whose score is entered, oldest first: the ones players can rate, or could. */
     public List<MatchSummary> findWithScore() {
         return matches.findByScoreEnteredAtIsNotNullOrderByPlayedAt().stream().map(MatchDirectory::toSummary).toList();

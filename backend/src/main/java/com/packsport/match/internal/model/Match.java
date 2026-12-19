@@ -152,6 +152,13 @@ public class Match {
     @Column(name = "validated_by")
     private UUID validatedBy;
 
+    /**
+     * #396: when rating closed early, because every player had finished (the rating module tells
+     * it); null otherwise. The stats close with it, unless a player's answer still waits.
+     */
+    @Column(name = "rating_closed_at")
+    private Instant ratingClosedAt;
+
     /** #297: when the opponent team contested the score; null when it is not contested. */
     @Column(name = "score_contested_at")
     private Instant scoreContestedAt;
@@ -660,9 +667,35 @@ public class Match {
         return ratingOpensAt(now).map(opened -> opened.plus(STATS_DELAY));
     }
 
-    /** #373: stats can be entered now: there is a score, and the window after validation is not over. */
+    /**
+     * #373, #396: stats can be entered now: there is a score, the window after validation is not
+     * over, and rating did not close early with nothing left to answer.
+     */
     public boolean areStatsOpen(Instant now) {
-        return !scorePeriods.isEmpty() && statsCloseAt(now).filter(end -> !now.isBefore(end)).isEmpty();
+        return !scorePeriods.isEmpty() && !isStatsWindowOver(now) && !isClosedEarlyAndSettled(now);
+    }
+
+    /**
+     * #396: the rating module tells the match that rating closed early, everyone having finished.
+     * The stats then close too, as soon as no declaration and no request waits for an answer: a
+     * player who declared then rated is never left without the manager's answer.
+     */
+    public void noteRatingClosed(Instant at) {
+        this.ratingClosedAt = Objects.requireNonNull(at, "at");
+    }
+
+    private boolean isStatsWindowOver(Instant now) {
+        return statsCloseAt(now).filter(end -> !now.isBefore(end)).isPresent();
+    }
+
+    /**
+     * Rating closed early for the current window (a score agreed on later opens a new one, #297),
+     * and no player's declaration or request waits for an answer.
+     */
+    private boolean isClosedEarlyAndSettled(Instant now) {
+        boolean closedEarly = ratingClosedAt != null
+                && ratingOpensAt(now).filter(opened -> !ratingClosedAt.isBefore(opened)).isPresent();
+        return closedEarly && statDeclarations.isEmpty() && statRequests.isEmpty();
     }
 
     /**
@@ -797,7 +830,8 @@ public class Match {
     }
 
     /**
-     * US-16: the creator validates the score and the stats; they can't change afterwards.
+     * US-16: the creator validates the score, which can't change afterwards; rating opens at once
+     * and the stats stay open until the match closes (#373, #396).
      *
      * @throws IllegalArgumentException if the player is not the creator or there is no score yet
      * @throws MatchValidatedException  if the match is already validated
@@ -1097,10 +1131,13 @@ public class Match {
         }
     }
 
-    /** #373: the stats close at the end of the rating window, not at validation. */
+    /** #373: the stats close at the end of the rating window, not at validation; #396 or once everyone rated. */
     private void requireStatsOpen(Instant now) {
-        if (statsCloseAt(now).filter(end -> !now.isBefore(end)).isPresent()) {
+        if (isStatsWindowOver(now)) {
             throw MatchValidatedException.statsClosed();
+        }
+        if (isClosedEarlyAndSettled(now)) {
+            throw MatchValidatedException.statsClosedEarly();
         }
     }
 

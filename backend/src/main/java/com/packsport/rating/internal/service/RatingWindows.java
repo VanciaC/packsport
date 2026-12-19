@@ -1,5 +1,6 @@
 package com.packsport.rating.internal.service;
 
+import com.packsport.match.MatchDirectory;
 import com.packsport.match.MatchSummary;
 import com.packsport.player.PlayerDirectory;
 import com.packsport.player.PlayerProfile;
@@ -38,14 +39,16 @@ public class RatingWindows {
     private final RatingSkipRepository skips;
     private final TeamRatingRepository teamRatings;
     private final PlayerDirectory players;
+    private final MatchDirectory matches;
 
     public RatingWindows(RatingClosureRepository closures, PlayerRatingRepository ratings, RatingSkipRepository skips,
-            TeamRatingRepository teamRatings, PlayerDirectory players) {
+            TeamRatingRepository teamRatings, PlayerDirectory players, MatchDirectory matches) {
         this.closures = closures;
         this.ratings = ratings;
         this.skips = skips;
         this.teamRatings = teamRatings;
         this.players = players;
+        this.matches = matches;
     }
 
     /** When rating closes, early or at the end of the window; empty until the match is validated. */
@@ -100,6 +103,8 @@ public class RatingWindows {
                 // Managed entity: Hibernate writes the change at commit.
                 closure -> closure.closeAgain(match.ratingOpensAt(), now),
                 () -> closures.save(new RatingClosure(match.id(), match.ratingOpensAt(), now)));
+        // #396: the stats close with rating, once no player's answer waits.
+        matches.noteRatingClosed(match.id(), now);
         return true;
     }
 

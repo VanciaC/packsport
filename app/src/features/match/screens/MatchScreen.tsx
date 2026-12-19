@@ -671,7 +671,7 @@ function Sheet({
         <ConfirmButton
           label="Valider le match"
           title="Valider le match ?"
-          message="Le score sera figé tout de suite, sans attendre la validation automatique, et les notes s’ouvriront. Les stats restent ouvertes pendant les 72 h de la notation."
+          message="Le score sera figé tout de suite, sans attendre la validation automatique, et les notes s’ouvriront. Les stats restent modifiables jusqu’à la fin des notes : les buts qui manquent pourront encore être ajoutés."
           confirmLabel="Valider le match"
           icon="check"
           size="sm"
