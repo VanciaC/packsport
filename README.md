@@ -153,6 +153,7 @@ The backend is a modular monolith. Each direct sub-package of `com.packsport` is
 | `rating` | Ratings players give each other after a match, the collective rating of a side (US-55), self-assessments, the player card, and the rating rules in one place (`RatingCalculator`): 1 to 10 scale by half points, median per match, card value as the mean of the match medians from 3 distinct raters, overall rating as the mean of the radar categories |
 | `badge` | Badges (US-35, #56): the catalogue as code, one class per badge (`BadgeRule`) reading a `PlayerRecord` gathered from the match, rating and team modules; `player_badge` keeps the level each player reached and whether they saw it. Implements the player module's `UnlockedAtouts`: badges with a title unlock it as an atout |
 | `cosmetic` | The rewards that customise a card (US-62, #300): the catalogue as code (`CardReward`), each with a condition on the badges read through `BadgeDirectory`; `player_card_reward` keeps what each player unlocked and saw, `player_card_look` the look they picked, `player_favourite_card` and `player_liked_piece` the cards they keep and the pieces they like (#320). Implements the player module's `CardLooks`, which the rating module reads to draw a card |
+| `notification` | Push notifications (#372): the devices each player registered (Web Push subscriptions of the PWA, at most 10), the categories they want (matches, ratings, friends & teams, card & badges, all on by default), and the sending, encrypted for each browser (RFC 8291) and signed by the server (VAPID, RFC 8292) with the JDK only; only the known push services are called |
 
 ## Getting started
 
@@ -247,6 +248,12 @@ Browsers only let the web player app call the API from an allowed origin (CORS):
 | `DELETE` | `/api/me/photo` | Remove your profile photo |
 | `PUT` | `/api/me/identity` | Change your nickname, real name and tag: `{"nickname": "Zizou", "fullName": "Zinedine Zidane", "tag": "K7Q"}`. Sign-up rules (a nickname or a name; tag of 3 letters or digits, written in capitals); `400` otherwise, `409` if another player has this name with this tag (case ignored). Returns the new `handle` |
 | `PUT` | `/api/me/tips/{tip}` | Mark a tip as seen (#371): `WELCOME` (the welcome tour), `CARD`, `RADAR`, `RATE` or `BADGES`, so the app shows it no more, on any device. `204`, also when already seen; `400` for an unknown tip |
+| `GET` | `/api/push/public-key` | The server's VAPID public key (`publicKey`, base64url), which the app gives to `pushManager.subscribe` (#380). `404` when the server sends no push (no VAPID key) |
+| `POST` | `/api/me/push-subscriptions` | Register the current device for pushes, with what the browser's `PushSubscription.toJSON()` gives: `{"endpoint": "https://fcm.googleapis.com/...", "keys": {"p256dh": "...", "auth": "..."}}`. Sent again, it refreshes the same device; a browser that logs in with another player moves to them. `400` for an endpoint outside the known push services or an invalid key. `204` |
+| `DELETE` | `/api/me/push-subscriptions?endpoint=` | Forget a device of yours (pushes turned off, logout). `204`, also when unknown |
+| `GET` | `/api/me/push-preferences` | The push categories and whether each is on: `{"categories": {"MATCHES": true, "RATINGS": true, "FRIENDS_AND_TEAMS": true, "CARD_AND_BADGES": true}}`, all on until changed |
+| `PUT` | `/api/me/push-preferences` | Turn categories on or off, only those given: `{"categories": {"RATINGS": false}}`. Answers with all of them |
+| `POST` | `/api/me/push-test` | Send a test push to all your devices, whatever the categories: `{"devices": 1}`, how many took it. `404` when the server sends no push |
 | `GET` | `/api/me/data-export` | Everything the app keeps about you (US-06), as a JSON file (`Content-Disposition: attachment`): `account`, `profile`, `matches`, `ratings` (your cards as shown, the ratings and man-of-the-match votes you gave, your self-assessments), `teams`, `friends`. Never your password, never a rating received one by one (RG-05) |
 | `POST` | `/api/me/deletion` | Delete your account at once and for good (US-06): `{"password": "..."}`. `204`; every session ends, and your access token stops working. In the played matches you become "Joueur supprimé", with your stats and the ratings you gave (no longer signed); your card, friends, invitations, places in teams and upcoming matches go (V36 `deleted_at`). Wrong password: `403`; too many failures: `429`, like the login |
 | `GET` | `/api/centers?query=` | Sports centers (#89) for `query`, accents and case ignored (`urban toulouse`, `evry`, `31400`), typos forgiven (`socer lyon`): up to 20, the likeliest first (#292, see [Sports centers](#sports-centers)). Under 3 characters: an empty list. Centers gone from the source are no longer offered |
@@ -402,6 +409,16 @@ With `make api`, emails go to Mailpit: open `http://localhost:8025`. Without an 
 Login returns a short-lived **access token** (a signed JWT, 15 minutes) and a long-lived **refresh token** (30 days, renewed at each use, stored hashed). Outside your machine, set `PACKSPORT_AUTH_JWT_SECRET` to a base64 key of at least 32 bytes (`openssl rand -base64 32`); without it, the API draws a random key at each start and every restart logs everybody out.
 
 Errors are returned as RFC 9457 `application/problem+json`.
+
+### Push notifications
+
+The API sends Web Push notifications to the devices a player registered (#380), signed with a VAPID key pair. Without keys, the default of `make api` and of the tests, it sends nothing but still keeps devices and choices. To turn pushes on, make a key pair once per environment and keep it (a new pair cuts off every device subscribed so far):
+
+```bash
+npx web-push generate-vapid-keys
+```
+
+Then set `PACKSPORT_PUSH_VAPID_PUBLIC_KEY`, `PACKSPORT_PUSH_VAPID_PRIVATE_KEY` (keep it secret) and `PACKSPORT_PUSH_SUBJECT` (a `mailto:` the push services can write to, `mailto:contact@packsport.app` by default). The API refuses to start if the two keys are not a pair. It only calls the push services of Chrome/Edge/Android, Firefox, Safari and Windows (`packsport.push.allowed-hosts`): the endpoint comes from the browser, so any other address is refused.
 
 ### Manual testing with Postman
 

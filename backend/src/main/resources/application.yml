@@ -82,6 +82,23 @@ packsport:
       path-style: ${PACKSPORT_STORAGE_S3_PATH_STYLE:false}
       create-bucket: false
 
+  # Push notifications (#380): Web Push to the PWA, signed with a VAPID key pair. Off while the
+  # keys are empty (locally, in tests). Make a pair once per environment with
+  # `npx web-push generate-vapid-keys` and keep it: a new pair cuts every device subscribed so far.
+  push:
+    vapid-public-key: ${PACKSPORT_PUSH_VAPID_PUBLIC_KEY:}
+    vapid-private-key: ${PACKSPORT_PUSH_VAPID_PRIVATE_KEY:}
+    subject: ${PACKSPORT_PUSH_SUBJECT:mailto:contact@packsport.app}
+    # The push services of Chrome/Edge/Android, Firefox, Safari (macOS and iOS) and Windows.
+    allowed-hosts:
+      - fcm.googleapis.com
+      - "*.push.services.mozilla.com"
+      - "*.push.apple.com"
+      - "*.notify.windows.com"
+    # A push waits up to 2 days for a device that is offline.
+    ttl: 48h
+    max-devices: 10
+
 # No SMTP server by default: emails are written to the log instead. The dev profile
 # uses Mailpit (application-dev.yml); elsewhere, set SPRING_MAIL_HOST and friends.
 
