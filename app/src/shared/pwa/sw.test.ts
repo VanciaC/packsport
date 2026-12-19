@@ -55,6 +55,15 @@ describe('service worker pushes', () => {
     });
   });
 
+  test('replaces a shown push with the same tag', async () => {
+    const worker = loadWorker();
+    await worker.push({ title: 'x', body: 'y', url: '/matches', tag: 'challenges' });
+    expect(worker.showNotification).toHaveBeenCalledWith(
+      'x',
+      expect.objectContaining({ tag: 'challenges', renotify: true }),
+    );
+  });
+
   test('still shows something for an empty or unreadable push', async () => {
     const worker = loadWorker();
     await worker.push(undefined);

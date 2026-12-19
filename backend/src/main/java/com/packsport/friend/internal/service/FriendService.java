@@ -1,10 +1,12 @@
 package com.packsport.friend.internal.service;
 
+import com.packsport.friend.FriendNotice;
 import com.packsport.friend.FriendStatus;
 import com.packsport.friend.internal.model.Friendship;
 import com.packsport.friend.internal.repository.FriendshipRepository;
 import com.packsport.player.PlayerDirectory;
 import com.packsport.player.PlayerProfile;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -26,10 +28,12 @@ public class FriendService {
 
     private final FriendshipRepository friendships;
     private final PlayerDirectory players;
+    private final ApplicationEventPublisher events;
 
-    public FriendService(FriendshipRepository friendships, PlayerDirectory players) {
+    public FriendService(FriendshipRepository friendships, PlayerDirectory players, ApplicationEventPublisher events) {
         this.friendships = friendships;
         this.players = players;
+        this.events = events;
     }
 
     /**
@@ -47,10 +51,16 @@ public class FriendService {
                     if (!existing.isAccepted() && existing.getAddresseeId().equals(playerId)) {
                         // Managed entity: written at commit.
                         existing.accept(playerId, now);
+                        // #382: published now, heard once the transaction commits.
+                        events.publishEvent(new FriendNotice.Accepted(playerId, existing.getRequesterId()));
                     }
                     return statusFor(existing, playerId);
                 })
-                .orElseGet(() -> statusFor(friendships.save(new Friendship(playerId, otherId, now)), playerId));
+                .orElseGet(() -> {
+                    Friendship asked = friendships.save(new Friendship(playerId, otherId, now));
+                    events.publishEvent(new FriendNotice.Requested(playerId, otherId));
+                    return statusFor(asked, playerId);
+                });
     }
 
     /**

@@ -33,7 +33,10 @@ public class ScoreContestService {
     private final TeamRosters rosters;
     private final SportCatalog sports;
 
-    ScoreContestService(MatchRepository matches, TeamRosters rosters, SportCatalog sports) {
+    private final MatchNotices notices;
+
+    ScoreContestService(MatchRepository matches, TeamRosters rosters, SportCatalog sports, MatchNotices notices) {
+        this.notices = notices;
         this.matches = matches;
         this.rosters = rosters;
         this.sports = sports;
@@ -73,6 +76,7 @@ public class ScoreContestService {
             requireRepresents(match, by, Side.B);
             rules(match).validate(real);
             match.contestScore(real, by, Instant.now());
+            notices.contested(match, Side.B, by);
             return match;
         });
     }
@@ -90,6 +94,7 @@ public class ScoreContestService {
             Side side = answeringSide(match, by);
             rules(match).validate(other);
             match.proposeScore(other, by, side, Instant.now());
+            notices.contested(match, side, by);
             return match;
         });
     }
