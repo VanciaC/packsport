@@ -12,6 +12,7 @@ import {
   useOpponentRequests,
   useScoreContests,
 } from '@/features/match';
+import { useRefreshPushDevice } from '@/features/notification';
 import { useCardNewsLabel, useLeftToRate } from '@/features/rating';
 import { useSport } from '@/features/sport';
 import { useChallenges, useTeamInvitations } from '@/features/team';
@@ -50,6 +51,8 @@ export default function SignedInLayout() {
   const { colors } = useTheme();
   const wide = useWideLayout();
   const leftToRate = useLeftToRate(status === 'signedIn');
+  // #381: this device's push subscription, sent again at each start.
+  useRefreshPushDevice(status === 'signedIn');
   const cardNews = useCardNewsLabel(DEFAULT_SPORT, status === 'signedIn');
   // #86: friend requests and team invitations waiting for an answer.
   const friendRequests = useFriends(status === 'signedIn').data?.incoming?.length ?? 0;

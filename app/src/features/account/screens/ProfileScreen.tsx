@@ -3,6 +3,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { useState } from 'react';
 import { ActivityIndicator, Image, Text, View } from 'react-native';
 
+import { PushSettings } from '@/features/notification';
 import { apiUrl, DEFAULT_SPORT } from '@/shared/config';
 import { useTheme } from '@/shared/theme';
 import {
@@ -231,6 +232,8 @@ export function ProfileScreen() {
                 size={wide ? 'sm' : 'md'}
                 onPress={() => router.push('/how-it-works')}
               />
+              {/* #381: pushes on this device, and what they are about. */}
+              <PushSettings dense={wide} />
               {/* US-06: download my data, delete my account. */}
               <MyDataPanel dense={wide} />
               {/* The sidebar already has it on a computer; a phone has no sidebar. */}

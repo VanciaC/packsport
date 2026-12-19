@@ -1,6 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { createContext, type ReactNode, useContext, useEffect, useMemo, useState } from 'react';
 
+import { turnPushOffHere } from '@/features/notification';
 import { publicApi } from '@/shared/api/client';
 import { problemDetail } from '@/shared/api/problem';
 
@@ -112,6 +113,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return 'Inscription impossible pour le moment. Réessaie plus tard.';
       },
       async signOut() {
+        // #381: the next player on this device must not get this one's pushes. First, while the
+        // session still allows the call.
+        await turnPushOffHere();
         const refreshToken = currentSession()?.refreshToken;
         if (refreshToken) {
           // Best effort: the session ends on this device even if the API can't be reached.
