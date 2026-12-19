@@ -15,6 +15,11 @@ public class MatchValidatedException extends RuntimeException {
         return new MatchValidatedException("The rating window is over: the stats of this match can't change any more");
     }
 
+    /** #396: rating closed early, everyone having rated, and no player's answer waited any more. */
+    public static MatchValidatedException statsClosedEarly() {
+        return new MatchValidatedException("Everyone has rated: the stats of this match can't change any more");
+    }
+
     private MatchValidatedException(String message) {
         super(message);
     }

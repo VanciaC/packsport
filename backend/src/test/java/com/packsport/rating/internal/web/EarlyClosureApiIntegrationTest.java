@@ -29,7 +29,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 /**
  * End-to-end test of #244: rating closes as soon as every player with an account has dealt with
  * each teammate and rated their own side, without waiting for the guest, the opponents or the man
- * of the match; entering the score again opens a new window.
+ * of the match; entering the score again opens a new window. #396: the match's stats close with
+ * it, once no player's declaration waits for an answer.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -132,6 +133,48 @@ class EarlyClosureApiIntegrationTest {
         MvcTestResult open = teamRatings(match, sideA.get(0));
         assertThat(open).bodyJson().extractingPath("$.open").isEqualTo(true);
         assertThat(open).bodyJson().extractingPath("$.closedEarly").isEqualTo(false);
+    }
+
+    @Test
+    void theStatsStayOpenWhileADeclarationWaitsThenCloseWithRating() throws Exception {
+        // #396: validated with one goal out of four entered; rating opened at once.
+        String match = createMatchWithGuest();
+        String guest = guestId(match);
+        List<String> sideBWithGuest = new ArrayList<>(sideB);
+        sideBWithGuest.add(guest);
+        String creator = sideA.get(0);
+        String farid = sideA.get(1);
+        assertThat(putStats(match, creator, sideA.get(2), "{\"GOALS\": 1}")).hasStatusOk();
+
+        // Farid declares his goals, then everyone rates: rating closes, the stats wait for the answer.
+        assertThat(mvc.put().uri("/api/matches/" + match + "/my-stats")
+                .header(HttpHeaders.AUTHORIZATION, testPlayers.bearer(farid))
+                .contentType(MediaType.APPLICATION_JSON).content("{\"stats\": {\"GOALS\": 2}}").exchange())
+                .hasStatusOk();
+        finish(match, sideA, "A");
+        finish(match, sideB, sideBWithGuest, "B");
+        assertThat(teamRatings(match, creator)).bodyJson().extractingPath("$.closedEarly").isEqualTo(true);
+        assertThat(matchOf(match, creator)).bodyJson().extractingPath("$.statsOpen").isEqualTo(true);
+
+        MvcTestResult accepted = mvc.post()
+                .uri("/api/matches/" + match + "/players/" + farid + "/stats/declaration/acceptance")
+                .header(HttpHeaders.AUTHORIZATION, testPlayers.bearer(creator)).exchange();
+        assertThat(accepted).hasStatusOk();
+        assertThat(accepted).bodyJson().extractingPath("$.statsOpen").isEqualTo(false);
+
+        // Nothing waits any more: the stats closed with rating.
+        assertThat(putStats(match, creator, sideA.get(3), "{\"GOALS\": 1}")).hasStatus(HttpStatus.CONFLICT);
+    }
+
+    private MvcTestResult putStats(String match, String by, String player, String stats) {
+        return mvc.put().uri("/api/matches/" + match + "/players/" + player + "/stats")
+                .header(HttpHeaders.AUTHORIZATION, testPlayers.bearer(by))
+                .contentType(MediaType.APPLICATION_JSON).content("{\"stats\": " + stats + "}").exchange();
+    }
+
+    private MvcTestResult matchOf(String match, String viewer) {
+        return mvc.get().uri("/api/matches/" + match)
+                .header(HttpHeaders.AUTHORIZATION, testPlayers.bearer(viewer)).exchange();
     }
 
     /** Each of {@code raters} skips every other player of {@code side} and rates that side. */
