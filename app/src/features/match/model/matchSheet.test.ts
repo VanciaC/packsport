@@ -37,16 +37,15 @@ describe('statsProblem', () => {
     expect(statsProblem(lines, 'A', { a: 3, b: 1 })).toBeNull();
   });
 
-  test('the score first, goals for everyone, not more than scored', () => {
+  test('the score first, not more than scored', () => {
     expect(statsProblem(lines, 'A', null)).toBe(
       'Enregistre d’abord le score : les stats viennent après.',
     );
+    // #373: an assist alone is enough, goals are optional.
     const assistOnly: StatLine[] = [
       { playerId: 'p3', side: 'B', stats: { GOALS: null, ASSISTS: 1 } },
     ];
-    expect(statsProblem(assistOnly, 'B', { a: 3, b: 1 })).toBe(
-      'Un joueur rempli a besoin de ses buts, même zéro.',
-    );
+    expect(statsProblem(assistOnly, 'B', { a: 3, b: 1 })).toBeNull();
     expect(statsProblem(lines, 'A', { a: 2, b: 1 })).toBe(
       '3 buts pour tes joueurs, mais l’équipe n’en a marqué que 2.',
     );
@@ -61,13 +60,24 @@ describe('a side filled in part', () => {
 });
 
 describe('changedStats', () => {
-  test('only the players whose stats changed, without blank assists', () => {
+  test('only the players whose stats changed, a blank stat sent as unknown (#373)', () => {
     expect(changedStats(lines, { p1: { GOALS: 2, ASSISTS: 1 } }, 'A')).toEqual([
-      { playerId: 'p2', stats: { GOALS: 1 } },
+      { playerId: 'p2', stats: { GOALS: 1, ASSISTS: null } },
     ]);
+    // A missing stat and an unknown one are the same.
     expect(changedStats(lines, { p1: { GOALS: 2, ASSISTS: 1 }, p2: { GOALS: 1 } }, 'A')).toEqual(
       [],
     );
+  });
+
+  test('"Je sais plus" is sent, all unknown, once', () => {
+    const forgotten: StatLine[] = [
+      { playerId: 'p3', side: 'B', stats: { GOALS: null, ASSISTS: null }, filled: true },
+    ];
+    expect(changedStats(forgotten, {}, 'B')).toEqual([
+      { playerId: 'p3', stats: { GOALS: null, ASSISTS: null } },
+    ]);
+    expect(changedStats(forgotten, { p3: { GOALS: null, ASSISTS: null } }, 'B')).toEqual([]);
   });
 });
 

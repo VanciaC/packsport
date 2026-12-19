@@ -63,6 +63,13 @@ public class Match {
      */
     public static final Duration AGREEMENT_GRACE = Duration.ofHours(24);
 
+    /**
+     * #373: the stats stay open this long after validation, like the rating window
+     * (RatingWindow.DURATION, which the match module cannot read): nobody remembers who scored
+     * what right away, and rating never waits for them.
+     */
+    public static final Duration STATS_DELAY = Duration.ofHours(72);
+
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
@@ -185,6 +192,16 @@ public class Match {
     @ElementCollection(fetch = FetchType.EAGER)
     @CollectionTable(name = "match_stat_declaration", joinColumns = @JoinColumn(name = "match_id"))
     private Set<StatDeclaration> statDeclarations = new HashSet<>();
+
+    /** #373: the players asked for their stats who have not answered yet. After "players", see above. */
+    @ElementCollection(fetch = FetchType.EAGER)
+    @CollectionTable(name = "match_stat_request", joinColumns = @JoinColumn(name = "match_id"))
+    private Set<StatRequest> statRequests = new HashSet<>();
+
+    /** #373: the players whose declared stats were corrected, until they have seen it. */
+    @ElementCollection(fetch = FetchType.EAGER)
+    @CollectionTable(name = "match_stat_correction", joinColumns = @JoinColumn(name = "match_id"))
+    private Set<StatCorrection> statCorrections = new HashSet<>();
 
     /** Required by JPA. Not meant to be called by application code. */
     protected Match() {
@@ -312,6 +329,8 @@ public class Match {
         players.remove(new MatchPlayer(playerId, side));
         stats.removeIf(stat -> stat.getPlayerId().equals(playerId));
         statDeclarations.removeIf(declared -> declared.getPlayerId().equals(playerId));
+        statRequests.removeIf(request -> request.getPlayerId().equals(playerId));
+        statCorrections.removeIf(correction -> correction.getPlayerId().equals(playerId));
     }
 
     /** Not played yet: players can still be invited and join. */
@@ -456,9 +475,10 @@ public class Match {
 
     /**
      * Records the stats of one player, replacing the previous ones (US-17). A stat left
-     * out is removed. The caller checks the stat codes before.
+     * out is removed; a null value is kept as unknown ("Je sais plus", #373) and counts as zero.
+     * The caller checks the stat codes before. Open until {@link #statsCloseAt(Instant)} (#373).
      *
-     * @param stats       value per stat code
+     * @param stats       value per stat code, null when unknown
      * @param enteredBy   the manager of the player's side
      * @param now         when the stats are entered
      * @param checkTotals the sport's rule for the totals of each side, given the score and the
@@ -466,7 +486,7 @@ public class Match {
      *                    does not know the sport's rules, so the caller passes them.
      * @throws IllegalArgumentException if the player did not attend, the author does not manage
      *                                  the player's side, the score is missing or a value is negative
-     * @throws MatchValidatedException  once the match is validated
+     * @throws MatchValidatedException  once the stats are closed
      */
     public void recordPlayerStats(
             UUID playerId,
@@ -485,7 +505,7 @@ public class Match {
             Collection<UUID> teamsRepresented,
             Instant now,
             BiConsumer<Score, Map<Side, Map<String, Integer>>> checkTotals) {
-        requireNotValidated(now);
+        requireStatsOpen(now);
         requireNoContest();
         Side side = sideOf(playerId)
                 .orElseThrow(() -> new IllegalArgumentException("Player " + playerId + " did not attend this match"));
@@ -500,8 +520,89 @@ public class Match {
         checkTotals.accept(score, statTotalsWith(playerId, stats));
         this.stats.removeIf(stat -> stat.getPlayerId().equals(playerId));
         stats.forEach((code, value) -> this.stats.add(new PlayerStat(playerId, code, value, enteredBy, now)));
-        // #350: entered by the manager, the stats answer the player's declaration.
-        statDeclarations.removeIf(declared -> declared.getPlayerId().equals(playerId));
+        // #373: other stats than the ones the player declared are a correction, which they are told.
+        Optional<Map<String, Integer>> declared = declarationOf(playerId);
+        statCorrections.removeIf(correction -> correction.getPlayerId().equals(playerId));
+        if (declared.isPresent() && !declared.get().equals(stats) && !playerId.equals(enteredBy)) {
+            statCorrections.add(new StatCorrection(playerId, enteredBy, now));
+        }
+        // #350: entered by the manager, the stats answer the player's declaration, and #373 the request.
+        statDeclarations.removeIf(declaration -> declaration.getPlayerId().equals(playerId));
+        statRequests.removeIf(request -> request.getPlayerId().equals(playerId));
+    }
+
+    /**
+     * #373: the manager of a side asks one of its players for their stats ("Lui demander"); asked
+     * again, the request is sent again. The caller checks the player has an account: a guest
+     * can't answer.
+     *
+     * @throws IllegalArgumentException if the player did not attend, is the author, the author does
+     *                                  not manage their side, or the score is missing or contested
+     * @throws MatchValidatedException  once the stats are closed
+     */
+    public void askStats(UUID playerId, UUID askedBy, Collection<UUID> teamsRepresented, Instant now) {
+        requireStatsOpen(now);
+        requireNoContest();
+        Side side = sideOf(playerId)
+                .orElseThrow(() -> new IllegalArgumentException("Player " + playerId + " did not attend this match"));
+        if (playerId.equals(askedBy)) {
+            throw new IllegalArgumentException("Enter your own stats instead of asking yourself");
+        }
+        if (!manages(askedBy, side, teamsRepresented)) {
+            throw new IllegalArgumentException("Only the manager of side " + side + " asks its players for their stats");
+        }
+        if (scorePeriods.isEmpty()) {
+            throw new IllegalArgumentException("Enter the score before asking for the players' stats");
+        }
+        // Equality is on the player: a new request replaces the one already sent.
+        statRequests.remove(new StatRequest(playerId, askedBy, now));
+        statRequests.add(new StatRequest(playerId, askedBy, now));
+    }
+
+    /** #373: the request waiting for this player's answer; empty when they are not asked. */
+    public Optional<StatRequest> statRequestOf(UUID playerId) {
+        return statRequests.stream().filter(request -> request.getPlayerId().equals(playerId)).findFirst();
+    }
+
+    /** #373: the requests waiting for an answer. */
+    public Set<StatRequest> getStatRequests() {
+        return Collections.unmodifiableSet(statRequests);
+    }
+
+    /** #373: the correction of this player's declared stats they have not seen; empty for none. */
+    public Optional<StatCorrection> statCorrectionOf(UUID playerId) {
+        return statCorrections.stream().filter(correction -> correction.getPlayerId().equals(playerId)).findFirst();
+    }
+
+    /** #373: the corrections of declared stats their players have not seen. */
+    public Set<StatCorrection> getStatCorrections() {
+        return Collections.unmodifiableSet(statCorrections);
+    }
+
+    /** #373: how many players of this side were asked for their stats and have not answered. */
+    public long statRequestsWaiting(Side side) {
+        return statRequests.stream()
+                .filter(request -> sideOf(request.getPlayerId()).filter(side::equals).isPresent())
+                .count();
+    }
+
+    /** #373: the player has seen the correction of their stats: it is no longer news. */
+    public void seeStatCorrection(UUID playerId) {
+        statCorrections.removeIf(correction -> correction.getPlayerId().equals(playerId));
+    }
+
+    /**
+     * #373: until when the players' stats can be entered, declared and answered: as long as the
+     * rating window, from validation. Empty while the match is not validated (open) or has no
+     * score yet.
+     */
+    public Optional<Instant> statsCloseAt(Instant now) {
+        return ratingOpensAt(now).map(opened -> opened.plus(STATS_DELAY));
+    }
+
+    /** #373: stats can be entered now: there is a score, and the window after validation is not over. */
+    public boolean areStatsOpen(Instant now) {
+        return !scorePeriods.isEmpty() && statsCloseAt(now).filter(end -> !now.isBefore(end)).isEmpty();
     }
 
     /**
@@ -510,20 +611,27 @@ public class Match {
      * player's own limits; the side's totals are checked on acceptance, with the stats then
      * entered.
      *
+     * @param stats value per stat code, null when the player does not remember it (#373)
      * @throws IllegalArgumentException if the player is not in the match, the score is missing or
      *                                  contested, or a value is negative
-     * @throws MatchValidatedException  once the match is validated
+     * @throws MatchValidatedException  once the stats are closed
      */
     public void declareStats(UUID playerId, Map<String, Integer> stats, Instant now) {
-        requireNotValidated(now);
+        requireStatsOpen(now);
         requireNoContest();
         sideOf(playerId).orElseThrow(() -> new IllegalArgumentException("Only a player of the match declares their stats"));
         if (scorePeriods.isEmpty()) {
             throw new IllegalArgumentException("Wait for the score before declaring your stats");
         }
         requireValidValues(stats);
+        if (stats.isEmpty()) {
+            throw new IllegalArgumentException("Declare each stat, or say you don't remember it");
+        }
         statDeclarations.removeIf(declared -> declared.getPlayerId().equals(playerId));
         stats.forEach((code, value) -> statDeclarations.add(new StatDeclaration(playerId, code, value, now)));
+        // #373: the player answered the request.
+        statRequests.removeIf(request -> request.getPlayerId().equals(playerId));
+        statCorrections.removeIf(correction -> correction.getPlayerId().equals(playerId));
     }
 
     /** #350: what this player declared and waits for an answer; empty when nothing waits. */
@@ -569,10 +677,10 @@ public class Match {
      *
      * @throws IllegalArgumentException if the player declared nothing or the author does not
      *                                  manage their side
-     * @throws MatchValidatedException  once the match is validated
+     * @throws MatchValidatedException  once the stats are closed
      */
     public void declineDeclaration(UUID playerId, UUID by, Collection<UUID> teamsRepresented, Instant now) {
-        requireNotValidated(now);
+        requireStatsOpen(now);
         Side side = sideOf(playerId)
                 .orElseThrow(() -> new IllegalArgumentException("Player " + playerId + " did not attend this match"));
         if (!manages(by, side, teamsRepresented)) {
@@ -929,6 +1037,13 @@ public class Match {
         }
     }
 
+    /** #373: the stats close at the end of the rating window, not at validation. */
+    private void requireStatsOpen(Instant now) {
+        if (statsCloseAt(now).filter(end -> !now.isBefore(end)).isPresent()) {
+            throw MatchValidatedException.statsClosed();
+        }
+    }
+
     /** #349: a player of this side has stats entered. */
     public boolean hasStats(Side side) {
         return stats.stream().anyMatch(stat -> sideOf(stat.getPlayerId()).filter(side::equals).isPresent());
@@ -1076,7 +1191,8 @@ public class Match {
 
     private static void requireValidValues(Map<String, Integer> stats) {
         stats.forEach((code, value) -> {
-            if (value == null || value < 0) {
+            // #373: null is an answer, "Je sais plus".
+            if (value != null && value < 0) {
                 throw new IllegalArgumentException("Stat " + code + " must be zero or more, got " + value);
             }
         });
@@ -1087,7 +1203,7 @@ public class Match {
         for (PlayerStat stat : stats) {
             // Stats only exist for attending players (checked when recorded, and by the foreign key).
             Side side = sideOf(stat.getPlayerId()).orElseThrow();
-            totals.computeIfAbsent(side, s -> new HashMap<>()).merge(stat.getStatCode(), stat.getValue(), Integer::sum);
+            totals.computeIfAbsent(side, s -> new HashMap<>()).merge(stat.getStatCode(), stat.countedValue(), Integer::sum);
         }
         return totals;
     }

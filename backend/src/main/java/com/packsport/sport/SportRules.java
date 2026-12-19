@@ -32,7 +32,7 @@ public interface SportRules {
      * Checks the stats one player entered for one match (US-17), e.g. which stats are
      * required. Stat codes and negative values are checked before, by the caller.
      *
-     * @param stats value per stat code
+     * @param stats value per stat code; null when nobody remembers it (#373), which counts as zero
      * @throws InvalidStatsException if a required stat is missing
      */
     void validatePlayerStats(Map<String, Integer> stats);
@@ -42,7 +42,7 @@ public interface SportRules {
      * cannot have more goals and assists together than their side scored.
      *
      * @param side  the player's side
-     * @param stats value per stat code
+     * @param stats value per stat code; null when unknown (#373), which counts as zero
      * @throws InvalidStatsException if the stats don't fit the score
      */
     void validatePlayerStats(Score score, Side side, Map<String, Integer> stats);

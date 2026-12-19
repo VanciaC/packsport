@@ -9,10 +9,26 @@ describe('followUps (#349)', () => {
         { statsToEnter: ['A'], declarationsToAnswer: 1 },
         {},
       ]),
-    ).toEqual({ scoresToConfirm: 1, statsToEnter: 2, declarationsToAnswer: 3 });
+    ).toMatchObject({ scoresToConfirm: 1, statsToEnter: 2, declarationsToAnswer: 3 });
+  });
+
+  it('lists the matches asking for my stats, and those where they were corrected (#373)', () => {
+    expect(
+      followUps([
+        { id: 'm1', statsAsked: true },
+        { id: 'm2', statsAsked: false, statsCorrected: true },
+        { id: 'm3', statsAsked: true, statsCorrected: true },
+      ]),
+    ).toMatchObject({ statsAsked: ['m1', 'm3'], statsCorrected: ['m2', 'm3'] });
   });
 
   it('is nothing without matches', () => {
-    expect(followUps([])).toEqual({ scoresToConfirm: 0, statsToEnter: 0, declarationsToAnswer: 0 });
+    expect(followUps([])).toEqual({
+      scoresToConfirm: 0,
+      statsToEnter: 0,
+      declarationsToAnswer: 0,
+      statsAsked: [],
+      statsCorrected: [],
+    });
   });
 });

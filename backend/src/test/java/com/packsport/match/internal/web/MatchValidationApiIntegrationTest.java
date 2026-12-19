@@ -83,7 +83,7 @@ class MatchValidationApiIntegrationTest {
     }
 
     @Test
-    void theCreatorValidatesAndNothingChangesAfter() {
+    void theCreatorValidatesAndTheScoreCantChangeAfter() {
         putScore("[{\"sideA\": 2, \"sideB\": 1}]");
         putStats(sideA.get(0), "{\"GOALS\": 2}");
 
@@ -94,8 +94,9 @@ class MatchValidationApiIntegrationTest {
         MvcTestResult score = putScore("[{\"sideA\": 3, \"sideB\": 1}]");
         assertThat(score).hasStatus(HttpStatus.CONFLICT);
         assertThat(score).bodyJson().extractingPath("$.detail")
-                .isEqualTo("The match is validated: its score and stats can't change any more");
-        assertThat(putStats(sideA.get(0), "{\"GOALS\": 1}")).hasStatus(HttpStatus.CONFLICT);
+                .isEqualTo("The match is validated: its score can't change any more");
+        // #373: the stats stay open during the rating window.
+        assertThat(putStats(sideA.get(0), "{\"GOALS\": 1}")).hasStatusOk();
         assertThat(validate(creator)).hasStatus(HttpStatus.CONFLICT);
     }
 

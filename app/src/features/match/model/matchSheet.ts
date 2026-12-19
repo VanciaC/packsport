@@ -8,8 +8,22 @@ export type Side = 'A' | 'B';
 /** A score being typed: goals of each side, null while empty. */
 export type ScoreDraft = { a: number | null; b: number | null };
 
-/** The stats of one player, by code ("GOALS", "ASSISTS"); a missing code was not entered. */
-export type StatLine = { playerId: string; side: Side; stats: Record<string, number | null> };
+/**
+ * The stats of one player, by code ("GOALS", "ASSISTS"). #373: every stat is optional, and null
+ * ("–") says nobody knows it, which counts as zero. A line is filled once one of its stats is set,
+ * or `filled` says so: "Je sais plus" fills it with nulls only.
+ */
+export type StatLine = {
+  playerId: string;
+  side: Side;
+  stats: Record<string, number | null>;
+  filled?: boolean;
+};
+
+/** #373: the player's line holds an answer, a number or "Je sais plus". */
+export function isFilled(line: StatLine): boolean {
+  return line.filled === true || Object.values(line.stats).some((value) => value !== null);
+}
 
 export const GOALS = 'GOALS';
 export const ASSISTS = 'ASSISTS';
@@ -89,8 +103,7 @@ export function statMax(
 /**
  * Why the stats of a side can't be saved, or null: the score first, and no more goals than the
  * side scored. Players can be left empty: the stats of everyone are not always known, and only
- * the players filled in are sent. A player filled in needs their goals (zero allowed), as the
- * API wants: an assist alone is not enough.
+ * the players filled in are sent. #373: goals and assists are both optional.
  */
 export function statsProblem(
   lines: readonly StatLine[],
@@ -98,12 +111,7 @@ export function statsProblem(
   score: { a: number; b: number } | null,
 ): string | null {
   if (!score) return 'Enregistre d’abord le score : les stats viennent après.';
-  const filled = lines.filter(
-    (line) => line.side === side && Object.values(line.stats).some((value) => value !== null),
-  );
-  if (filled.some((line) => line.stats[GOALS] === null || line.stats[GOALS] === undefined)) {
-    return 'Un joueur rempli a besoin de ses buts, même zéro.';
-  }
+  const filled = lines.filter((line) => line.side === side && isFilled(line));
   const scored = side === 'A' ? score.a : score.b;
   const goals = sideGoals(lines, side);
   if (goals > scored) {
@@ -120,25 +128,21 @@ export function statsProblem(
 }
 
 /**
- * The stats to send for a side: the lines that changed since `saved`, without the empty
- * optional ones (an assist left blank is not sent).
+ * The stats to send for a side: the filled lines that changed since `saved`. #373: a stat left
+ * at "–" is sent as null, unknown; a missing stat and an unknown one are the same.
  */
 export function changedStats(
   lines: readonly StatLine[],
-  saved: Readonly<Record<string, Record<string, number>>>,
+  saved: Readonly<Record<string, Record<string, number | null>>>,
   side: Side,
-): { playerId: string; stats: Record<string, number> }[] {
+): { playerId: string; stats: Record<string, number | null> }[] {
   return lines
-    .filter((line) => line.side === side)
-    .map((line) => ({
-      playerId: line.playerId,
-      stats: Object.fromEntries(
-        Object.entries(line.stats).filter((entry): entry is [string, number] => entry[1] !== null),
-      ),
-    }))
-    .filter(({ playerId, stats }) => {
-      const before = saved[playerId] ?? {};
-      const keys = new Set([...Object.keys(before), ...Object.keys(stats)]);
-      return [...keys].some((key) => before[key] !== stats[key]);
-    });
+    .filter((line) => line.side === side && isFilled(line))
+    .filter((line) => {
+      const before = saved[line.playerId];
+      if (!before) return true;
+      const keys = new Set([...Object.keys(before), ...Object.keys(line.stats)]);
+      return [...keys].some((key) => (before[key] ?? null) !== (line.stats[key] ?? null));
+    })
+    .map((line) => ({ playerId: line.playerId, stats: { ...line.stats } }));
 }

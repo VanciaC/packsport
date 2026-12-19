@@ -108,7 +108,28 @@ class MatchController {
                 .map(match -> MatchResponse.from(match, looks)));
     }
 
-    /** US-16: the creator validates the score and the stats; they can't change afterwards. */
+    /**
+     * #373: the manager of a side asks some of its players for their goals and assists ("Lui
+     * demander"); each finds the request in "Mes matchs" and on the home page. 400 for a guest.
+     */
+    @PostMapping("/{id}/stat-requests")
+    ResponseEntity<MatchResponse> askStats(
+            @CurrentPlayer UUID currentPlayerId, @PathVariable UUID id, @Valid @RequestBody AskStatsRequest request) {
+        return ResponseEntity.of(matchService.askStats(id, request.playerIds(), currentPlayerId)
+                .map(match -> MatchResponse.from(match, looks)));
+    }
+
+    /** #373: the logged-in player saw that their declared stats were corrected: no longer news. */
+    @PostMapping("/{id}/my-stats/correction/seen")
+    ResponseEntity<MatchResponse> seeStatCorrection(@CurrentPlayer UUID playerId, @PathVariable UUID id) {
+        return ResponseEntity.of(matchService.seeStatCorrection(id, playerId)
+                .map(match -> MatchResponse.from(match, looks)));
+    }
+
+    /**
+     * US-16: the creator validates the score; it can't change afterwards. The stats stay open
+     * until the end of the rating window (#373).
+     */
     @PostMapping("/{id}/validation")
     ResponseEntity<MatchResponse> validate(@CurrentPlayer UUID playerId, @PathVariable UUID id) {
         return ResponseEntity.of(matchService.validate(id, playerId).map(match -> MatchResponse.from(match, looks)));

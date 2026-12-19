@@ -69,7 +69,7 @@ public class MatchDirectory {
     public List<PlayedMatch> playedBy(UUID playerId, String sportCode) {
         return matches.findPlayedInSport(playerId, sportCode).stream()
                 .map(match -> new PlayedMatch(match.getId(), match.getPlayedAt(), match.getStats().stream()
-                        .filter(stat -> stat.getPlayerId().equals(playerId))
+                        .filter(stat -> stat.getPlayerId().equals(playerId) && stat.getValue() != null)
                         .collect(Collectors.toMap(PlayerStat::getStatCode, PlayerStat::getValue)),
                         resultFor(match, playerId)))
                 .toList();
@@ -77,7 +77,9 @@ public class MatchDirectory {
 
     /**
      * #56: the validated matches of a sport the player played, oldest first, for the badges. A
-     * validated match keeps its score and stats for good; one not validated yet is left out.
+     * validated match keeps its score for good, and its stats once the rating window is over
+     * (#373: they can still be filled in until then, so a badge may follow); one not validated yet
+     * is left out.
      */
     public List<ValidatedMatch> validatedPlayedBy(UUID playerId, String sportCode, Instant now) {
         return matches.findPlayedInSport(playerId, sportCode).stream()
@@ -91,7 +93,7 @@ public class MatchDirectory {
                     return new ValidatedMatch(match.getId(), match.getPlayedAt(), match.getLocation(),
                             side == Side.A ? sideA : sideB, side == Side.A ? sideB : sideA,
                             resultFor(match, playerId), match.getStats().stream()
-                                    .filter(stat -> stat.getPlayerId().equals(playerId))
+                                    .filter(stat -> stat.getPlayerId().equals(playerId) && stat.getValue() != null)
                                     .collect(Collectors.toMap(PlayerStat::getStatCode, PlayerStat::getValue)),
                             match.playerIds(side).stream().filter(id -> !id.equals(playerId)).toList());
                 })
@@ -110,10 +112,15 @@ public class MatchDirectory {
                 .orElse(MatchResult.DRAW);
     }
 
-    /** Each player's stats in one match, by player id (US-17); players without stats are left out. */
+    /**
+     * Each player's stats in one match, by player id (US-17); players without stats are left out,
+     * and so are the stats nobody remembers (#373: they count as zero).
+     */
     public Map<UUID, Map<String, Integer>> statsOf(UUID matchId) {
         return matches.findById(matchId)
-                .map(match -> match.getStats().stream().collect(Collectors.groupingBy(PlayerStat::getPlayerId,
+                .map(match -> match.getStats().stream()
+                        .filter(stat -> stat.getValue() != null)
+                        .collect(Collectors.groupingBy(PlayerStat::getPlayerId,
                         Collectors.toMap(PlayerStat::getStatCode, PlayerStat::getValue))))
                 .orElse(Map.of());
     }
@@ -177,7 +184,7 @@ public class MatchDirectory {
                             .orElse(MatchResult.DRAW);
                     List<UUID> players = match.playerIds(side);
                     Map<UUID, Integer> goals = match.getStats().stream()
-                            .filter(stat -> GOALS.equals(stat.getStatCode()) && stat.getValue() > 0)
+                            .filter(stat -> GOALS.equals(stat.getStatCode()) && stat.countedValue() > 0)
                             .filter(stat -> players.contains(stat.getPlayerId()))
                             .collect(Collectors.toMap(PlayerStat::getPlayerId, PlayerStat::getValue, Integer::sum));
                     return new TeamMatchResult(match.getId(), match.getPlayedAt(), side, match.sideName(other),

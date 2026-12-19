@@ -62,6 +62,9 @@ export default function SignedInLayout() {
     (followUps?.scoresToConfirm ?? 0) +
     (followUps?.statsToEnter ?? 0) +
     (followUps?.declarationsToAnswer ?? 0) +
+    // #373: my own stats asked, and their corrections.
+    (followUps?.statsAsked.length ?? 0) +
+    (followUps?.statsCorrected.length ?? 0) +
     (useChallenges(status === 'signedIn').data?.received?.length ?? 0) +
     (useMatchInvitations(status === 'signedIn').data?.length ?? 0) +
     (useOpponentRequests(status === 'signedIn').data?.length ?? 0) +

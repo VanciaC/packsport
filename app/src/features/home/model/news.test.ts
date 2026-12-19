@@ -139,6 +139,30 @@ describe('declared stats (#350)', () => {
   });
 });
 
+describe('my stats asked or corrected (#373)', () => {
+  it('one match opens at my stats', () => {
+    const [item] = homeNews({ ...nothing, statsAsked: ['m1'] });
+    expect(item).toMatchObject({
+      key: 'stats-asked',
+      label: 'T’en as mis combien ?',
+      detail: 'Ton équipe te demande tes buts et passes décisives',
+      badge: 1,
+      href: '/match',
+      params: { id: 'm1' },
+      focus: 'my-stats',
+    });
+  });
+
+  it('several open "Mes matchs"', () => {
+    const items = homeNews({ ...nothing, statsAsked: ['m1', 'm2'], statsCorrected: ['m3', 'm4'] });
+    expect(items.map((item) => [item.key, item.href, item.badge])).toEqual([
+      ['stats-asked', '/matches', 2],
+      ['stats-corrected', '/matches', 2],
+    ]);
+    expect(items[1].detail).toBe('Ton équipe a ajusté tes stats de 2 matchs');
+  });
+});
+
 describe('accepted friend requests (#357)', () => {
   it('names who accepted, to the friends page', () => {
     const [item] = homeNews({ ...nothing, acceptedFriends: ['Léa'] });

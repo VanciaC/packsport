@@ -3194,7 +3194,7 @@
                 "my-stats"
               ]
             },
-            "description": "#350: a player of the match declares their own stats, after the score and before the validation; the manager of their side accepts, corrects or turns them down. They count only once accepted. Replaces the previous declaration. Not in the match, no score yet, or beyond what the side scored: `400`; validated: `409`.",
+            "description": "#350: a player of the match declares their own stats, after the score and until the end of the rating window (#373: 72 hours after validation); the manager of their side accepts, corrects or turns them down. They count only once accepted. Replaces the previous declaration and answers a request (#373). A stat may be `null`: \"Je sais plus\", counted as zero. Not in the match, no score yet, nothing declared, or beyond what the side scored: `400`; rating window over: `409`.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"stats\": {\n    \"GOALS\": 1,\n    \"ASSISTS\": 0\n  }\n}",
@@ -3321,7 +3321,7 @@
                 }
               }
             },
-            "description": "Only after the score, and only by the manager of the player's side."
+            "description": "Only after the score, and only by the manager of the player's side. #373: every stat is optional, and `null` says nobody remembers it (\"Je sais plus\", counted as zero). Other stats than the ones the player declared tell them of the correction (`statCorrections`). Open until the end of the rating window, 72 hours after validation (`statsCloseAt`); after it: `409`."
           },
           "event": [
             {
@@ -3352,7 +3352,7 @@
                 "validation"
               ]
             },
-            "description": "US-16 (#35): the creator validates the score and the stats; they cannot change afterwards (409). Rating opens now (#269), so this comes before the ratings."
+            "description": "US-16 (#35): the creator validates the score; it cannot change afterwards (409). The stats stay open during the rating window (#373, `statsOpen`, `statsCloseAt`). Rating opens now (#269), so this comes before the ratings."
           },
           "event": [
             {
@@ -3407,6 +3407,134 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"status 409\", () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Enter a player's stats during the rating window",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/matches/{{matchId}}/players/{{playerId}}/stats",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "matches",
+                "{{matchId}}",
+                "players",
+                "{{playerId}}",
+                "stats"
+              ]
+            },
+            "description": "#373: the match is validated, but the stats stay open until the end of the rating window. Goals unknown (\"Je sais plus\"), one assist.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"stats\": {\n    \"GOALS\": null,\n    \"ASSISTS\": 1\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('still open', () => pm.expect(pm.response.json().statsOpen).to.eql(true));",
+                  "pm.test('goals unknown', () => pm.expect(pm.response.json().playerStats.find(s => s.playerId === pm.collectionVariables.get('playerId')).stats.GOALS).to.eql(null));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ask a player for their stats",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/matches/{{matchId}}/stat-requests",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "matches",
+                "{{matchId}}",
+                "stat-requests"
+              ]
+            },
+            "description": "#373: the manager of a side asks some of its players for their goals and assists (\"Lui demander\", or \"Demander aux N joueurs restants\" with several). Each sees it in \"Mes matchs\" (`statsAsked`) until they declare, or the manager fills them in. A guest, a player of the other side, oneself, or no score: `400`; rating window over: `409`.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"playerIds\": [\"{{playerId}}\"]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('asked', () => pm.expect(pm.response.json().statRequests.map(r => r.playerId)).to.include(pm.collectionVariables.get('playerId')));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "I saw the correction of my stats",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/matches/{{matchId}}/my-stats/correction/seen",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "matches",
+                "{{matchId}}",
+                "my-stats",
+                "correction",
+                "seen"
+              ]
+            },
+            "description": "#373: the logged-in player has seen that the manager corrected the stats they declared; \"Mes matchs\" no longer says `statsCorrected`. Nothing to see: `200` all the same."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));"
                 ]
               }
             }

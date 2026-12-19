@@ -212,6 +212,38 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/matches/{id}/my-stats/correction/seen': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['seeStatCorrection'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/matches/{id}/stat-requests': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['askStats'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/matches/{id}/players/{playerId}/stats/declaration': {
     parameters: {
       query?: never;
@@ -1662,6 +1694,9 @@ export interface components {
     AddGuestRequest: {
       name: string;
     };
+    AskStatsRequest: {
+      playerIds: string[];
+    };
     AddMatchGuestRequest: {
       name: string;
     };
@@ -2126,7 +2161,12 @@ export interface components {
       sideA?: components['schemas']['SideResponse'];
       sideB?: components['schemas']['SideResponse'];
       sportCode?: string;
+      statCorrections?: components['schemas']['StatCorrectionResponse'][];
       statDeclarations?: components['schemas']['StatDeclarationResponse'][];
+      statRequests?: components['schemas']['StatRequestResponse'][];
+      /** Format: date-time */
+      statsCloseAt?: string;
+      statsOpen?: boolean;
       /** Format: date-time */
       validatedAt?: string;
       /** Format: date-time */
@@ -2260,6 +2300,9 @@ export interface components {
       sideA?: components['schemas']['SideView'];
       sideB?: components['schemas']['SideView'];
       sportCode?: string;
+      statsAsked?: boolean;
+      statsCorrected?: boolean;
+      statsOpen?: boolean;
       statsToEnter?: ('A' | 'B')[];
       /** Format: date-time */
       validatedAt?: string;
@@ -2649,6 +2692,14 @@ export interface components {
       /** Format: uuid */
       teamId?: string;
     };
+    StatCorrectionResponse: {
+      /** Format: date-time */
+      correctedAt?: string;
+      /** Format: uuid */
+      correctedBy?: string;
+      /** Format: uuid */
+      playerId?: string;
+    };
     StatDeclarationResponse: {
       /** Format: date-time */
       declaredAt?: string;
@@ -2657,6 +2708,14 @@ export interface components {
       stats?: {
         [key: string]: number;
       };
+    };
+    StatRequestResponse: {
+      /** Format: date-time */
+      askedAt?: string;
+      /** Format: uuid */
+      askedBy?: string;
+      /** Format: uuid */
+      playerId?: string;
     };
     SideResponse: {
       color?: string;
@@ -3267,6 +3326,54 @@ export interface operations {
         'application/json': components['schemas']['RecordPlayerStatsRequest'];
       };
     };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['MatchResponse'];
+        };
+      };
+    };
+  };
+  askStats: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AskStatsRequest'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['MatchResponse'];
+        };
+      };
+    };
+  };
+  seeStatCorrection: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
     responses: {
       /** @description OK */
       200: {

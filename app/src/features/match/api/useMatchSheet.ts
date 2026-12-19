@@ -19,7 +19,14 @@ export function useMatch(matchId: string | undefined) {
 
 /** The API's refusal, in the player's words when it is a known rule. */
 function refusal(status: number, detail: string | undefined, fallback: string): string {
-  if (status === 409) return 'Ce match est validé : son score et ses stats ne changent plus.';
+  // #373: the stats stay open after validation, until the end of the rating window.
+  if (status === 409 && detail?.includes('rating window')) {
+    return 'La notation est finie : les stats de ce match ne changent plus.';
+  }
+  if (status === 409) return 'Ce match est validé : son score ne change plus.';
+  if (status === 400 && detail?.includes('guest has no account')) {
+    return 'Un invité n’a pas l’app : remplis ses stats toi-même.';
+  }
   if (status === 400 && detail?.includes('Only a side referent')) {
     return 'Seul le référent de l’équipe, ou le créateur du match, peut saisir.';
   }
@@ -63,14 +70,17 @@ export function useRecordScore(matchId: string) {
   });
 }
 
-/** Enters the stats of several players, one request each, stopping at the first refusal. */
+/**
+ * Enters the stats of several players, one request each, stopping at the first refusal. #373: a
+ * null stat is "Je sais plus".
+ */
 export function useRecordStats(matchId: string) {
   return useSheetMutation(
-    async (lines: readonly { playerId: string; stats: Record<string, number> }[]) => {
+    async (lines: readonly { playerId: string; stats: Record<string, number | null> }[]) => {
       for (const { playerId, stats } of lines) {
         const { response, error } = await api.PUT('/api/matches/{id}/players/{playerId}/stats', {
           params: { path: { id: matchId, playerId } },
-          body: { stats },
+          body: { stats: nullable(stats) },
         });
         if (!response.ok)
           return refusal(
@@ -84,12 +94,15 @@ export function useRecordStats(matchId: string) {
   );
 }
 
-/** #350: the player declares their own stats (PUT /api/matches/{id}/my-stats). */
+/**
+ * #350: the player declares their own stats (PUT /api/matches/{id}/my-stats); #373: null for a
+ * stat they don't remember.
+ */
 export function useDeclareStats(matchId: string) {
-  return useSheetMutation(async (stats: Record<string, number>) => {
+  return useSheetMutation(async (stats: Record<string, number | null>) => {
     const { response, error } = await api.PUT('/api/matches/{id}/my-stats', {
       params: { path: { id: matchId } },
-      body: { stats },
+      body: { stats: nullable(stats) },
     });
     return response.ok
       ? null
@@ -119,8 +132,53 @@ export function useAnswerDeclaration(matchId: string) {
 }
 
 /**
- * The creator validates the match (POST /api/matches/{id}/validation, US-16): its score and stats
- * can't change afterwards.
+ * #373: the manager of a side asks some of its players for their stats (POST
+ * /api/matches/{id}/stat-requests), one with "Lui demander", the rest with "Demander aux N
+ * joueurs restants".
+ */
+export function useAskStats(matchId: string) {
+  return useSheetMutation(async (playerIds: readonly string[]) => {
+    const { response, error } = await api.POST('/api/matches/{id}/stat-requests', {
+      params: { path: { id: matchId } },
+      body: { playerIds: [...playerIds] },
+    });
+    return response.ok
+      ? null
+      : refusal(
+          response.status,
+          problemDetail(error),
+          'La demande n’a pas pu être envoyée. Réessaie.',
+        );
+  });
+}
+
+/**
+ * #373: the player saw that the manager corrected their stats
+ * (POST /api/matches/{id}/my-stats/correction/seen); only "Mes matchs" is refetched.
+ */
+export function useSeeStatCorrection(matchId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async () => {
+      await api.POST('/api/matches/{id}/my-stats/correction/seen', {
+        params: { path: { id: matchId } },
+      });
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: matchKeys.mine() }),
+  });
+}
+
+/**
+ * The API writes a stat nobody remembers as null (#373), which its schema does not say: the map
+ * of numbers it declares is what the generated client accepts.
+ */
+function nullable(stats: Record<string, number | null>): Record<string, number> {
+  return stats as Record<string, number>;
+}
+
+/**
+ * The creator validates the match (POST /api/matches/{id}/validation, US-16): its score can't
+ * change afterwards; the stats stay open during the rating window (#373).
  */
 export function useValidateMatch(matchId: string) {
   return useSheetMutation(async (_: void) => {

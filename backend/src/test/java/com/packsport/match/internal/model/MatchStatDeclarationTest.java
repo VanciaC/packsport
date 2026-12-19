@@ -90,7 +90,7 @@ class MatchStatDeclarationTest {
     }
 
     @Test
-    void aPlayerOfTheMatchDeclaresAfterTheScoreUntilTheValidation() {
+    void aPlayerOfTheMatchDeclaresAfterTheScoreUntilTheEndOfTheRatingWindow() {
         UUID bob = SIDE_B.get(1);
         assertThatThrownBy(() -> match.declareStats(bob, Map.of("GOALS", 0), now))
                 .hasMessageContaining("score");
@@ -101,8 +101,10 @@ class MatchStatDeclarationTest {
                 .isInstanceOf(IllegalArgumentException.class);
 
         match.validate(CREATOR, now);
+        // #373: still open after validation, for as long as the rating window.
+        match.declareStats(bob, Map.of("GOALS", 1), now.plus(Match.STATS_DELAY).minusSeconds(1));
 
-        assertThatThrownBy(() -> match.declareStats(bob, Map.of("GOALS", 1), now))
+        assertThatThrownBy(() -> match.declareStats(bob, Map.of("GOALS", 1), now.plus(Match.STATS_DELAY)))
                 .isInstanceOf(MatchValidatedException.class);
     }
 
