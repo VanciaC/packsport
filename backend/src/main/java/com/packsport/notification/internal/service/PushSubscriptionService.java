@@ -4,6 +4,7 @@ import com.packsport.notification.internal.config.PushProperties;
 import com.packsport.notification.internal.model.PushCategory;
 import com.packsport.notification.internal.model.PushPreferences;
 import com.packsport.notification.internal.model.PushSubscription;
+import com.packsport.notification.internal.repository.PushDigestLog;
 import com.packsport.notification.internal.repository.PushPreferencesRepository;
 import com.packsport.notification.internal.repository.PushSubscriptionRepository;
 import org.springframework.stereotype.Service;
@@ -25,9 +26,11 @@ public class PushSubscriptionService {
     private final WebPushSender sender;
     private final PushEndpointPolicy policy;
     private final int maxDevices;
+    private final PushDigestLog digest;
 
     PushSubscriptionService(PushSubscriptionRepository subscriptions, PushPreferencesRepository preferences,
-            WebPushSender sender, PushProperties properties) {
+            WebPushSender sender, PushProperties properties, PushDigestLog digest) {
+        this.digest = digest;
         this.subscriptions = subscriptions;
         this.preferences = preferences;
         this.sender = sender;
@@ -105,6 +108,7 @@ public class PushSubscriptionService {
     public void forget(UUID playerId) {
         subscriptions.deleteAll(subscriptions.findByPlayerIdOrderByLastUsedAtDesc(playerId));
         preferences.deleteById(playerId);
+        digest.forget(playerId);
     }
 
     private static byte[] decode(String value, String name) {

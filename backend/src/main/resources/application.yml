@@ -98,6 +98,9 @@ packsport:
     # A push waits up to 2 days for a device that is offline.
     ttl: 48h
     max-devices: 10
+    # #382: how often the news no action announces is checked: ratings to give, the reminder
+    # before rating closes, a new card or new ratings, badges and card rewards (ISO-8601).
+    digest-every: ${PACKSPORT_PUSH_DIGEST_EVERY:PT5M}
 
 # No SMTP server by default: emails are written to the log instead. The dev profile
 # uses Mailpit (application-dev.yml); elsewhere, set SPRING_MAIL_HOST and friends.

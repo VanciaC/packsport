@@ -1,5 +1,6 @@
 package com.packsport.rating.internal.service;
 
+import com.packsport.rating.RatingNews;
 import com.packsport.rating.internal.model.CardView;
 import com.packsport.rating.internal.repository.CardViewRepository;
 import org.springframework.stereotype.Service;
@@ -51,6 +52,18 @@ public class CardNewsService {
                     // A withdrawn rating can make the count go down: nothing new then.
                     Math.max(0, content.ratingCount() - seenCount),
                     content.lastMatchId() != null && !Objects.equals(content.lastMatchId(), seenMatch));
+        });
+    }
+
+    /** #382: the same, with what the notification module needs to push each change once. */
+    public Optional<RatingNews.CardChange> change(UUID playerId, String sportCode, Instant now) {
+        return cards.content(playerId, sportCode, now).map(content -> {
+            Optional<CardView> view = views.findById(new CardView.Key(playerId, sportCode));
+            int seenCount = view.map(CardView::getSeenRatingCount).orElse(0);
+            UUID seenMatch = view.map(CardView::getLastMatchId).orElse(null);
+            boolean newMatch = content.lastMatchId() != null && !Objects.equals(content.lastMatchId(), seenMatch);
+            return new RatingNews.CardChange(newMatch ? content.lastMatchId() : null,
+                    Math.max(0, content.ratingCount() - seenCount), seenCount);
         });
     }
 
