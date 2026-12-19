@@ -187,6 +187,7 @@ Common commands are in the root `Makefile` (run `make` to list them):
 | `make test` | Builds and runs all backend tests (`./mvnw verify`, like the CI). Docker must be running |
 | `make app-install` | Reinstalls the player app's dependencies (`npm ci`). Rarely needed: `make app` and `make app-test` install them when a package is missing or at another version (`app/scripts/check-deps.js`); `npm run web`, run by hand in `app/`, stops with a reminder instead |
 | `make app` | Runs the player app on `http://localhost:8081` (open it in your browser), against the API of `make api` |
+| `make app-prod` | Builds the player app as in production and serves it on the same port, to try the installable app and the push notifications (the service worker only runs there); no live reload |
 | `make app-test` | Lints, type checks, format checks and tests the player app, like the CI |
 | `make api-client` | Regenerates the app's typed API client (`app/src/shared/api/schema.d.ts`) from the running API: run it after changing a controller or a request/response record |
 | `make db` / `make stop` | Starts PostgreSQL / stops PostgreSQL, Mailpit and RustFS (data is kept) |
@@ -209,12 +210,10 @@ The player app lives in `app/`: Expo (React Native + TypeScript), run in the bro
 - **Session**: the access token stays in memory and is refreshed before it expires; the refresh token is kept in SecureStore on phones and in `localStorage` on the web (`app/src/features/account/model/`).
 - **Email links** (`/confirm-email?token=...`, `/reset-password?token=...`) open the app, which sends the token to the API: click them in Mailpit (`http://localhost:8025`).
 - The API URL defaults to `http://localhost:8080`; set `EXPO_PUBLIC_API_URL` for another one.
-- **Installable web app (PWA)**: on a phone, the web version can be added to the home screen and opens full screen, like a native app, before the store apps exist. The pieces are plain files in `app/public/`, copied as they are into the build: `index.html` (the page template: manifest link, iOS meta tags, theme colours), `manifest.webmanifest`, `icons/` (temporary ball icons until the logo exists) and `sw.js`, the service worker. It caches the page (network first, so an online player always gets the latest deployment) and the hashed static files (cache first), so the app opens offline; it never touches API calls, so ratings and tokens are never cached. It is registered by `src/shared/pwa/` in production builds only: in development (`npm run web`) it is removed, so Metro's live reload is never served from a cache. A test keeps the manifest and the template in line with the palette and the icon sizes. To try it, build and serve the production version on the port the API accepts (stop `npm run web` first):
+- **Installable web app (PWA)**: on a phone, the web version can be added to the home screen and opens full screen, like a native app, before the store apps exist. The pieces are plain files in `app/public/`, copied as they are into the build: `index.html` (the page template: manifest link, iOS meta tags, theme colours), `manifest.webmanifest`, `icons/` (temporary ball icons until the logo exists) and `sw.js`, the service worker. It caches the page (network first, so an online player always gets the latest deployment) and the hashed static files (cache first), so the app opens offline; it never touches API calls, so ratings and tokens are never cached. It is registered by `src/shared/pwa/` in production builds only: in development (`npm run web`) it is removed, so Metro's live reload is never served from a cache. A test keeps the manifest and the template in line with the palette and the icon sizes. To try it, build and serve the production version on the port the API accepts (stop `make app` first):
 
   ```bash
-  cd app
-  npm run build:web   # writes dist/
-  npm run serve:web   # http://localhost:8081
+  make app-prod   # npm run build:web (writes dist/), then npm run serve:web on http://localhost:8081
   ```
 
   Open `http://localhost:8081/` in Chrome: the install icon shows in the address bar, and DevTools > Application lists the manifest and the active service worker. Tick "Offline" in the Network tab and reload: the app still opens (API calls then fail, as expected). `expo serve` has no fallback to the page for deep links (`/card` answers 404 on reload): start from `/`. The real hosting must send `index.html` for every unknown path, serve `sw.js` without long-term caching, and use HTTPS: service workers only run on `https` or `localhost`, so a phone on your network can't install the app from your computer before the deployment (#71).
@@ -431,7 +430,7 @@ To try pushes locally (the service worker only runs in a production build, never
 
 1. Make a key pair once: `npx web-push generate-vapid-keys`.
 2. Put it in `.env` (`cp .env.example .env`, then fill in `PACKSPORT_PUSH_VAPID_PUBLIC_KEY` and `PACKSPORT_PUSH_VAPID_PRIVATE_KEY`), then `make api`. Without `make`, pass them as environment variables: `PACKSPORT_PUSH_VAPID_PUBLIC_KEY=<public> PACKSPORT_PUSH_VAPID_PRIVATE_KEY=<private> ./mvnw spring-boot:run ...`.
-3. Stop `make app` or `npm run web` if running, then `cd app && npm run build:web && npm run serve:web`, and open `http://localhost:8081/` in Chrome (or Edge). Rebuild after each change to the app.
+3. Stop `make app` if running, then `make app-prod` (the production build, served on the same port), and open `http://localhost:8081/` in Chrome (or Edge). Run it again after each change to the app.
 4. Log in as `alice@packsport.dev` (`packsport-dev1`), "Réglages" → "Notifications sur cet appareil", allow, then "M’envoyer un test". Nothing shows? Allow Chrome's notifications in the system (Windows: Settings → System → Notifications; macOS: System Settings → Notifications) and turn off "Do not disturb".
 5. The periodic pushes: Alice's demo card has a new match card to reveal, unseen badges and rewards. Add `PACKSPORT_PUSH_DIGEST_EVERY=PT30S` to `.env`, turn notifications on, and they arrive within 2 minutes (the first check waits that long after startup).
 6. A real one: open a second Chrome profile (pushes don't work in a private window), log in as `lea@packsport.dev`, who is not Alice's friend yet, and send Alice a friend request: Alice gets "Demande d’amie" within a second, and a tap opens her friend requests.
