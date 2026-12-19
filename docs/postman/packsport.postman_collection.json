@@ -1111,6 +1111,37 @@
           ]
         },
         {
+          "name": "Mark a tip as seen",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/tips/CARD",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "tips",
+                "CARD"
+              ]
+            },
+            "description": "#371: the tip of \"Mon Pack\" (WELCOME, CARD, RADAR, RATE or BADGES) won't show again, on any device. GET /api/me lists it in seenTips."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "Set my strong foot",
           "request": {
             "method": "PUT",
@@ -5995,6 +6026,36 @@
                 "exec": [
                   "pm.test(\"status 400\", () => pm.response.to.have.status(400));",
                   "pm.test(\"says why\", () => pm.expect(pm.response.json().detail).to.eql(\"A nickname or a name is required\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Mark an unknown tip as seen",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/tips/NOPE",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "tips",
+                "NOPE"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 400\", () => pm.response.to.have.status(400));"
                 ]
               }
             }

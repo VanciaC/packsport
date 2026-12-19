@@ -2,7 +2,7 @@ import { useRouter } from 'expo-router';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Animated, Platform, Pressable, Text, View } from 'react-native';
 
-import { MyAvatarLink } from '@/features/account';
+import { FirstTip, MyAvatarLink } from '@/features/account';
 import { MatchCard, useMyMatches } from '@/features/match';
 import { TeamRatingPanel, useMatchTeamRatings } from '@/features/team';
 import { useSport } from '@/features/sport';
@@ -1116,6 +1116,8 @@ function TeammateForm({
         {question}
       </Text>
       {voteButtons}
+      {/* #371: the first time, how rating works, right under the buttons. */}
+      <FirstTip tip="RATE" />
       {refining ? (
         <View className={`gap-1 ${resting ? 'opacity-40' : ''}`}>
           {categories.map((category) => (

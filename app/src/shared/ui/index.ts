@@ -55,6 +55,7 @@ export { CountBadge, Tab, TabAction, TabBar } from './TabBar';
 export { TextField, type TextFieldInput } from './TextField';
 export { Toast } from './Toast';
 export { Toggle, TogglePill } from './Toggle';
+export { TipBubble } from './TipBubble';
 export { Label, Title } from './Title';
 export { useDebouncedValue } from './useDebouncedValue';
 export { isWide, useWideLayout, WIDE_MIN_WIDTH } from './useWideLayout';

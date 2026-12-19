@@ -1012,6 +1012,22 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/me/tips/{tip}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put: operations['markSeen'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/me/match-invitations': {
     parameters: {
       query?: never;
@@ -2236,6 +2252,7 @@ export interface components {
       unlockedAtouts?: {
         [key: string]: string[];
       };
+      seenTips?: ('WELCOME' | 'CARD' | 'RADAR' | 'RATE' | 'BADGES')[];
     };
     MemberResponse: {
       displayName?: string;
@@ -2985,6 +3002,26 @@ export interface operations {
         content: {
           'application/json': components['schemas']['PlayerMetResponse'][];
         };
+      };
+    };
+  };
+  markSeen: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        tip: 'WELCOME' | 'CARD' | 'RADAR' | 'RATE' | 'BADGES';
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
     };
   };

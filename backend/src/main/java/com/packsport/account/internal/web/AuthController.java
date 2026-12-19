@@ -84,7 +84,7 @@ class AuthController {
         return ResponseEntity.of(players.findProfile(playerId).flatMap(player ->
                 accountService.findByPlayerId(playerId)
                         .map(account -> MeResponse.from(player, account.getEmail(), account.isEmailVerified(),
-                                unlockedAtouts(playerId)))));
+                                unlockedAtouts(playerId), account.getSeenTips()))));
     }
 
     /** #56: by sport, the atouts the player's badges unlocked; a sport without any is left out. */
