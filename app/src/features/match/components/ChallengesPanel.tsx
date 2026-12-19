@@ -13,7 +13,9 @@ import {
   RequestSubject,
   useErrorToast,
   useWideLayout,
+  ScrollAnchor,
 } from '@/shared/ui';
+import { anchors } from '@/shared/links';
 
 import { challengeBadge, sentStatusText } from '../model/challenge';
 import { matchWhen } from '../model/matchDisplay';
@@ -45,29 +47,31 @@ export function ChallengesReceived({ challenges }: { challenges: readonly Challe
       hint="Une équipe te propose un match à venir. Si tu acceptes, il est créé et tu composes ton équipe jusqu’au coup d’envoi."
     >
       {challenges.map((challenge) => (
-        <Row
-          key={challenge.id}
-          challenge={challenge}
-          received
-          title={`${challenge.challenger?.name} défie ${challenge.challenged?.name}`}
-          detail={challenge.sentByName ? `Envoyé par ${challenge.sentByName}` : null}
-          decline={
-            <DeclineButton
-              label="Refuser"
-              accessibilityLabel={`Refuser le défi de ${challenge.challenger?.name ?? ''}`}
-              disabled={busy}
-              onPress={async () => setError(await decline.mutateAsync(challenge.id!))}
-            />
-          }
-          action={
-            <Button
-              label="Accepter"
-              size="sm"
-              disabled={busy}
-              onPress={() => onAccept(challenge.id!)}
-            />
-          }
-        />
+        // #393: a push or a row about this challenge opens the page at it.
+        <ScrollAnchor key={challenge.id} id={anchors.challenge(challenge.id ?? '')}>
+          <Row
+            challenge={challenge}
+            received
+            title={`${challenge.challenger?.name} défie ${challenge.challenged?.name}`}
+            detail={challenge.sentByName ? `Envoyé par ${challenge.sentByName}` : null}
+            decline={
+              <DeclineButton
+                label="Refuser"
+                accessibilityLabel={`Refuser le défi de ${challenge.challenger?.name ?? ''}`}
+                disabled={busy}
+                onPress={async () => setError(await decline.mutateAsync(challenge.id!))}
+              />
+            }
+            action={
+              <Button
+                label="Accepter"
+                size="sm"
+                disabled={busy}
+                onPress={() => onAccept(challenge.id!)}
+              />
+            }
+          />
+        </ScrollAnchor>
       ))}
     </Panel>
   );

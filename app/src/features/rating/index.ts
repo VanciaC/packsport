@@ -4,7 +4,12 @@
  */
 export { useCardNews, useCardNewsLabel } from './api/useCardNews';
 export { useCardComparison } from './api/useCardComparison';
-export { useLeftToRate, useLeftToRateSexes, useMatchesToRate } from './api/useMatchesToRate';
+export {
+  useLeftToRate,
+  useLeftToRateByMatch,
+  useMatchesToRate,
+  type LeftToRate,
+} from './api/useMatchesToRate';
 export { useFrameColours } from './api/useFrameColours';
 export { ratingKeys, usePlayerCard, usePublicCard } from './api/usePlayerCard';
 export { CardBody } from './components/CardBody';

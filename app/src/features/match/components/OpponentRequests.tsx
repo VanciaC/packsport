@@ -16,7 +16,9 @@ import {
   useErrorToast,
   RequestCard,
   THIN_SCROLLBAR,
+  ScrollAnchor,
 } from '@/shared/ui';
+import { anchors } from '@/shared/links';
 
 import {
   useAnswerOpponentRequest,
@@ -41,7 +43,10 @@ export function OpponentRequests() {
       hint="Une équipe a enregistré un match déjà joué contre la tienne. Coche qui a joué pour le confirmer, ou réponds « Pas nous »."
     >
       {list.map((request) => (
-        <OpponentRequestCard key={request.match.id} request={request} />
+        // #393: a push or a row about this request opens the page at it.
+        <ScrollAnchor key={request.match.id} id={anchors.opponentRequest(request.match.id)}>
+          <OpponentRequestCard request={request} />
+        </ScrollAnchor>
       ))}
     </Panel>
   );

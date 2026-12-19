@@ -62,27 +62,31 @@ class PushDigest {
      * {@link #REMINDER_BEFORE}, as another. A match found when already closing gets the reminder only.
      */
     private List<Push> toRate(UUID playerId, Instant now) {
+        List<UUID> openedIds = new ArrayList<>();
         List<Sex> opened = new ArrayList<>();
+        List<UUID> closingIds = new ArrayList<>();
         List<Sex> closing = new ArrayList<>();
         for (RatingNews.ToRate match : ratings.toRate(playerId)) {
             String opening = "rate:" + match.matchId();
             if (now.isBefore(match.closesAt().minus(REMINDER_BEFORE))) {
                 if (log.claim(playerId, opening, now)) {
+                    openedIds.add(match.matchId());
                     opened.addAll(match.leftSexes());
                 }
             } else {
                 log.claim(playerId, opening, now);
                 if (log.claim(playerId, "rate-reminder:" + match.matchId(), now)) {
+                    closingIds.add(match.matchId());
                     closing.addAll(match.leftSexes());
                 }
             }
         }
         List<Push> pushes = new ArrayList<>();
         if (!opened.isEmpty()) {
-            pushes.add(DigestMessages.toRate(opened));
+            pushes.add(DigestMessages.toRate(openedIds, opened));
         }
         if (!closing.isEmpty()) {
-            pushes.add(DigestMessages.reminder(closing));
+            pushes.add(DigestMessages.reminder(closingIds, closing));
         }
         return pushes;
     }

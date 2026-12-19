@@ -13,6 +13,7 @@ import {
   Title,
   useWideLayout,
 } from '@/shared/ui';
+import { anchors } from '@/shared/links';
 
 import { useMyTeams, type TeamDetails } from '../api/useTeams';
 import { TeamCard } from '../components/TeamCard';
@@ -102,7 +103,7 @@ function TeamGroup({ title, hint, teams }: { title: string; hint: string; teams:
 /** The invitations received, where "Du nouveau !" scrolls to (#232). */
 export function TeamInvitationsAnchor() {
   return (
-    <ScrollAnchor id="team-invitations">
+    <ScrollAnchor id={anchors.teamInvitations}>
       <TeamInvitations />
     </ScrollAnchor>
   );

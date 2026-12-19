@@ -28,16 +28,25 @@ export function useLeftToRate(enabled = true): number {
   return (data ?? []).reduce((sum, match) => sum + (match.leftToRate ?? 0), 0);
 }
 
-/**
- * The sex of each teammate left to rate over every open match (#183), so the texts about them
- * agree: "3 joueuses attendent ta note" when they are all women.
- */
-export function useLeftToRateSexes(enabled = true): Sex[] {
+/** A match whose teammates wait for my rating (#393): one row of "Du nouveau !" each. */
+export type LeftToRate = { matchId: string; playedAt?: string; left: number; sexes: Sex[] };
+
+/** The open matches with teammates left to rate, latest first, and who is left in each. */
+export function useLeftToRateByMatch(enabled = true): LeftToRate[] {
   const { data } = useMatchesToRate(enabled);
   return (data ?? []).flatMap((match) =>
-    (match.teammates ?? [])
-      .filter((teammate) => teammate.given == null && !teammate.skipped)
-      .map((teammate) => teammate.sex),
+    match.matchId && (match.leftToRate ?? 0) > 0
+      ? [
+          {
+            matchId: match.matchId,
+            playedAt: match.playedAt,
+            left: match.leftToRate ?? 0,
+            sexes: (match.teammates ?? [])
+              .filter((teammate) => teammate.given == null && !teammate.skipped)
+              .map((teammate) => teammate.sex),
+          },
+        ]
+      : [],
   );
 }
 

@@ -19,6 +19,7 @@ import {
   Title,
   useWideLayout,
 } from '@/shared/ui';
+import { anchors } from '@/shared/links';
 
 import { useMatchDraft, useWriteMatchDraft } from '../api/useMatchDraft';
 import { useMatchInvitations } from '../api/useMatchInvitations';
@@ -81,7 +82,7 @@ export function MatchesScreen() {
       (contests.data?.length ?? 0) +
       playedInvitations.length +
       // #349: the scores my team must answer.
-      followUps(matches.data ?? []).scoresToConfirm,
+      followUps(matches.data ?? []).scoresToConfirm.length,
   };
 
   // The tab picked by hand, until a new link (another `at`) opens the page at a section.
@@ -164,12 +165,12 @@ export function MatchesScreen() {
                   onPress={() => router.push('/challenge')}
                 />
                 {received.length > 0 ? (
-                  <ScrollAnchor id="challenges">
+                  <ScrollAnchor id={anchors.challenges}>
                     <ChallengesReceived challenges={received} />
                   </ScrollAnchor>
                 ) : null}
                 {nextInvitations.length > 0 ? (
-                  <ScrollAnchor id="match-invitations">
+                  <ScrollAnchor id={anchors.matchInvitations}>
                     <MatchInvitations invitations={nextInvitations} />
                   </ScrollAnchor>
                 ) : null}
@@ -207,7 +208,7 @@ export function MatchesScreen() {
                   />
                 )}
                 {(requests.data?.length ?? 0) > 0 ? (
-                  <ScrollAnchor id="opponent-requests">
+                  <ScrollAnchor id={anchors.opponentRequests}>
                     <OpponentRequests />
                   </ScrollAnchor>
                 ) : null}
@@ -217,7 +218,7 @@ export function MatchesScreen() {
                   </ScrollAnchor>
                 ) : null}
                 {playedInvitations.length > 0 ? (
-                  <ScrollAnchor id="match-invitations">
+                  <ScrollAnchor id={anchors.matchInvitations}>
                     <MatchInvitations invitations={playedInvitations} played />
                   </ScrollAnchor>
                 ) : null}

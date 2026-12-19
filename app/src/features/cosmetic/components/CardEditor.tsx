@@ -14,10 +14,8 @@ import { useChangeCardTitle } from '../api/useChangeCardTitle';
 import { useChangeCardLook } from '../api/useCardRewards';
 import type { CardReward, CardSettings } from '../model/cardRewards';
 import {
-  CATEGORIES,
-  isMythicPiece,
-  KINDS_OF,
-  mythicSets,
+  newCategories,
+  startCategory,
   surprise,
   type Category,
   type Draft,
@@ -84,7 +82,7 @@ export function CardEditor({
 }) {
   const toast = useToast();
   const insets = useSafeAreaInsets();
-  const [category, setCategory] = useState<Category>('FRAME');
+  const [category, setCategory] = useState<Category>(() => startCategory(rewards));
   const [level, setLevel] = useState<TitleLevel | 'ALL'>('ALL');
   const [told, setTold] = useState<Told | null>(null);
   const changeLook = useChangeCardLook(DEFAULT_SPORT);
@@ -107,16 +105,7 @@ export function CardEditor({
     return done;
   };
 
-  const news = new Set(
-    CATEGORIES.filter(({ value }) =>
-      value === 'MYTHIC'
-        ? mythicSets(rewards).some((set) => set.isNew)
-        : rewards.some(
-            (reward) =>
-              reward.isNew && KINDS_OF[value].includes(reward.kind) && !isMythicPiece(reward),
-          ),
-    ).map(({ value }) => value),
-  );
+  const news = newCategories(rewards);
   const settle = (settings: Partial<CardSettings>, merge?: string) =>
     change({
       type: 'set',

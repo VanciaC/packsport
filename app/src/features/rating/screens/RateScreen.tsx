@@ -1,4 +1,4 @@
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Animated, Platform, Pressable, Text, View } from 'react-native';
 
@@ -90,7 +90,12 @@ export function RateScreen() {
   // The player's matches, for the cards of the list: the same as in "Mes matchs" (#45).
   const mine = useMyMatches();
   const wide = useWideLayout();
-  const [chosenId, setChosenId] = useState<string | null>(null);
+  // #393: a link names the match to rate ("Du nouveau !", a push). The match picked by hand
+  // stays until a new link (another `at`) opens the page, like the tabs of "Mes matchs".
+  const { match: linked, at } = useLocalSearchParams<{ match?: string; at?: string }>();
+  const [picked, setPicked] = useState<{ id: string | null; at: string | undefined } | null>(null);
+  const chosenId = picked && picked.at === at ? picked.id : (linked ?? null);
+  const setChosenId = (id: string | null) => setPicked({ id, at });
   // #244: the matches that left the list before their deadline: everyone had voted.
   const [validated, setValidated] = useState<MatchToRate[]>([]);
   const previous = useRef<MatchToRate[]>([]);

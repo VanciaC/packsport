@@ -4,6 +4,7 @@
  */
 export { matchKeys, useMatchFollowUps, useMyMatches, type MyMatch } from './api/useMyMatches';
 export { MatchCard } from './components/MatchCard';
+export { followUpCount, type FollowUps, type MatchRef } from './model/followUps';
 export { useMatchInvitations } from './api/useMatchInvitations';
 export { useOpponentRequests } from './api/useOpponentRequests';
 export { useScoreContests } from './api/useScoreContests';

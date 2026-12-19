@@ -15,11 +15,11 @@ import {
   CardPreview,
   ProgressPanel,
   useCardNewsLabel,
-  useLeftToRate,
-  useLeftToRateSexes,
+  useLeftToRateByMatch,
 } from '@/features/rating';
 import { useChallenges, useTeamInvitations } from '@/features/team';
 import { DEFAULT_SPORT } from '@/shared/config';
+import type { Target } from '@/shared/links';
 import { useTheme } from '@/shared/theme';
 import {
   Button,
@@ -51,12 +51,11 @@ import { homeNews, type NewsInput } from '../model/news';
 export function HomeScreen() {
   const me = useMe();
   const resend = useResendConfirmation();
-  const leftToRate = useLeftToRate(true);
   // #183: the texts agree with the teammates waiting, "joueuses" when they are all women.
-  const leftSexes = useLeftToRateSexes(true);
+  const toRate = useLeftToRateByMatch(true);
   const wide = useWideLayout();
   const friendLists = useFriends().data;
-  const friendRequests = friendLists?.incoming?.length ?? 0;
+  const friendRequests = ids((friendLists?.incoming ?? []).map((friend) => friend.playerId));
   // #357: who accepted my requests, until the friends page is opened.
   const acceptedFriends = (friendLists?.newlyAccepted ?? []).map(
     (friend) => friend.displayName ?? 'Un joueur',
@@ -64,15 +63,24 @@ export function HomeScreen() {
   const cardNews = useCardNewsLabel(DEFAULT_SPORT);
   const myBadges = useMyBadges(DEFAULT_SPORT).data;
   const cardRewards = useCardRewards(DEFAULT_SPORT).data?.rewards;
-  const matchInvitations = useMatchInvitations().data?.length ?? 0;
-  const challengesReceived = useChallenges().data?.received?.length ?? 0;
-  const opponentRequests = useOpponentRequests().data?.length ?? 0;
-  const scoreContests = useScoreContests().data?.length ?? 0;
+  // #393: which ones, so each row opens its own.
+  const matchInvitations = ids(
+    (useMatchInvitations().data ?? []).map((invitation) => invitation.matchId),
+  );
+  const challengesReceived = ids(
+    (useChallenges().data?.received ?? []).map((challenge) => challenge.id),
+  );
+  const opponentRequests = (useOpponentRequests().data ?? []).map((request) => request.match.id);
+  const scoreContests = (useScoreContests().data ?? []).map(({ matchId, playedAt }) => ({
+    id: matchId,
+    playedAt,
+  }));
   const followUps = useMatchFollowUps().data;
-  const teamInvitations = useTeamInvitations().data?.length ?? 0;
+  const teamInvitations = ids(
+    (useTeamInvitations().data ?? []).map((invitation) => invitation.teamId),
+  );
   const news = homeNews({
-    leftToRate,
-    leftSexes,
+    toRate,
     mySex: me.data?.sex,
     cardNews: cardNews as NewsInput['cardNews'],
     badgeNews: myBadges ? badgeNews(myBadges) : null,
@@ -149,32 +157,38 @@ export function HomeScreen() {
   );
 }
 
+/** The ids the API sent: one missing could open no row. */
+function ids(list: readonly (string | undefined)[]): string[] {
+  return list.filter((id): id is string => !!id);
+}
+
 /** One row of "Du nouveau !": an icon, what is new, a line about it, and a chevron. */
 function Shortcut({
   icon,
   label,
   detail,
   badge = 0,
-  href,
-  focus,
-  params,
+  target,
 }: {
   icon: IconName;
   label: string;
   detail: string;
   badge?: number;
-  href: Href;
-  focus?: string;
-  params?: Record<string, string>;
+  /** The page and the place on it (#393). */
+  target: Target;
 }) {
+  const { focus, ...params } = target.params ?? {};
   const { colors } = useTheme();
   return (
     <Pressable
       accessibilityRole="link"
       accessibilityLabel={`${label}. ${detail}`}
-      // At the section it is about, or the top: the tabs keep their scroll (#232).
+      // At the place it is about, or the top: the tabs keep their scroll (#232).
       onPress={() =>
-        router.push({ pathname: href, params: { ...params, ...focusParams(focus) } } as Href)
+        router.push({
+          pathname: target.pathname,
+          params: { ...params, ...focusParams(focus) },
+        } as Href)
       }
       className="flex-row items-center gap-3 rounded-xl border border-line bg-canvas px-3 py-3 active:border-brand active:bg-raised"
     >
