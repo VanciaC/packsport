@@ -5,12 +5,10 @@ import { ActivityIndicator, View } from 'react-native';
 
 import { SideNavProfile, useAuth, WelcomeTourOnce } from '@/features/account';
 import { badgeNews, useMyBadges } from '@/features/badge';
-import { useFriends } from '@/features/friend';
 import { NewsProvider } from '@/features/home';
 import { useRefreshPushDevice } from '@/features/notification';
 import { useCardNewsLabel } from '@/features/rating';
 import { useSport } from '@/features/sport';
-import { useTeamInvitations } from '@/features/team';
 import { DEFAULT_SPORT } from '@/shared/config';
 import { useTheme } from '@/shared/theme';
 import {
@@ -22,7 +20,7 @@ import {
   TabAction,
   TabBar,
   TabSwipeArea,
-  newsCount,
+  newsSticker,
   useNews,
   useWideLayout,
 } from '@/shared/ui';
@@ -33,9 +31,9 @@ import {
  *
  * Expo Router's headless tabs give the routing (each TabTrigger is a route of this folder) and
  * leave the look to us: the bottom tab bar of the phone mock-ups, or on a wide window the
- * sidebar of the desktop mock-up (#123). Both list the same routes. "Mes matchs" counts what its
- * news panel shows, "Noter" how many teammates are left to rate (#128), both without the rows
- * marked done (#394); "Mon Pack" a "NEW" sticker when ratings or a new card arrived since the last look (#188).
+ * sidebar of the desktop mock-up (#123). Both list the same routes. Each entry with news shows a
+ * "NEW" sticker (#395), read with its name ("Mes matchs, du nouveau"): the counts stay in the
+ * news panels, and a row marked done (#394) leaves the sticker too; "Mon Pack" a "NEW" sticker when ratings or a new card arrived since the last look (#188).
  * "Mes équipes" and "Mes amis" (#233): one "Social" tab on a phone, two entries right above the
  * profile in the sidebar.
  * The tabs keep the pages visited (`options={{ backBehavior: 'history' }}`, #224): going back returns to the page
@@ -66,24 +64,24 @@ export default function SignedInLayout() {
   );
 }
 
-/** The tabs, or the sidebar, of a signed-in player, with the counts of the news they wait for. */
+/** The tabs, or the sidebar, of a signed-in player, a "NEW" sticker on each with news (#395). */
 function SignedInTabs() {
   const { colors } = useTheme();
   const wide = useWideLayout();
   // #381: this device's push subscription, sent again at each start.
   useRefreshPushDevice(true);
-  // #394: "Noter" and "Mes matchs" count what their panels show, so a row marked done leaves
-  // both: the teammates left to rate; what waits on a match (#270, #297, #349, #373).
+  // #395: a "NEW" sticker when the page has news, as its panel shows them (#392); no count, the
+  // panels keep the numbers. A row marked done (#394) takes the sticker away with it.
   const news = useNews();
-  const leftToRate = newsCount(news, ['rate']);
-  const matchNews = newsCount(news, ['matches']);
+  const rateNews = newsSticker(news, ['rate']);
+  const matchNews = newsSticker(news, ['matches']);
+  const teamNews = newsSticker(news, ['teams']);
+  const friendNews = newsSticker(news, ['friends']);
+  const socialNews = newsSticker(news, ['teams', 'friends']);
+  // "Mon Pack" says which (#188): a new card or new ratings, new badges (#56), or new rewards.
   const cardNews = useCardNewsLabel(DEFAULT_SPORT);
-  // #86: friend requests and team invitations waiting for an answer.
-  const friendRequests = useFriends().data?.incoming?.length ?? 0;
-  const teamInvitations = useTeamInvitations().data?.length ?? 0;
-  // #56: "Mon Pack" holds the badges too: its sticker also says when new ones are unlocked.
   const newBadges = badgeNews(useMyBadges(DEFAULT_SPORT).data ?? [])?.count ?? 0;
-  const packNews = cardNews ?? (newBadges > 0 ? 'nouveaux badges' : null);
+  const packNews = cardNews ?? (newBadges > 0 ? 'nouveaux badges' : newsSticker(news, ['pack']));
   const sport = useSport(DEFAULT_SPORT);
   const pathname = usePathname();
   const inPack = PACK_PATHS.includes(pathname);
@@ -113,14 +111,14 @@ function SignedInTabs() {
                   <SideNavItem
                     label="Mes équipes"
                     icon="team"
-                    badge={teamInvitations}
+                    news={teamNews}
                     isFocused={TEAM_PATHS.includes(pathname)}
                     onPress={() => router.navigate('/teams')}
                   />
                   <SideNavItem
                     label="Mes amis"
                     icon="user-plus"
-                    badge={friendRequests}
+                    news={friendNews}
                     isFocused={pathname === '/friends'}
                     onPress={() => router.navigate('/friends')}
                   />
@@ -136,10 +134,10 @@ function SignedInTabs() {
                 <SideNavItem label="Mon Pack" icon="card" news={packNews} isFocused={inPack} />
               </TabTrigger>
               <TabTrigger name="rate" href="/rate" asChild>
-                <SideNavItem label="Noter" icon="star" badge={leftToRate} />
+                <SideNavItem label="Noter" icon="star" news={rateNews} />
               </TabTrigger>
               <TabTrigger name="matches" href="/matches" asChild>
-                <SideNavItem label="Mes matchs" icon="calendar" badge={matchNews} />
+                <SideNavItem label="Mes matchs" icon="calendar" news={matchNews} />
               </TabTrigger>
               <TabTrigger name="badges" href="/badges" style={HIDDEN} />
               <TabTrigger name="profile" href="/profile" style={HIDDEN} />
@@ -183,17 +181,17 @@ function SignedInTabs() {
               <Tab label="Accueil" icon="home" />
             </TabTrigger>
             <TabTrigger name="matches" href="/matches" asChild>
-              <Tab label="Matchs" icon="calendar" badge={matchNews} />
+              <Tab label="Matchs" icon="calendar" news={matchNews} />
             </TabTrigger>
             <TabTrigger name="rate" href="/rate" asChild>
-              <TabAction label="Noter un match" icon="star" badge={leftToRate} />
+              <TabAction label="Noter un match" icon="star" news={rateNews} />
             </TabTrigger>
             <TabTrigger name="card" href="/card" asChild>
               <Tab label="Mon Pack" icon="card" news={packNews} isFocused={inPack} />
             </TabTrigger>
             {/* #233: the teams and the friends share one tab on a phone; the badges are a tab of "Mon Pack" (#56). */}
             <TabTrigger name="social" href="/social" asChild>
-              <Tab label="Social" icon="team" badge={teamInvitations + friendRequests} />
+              <Tab label="Social" icon="team" news={socialNews} />
             </TabTrigger>
             <TabTrigger name="profile" href="/profile" style={HIDDEN} />
             <TabTrigger name="how-it-works" href="/how-it-works" style={HIDDEN} />
