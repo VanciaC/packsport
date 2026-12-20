@@ -43,8 +43,9 @@ class PushDigestTest {
     private final CardRewardNews rewards = mock(CardRewardNews.class);
     private final SportCatalog sports = mock(SportCatalog.class);
     private final PushDigestLog log = mock(PushDigestLog.class);
+    private final NewsDoneService newsDone = mock(NewsDoneService.class);
     private final PushDispatcher dispatcher = mock(PushDispatcher.class);
-    private final PushDigest digest = new PushDigest(ratings, badges, rewards, sports, log, dispatcher);
+    private final PushDigest digest = new PushDigest(ratings, badges, rewards, sports, log, newsDone, dispatcher);
 
     private final UUID player = UUID.randomUUID();
     private final Set<String> claimed = new HashSet<>();
@@ -88,6 +89,33 @@ class PushDigestTest {
         verify(dispatcher, times(1)).send(eq(player), eq(PushCategory.RATINGS),
                 argThat(m -> m.title().equals("Le vote ferme bientôt")));
         verify(dispatcher, times(2)).send(eq(player), eq(PushCategory.RATINGS), any());
+    }
+
+    @Test
+    void aMatchMarkedDoneInANewsPanelGetsNoReminder() {
+        UUID match = UUID.randomUUID();
+        Instant closes = NOW.plus(Duration.ofHours(30));
+        when(ratings.toRate(player)).thenReturn(List.of(new RatingNews.ToRate(match, closes, List.of(Sex.MAN))));
+        digest.check(player, NOW);
+
+        // #394: the player ticked "Marquer comme fait" on "Noter mes coéquipiers".
+        when(newsDone.isDone(player, "rate:" + match)).thenReturn(true);
+        digest.check(player, closes.minus(Duration.ofHours(11)));
+
+        verify(dispatcher, times(1)).send(eq(player), eq(PushCategory.RATINGS), any());
+        verify(dispatcher, never()).send(eq(player), any(), argThat(m -> m.title().equals("Le vote ferme bientôt")));
+    }
+
+    @Test
+    void aMatchMarkedDoneBeforeItsRatingIsPushedIsNeverPushed() {
+        UUID match = UUID.randomUUID();
+        when(ratings.toRate(player)).thenReturn(List.of(
+                new RatingNews.ToRate(match, NOW.plus(Duration.ofHours(70)), List.of(Sex.MAN))));
+        when(newsDone.isDone(player, "rate:" + match)).thenReturn(true);
+
+        digest.check(player, NOW);
+
+        verify(dispatcher, never()).send(any(), any(), any());
     }
 
     @Test

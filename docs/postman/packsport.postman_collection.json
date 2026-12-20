@@ -1367,6 +1367,127 @@
           ]
         },
         {
+          "name": "Mark a news row done",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/news/done",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "news",
+                "done"
+              ]
+            },
+            "description": "#394: \"Marquer comme fait\" on a row of a news panel that can wait. Keys: rate:<match>, score:<match>, stats:<match>:<A|B>, declarations:<match>:<epoch ms of the latest>, stats-asked:<match>:<epoch ms>. 204, also when already marked; the rating reminder is no longer pushed for rate:<match>.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"key\": \"rate:{{newsMatchId}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"newsMatchId\", pm.variables.replaceIn(\"{{$guid}}\").toLowerCase());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "News rows marked done",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/news/done",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "news",
+                "done"
+              ]
+            },
+            "description": "#394: the keys the player marked done, on any device, the latest first. The app leaves those rows out of the panels and the counts."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"the row just marked\", () => pm.expect(pm.response.json().keys).to.include(\"rate:\" + pm.collectionVariables.get(\"newsMatchId\")));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Mark an answer done (refused)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/news/done",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "news",
+                "done"
+              ]
+            },
+            "description": "#394: an answer (an invitation, a challenge, a contest) keeps its own buttons: no key for it. 400.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"key\": \"challenge:{{newsMatchId}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "Forget the push device",
           "request": {
             "method": "DELETE",

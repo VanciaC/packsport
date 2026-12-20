@@ -10,15 +10,21 @@ import { Panel } from './Panel';
 import { focusParams } from './scrollFocus';
 import { CountBadge } from './TabBar';
 
+/** The news of the whole app and, for a row that can wait, "Marquer comme fait" (#394). */
+export type News = {
+  items: readonly NewsItem[];
+  markDone?: (item: NewsItem) => void;
+};
+
 /**
  * The news of the whole app (#392), given once by the signed-in layout: each page reads its
  * share here instead of fetching it again. Shared knows no feature: the rows come worked out.
  */
-export const NewsContext = createContext<readonly NewsItem[]>([]);
+export const NewsContext = createContext<News>({ items: [] });
 
 /** All the rows, most urgent first. */
 export function useNews(): readonly NewsItem[] {
-  return useContext(NewsContext);
+  return useContext(NewsContext).items;
 }
 
 /**
@@ -37,17 +43,47 @@ export function NewsPanel({ pages }: { pages: readonly NewsPage[] }) {
 
 /** The rows of a panel, one under the other. */
 export function NewsRows({ items }: { items: readonly NewsItem[] }) {
+  const { markDone } = useContext(NewsContext);
   return (
     <View className="gap-3">
       {items.map((item) => (
-        <NewsRow key={item.key} item={item} />
+        <NewsRow
+          key={item.key}
+          item={item}
+          onDone={item.done && markDone ? () => markDone(item) : undefined}
+        />
       ))}
     </View>
   );
 }
 
-/** One row: an icon, what is new, a line about it, its count and a chevron. */
-function NewsRow({ item: { icon, label, detail, badge, target } }: { item: NewsItem }) {
+/**
+ * One row: an icon, what is new, a line about it, its count and a chevron. #394: beside it, a
+ * tick for "Marquer comme fait" when it can wait; a button of its own, never inside the link.
+ */
+function NewsRow({ item, onDone }: { item: NewsItem; onDone?: () => void }) {
+  const { colors } = useTheme();
+  return (
+    <View className="flex-row items-stretch gap-2">
+      <View className="min-w-0 flex-1">
+        <NewsLink item={item} />
+      </View>
+      {onDone ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Marquer comme fait : ${item.label}`}
+          onPress={onDone}
+          hitSlop={4}
+          className="w-11 items-center justify-center rounded-xl border border-line bg-canvas active:border-brand active:bg-raised"
+        >
+          <Icon name="check" color={colors['ink-muted']} size={18} />
+        </Pressable>
+      ) : null}
+    </View>
+  );
+}
+
+function NewsLink({ item: { icon, label, detail, badge, target } }: { item: NewsItem }) {
   const { focus, ...params } = target.params ?? {};
   const { colors } = useTheme();
   return (

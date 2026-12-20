@@ -340,3 +340,67 @@ describe('the page of each row (#392)', () => {
     expect(Object.values(pages).every((list) => list.length > 0)).toBe(true);
   });
 });
+
+describe('rows marked done (#394)', () => {
+  const waiting: NewsInput = {
+    ...nothing,
+    toRate: [{ matchId: 'm1', left: 2, sexes: ['MAN'] }],
+    cardNews: 'nouvelle carte',
+    challengesReceived: ['c1'],
+    scoresToConfirm: [{ id: 'm2' }],
+    statsToEnter: [{ id: 'm3', side: 'B' }],
+    declarationsToAnswer: [{ id: 'm4', count: 1, at: 1000 }],
+    statsAsked: [{ id: 'm5', at: 2000 }],
+    statsCorrected: [{ id: 'm6' }],
+    addedToMatches: [{ id: 'm7' }],
+    acceptedFriends: ['Léa'],
+  };
+  const doneKeys = Object.fromEntries(homeNews(waiting).map((item) => [item.key, item.done]));
+
+  it('gives a key to each row that can wait', () => {
+    expect(doneKeys).toEqual({
+      'rate:m1': 'rate:m1',
+      card: 'seen:card',
+      challenges: undefined,
+      'score-to-confirm:m2': 'score:m2',
+      'stats-to-enter:m3': 'stats:m3:B',
+      'declarations:m4': 'declarations:m4:1000',
+      'stats-asked:m5': 'stats-asked:m5:2000',
+      'stats-corrected:m6': 'seen:corrected:m6',
+      'match-added:m7': 'seen:added:m7',
+      'friends-accepted': 'seen:friends-accepted',
+    });
+  });
+
+  it('leaves out the rows marked done, on any device', () => {
+    const keys = homeNews({ ...waiting, done: new Set(['rate:m1', 'stats:m3:B']) }).map(
+      (item) => item.key,
+    );
+    expect(keys).not.toContain('rate:m1');
+    expect(keys).not.toContain('stats-to-enter:m3');
+    expect(keys).toContain('score-to-confirm:m2');
+  });
+
+  it('shows a row again on a new declaration or a new request', () => {
+    const later = homeNews({
+      ...waiting,
+      declarationsToAnswer: [{ id: 'm4', count: 2, at: 5000 }],
+      statsAsked: [{ id: 'm5', at: 6000 }],
+      done: new Set(['declarations:m4:1000', 'stats-asked:m5:2000']),
+    }).map((item) => item.key);
+    expect(later).toEqual(expect.arrayContaining(['declarations:m4', 'stats-asked:m5']));
+  });
+
+  it('offers nothing to tick on an answer, nor on a row without its time', () => {
+    const rows = homeNews({
+      ...waiting,
+      declarationsToAnswer: [{ id: 'm4', count: 1 }],
+      matchInvitations: ['m8'],
+      friendRequests: ['p1'],
+    });
+    const done = (key: string) => rows.find((item) => item.key === key)?.done;
+    expect(done('declarations:m4')).toBeUndefined();
+    expect(done('match-invitations')).toBeUndefined();
+    expect(done('friends')).toBeUndefined();
+  });
+});

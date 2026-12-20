@@ -7,7 +7,10 @@ import type { NewsItem, NewsPage } from '@/shared/ui';
  * player. Each row opens the exact place where it is dealt with (#393): a match at its score,
  * its stats sheet or a player's declared stats, "Noter" at that match, the request to answer
  * highlighted. Several matches waiting for the same thing make one row each. Nothing left:
- * "Rien à signaler". Each row also names the main pages whose own panel shows it (#392).
+ * "Rien à signaler". Each row also names the main pages whose own panel shows it (#392), and,
+ * when it can wait, the key "Marquer comme fait" sends (#394): a key the server keeps for what is
+ * to do (`rate:<match>`...), `seen:...` for what is only news and is marked seen where it was.
+ * A new declaration or a new request has a new key, so its row comes back.
  */
 
 /** A match waiting for something: its id, and its date to tell the rows apart. */
@@ -36,10 +39,10 @@ export type NewsInput = {
   scoresToConfirm?: readonly MatchRef[];
   /** #349: matches with a score where a side I manage has no stats yet, and that side. */
   statsToEnter?: readonly (MatchRef & { side: 'A' | 'B' })[];
-  /** #350: matches where players of the sides I manage declared stats, and how many. */
-  declarationsToAnswer?: readonly (MatchRef & { count: number })[];
-  /** #373: the matches whose manager asked me for my stats. */
-  statsAsked?: readonly MatchRef[];
+  /** #350: matches where players of the sides I manage declared stats, how many, and when the latest. */
+  declarationsToAnswer?: readonly (MatchRef & { count: number; at?: number })[];
+  /** #373: the matches whose manager asked me for my stats, and when. */
+  statsAsked?: readonly (MatchRef & { at?: number })[];
   /** #373: the matches where my declared stats were corrected, not seen yet. */
   statsCorrected?: readonly MatchRef[];
   /** The matches someone else put me in (a friend recording it, my team), not opened yet. */
@@ -50,6 +53,8 @@ export type NewsInput = {
   friendRequests: readonly string[];
   /** #357: the names of who accepted my friend requests since I last looked. */
   acceptedFriends?: readonly string[];
+  /** #394: the keys of the rows marked done, on any device: those rows are left out. */
+  done?: ReadonlySet<string>;
 };
 
 export type { NewsItem };
@@ -106,6 +111,7 @@ export function homeNews(input: NewsInput): NewsItem[] {
         : agreeAll(match.sexes, 'joueur attend', 'joueuse attend');
     items.push({
       key: `rate:${match.matchId}`,
+      done: `rate:${match.matchId}`,
       pages: on.rate,
       icon: 'star',
       label: agreeAll(match.sexes, 'Noter mes coéquipiers', 'Noter mes coéquipières'),
@@ -118,6 +124,7 @@ export function homeNews(input: NewsInput): NewsItem[] {
     const newCard = input.cardNews === 'nouvelle carte';
     items.push({
       key: 'card',
+      done: 'seen:card',
       pages: on.pack,
       icon: 'card',
       label: newCard ? 'Nouvelle carte dispo !' : 'Nouvelles notes !',
@@ -130,6 +137,7 @@ export function homeNews(input: NewsInput): NewsItem[] {
   if (input.badgeNews) {
     items.push({
       key: 'badges',
+      done: 'seen:badges',
       pages: on.pack,
       icon: 'trophy',
       label: input.badgeNews.label,
@@ -141,6 +149,7 @@ export function homeNews(input: NewsInput): NewsItem[] {
   if (input.rewardNews) {
     items.push({
       key: 'rewards',
+      done: 'seen:rewards',
       pages: on.pack,
       icon: 'card',
       label: input.rewardNews.label,
@@ -192,6 +201,7 @@ export function homeNews(input: NewsInput): NewsItem[] {
   for (const match of input.scoresToConfirm ?? []) {
     items.push({
       key: `score-to-confirm:${match.id}`,
+      done: `score:${match.id}`,
       pages: on.matches,
       icon: 'shield',
       label: 'Un score à confirmer',
@@ -203,6 +213,7 @@ export function homeNews(input: NewsInput): NewsItem[] {
   for (const match of input.statsToEnter ?? []) {
     items.push({
       key: `stats-to-enter:${match.id}`,
+      done: `stats:${match.id}:${match.side}`,
       pages: on.matches,
       icon: 'ball',
       label: 'Saisis les stats de ton équipe',
@@ -214,6 +225,7 @@ export function homeNews(input: NewsInput): NewsItem[] {
   for (const match of input.declarationsToAnswer ?? []) {
     items.push({
       key: `declarations:${match.id}`,
+      done: match.at ? `declarations:${match.id}:${match.at}` : undefined,
       pages: on.matches,
       icon: 'check',
       label: 'Des stats à valider',
@@ -228,6 +240,7 @@ export function homeNews(input: NewsInput): NewsItem[] {
   for (const match of input.statsAsked ?? []) {
     items.push({
       key: `stats-asked:${match.id}`,
+      done: match.at ? `stats-asked:${match.id}:${match.at}` : undefined,
       pages: on.matches,
       icon: 'ball',
       label: 'T’en as mis combien ?',
@@ -239,6 +252,7 @@ export function homeNews(input: NewsInput): NewsItem[] {
   for (const match of input.statsCorrected ?? []) {
     items.push({
       key: `stats-corrected:${match.id}`,
+      done: `seen:corrected:${match.id}`,
       pages: on.matches,
       icon: 'check',
       label: 'Tes stats ont été corrigées',
@@ -250,6 +264,7 @@ export function homeNews(input: NewsInput): NewsItem[] {
   for (const match of input.addedToMatches ?? []) {
     items.push({
       key: `match-added:${match.id}`,
+      done: `seen:added:${match.id}`,
       pages: on.matches,
       icon: 'calendar',
       label: agree(input.mySex, 'Inscrit à un match', 'Inscrite à un match'),
@@ -308,6 +323,7 @@ export function homeNews(input: NewsInput): NewsItem[] {
   if (accepted.length > 0) {
     items.push({
       key: 'friends-accepted',
+      done: 'seen:friends-accepted',
       pages: on.friends,
       icon: 'user-plus',
       label:
@@ -322,5 +338,6 @@ export function homeNews(input: NewsInput): NewsItem[] {
       target: targets.friends(),
     });
   }
-  return items;
+  // #394: what the player marked done, on this device or another.
+  return input.done ? items.filter((item) => !item.done || !input.done!.has(item.done)) : items;
 }

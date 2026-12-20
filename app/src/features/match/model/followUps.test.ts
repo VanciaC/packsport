@@ -45,6 +45,27 @@ describe('followUps (#349)', () => {
     ).toEqual([{ id: 'm1' }]);
   });
 
+  it('dates the latest declaration and the request, so a new one has a new key (#394)', () => {
+    const waiting = followUps([
+      {
+        id: 'm1',
+        declarationsToAnswer: 2,
+        declarationsAt: '2026-12-19T18:00:00Z',
+        statsAsked: true,
+        statsAskedAt: '2026-12-19T19:00:00Z',
+      },
+      { id: 'm2', declarationsToAnswer: 1, statsAsked: true },
+    ]);
+    expect(waiting.declarationsToAnswer).toEqual([
+      { id: 'm1', count: 2, at: Date.parse('2026-12-19T18:00:00Z') },
+      { id: 'm2', count: 1 },
+    ]);
+    expect(waiting.statsAsked).toEqual([
+      { id: 'm1', at: Date.parse('2026-12-19T19:00:00Z') },
+      { id: 'm2' },
+    ]);
+  });
+
   it('is nothing without matches', () => {
     expect(followUps([])).toEqual({
       scoresToConfirm: [],

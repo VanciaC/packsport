@@ -13,10 +13,13 @@ export type FollowUps = {
   scoresToConfirm: MatchRef[];
   /** Matches where a side I manage has the score but no stats yet: the first such side. */
   statsToEnter: (MatchRef & { side: 'A' | 'B' })[];
-  /** #350: matches where players of the sides I manage declared stats, and how many. */
-  declarationsToAnswer: (MatchRef & { count: number })[];
-  /** #373: the matches whose manager asked me for my stats, which I have not given yet. */
-  statsAsked: MatchRef[];
+  /**
+   * #350: matches where players of the sides I manage declared stats, and how many. #394: `at`,
+   * when the latest came in (epoch ms), so a new one shows a row marked done again.
+   */
+  declarationsToAnswer: (MatchRef & { count: number; at?: number })[];
+  /** #373: the matches whose manager asked me for my stats, which I have not given yet; `at`, when. */
+  statsAsked: (MatchRef & { at?: number })[];
   /** #373: the matches where my declared stats were corrected, which I have not seen. */
   statsCorrected: MatchRef[];
   /** The matches someone else put me in (a friend recording it, my team), not opened since. */
@@ -29,7 +32,9 @@ type Match = {
   playedAt?: string;
   statsToEnter?: readonly ('A' | 'B')[];
   declarationsToAnswer?: number;
+  declarationsAt?: string;
   statsAsked?: boolean;
+  statsAskedAt?: string;
   statsCorrected?: boolean;
   addedToSee?: boolean;
 };
@@ -47,13 +52,21 @@ export function followUps(matches: readonly Match[]): FollowUps {
     ),
     declarationsToAnswer: known.flatMap((match) =>
       (match.declarationsToAnswer ?? 0) > 0
-        ? [{ ...ref(match), count: match.declarationsToAnswer! }]
+        ? [{ ...ref(match), count: match.declarationsToAnswer!, ...at(match.declarationsAt) }]
         : [],
     ),
-    statsAsked: refs((match) => match.statsAsked === true),
+    statsAsked: known.flatMap((match) =>
+      match.statsAsked === true ? [{ ...ref(match), ...at(match.statsAskedAt) }] : [],
+    ),
     statsCorrected: refs((match) => match.statsCorrected === true),
     added: refs((match) => match.addedToSee === true),
   };
+}
+
+/** The time of the latest event as epoch ms, left out when the API sent none. */
+function at(time: string | undefined): { at?: number } {
+  const ms = time ? Date.parse(time) : NaN;
+  return Number.isNaN(ms) ? {} : { at: ms };
 }
 
 /** How many answers "Mes matchs" waits for, as the sticker of its tab counts them. */

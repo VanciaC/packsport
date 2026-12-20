@@ -34,15 +34,17 @@ class PushDigest {
     private final CardRewardNews rewards;
     private final SportCatalog sports;
     private final PushDigestLog log;
+    private final NewsDoneService newsDone;
     private final PushDispatcher dispatcher;
 
     PushDigest(RatingNews ratings, BadgeDirectory badges, CardRewardNews rewards, SportCatalog sports,
-            PushDigestLog log, PushDispatcher dispatcher) {
+            PushDigestLog log, NewsDoneService newsDone, PushDispatcher dispatcher) {
         this.ratings = ratings;
         this.badges = badges;
         this.rewards = rewards;
         this.sports = sports;
         this.log = log;
+        this.newsDone = newsDone;
         this.dispatcher = dispatcher;
     }
 
@@ -60,6 +62,7 @@ class PushDigest {
     /**
      * The matches whose rating just opened, as one push, and those closing within
      * {@link #REMINDER_BEFORE}, as another. A match found when already closing gets the reminder only.
+     * A match the player marked done in a news panel (#394, same key) gets neither.
      */
     private List<Push> toRate(UUID playerId, Instant now) {
         List<UUID> openedIds = new ArrayList<>();
@@ -68,6 +71,10 @@ class PushDigest {
         List<Sex> closing = new ArrayList<>();
         for (RatingNews.ToRate match : ratings.toRate(playerId)) {
             String opening = "rate:" + match.matchId();
+            // #394: marked done, the match is pushed no more, not even the reminder.
+            if (newsDone.isDone(playerId, opening)) {
+                continue;
+            }
             if (now.isBefore(match.closesAt().minus(REMINDER_BEFORE))) {
                 if (log.claim(playerId, opening, now)) {
                     openedIds.add(match.matchId());

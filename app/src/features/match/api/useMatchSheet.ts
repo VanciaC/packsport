@@ -180,6 +180,23 @@ export function useSeeAddition(matchId: string) {
 }
 
 /**
+ * #394: "Marquer comme fait" on "Inscrit à un match" or "Tes stats ont été corrigées", from a news
+ * panel: the same as opening the match, for any match.
+ */
+export function useSeeMatchNews() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ matchId, what }: { matchId: string; what: 'added' | 'corrected' }) => {
+      const params = { params: { path: { id: matchId } } };
+      await (what === 'added'
+        ? api.POST('/api/matches/{id}/added/seen', params)
+        : api.POST('/api/matches/{id}/my-stats/correction/seen', params));
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: matchKeys.mine() }),
+  });
+}
+
+/**
  * The API writes a stat nobody remembers as null (#373), which its schema does not say: the map
  * of numbers it declares is what the generated client accepts.
  */

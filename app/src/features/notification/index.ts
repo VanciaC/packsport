@@ -4,3 +4,4 @@
  */
 export { turnPushOffHere, useRefreshPushDevice } from './api/usePush';
 export { PushSettings } from './components/PushSettings';
+export { useMarkNewsDone, useNewsDone } from './api/useNewsDone';
