@@ -1,4 +1,4 @@
-import { newsCount, newsOf, type NewsItem } from './news';
+import { newsOf, newsSticker, type NewsItem } from './news';
 
 const row = (key: string, pages: NewsItem['pages'], badge = 0): NewsItem => ({
   key,
@@ -37,15 +37,15 @@ describe('newsOf (#392)', () => {
   });
 });
 
-describe('newsCount (#394)', () => {
-  it('counts each row once, or by its own count', () => {
-    const list = [
-      row('stats', ['matches']),
-      row('invitations', ['matches'], 3),
-      row('rate', ['rate'], 2),
-    ];
-    expect(newsCount(list, ['matches'])).toBe(4);
-    expect(newsCount(list, ['rate'])).toBe(2);
-    expect(newsCount(list, ['pack'])).toBe(0);
+describe('newsSticker (#395)', () => {
+  it('says "du nouveau" when the pages have news, whatever their counts', () => {
+    const list = [row('stats', ['matches']), row('invitations', ['matches'], 3)];
+    expect(newsSticker(list, ['matches'])).toBe('du nouveau');
+    expect(newsSticker(list, ['teams', 'matches'])).toBe('du nouveau');
+  });
+
+  it('is null for pages with nothing new: no sticker', () => {
+    expect(newsSticker([row('rate', ['rate'], 2)], ['pack'])).toBeNull();
+    expect(newsSticker([], ['matches'])).toBeNull();
   });
 });

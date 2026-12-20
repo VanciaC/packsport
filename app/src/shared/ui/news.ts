@@ -35,10 +35,14 @@ export function newsOf(items: readonly NewsItem[], pages: readonly NewsPage[]): 
   return items.filter((item) => item.pages.some((page) => pages.includes(page)));
 }
 
+/** What a navigation entry says of its pages' news (#395), read with its name: "Mes matchs, du nouveau". */
+export const NEWS_STICKER = 'du nouveau';
+
 /**
- * #394: what the tab of these pages counts, as their panels show it: a row's count, or 1. A row
- * marked done is no longer in the list, so it leaves the count too.
+ * #395: the "NEW" sticker of a navigation entry, when its pages have news; null otherwise. The
+ * counts stay in the panels (#392): a row marked done (#394) is no longer in the list, so it
+ * takes the sticker away with it.
  */
-export function newsCount(items: readonly NewsItem[], pages: readonly NewsPage[]): number {
-  return newsOf(items, pages).reduce((sum, item) => sum + Math.max(item.badge, 1), 0);
+export function newsSticker(items: readonly NewsItem[], pages: readonly NewsPage[]): string | null {
+  return newsOf(items, pages).length > 0 ? NEWS_STICKER : null;
 }

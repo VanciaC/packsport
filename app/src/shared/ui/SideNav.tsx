@@ -4,9 +4,8 @@ import { Pressable, Text, View, type PressableProps } from 'react-native';
 import { useTheme } from '@/shared/theme';
 
 import { Icon, type IconName } from './Icon';
-import { withCount, withNews } from './badgeLabel';
+import { withNews } from './badgeLabel';
 import { NewBadge } from './NewBadge';
-import { CountBadge } from './TabBar';
 import { Logo } from './Logo';
 
 /**
@@ -53,9 +52,10 @@ type ItemProps = Omit<PressableProps, 'children'> & {
   isFocused?: boolean;
   /** A section whose screen does not exist yet: shown, but inactive. */
   soon?: boolean;
-  /** A count shown at the end of the entry (players left to rate), hidden at 0. */
-  badge?: number;
-  /** What is new behind the entry, e.g. "nouvelle carte": a "NEW" sticker; null for none. */
+  /**
+   * What is new behind the entry, e.g. "nouvelle carte" or "du nouveau": a "NEW" sticker, read
+   * with its name; null for none. No count in the navigation (#395).
+   */
   news?: string | null;
 };
 
@@ -64,7 +64,6 @@ export function SideNavItem({
   icon,
   isFocused = false,
   soon = false,
-  badge = 0,
   news = null,
   ...pressable
 }: ItemProps) {
@@ -73,13 +72,7 @@ export function SideNavItem({
     <Pressable
       {...pressable}
       accessibilityRole="tab"
-      accessibilityLabel={
-        soon
-          ? `${label}, bientôt disponible`
-          : news
-            ? withNews(label, news)
-            : withCount(label, badge)
-      }
+      accessibilityLabel={soon ? `${label}, bientôt disponible` : withNews(label, news)}
       aria-selected={isFocused}
       disabled={soon || pressable.disabled}
       className={`h-11 flex-row items-center gap-3 rounded-xl px-3 ${
@@ -102,11 +95,6 @@ export function SideNavItem({
         <Text className="font-body-bold text-[10px] uppercase tracking-widest text-ink-muted">
           Bientôt
         </Text>
-      ) : null}
-      {badge > 0 ? (
-        <View className="ml-auto">
-          <CountBadge count={badge} />
-        </View>
       ) : null}
       {news ? (
         <View className="ml-auto">

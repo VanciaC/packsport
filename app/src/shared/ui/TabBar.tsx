@@ -14,7 +14,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useTheme } from '@/shared/theme';
 
-import { withCount, withNews } from './badgeLabel';
+import { withNews } from './badgeLabel';
 import { Icon, type IconName } from './Icon';
 import { ENTER_MS, NATIVE_DRIVER, useReducedMotion } from './motion';
 import { NewBadge } from './NewBadge';
@@ -89,10 +89,12 @@ type TabProps = Omit<PressableProps, 'children'> & {
   isFocused?: boolean;
   /** A tab whose screen does not exist yet: shown, so the bar keeps its final shape, but inactive. */
   soon?: boolean;
-  /** What is new behind the tab, e.g. "nouvelle carte": a "NEW" sticker on the icon; null for none. */
+  /**
+   * What is new behind the tab, e.g. "nouvelle carte" or "du nouveau": a "NEW" sticker on the
+   * icon, read with the tab's name; null for none. No count in the navigation (#395): the counts
+   * are in the news panels.
+   */
   news?: string | null;
-  /** What waits behind the tab, e.g. invitations: a count on the icon, hidden at 0. */
-  badge?: number;
 };
 
 /** How much wider than the others the active tab grows, to fit its label next to its icon. */
@@ -118,7 +120,6 @@ export function Tab({
   isFocused = false,
   soon = false,
   news = null,
-  badge = 0,
   ...pressable
 }: TabProps) {
   const { colors } = useTheme();
@@ -136,9 +137,7 @@ export function Tab({
       <Pressable
         {...pressable}
         accessibilityRole="tab"
-        accessibilityLabel={
-          soon ? `${label}, bientôt disponible` : withCount(withNews(label, news), badge)
-        }
+        accessibilityLabel={soon ? `${label}, bientôt disponible` : withNews(label, news)}
         aria-selected={isFocused}
         disabled={soon || pressable.disabled}
         className={`min-h-11 items-center justify-center ${soon ? 'opacity-50' : ''}`}
@@ -166,10 +165,6 @@ export function Tab({
             {news ? (
               <View className="absolute -right-4 -top-3">
                 <NewBadge />
-              </View>
-            ) : badge > 0 ? (
-              <View className="absolute -right-2.5 -top-2.5">
-                <CountBadge count={badge} />
               </View>
             ) : null}
           </Animated.View>
@@ -244,20 +239,20 @@ function useFocusBounce(isFocused: boolean) {
 }
 
 /**
- * The raised round button in the middle of the bar: the main action of the app. `badge`: a
- * count shown on it (players left to rate), hidden at 0.
+ * The raised round button in the middle of the bar: the main action of the app. `news`: a "NEW"
+ * sticker on it when teammates wait for a rating (#395), read with its name.
  */
 export function TabAction({
   label,
   icon,
   soon = false,
-  badge = 0,
+  news = null,
   ...pressable
 }: Omit<PressableProps, 'children'> & {
   label: string;
   icon: IconName;
   soon?: boolean;
-  badge?: number;
+  news?: string | null;
 }) {
   const { colors } = useTheme();
   return (
@@ -265,14 +260,14 @@ export function TabAction({
       <Pressable
         {...pressable}
         accessibilityRole="button"
-        accessibilityLabel={soon ? `${label}, bientôt disponible` : withCount(label, badge)}
+        accessibilityLabel={soon ? `${label}, bientôt disponible` : withNews(label, news)}
         disabled={soon || pressable.disabled}
         className="-mt-7 h-[58px] w-[58px] items-center justify-center rounded-full border-[5px] border-canvas bg-highlight"
       >
         <Icon name={icon} color={colors['on-highlight']} size={26} strokeWidth={2.4} />
-        {badge > 0 ? (
-          <View className="absolute -right-1.5 -top-1.5">
-            <CountBadge count={badge} />
+        {news ? (
+          <View className="absolute -right-4 -top-2">
+            <NewBadge />
           </View>
         ) : null}
       </Pressable>
@@ -280,7 +275,7 @@ export function TabAction({
   );
 }
 
-/** A small round count, e.g. the players left to rate. */
+/** A small round count, e.g. on a row of a news panel. */
 export function CountBadge({ count }: { count: number }) {
   return (
     <View
