@@ -19,7 +19,7 @@ Early development. The web version comes first, mobile after V1.
 **Account**
 - Sign-up: email, password (its rules checked while typing) typed twice (the confirmation is outlined in red while the two differ), nickname and/or real name, sex (Homme / Femme / Non défini, #183).
 - Self-assessment right after ("Comment tu te vois ?"): one slider per category, skippable, redone later from "Réglages".
-- Welcome tour (#371), once per player: four steps (play a match, rate the others, the card evolves, badges unlock), "Passer" or Escape to skip. Then a tip in the brand colour points at what it explains the first time a screen opens: the card and the radar in "Mon Pack", the express buttons in "Noter", the badges. "J’ai compris" or Escape closes it for good: the API keeps the tips seen, so they don't come back on another device.
+- Welcome tour (#371), once per player: four steps (play a match, rate the others, the card evolves, badges unlock), "Passer" or Escape to skip. Where this device can still turn notifications on, a fifth step offers it (#405): "Activer les notifications" opens "Réglages" at the "Notifications" section, which asks the browser's permission on its switch; "Plus tard" ends the tour. It is left out when they are already on or refused, when the server has no VAPID key, and in a development build (`make app`): try it with `make app-prod`. Then a tip in the brand colour points at what it explains the first time a screen opens: the card and the radar in "Mon Pack", the express buttons in "Noter", the badges. "J’ai compris" or Escape closes it for good: the API keeps the tips seen, so they don't come back on another device.
 - Login, forgotten password, and the email links (confirm the email, reset the password).
 
 **Navigation**

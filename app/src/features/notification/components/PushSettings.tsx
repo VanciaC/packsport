@@ -1,6 +1,7 @@
 import { Text, View } from 'react-native';
 
-import { Button, Notice, Panel, Toggle, useToast } from '@/shared/ui';
+import { anchors } from '@/shared/links';
+import { Button, Notice, Panel, ScrollAnchor, Toggle, useToast } from '@/shared/ui';
 
 import { askPermission, pushEnvironment } from '../api/browserPush';
 import {
@@ -20,7 +21,7 @@ const TITLE = 'Notifications';
  * "Notifications sur cet appareil" in "Réglages" (#381): pushes for this phone or computer, then
  * what they are about. The browser's permission is asked only when the player turns the switch on,
  * never when the page opens. Hidden where the device can't receive them, or while the server sends
- * none.
+ * none. The welcome tour opens the page at it (#405).
  */
 export function PushSettings({ dense }: { dense?: boolean }) {
   const device = useDevicePush();
@@ -30,24 +31,28 @@ export function PushSettings({ dense }: { dense?: boolean }) {
   if (support === 'hidden') return null;
   if (support === 'install-first') {
     return (
-      <Panel dense={dense} title={TITLE} hint="Pour savoir ce qui te concerne sans ouvrir l’app.">
-        <Notice
-          tone="info"
-          message="Sur iPhone, les notifications marchent une fois PackSport sur l’écran d’accueil : touche Partager, puis « Sur l’écran d’accueil », et ouvre l’app depuis là."
-        />
-      </Panel>
+      <ScrollAnchor id={anchors.notifications}>
+        <Panel dense={dense} title={TITLE} hint="Pour savoir ce qui te concerne sans ouvrir l’app.">
+          <Notice
+            tone="info"
+            message="Sur iPhone, les notifications marchent une fois PackSport sur l’écran d’accueil : touche Partager, puis « Sur l’écran d’accueil », et ouvre l’app depuis là."
+          />
+        </Panel>
+      </ScrollAnchor>
     );
   }
   // No key: the server sends no push, a switch would lead nowhere.
   if (!publicKey.data) return null;
   return (
-    <Panel dense={dense} title={TITLE} hint="Pour savoir ce qui te concerne sans ouvrir l’app.">
-      {support === 'blocked' ? (
-        <Blocked />
-      ) : (
-        <DeviceSwitch on={device.data?.on ?? false} publicKey={publicKey.data} />
-      )}
-    </Panel>
+    <ScrollAnchor id={anchors.notifications}>
+      <Panel dense={dense} title={TITLE} hint="Pour savoir ce qui te concerne sans ouvrir l’app.">
+        {support === 'blocked' ? (
+          <Blocked />
+        ) : (
+          <DeviceSwitch on={device.data?.on ?? false} publicKey={publicKey.data} />
+        )}
+      </Panel>
+    </ScrollAnchor>
   );
 }
 

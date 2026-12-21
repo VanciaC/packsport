@@ -26,6 +26,8 @@ export const anchors = {
   challenge: (challengeId: string) => `challenge-${challengeId}`,
   teamInvitations: 'team-invitations',
   teamInvitation: (teamId: string) => `team-invitation-${teamId}`,
+  /** "Notifications" in "Réglages" (#405). */
+  notifications: 'notifications',
   friendRequests: 'friend-requests',
   friendRequest: (playerId: string) => `friend-request-${playerId}`,
 } as const;

@@ -31,13 +31,15 @@ export const TIP_TEXTS: Record<ScreenTip, { title: string; message: string }> = 
 
 /** One step of the welcome tour. */
 export type TourStep = {
-  icon: 'calendar' | 'star' | 'card' | 'trophy';
+  icon: 'calendar' | 'star' | 'card' | 'trophy' | 'bell';
   title: string;
   text: string;
+  /** The step offers to turn notifications on, instead of only explaining. */
+  offersPush?: boolean;
 };
 
 /** The welcome tour (#371): how a player's card comes to life, in four steps. */
-export const TOUR_STEPS: TourStep[] = [
+const TOUR_STEPS: TourStep[] = [
   {
     icon: 'calendar',
     title: 'Joue un match',
@@ -59,6 +61,18 @@ export const TOUR_STEPS: TourStep[] = [
     text: 'Matchs joués, buts, fair-play… chaque exploit débloque un badge, et des looks pour ta carte.',
   },
 ];
+
+const PUSH_STEP: TourStep = {
+  icon: 'bell',
+  title: 'Ne rate rien',
+  text: 'Une invitation, des potes à noter, une nouvelle carte : on te prévient, même quand l’app est fermée. Tu choisis pour quoi.',
+  offersPush: true,
+};
+
+/** The steps of the tour, ending on the notifications (#405) where they can be turned on. */
+export function tourSteps(offerPush: boolean): TourStep[] {
+  return offerPush ? [...TOUR_STEPS, PUSH_STEP] : TOUR_STEPS;
+}
 
 /**
  * Whether a tip shows: not seen yet, and only once `after` (the tip shown before it on the same

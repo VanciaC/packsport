@@ -1,23 +1,31 @@
+import { router } from 'expo-router';
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { AccessibilityInfo, findNodeHandle, Modal, Platform, Text, View } from 'react-native';
 
+import { usePushOffer } from '@/features/notification';
+import { anchors } from '@/shared/links';
 import { ThemeScope, useTheme } from '@/shared/theme';
-import { Button, Icon } from '@/shared/ui';
+import { Button, focusParams, Icon } from '@/shared/ui';
 
 import { useTip } from '../api/useTip';
-import { TOUR_STEPS } from '../model/tips';
+import { tourSteps } from '../model/tips';
 
 /**
  * The welcome tour (#371): four steps over a darkened page, how a player's card comes to life. "Passer",
  * or Escape on the web, closes it at any step; the last one ends on "C'est parti". The focus moves
  * to each step's title, so a screen reader reads it.
+ * Where this device can still turn notifications on, a fifth step offers it (#405): it leads to
+ * the switch in "Réglages", the only place that asks the browser's permission.
  */
 export function WelcomeTour({ visible, onClose }: { visible: boolean; onClose: () => void }) {
   const { colors } = useTheme();
   const [index, setIndex] = useState(0);
   const heading = useRef<ComponentRef<typeof Text>>(null);
-  const step = TOUR_STEPS[index];
-  const last = index === TOUR_STEPS.length - 1;
+  const steps = tourSteps(usePushOffer());
+  // The offer may go while its step shows: back to the step before.
+  const shown = Math.min(index, steps.length - 1);
+  const step = steps[shown];
+  const last = shown === steps.length - 1;
 
   useEffect(() => {
     if (!visible) return;
@@ -27,12 +35,17 @@ export function WelcomeTour({ visible, onClose }: { visible: boolean; onClose: (
     }
     const node = findNodeHandle(heading.current);
     if (node) AccessibilityInfo.setAccessibilityFocus(node);
-  }, [visible, index]);
+  }, [visible, shown]);
 
   const close = () => {
     onClose();
     // Back to the first step for the next time it opens (replayed from "Comment ça marche ?").
     setIndex(0);
+  };
+
+  const openPushSettings = () => {
+    close();
+    router.push({ pathname: '/profile', params: focusParams(anchors.notifications) });
   };
 
   return (
@@ -45,7 +58,7 @@ export function WelcomeTour({ visible, onClose }: { visible: boolean; onClose: (
             className="w-full max-w-md gap-5 rounded-2xl border-2 border-brand bg-surface p-6"
           >
             <Text className="font-body-semibold text-xs uppercase tracking-widest text-ink-muted">
-              Bienvenue sur PackSport · {index + 1}/{TOUR_STEPS.length}
+              Bienvenue sur PackSport · {shown + 1}/{steps.length}
             </Text>
             <View className="items-center gap-4">
               <View className="h-20 w-20 items-center justify-center rounded-full bg-brand">
@@ -63,30 +76,38 @@ export function WelcomeTour({ visible, onClose }: { visible: boolean; onClose: (
                 {step.text}
               </Text>
             </View>
-            {/* Where the player is in the tour; the "1/4" above says it to screen readers. */}
+            {/* Where the player is in the tour; the "1/5" above says it to screen readers. */}
             <View
               className="flex-row justify-center gap-2"
               importantForAccessibility="no-hide-descendants"
             >
-              {TOUR_STEPS.map((item, i) => (
+              {steps.map((item, i) => (
                 <View
                   key={item.title}
-                  className={`h-2 rounded-full ${i === index ? 'w-6 bg-brand' : 'w-2 bg-line'}`}
+                  className={`h-2 rounded-full ${i === shown ? 'w-6 bg-brand' : 'w-2 bg-line'}`}
                 />
               ))}
             </View>
-            <View className="flex-row justify-between gap-3">
-              {last ? (
-                <View />
-              ) : (
-                <Button label="Passer" variant="secondary" size="sm" onPress={close} />
-              )}
-              <Button
-                label={last ? 'C’est parti' : 'Suivant'}
-                size="sm"
-                onPress={() => (last ? close() : setIndex(index + 1))}
-              />
-            </View>
+            {step.offersPush ? (
+              // One above the other: side by side, they don't fit on a phone.
+              <View className="gap-3">
+                <Button label="Activer les notifications" size="sm" onPress={openPushSettings} />
+                <Button label="Plus tard" variant="secondary" size="sm" onPress={close} />
+              </View>
+            ) : (
+              <View className="flex-row justify-between gap-3">
+                {last ? (
+                  <View />
+                ) : (
+                  <Button label="Passer" variant="secondary" size="sm" onPress={close} />
+                )}
+                <Button
+                  label={last ? 'C’est parti' : 'Suivant'}
+                  size="sm"
+                  onPress={() => (last ? close() : setIndex(shown + 1))}
+                />
+              </View>
+            )}
           </View>
         </View>
       </ThemeScope>

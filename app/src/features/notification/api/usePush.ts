@@ -4,7 +4,7 @@ import { useEffect } from 'react';
 import { api } from '@/shared/api/client';
 
 import { withDefaults, type PushCategory } from '../model/categories';
-import { pushSupport, type PushSupport } from '../model/pushSupport';
+import { offersPush, pushSupport, type PushSupport } from '../model/pushSupport';
 import { currentSubscription, pushEnvironment, subscribe } from './browserPush';
 
 /** Cache keys of the notification feature. */
@@ -49,6 +49,14 @@ export function useDevicePush() {
       return { support, on: env.permission === 'granted' && subscription !== null };
     },
   });
+}
+
+/** Whether to offer turning pushes on for this device (#405); false until everything is known. */
+export function usePushOffer(): boolean {
+  const { data } = useDevicePush();
+  const support = data?.support ?? 'hidden';
+  const publicKey = usePushPublicKey(support === 'ready' || support === 'install-first');
+  return offersPush(support, data?.on ?? false, !!publicKey.data);
 }
 
 /** How turning pushes on ended. */

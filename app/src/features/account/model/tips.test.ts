@@ -1,4 +1,17 @@
-import { showsTip } from './tips';
+import { showsTip, tourSteps } from './tips';
+
+describe('tourSteps', () => {
+  it('ends on the notifications only where they can be turned on (#405)', () => {
+    expect(tourSteps(true).map((step) => step.offersPush === true)).toEqual([
+      false,
+      false,
+      false,
+      false,
+      true,
+    ]);
+    expect(tourSteps(false).some((step) => step.offersPush)).toBe(false);
+  });
+});
 
 describe('showsTip', () => {
   it('shows a tip not seen yet', () => {
