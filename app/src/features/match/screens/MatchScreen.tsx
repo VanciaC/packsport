@@ -644,7 +644,7 @@ function Sheet({
                     </View>
                   )}
                   {/* On a phone under the name, which the counter already squeezes. */}
-                  {!wide && actions ? <View className="pl-[34px]">{actions}</View> : null}
+                  {wide ? null : actions}
                 </View>
               );
               if (!answering) return row;
