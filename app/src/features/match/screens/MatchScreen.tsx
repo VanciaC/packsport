@@ -15,6 +15,7 @@ import {
   Button,
   Columns,
   FinalBadge,
+  focusParams,
   ConfirmButton,
   CountdownBadge,
   Notice,
@@ -766,7 +767,13 @@ function Sheet({
         <Button
           label="Noter les joueurs · pas besoin d’attendre les stats"
           icon="star"
-          onPress={() => router.push('/rate')}
+          // This match straight away, not the list.
+          onPress={() =>
+            router.push({
+              pathname: '/rate',
+              params: { match: match.id!, ...focusParams(undefined) },
+            })
+          }
         />
       ) : null}
       {/* #350, #373: a player who does not manage their side gives their own stats. */}

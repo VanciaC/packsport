@@ -1,14 +1,15 @@
-import { useLocalSearchParams, useRouter } from 'expo-router';
-import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { type Href, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Animated, Platform, Pressable, Text, View } from 'react-native';
 
 import { FirstTip, MyAvatarLink } from '@/features/account';
-import { MatchCard, useMyMatches } from '@/features/match';
+import { MatchCard, type MyMatch, useMyMatches } from '@/features/match';
 import { TeamRatingPanel, useMatchTeamRatings } from '@/features/team';
 import { useSport } from '@/features/sport';
 import type { components } from '@/shared/api/schema';
 import { apiUrl, DEFAULT_SPORT } from '@/shared/config';
 import { agree, agreeAll } from '@/shared/grammar';
+import { anchors, targets } from '@/shared/links';
 import { useTheme } from '@/shared/theme';
 import {
   Avatar,
@@ -16,6 +17,7 @@ import {
   Button,
   CountdownBadge,
   EqualGrid,
+  focusParams,
   Icon,
   type IconName,
   Label,
@@ -81,8 +83,9 @@ type Rating = { scores: Scores; signed: boolean };
 
 /**
  * "Noter" (#128, US-20): the player rates the teammates of a match they can still rate, one by
- * one, after the mock-up "Noter le match". With several matches open, the player picks one
- * first. Each rating is sent when moving on, so leaving halfway keeps what was done.
+ * one, after the mock-up "Noter le match". The player picks the match first, even when only one
+ * is open: a match opened by itself had no way back to the list. Each rating is sent when moving
+ * on, so leaving halfway keeps what was done.
  */
 export function RateScreen() {
   const { colors } = useTheme();
@@ -92,11 +95,14 @@ export function RateScreen() {
   const mine = useMyMatches();
   const wide = useWideLayout();
   // #393: a link names the match to rate ("Du nouveau !", a push). The match picked by hand
-  // stays until a new link (another `at`) opens the page, like the tabs of "Mes matchs".
+  // stays until a new link (another match or `at`) opens the page, like the tabs of "Mes matchs".
   const { match: linked, at } = useLocalSearchParams<{ match?: string; at?: string }>();
-  const [picked, setPicked] = useState<{ id: string | null; at: string | undefined } | null>(null);
-  const chosenId = picked && picked.at === at ? picked.id : (linked ?? null);
-  const setChosenId = (id: string | null) => setPicked({ id, at });
+  const [picked, setPicked] = useState<{ id: string | null; link: string } | null>(null);
+  const link = `${linked ?? ''}|${at ?? ''}`;
+  const chosenId = picked?.link === link ? picked.id : (linked ?? null);
+  const setChosenId = (id: string | null) => setPicked({ id, link });
+  // The tabs stay mounted: leaving the page closes the match, so "Noter" opens on the list.
+  useFocusEffect(useCallback(() => () => setPicked({ id: null, link }), [link]));
   // #244: the matches that left the list before their deadline: everyone had voted.
   const [validated, setValidated] = useState<MatchToRate[]>([]);
   const previous = useRef<MatchToRate[]>([]);
@@ -130,8 +136,7 @@ export function RateScreen() {
   }
 
   const list = matches.data ?? [];
-  // A single match opens straight away; with several, the player picks one.
-  const chosen = list.length === 1 ? list[0] : list.find((match) => match.matchId === chosenId);
+  const chosen = list.find((match) => match.matchId === chosenId);
   if (chosen) {
     return (
       <RateMatch
@@ -139,7 +144,8 @@ export function RateScreen() {
         key={chosen.matchId}
         match={chosen}
         categories={categories}
-        onBack={list.length > 1 ? () => setChosenId(null) : undefined}
+        sheet={(mine.data ?? []).find((candidate) => candidate.id === chosen.matchId)}
+        onBack={() => setChosenId(null)}
       />
     );
   }
@@ -352,11 +358,15 @@ function toBoxes(periods: MatchToRate['score']) {
 function RateMatch({
   match,
   categories,
+  sheet,
   onBack,
 }: {
   match: MatchToRate;
   categories: Category[];
-  onBack?: () => void;
+  /** The same match in "Mes matchs": whether its stats are open, and who enters them. */
+  sheet?: MyMatch;
+  /** Back to the list of matches to rate. */
+  onBack: () => void;
 }) {
   const router = useRouter();
   // #244: the team rating may be the last one everybody waited for. Rating then closes, and the
@@ -489,21 +499,41 @@ function RateMatch({
     oneFinger: true,
   });
 
+  // #373: the stats stay open while the match is rated. The side whose stats I enter, mine first.
+  const managed = sheet?.statsOpen ? (sheet.canManage ?? []) : [];
+  const statsSide = managed.find((side) => side === sheet?.mySide) ?? managed[0];
+  const openSheet = (matchId: string) => {
+    const { pathname, params } = targets.match(matchId);
+    const focus = statsSide ? anchors.stats(statsSide) : undefined;
+    router.push({ pathname, params: { ...params, ...focusParams(focus) } } as Href);
+  };
+
   // An arrow back and the title, "Changer de match" on the right; the match as a big
   // scoreboard under them, the deadline on its corner; then the two tabs (#45).
   const header = (
     <View className="gap-4">
       <Header
         subtitle="Anonymes, sauf si tu signes"
-        leading={onBack ? <BackButton label="Retour aux matchs" onPress={onBack} /> : undefined}
+        leading={<BackButton label="Retour aux matchs" onPress={onBack} />}
         // On a phone the arrow back says it already, and the title keeps its room.
         extra={
-          onBack && wide ? (
+          wide ? (
             <Button label="Changer de match" variant="secondary" size="sm" onPress={onBack} />
           ) : undefined
         }
       />
       <Scoreline match={match} />
+      {match.matchId ? (
+        <View className="flex-row">
+          <Button
+            label={statsSide ? 'Compléter les stats' : 'Voir la fiche du match'}
+            icon={statsSide ? 'ball' : undefined}
+            variant="secondary"
+            size="sm"
+            onPress={() => openSheet(match.matchId!)}
+          />
+        </View>
+      ) : null}
       <WaitingBanner match={match} />
     </View>
   );
@@ -588,14 +618,12 @@ function RateMatch({
                     size="sm"
                     onPress={() => router.push('/card')}
                   />
-                  {onBack ? (
-                    <Button
-                      label="Noter un autre match"
-                      variant="secondary"
-                      size="sm"
-                      onPress={onBack}
-                    />
-                  ) : null}
+                  <Button
+                    label="Noter un autre match"
+                    variant="secondary"
+                    size="sm"
+                    onPress={onBack}
+                  />
                 </View>
               </>
             ) : squad.length === 0 ? (
