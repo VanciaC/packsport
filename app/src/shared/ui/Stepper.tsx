@@ -19,6 +19,7 @@ export function Stepper({
   min = 0,
   max = 99,
   size = 'md',
+  quiet = false,
   disabled = false,
 }: {
   /** Read by screen readers, e.g. "Buts de Zizou". */
@@ -32,6 +33,11 @@ export function Stepper({
    * one stat on a phone (#344), buttons of 44 px, the size a finger needs.
    */
   size?: 'sm' | 'md' | 'lg' | 'touch';
+  /**
+   * Neutral buttons, and the number in the brand colour once there is some: for a list with a
+   * counter on each row, where the brand colour on every button would hide what was entered.
+   */
+  quiet?: boolean;
   disabled?: boolean;
 }) {
   const { colors } = useTheme();
@@ -57,6 +63,7 @@ export function Stepper({
         tight={tight}
         touch={touch}
         small={size === 'sm'}
+        quiet={quiet}
         disabled={disabled || (value !== null && current <= min)}
         onPress={() => {
           setTyping(null);
@@ -86,7 +93,9 @@ export function Stepper({
           setTyping(String(next));
           onChange(next);
         }}
-        className={`rounded-md text-center font-display text-ink focus:bg-raised ${
+        className={`rounded-md text-center font-display focus:bg-raised ${
+          quiet && current > 0 ? 'text-brand' : 'text-ink'
+        } ${
           tight
             ? 'h-14 w-11 text-5xl'
             : big
@@ -105,6 +114,7 @@ export function Stepper({
         tight={tight}
         touch={touch}
         small={size === 'sm'}
+        quiet={quiet}
         disabled={disabled || current >= max}
         onPress={() => {
           setTyping(null);
@@ -122,6 +132,7 @@ function StepButton({
   tight,
   touch,
   small,
+  quiet,
   disabled,
   onPress,
 }: {
@@ -133,6 +144,7 @@ function StepButton({
   /** 44 px, for a finger on a phone. */
   touch: boolean;
   small: boolean;
+  quiet: boolean;
   disabled: boolean;
   onPress: () => void;
 }) {
@@ -150,12 +162,16 @@ function StepButton({
         disabled={disabled}
         onPress={onPress}
         className={`items-center justify-center rounded-md ${tight ? 'h-10 w-9' : big ? 'h-12 w-12' : small ? 'h-7 w-7' : touch ? 'h-11 w-11' : 'h-9 w-9'} ${
-          plus ? 'bg-brand active:bg-brand-dark' : 'border-2 border-brand active:bg-brand-soft'
+          quiet
+            ? 'border border-line bg-raised active:border-brand'
+            : plus
+              ? 'bg-brand active:bg-brand-dark'
+              : 'border-2 border-brand active:bg-brand-soft'
         } ${disabled ? 'opacity-40' : ''}`}
       >
         <Text
           style={{ transform: [{ skewX: '8deg' }] }}
-          className={`font-display-bold ${big ? 'text-3xl' : touch ? 'text-2xl' : small ? 'text-base' : 'text-xl'} ${plus ? 'text-on-brand' : 'text-brand'}`}
+          className={`font-display-bold ${big ? 'text-3xl' : touch ? 'text-2xl' : small ? 'text-base' : 'text-xl'} ${quiet ? 'text-ink' : plus ? 'text-on-brand' : 'text-brand'}`}
         >
           {sign}
         </Text>

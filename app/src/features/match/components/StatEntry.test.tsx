@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
-import { StatBudget } from './StatEntry';
+import { PlayerActions, StatBudget } from './StatEntry';
 
 const budget = [
   { code: 'GOALS', used: 3, total: 10 },
@@ -23,5 +23,22 @@ describe('StatBudget', () => {
     await render(<StatBudget budget={budget} labelOf={labelOf} />);
     expect(screen.queryAllByRole('radio')).toHaveLength(0);
     expect(screen.getByText('Buts')).toBeTruthy();
+  });
+});
+
+describe('PlayerActions', () => {
+  it('asks the player, or says nobody knows (#373)', async () => {
+    const onAsk = jest.fn();
+    const onForget = jest.fn();
+    await render(<PlayerActions player="Hugo" asking={false} onAsk={onAsk} onForget={onForget} />);
+    await fireEvent.press(screen.getByLabelText('Demander ses stats à Hugo'));
+    expect(onAsk).toHaveBeenCalledTimes(1);
+    await fireEvent.press(screen.getByLabelText('Je sais plus pour Hugo'));
+    expect(onForget).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not offer to ask a player who cannot answer', async () => {
+    await render(<PlayerActions player="Hugo" asking={false} onForget={jest.fn()} />);
+    expect(screen.queryByLabelText('Demander ses stats à Hugo')).toBeNull();
   });
 });

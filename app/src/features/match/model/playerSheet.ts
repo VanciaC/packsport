@@ -25,14 +25,14 @@ export function rowState(player: { saved?: Stats; declared?: Stats; asked: boole
   return player.asked ? 'asked' : 'empty';
 }
 
-/** The line under a player's name, in the manager's words. */
+/** The line under a player's name, in the manager's words; null when the empty counters say it. */
 export function rowStatus(
   state: RowState,
   player: { name: string; guest: boolean; enteredByMe: boolean },
-): string {
+): string | null {
   switch (state) {
     case 'empty':
-      return player.guest ? 'Invité, sans l’app : remplis pour lui' : 'Pas encore rempli';
+      return player.guest ? 'Invité, sans l’app : remplis pour lui' : null;
     case 'asked':
       return 'Demande envoyée, en attente…';
     case 'declared':

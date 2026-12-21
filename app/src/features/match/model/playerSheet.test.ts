@@ -25,7 +25,7 @@ describe('rowState (#373)', () => {
 describe('rowStatus', () => {
   const player = { name: 'Hugo', guest: false, enteredByMe: true };
   test('in the manager’s words', () => {
-    expect(rowStatus('empty', player)).toBe('Pas encore rempli');
+    expect(rowStatus('empty', player)).toBeNull();
     expect(rowStatus('empty', { ...player, guest: true })).toBe(
       'Invité, sans l’app : remplis pour lui',
     );

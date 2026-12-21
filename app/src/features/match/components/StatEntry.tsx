@@ -1,7 +1,7 @@
 import { Pressable, Text, View } from 'react-native';
 
 import { useTheme } from '@/shared/theme';
-import { Icon, Stepper } from '@/shared/ui';
+import { Icon, type IconName, Stepper } from '@/shared/ui';
 
 import { statIcon } from '../model/matchSheet';
 
@@ -117,7 +117,74 @@ export function StatCounter({
         onChange={onChange}
         max={max}
         size="sm"
+        quiet
       />
     </View>
+  );
+}
+
+/**
+ * What else the manager can do for a player whose stats they don't know (#373): ask the player,
+ * or say nobody knows. Small neutral pills: they repeat on every row, so they stay behind the
+ * counters and the one button that saves.
+ */
+export function PlayerActions({
+  player,
+  asking,
+  onAsk,
+  onForget,
+}: {
+  player: string;
+  /** A request is being sent. */
+  asking: boolean;
+  /** Undefined when the player can't be asked: a guest, already asked, or oneself. */
+  onAsk?: () => void;
+  onForget: () => void;
+}) {
+  return (
+    <View className="flex-row gap-2">
+      {onAsk ? (
+        <Action
+          label="Lui demander"
+          icon="send"
+          spoken={`Demander ses stats à ${player}`}
+          disabled={asking}
+          onPress={onAsk}
+        />
+      ) : null}
+      <Action label="Je sais plus" spoken={`Je sais plus pour ${player}`} onPress={onForget} />
+    </View>
+  );
+}
+
+function Action({
+  label,
+  icon,
+  spoken,
+  disabled = false,
+  onPress,
+}: {
+  label: string;
+  icon?: IconName;
+  spoken: string;
+  disabled?: boolean;
+  onPress: () => void;
+}) {
+  const { colors } = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={spoken}
+      disabled={disabled}
+      onPress={onPress}
+      // 32 px high, 44 px for a finger.
+      hitSlop={{ top: 6, bottom: 6 }}
+      className={`min-h-8 flex-row items-center gap-1.5 rounded-full border border-line px-3 active:bg-raised ${
+        disabled ? 'opacity-50' : ''
+      }`}
+    >
+      {icon ? <Icon name={icon} size={13} color={colors['ink-muted']} /> : null}
+      <Text className="font-body-semibold text-xs text-ink-muted">{label}</Text>
+    </Pressable>
   );
 }

@@ -50,7 +50,7 @@ import { MatchInvitePanel } from '../components/MatchInvitePanel';
 import { OpponentNote } from '../components/OpponentNote';
 import { ScoreContestNote } from '../components/ScoreContestNote';
 import { DeclaredAnswer, MyStatsAnswer } from '../components/StatDeclarations';
-import { StatBudget, StatCounter } from '../components/StatEntry';
+import { PlayerActions, StatBudget, StatCounter } from '../components/StatEntry';
 import { ValidationNote } from '../components/ValidationNote';
 import { matchStatus, matchWhen, outcome, sideLabel } from '../model/matchDisplay';
 import { isUpcoming } from '../model/matchTabs';
@@ -101,7 +101,7 @@ export function MatchScreen({ cardsOf }: { cardsOf?: CardsOf } = {}) {
   if (mine.isPending || sheet.isPending) {
     return (
       <Screen insideTabs>
-        <Title>Le match</Title>
+        <Title>Feuille de match</Title>
         <ActivityIndicator color={colors.brand} accessibilityLabel="Chargement du match" />
       </Screen>
     );
@@ -109,7 +109,7 @@ export function MatchScreen({ cardsOf }: { cardsOf?: CardsOf } = {}) {
   if (!match || !sheet.data) {
     return (
       <Screen insideTabs>
-        <Title>Le match</Title>
+        <Title>Feuille de match</Title>
         <Notice tone="error" message="Ce match n’a pas pu être chargé." />
         <Button label="Mes matchs" variant="secondary" onPress={() => router.replace('/matches')} />
       </Screen>
@@ -421,7 +421,7 @@ function Sheet({
     const changes = changedStats(lines, savedStats, side);
     const scored = savedScore ? (side === 'A' ? savedScore.a : savedScore.b) : null;
     // #373: where each player stands, and who can still be asked for their stats.
-    // What is typed counts before it is saved: a player filled here is no longer "Pas encore rempli".
+    // What is typed counts before it is saved: a player filled here can no longer be asked.
     const stateOf = (playerId: string) => {
       const line = lines.find((candidate) => candidate.playerId === playerId);
       return rowState({
@@ -458,7 +458,7 @@ function Sheet({
             scored === null
               ? 'Stats après le score.'
               : editable
-                ? 'Mets ce que tu sais. Pour le reste, demande aux joueurs.'
+                ? 'Mets les stats que tu connais. Tu ne sais pas ? Demande au joueur.'
                 : `${sideGoals(lines, side)} / ${scored} buts répartis`
           }
         >
@@ -477,6 +477,18 @@ function Sheet({
                 }
                 selected={wide ? undefined : phoneStat?.code}
                 onSelect={wide || statCodes.length < 2 ? undefined : setPickedStat}
+              />
+            ) : null}
+            {/* #373: everyone at once, before the rows: no need to ask them one by one. */}
+            {editable && askable.length > 1 ? (
+              <Button
+                label={`Demander aux ${askable.length} joueurs restants`}
+                icon="send"
+                variant="secondary"
+                size="sm"
+                fit
+                loading={ask.isPending && statsSide === side}
+                onPress={() => askPlayers(askable.map((player) => player.id ?? ''))}
               />
             ) : null}
             {/* The stats' names once, above the rows (#45), not repeated on each player. While
@@ -514,17 +526,25 @@ function Sheet({
                         ?.enteredBy === myId,
                   })
                 : null;
-              const forgettable = editable && (state === 'empty' || state === 'asked');
+              const actions =
+                editable && (state === 'empty' || state === 'asked') ? (
+                  <PlayerActions
+                    player={player.displayName ?? ''}
+                    asking={ask.isPending}
+                    onAsk={
+                      askable.some((candidate) => candidate.id === playerId)
+                        ? () => askPlayers([playerId])
+                        : undefined
+                    }
+                    onForget={() => forget(playerId)}
+                  />
+                ) : null;
               const row = (
                 <View
                   key={player.id}
                   className={`rounded-lg border bg-canvas ${
                     answering ? (fit?.over ? 'border-danger' : 'border-brand') : 'border-line'
-                  } ${
-                    editable && (wide || answering || status)
-                      ? 'gap-2 p-2'
-                      : 'flex-row items-center gap-2 px-2 py-1'
-                  }`}
+                  } ${editable ? 'gap-2 p-2' : 'flex-row items-center gap-2 px-2 py-1'}`}
                 >
                   <View
                     className={`flex-row items-center gap-2 ${editable ? '' : 'min-w-0 flex-1'}`}
@@ -547,14 +567,16 @@ function Sheet({
                             <Text numberOfLines={1} className="font-body-semibold text-sm text-ink">
                               {player.displayName}
                             </Text>
-                            <Text
-                              numberOfLines={1}
-                              className={`font-body-semibold text-xs ${
-                                state === 'declared' ? 'text-ink' : 'text-ink-muted'
-                              }`}
-                            >
-                              {status}
-                            </Text>
+                            {status ? (
+                              <Text
+                                numberOfLines={wide ? 1 : 2}
+                                className={`font-body text-xs ${
+                                  state === 'declared' ? 'text-ink' : 'text-ink-muted'
+                                }`}
+                              >
+                                {status}
+                              </Text>
+                            ) : null}
                           </View>
                         ) : (
                           <Text
@@ -570,17 +592,7 @@ function Sheet({
                         )}
                       </View>
                     </PlayerLink>
-                    {/* #373: a player with the app is asked for their own stats. */}
-                    {editable && askable.some((candidate) => candidate.id === playerId) ? (
-                      <Button
-                        label="Lui demander"
-                        icon="send"
-                        size="sm"
-                        accessibilityLabel={`Demander ses stats à ${player.displayName ?? ''}`}
-                        loading={ask.isPending && statsSide === side}
-                        onPress={() => askPlayers([playerId])}
-                      />
-                    ) : null}
+                    {wide ? actions : null}
                     {editable && !wide && !answering ? (
                       // #344: on a phone, the stat picked above, one counter a finger can press.
                       phoneStat ? (
@@ -590,6 +602,7 @@ function Sheet({
                           onChange={(value) => setStat(player.id ?? '', phoneStat.code, value)}
                           max={statMax(phoneStat.code, lines, player.id ?? '', scored ?? 0)}
                           size="touch"
+                          quiet
                         />
                       ) : null
                     ) : null}
@@ -629,15 +642,8 @@ function Sheet({
                       ))}
                     </View>
                   )}
-                  {forgettable ? (
-                    <Button
-                      label="Je sais plus"
-                      variant="secondary"
-                      size="sm"
-                      accessibilityLabel={`Je sais plus pour ${player.displayName ?? ''}`}
-                      onPress={() => forget(playerId)}
-                    />
-                  ) : null}
+                  {/* On a phone under the name, which the counter already squeezes. */}
+                  {!wide && actions ? <View className="pl-[34px]">{actions}</View> : null}
                 </View>
               );
               if (!answering) return row;
@@ -656,15 +662,6 @@ function Sheet({
               );
             })}
           </View>
-          {managed && savedScore && askable.length > 1 ? (
-            <Button
-              label={`Demander aux ${askable.length} joueurs restants`}
-              icon="send"
-              variant="secondary"
-              loading={ask.isPending && statsSide === side}
-              onPress={() => askPlayers(askable.map((player) => player.id ?? ''))}
-            />
-          ) : null}
           {managed && savedScore ? (
             // What is wrong (or a short hint) and the button on one line.
             <View className="gap-2">
@@ -740,7 +737,9 @@ function Sheet({
     <Screen insideTabs>
       {/* The avatar top right like on every page; the creator's actions on their own line. */}
       <PageHeader leading={<BackButton fallback={back} />} action={<MyAvatarLink />}>
-        <Title subtitle={upcoming ? 'Match à venir' : 'Résultat du match'}>Le match</Title>
+        <Title subtitle={upcoming ? 'Match à venir' : 'Le score et les stats de chaque joueur'}>
+          Feuille de match
+        </Title>
       </PageHeader>
       {creatorActions}
       {toast}

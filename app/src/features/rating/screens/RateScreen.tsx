@@ -526,7 +526,7 @@ function RateMatch({
       {match.matchId ? (
         <View className="flex-row">
           <Button
-            label={statsSide ? 'Compléter les stats' : 'Voir la fiche du match'}
+            label={statsSide ? 'Compléter les stats' : 'Voir la feuille de match'}
             icon={statsSide ? 'ball' : undefined}
             variant="secondary"
             size="sm"
