@@ -34,7 +34,7 @@ export function MyStatsAnswer({
   statCodes: readonly StatCode[];
   /** The goals of the player's side: no player has more goals, nor goals plus assists. */
   scored: number;
-  /** Who asked for them ("Lui demander"); undefined when nobody did. */
+  /** Who asked for them ("Demander ses stats"); undefined when nobody did. */
   askedBy?: string;
   /** The stats that count, entered or accepted by the manager; undefined for none. */
   accepted?: Stats;

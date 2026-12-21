@@ -5,7 +5,7 @@ import { ActivityIndicator } from 'react-native';
 import { MatchCard, useMyMatches } from '@/features/match';
 import { DEFAULT_SPORT } from '@/shared/config';
 import { useTheme } from '@/shared/theme';
-import { EqualGrid, Notice, Segmented, useWideLayout } from '@/shared/ui';
+import { EqualGrid, focusParams, Notice, Segmented, useWideLayout } from '@/shared/ui';
 
 import { useCardHistory } from '../api/useCardHistory';
 import { CardRatingFooter } from '../components/CardRatingFooter';
@@ -59,7 +59,10 @@ export function CardHistorySection({ period: initial }: { period?: string }) {
               const row = historyRow(entry);
               const open = () =>
                 row.locked
-                  ? router.navigate('/rate')
+                  ? router.navigate({
+                      pathname: '/rate',
+                      params: { match: row.matchId, ...focusParams(undefined) },
+                    })
                   : row.hasCard
                     ? router.navigate({ pathname: '/match-card', params: { matchId: row.matchId } })
                     : router.navigate({ pathname: '/match', params: { id: row.matchId } });

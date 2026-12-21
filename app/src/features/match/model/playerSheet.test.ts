@@ -25,11 +25,11 @@ describe('rowState (#373)', () => {
 describe('rowStatus', () => {
   const player = { name: 'Hugo', guest: false, enteredByMe: true };
   test('in the manager’s words', () => {
-    expect(rowStatus('empty', player)).toBe('Pas encore rempli');
+    expect(rowStatus('empty', player)).toBeNull();
     expect(rowStatus('empty', { ...player, guest: true })).toBe(
       'Invité, sans l’app : remplis pour lui',
     );
-    expect(rowStatus('asked', player)).toBe('Demande envoyée, en attente…');
+    expect(rowStatus('asked', player)).toBe('En attente de sa réponse');
     expect(rowStatus('declared', player)).toBe('Hugo a répondu');
     expect(rowStatus('filled', player)).toBe('Rempli par toi');
     expect(rowStatus('filled', { ...player, enteredByMe: false })).toBe('Rempli');

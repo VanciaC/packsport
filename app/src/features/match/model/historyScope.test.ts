@@ -27,7 +27,7 @@ describe('historyScope (#193)', () => {
 
   it('offers my teams, the most played first, and the matches without one last', () => {
     expect(teamOptions(matches)).toEqual([
-      { value: 'all', label: 'Toutes', detail: '4' },
+      { value: 'all', label: 'Toutes les équipes', detail: '4' },
       { value: 't1', label: 'Les Bleus', detail: '2' },
       { value: 't2', label: 'Les Rouges', detail: '1' },
       { value: 'none', label: 'Sans équipe', detail: '1' },
@@ -36,7 +36,7 @@ describe('historyScope (#193)', () => {
 
   it('offers each place once, as first written', () => {
     expect(placeOptions(matches)).toEqual([
-      { value: 'all', label: 'Tous', detail: '4' },
+      { value: 'all', label: 'Tous les lieux', detail: '4' },
       { value: 'le five, créteil', label: 'Le Five, Créteil', detail: '2' },
       { value: 'urban soccer', label: 'Urban Soccer', detail: '1' },
       { value: 'none', label: 'Sans lieu', detail: '1' },

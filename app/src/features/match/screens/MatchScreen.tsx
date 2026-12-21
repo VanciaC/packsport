@@ -15,6 +15,7 @@ import {
   Button,
   Columns,
   FinalBadge,
+  focusParams,
   ConfirmButton,
   CountdownBadge,
   Notice,
@@ -49,7 +50,7 @@ import { MatchInvitePanel } from '../components/MatchInvitePanel';
 import { OpponentNote } from '../components/OpponentNote';
 import { ScoreContestNote } from '../components/ScoreContestNote';
 import { DeclaredAnswer, MyStatsAnswer } from '../components/StatDeclarations';
-import { StatBudget, StatCounter } from '../components/StatEntry';
+import { PlayerActions, StatBudget, StatCounter } from '../components/StatEntry';
 import { ValidationNote } from '../components/ValidationNote';
 import { matchStatus, matchWhen, outcome, sideLabel } from '../model/matchDisplay';
 import { isUpcoming } from '../model/matchTabs';
@@ -100,7 +101,7 @@ export function MatchScreen({ cardsOf }: { cardsOf?: CardsOf } = {}) {
   if (mine.isPending || sheet.isPending) {
     return (
       <Screen insideTabs>
-        <Title>Le match</Title>
+        <Title>Feuille de match</Title>
         <ActivityIndicator color={colors.brand} accessibilityLabel="Chargement du match" />
       </Screen>
     );
@@ -108,7 +109,7 @@ export function MatchScreen({ cardsOf }: { cardsOf?: CardsOf } = {}) {
   if (!match || !sheet.data) {
     return (
       <Screen insideTabs>
-        <Title>Le match</Title>
+        <Title>Feuille de match</Title>
         <Notice tone="error" message="Ce match n’a pas pu être chargé." />
         <Button label="Mes matchs" variant="secondary" onPress={() => router.replace('/matches')} />
       </Screen>
@@ -241,9 +242,6 @@ function Sheet({
   };
   // The side of the last stats save: its error shows on that panel only, not on both (#45).
   const [statsSide, setStatsSide] = useState<Side | null>(null);
-  // #344: on a phone, one stat at a time, picked on the budget above the players.
-  const [pickedStat, setPickedStat] = useState<string | null>(null);
-  const phoneStat = statCodes.find(({ code }) => code === pickedStat) ?? statCodes[0];
   const saveStats = async (side: Side) => {
     setStatsSide(side);
     const error = await recordStats
@@ -420,7 +418,7 @@ function Sheet({
     const changes = changedStats(lines, savedStats, side);
     const scored = savedScore ? (side === 'A' ? savedScore.a : savedScore.b) : null;
     // #373: where each player stands, and who can still be asked for their stats.
-    // What is typed counts before it is saved: a player filled here is no longer "Pas encore rempli".
+    // What is typed counts before it is saved: a player filled here can no longer be asked.
     const stateOf = (playerId: string) => {
       const line = lines.find((candidate) => candidate.playerId === playerId);
       return rowState({
@@ -457,7 +455,7 @@ function Sheet({
             scored === null
               ? 'Stats après le score.'
               : editable
-                ? 'Mets ce que tu sais. Pour le reste, demande aux joueurs.'
+                ? 'Mets les stats que tu connais. Tu ne sais pas ? Demande au joueur.'
                 : `${sideGoals(lines, side)} / ${scored} buts répartis`
           }
         >
@@ -474,8 +472,18 @@ function Sheet({
                 labelOf={(code) =>
                   statLabel(code, statCodes.find((stat) => stat.code === code)?.name)
                 }
-                selected={wide ? undefined : phoneStat?.code}
-                onSelect={wide || statCodes.length < 2 ? undefined : setPickedStat}
+              />
+            ) : null}
+            {/* #373: everyone at once, before the rows: no need to ask them one by one. */}
+            {editable && askable.length > 1 ? (
+              <Button
+                label={`Demander aux ${askable.length} joueurs restants`}
+                icon="send"
+                variant="secondary"
+                size="sm"
+                fit
+                loading={ask.isPending && statsSide === side}
+                onPress={() => askPlayers(askable.map((player) => player.id ?? ''))}
               />
             ) : null}
             {/* The stats' names once, above the rows (#45), not repeated on each player. While
@@ -513,17 +521,26 @@ function Sheet({
                         ?.enteredBy === myId,
                   })
                 : null;
-              const forgettable = editable && (state === 'empty' || state === 'asked');
+              const actions =
+                editable && (state === 'empty' || state === 'asked') ? (
+                  <PlayerActions
+                    player={player.displayName ?? ''}
+                    asked={state === 'asked'}
+                    asking={ask.isPending}
+                    onAsk={
+                      askable.some((candidate) => candidate.id === playerId)
+                        ? () => askPlayers([playerId])
+                        : undefined
+                    }
+                    onForget={() => forget(playerId)}
+                  />
+                ) : null;
               const row = (
                 <View
                   key={player.id}
                   className={`rounded-lg border bg-canvas ${
                     answering ? (fit?.over ? 'border-danger' : 'border-brand') : 'border-line'
-                  } ${
-                    editable && (wide || answering || status)
-                      ? 'gap-2 p-2'
-                      : 'flex-row items-center gap-2 px-2 py-1'
-                  }`}
+                  } ${editable ? 'gap-2 p-2' : 'flex-row items-center gap-2 px-2 py-1'}`}
                 >
                   <View
                     className={`flex-row items-center gap-2 ${editable ? '' : 'min-w-0 flex-1'}`}
@@ -546,14 +563,16 @@ function Sheet({
                             <Text numberOfLines={1} className="font-body-semibold text-sm text-ink">
                               {player.displayName}
                             </Text>
-                            <Text
-                              numberOfLines={1}
-                              className={`font-body-semibold text-xs ${
-                                state === 'declared' ? 'text-ink' : 'text-ink-muted'
-                              }`}
-                            >
-                              {status}
-                            </Text>
+                            {status ? (
+                              <Text
+                                numberOfLines={wide ? 1 : 2}
+                                className={`font-body text-xs ${
+                                  state === 'declared' ? 'text-ink' : 'text-ink-muted'
+                                }`}
+                              >
+                                {status}
+                              </Text>
+                            ) : null}
                           </View>
                         ) : (
                           <Text
@@ -569,29 +588,7 @@ function Sheet({
                         )}
                       </View>
                     </PlayerLink>
-                    {/* #373: a player with the app is asked for their own stats. */}
-                    {editable && askable.some((candidate) => candidate.id === playerId) ? (
-                      <Button
-                        label="Lui demander"
-                        icon="send"
-                        size="sm"
-                        accessibilityLabel={`Demander ses stats à ${player.displayName ?? ''}`}
-                        loading={ask.isPending && statsSide === side}
-                        onPress={() => askPlayers([playerId])}
-                      />
-                    ) : null}
-                    {editable && !wide && !answering ? (
-                      // #344: on a phone, the stat picked above, one counter a finger can press.
-                      phoneStat ? (
-                        <Stepper
-                          label={`${statLabel(phoneStat.code, phoneStat.name)} de ${player.displayName ?? ''}`}
-                          value={line?.stats[phoneStat.code] ?? null}
-                          onChange={(value) => setStat(player.id ?? '', phoneStat.code, value)}
-                          max={statMax(phoneStat.code, lines, player.id ?? '', scored ?? 0)}
-                          size="touch"
-                        />
-                      ) : null
-                    ) : null}
+                    {wide ? actions : null}
                   </View>
                   {answering && fit ? (
                     <DeclaredAnswer
@@ -602,14 +599,16 @@ function Sheet({
                       overText={fit.overText}
                       onCorrect={() => correct(playerId, fit.fitted)}
                     />
-                  ) : editable && wide ? (
-                    // #294: one labelled tile per stat, side by side under the name.
+                  ) : editable ? (
+                    // #294: one labelled tile per stat, side by side under the name: on a phone too,
+                    // where one stat at a time made the assists easy to forget.
                     <View className="flex-row gap-2">
                       {statCodes.map(({ code, name }) => (
                         <StatCounter
                           key={code}
                           code={code}
-                          label={statShortLabel(code, name)}
+                          label={wide ? statShortLabel(code, name) : statLabel(code, name)}
+                          stacked={!wide}
                           player={player.displayName ?? ''}
                           value={line?.stats[code] ?? null}
                           onChange={(value) => setStat(player.id ?? '', code, value)}
@@ -617,7 +616,7 @@ function Sheet({
                         />
                       ))}
                     </View>
-                  ) : editable ? null : (
+                  ) : (
                     <View className="flex-row items-center gap-2">
                       {statCodes.map(({ code }) => (
                         <View key={code} className={STAT_COLUMN}>
@@ -628,15 +627,8 @@ function Sheet({
                       ))}
                     </View>
                   )}
-                  {forgettable ? (
-                    <Button
-                      label="Je sais plus"
-                      variant="secondary"
-                      size="sm"
-                      accessibilityLabel={`Je sais plus pour ${player.displayName ?? ''}`}
-                      onPress={() => forget(playerId)}
-                    />
-                  ) : null}
+                  {/* On a phone under the counters: the name keeps its line. */}
+                  {wide ? null : actions}
                 </View>
               );
               if (!answering) return row;
@@ -655,15 +647,6 @@ function Sheet({
               );
             })}
           </View>
-          {managed && savedScore && askable.length > 1 ? (
-            <Button
-              label={`Demander aux ${askable.length} joueurs restants`}
-              icon="send"
-              variant="secondary"
-              loading={ask.isPending && statsSide === side}
-              onPress={() => askPlayers(askable.map((player) => player.id ?? ''))}
-            />
-          ) : null}
           {managed && savedScore ? (
             // What is wrong (or a short hint) and the button on one line.
             <View className="gap-2">
@@ -739,7 +722,9 @@ function Sheet({
     <Screen insideTabs>
       {/* The avatar top right like on every page; the creator's actions on their own line. */}
       <PageHeader leading={<BackButton fallback={back} />} action={<MyAvatarLink />}>
-        <Title subtitle={upcoming ? 'Match à venir' : 'Résultat du match'}>Le match</Title>
+        <Title subtitle={upcoming ? 'Match à venir' : 'Le score et les stats de chaque joueur'}>
+          Feuille de match
+        </Title>
       </PageHeader>
       {creatorActions}
       {toast}
@@ -763,11 +748,22 @@ function Sheet({
       )}
       {/* #373: rating never waits for the stats. */}
       {locked && match.mySide && statsOpen ? (
-        <Button
-          label="Noter les joueurs · pas besoin d’attendre les stats"
-          icon="star"
-          onPress={() => router.push('/rate')}
-        />
+        <View className="gap-2">
+          <Button
+            label="Noter les joueurs"
+            icon="star"
+            // This match straight away, not the list.
+            onPress={() =>
+              router.push({
+                pathname: '/rate',
+                params: { match: match.id!, ...focusParams(undefined) },
+              })
+            }
+          />
+          <Text className="text-center font-body text-xs text-ink-muted">
+            Pas besoin d’attendre les stats : tu peux les compléter après.
+          </Text>
+        </View>
       ) : null}
       {/* #350, #373: a player who does not manage their side gives their own stats. */}
       {myId && match.mySide && !manages.has(match.mySide) && savedScore && statsOpen ? (

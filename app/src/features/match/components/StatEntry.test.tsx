@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
-import { StatBudget } from './StatEntry';
+import { PlayerActions, StatBudget, StatCounter } from './StatEntry';
 
 const budget = [
   { code: 'GOALS', used: 3, total: 10 },
@@ -9,19 +9,52 @@ const budget = [
 const labelOf = (code: string) => (code === 'GOALS' ? 'Buts' : 'Passes déc.');
 
 describe('StatBudget', () => {
-  it('is the switch between the stats on a phone, the picked one checked (#344)', async () => {
-    const onSelect = jest.fn();
+  it('says what is given out of the goals of the side, for each stat', async () => {
+    await render(<StatBudget budget={budget} labelOf={labelOf} />);
+    expect(screen.getByText('Buts')).toBeTruthy();
+    expect(screen.getByText('Passes déc.')).toBeTruthy();
+    expect(screen.queryAllByRole('radio')).toHaveLength(0);
+  });
+});
+
+describe('StatCounter', () => {
+  it('counts one stat of one player, up to what is left', async () => {
+    const onChange = jest.fn();
     await render(
-      <StatBudget budget={budget} labelOf={labelOf} selected="GOALS" onSelect={onSelect} />,
+      <StatCounter
+        code="ASSISTS"
+        label="Passes déc."
+        player="Hugo"
+        value={1}
+        max={2}
+        stacked
+        onChange={onChange}
+      />,
     );
-    expect(screen.getByRole('radio', { name: /Buts/, checked: true })).toBeTruthy();
-    await fireEvent.press(screen.getByRole('radio', { name: /Passes déc\./, checked: false }));
-    expect(onSelect).toHaveBeenCalledWith('ASSISTS');
+    await fireEvent.press(screen.getByLabelText('Passes déc. de Hugo : un de plus'));
+    expect(onChange).toHaveBeenCalledWith(2);
+  });
+});
+
+describe('PlayerActions', () => {
+  it('asks the player, or says nobody knows (#373)', async () => {
+    const onAsk = jest.fn();
+    const onForget = jest.fn();
+    await render(<PlayerActions player="Hugo" asking={false} onAsk={onAsk} onForget={onForget} />);
+    await fireEvent.press(screen.getByLabelText('Demander ses stats à Hugo'));
+    expect(onAsk).toHaveBeenCalledTimes(1);
+    await fireEvent.press(screen.getByLabelText('Je sais plus pour Hugo'));
+    expect(onForget).toHaveBeenCalledTimes(1);
   });
 
-  it('only shows the budget without onSelect, as on a wide window', async () => {
-    await render(<StatBudget budget={budget} labelOf={labelOf} />);
-    expect(screen.queryAllByRole('radio')).toHaveLength(0);
-    expect(screen.getByText('Buts')).toBeTruthy();
+  it('does not offer to ask a player who cannot answer', async () => {
+    await render(<PlayerActions player="Hugo" asking={false} onForget={jest.fn()} />);
+    expect(screen.queryByLabelText('Demander ses stats à Hugo')).toBeNull();
+  });
+
+  it('says the request is sent in place of the button, once asked', async () => {
+    await render(<PlayerActions player="Hugo" asked asking={false} onForget={jest.fn()} />);
+    expect(screen.getByText('Demande envoyée')).toBeTruthy();
+    expect(screen.queryByLabelText('Demander ses stats à Hugo')).toBeNull();
   });
 });
