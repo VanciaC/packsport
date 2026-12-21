@@ -5,11 +5,13 @@ import { useTheme } from '@/shared/theme';
 import {
   Collapse,
   EqualGrid,
+  FilterSelect,
   Icon,
   Notice,
   SectionSlide,
   SectionStage,
   Segmented,
+  useScreenScroll,
   useWideLayout,
 } from '@/shared/ui';
 
@@ -28,10 +30,13 @@ import { MatchCard } from './MatchCard';
 /**
  * The history of "Mes matchs": the matches already played (`matches`, latest first) by month,
  * each month folding, under a filter by result. #193: and by team and by place, each offered
- * only when the matches have two or more; the three combine. On a wide window, two cards per row.
+ * only when the matches have two or more, as a list with a search (a player may have hundreds of
+ * places); the three combine, and one button clears them. On a wide window, two cards per row.
  */
 export function PlayedMatches({ matches }: { matches: readonly MyMatch[] }) {
+  const { colors } = useTheme();
   const wide = useWideLayout();
+  const screen = useScreenScroll();
   const [filter, setFilter] = useState<HistoryFilter>('all');
   const [scope, setScope] = useState<Scope>(ALL_SCOPE);
   const teams = teamOptions(matches);
@@ -47,12 +52,23 @@ export function PlayedMatches({ matches }: { matches: readonly MyMatch[] }) {
   // The months whose state differs from the default (the latest open, the others folded), under
   // each filter: the default is not the same, so a month opened in "Tous" must not fold elsewhere.
   const [toggled, setToggled] = useState<ReadonlySet<string>>(new Set());
-  const months = groupByMonth(filterMatches(scoped, filter));
+  const shown = filterMatches(scoped, filter);
+  const months = groupByMonth(shown);
   // One key for the three filters: the list slides in and the months fold again for each.
   const view = `${scope.team}|${scope.place}|${filter}`;
+  const filtered =
+    filter !== 'all' || scope.team !== ALL_SCOPE.team || scope.place !== ALL_SCOPE.place;
   const narrow = (next: Partial<Scope>) => {
+    // The page stays put while the list changes, as `Segmented` does.
+    screen?.keepSteady();
     setDirection(1);
     setScope((previous) => ({ ...previous, ...next }));
+  };
+  const clear = () => {
+    screen?.keepSteady();
+    setDirection(-1);
+    setFilter('all');
+    setScope(ALL_SCOPE);
   };
   const toggle = (key: string) =>
     setToggled((previous) => {
@@ -78,30 +94,63 @@ export function PlayedMatches({ matches }: { matches: readonly MyMatch[] }) {
       gap={16}
       header={
         <View className="gap-3">
-          <Segmented
-            label="Filtrer les matchs"
-            value={filter}
-            onChange={choose}
-            fit="content"
-            options={filterOptions(scoped)}
-          />
-          {teams.length > 0 ? (
-            <Segmented
-              label="Équipe"
-              value={scope.team}
-              onChange={(team) => narrow({ team })}
-              fit="content"
-              options={teams}
-            />
-          ) : null}
-          {places.length > 0 ? (
-            <Segmented
-              label="Lieu"
-              value={scope.place}
-              onChange={(place) => narrow({ place })}
-              fit="content"
-              options={places}
-            />
+          {/* The results and the two lists on one line on a wide window, the lists under on a phone. */}
+          <View className={wide ? 'flex-row items-center gap-3' : 'gap-3'}>
+            <View className={wide ? 'min-w-0 flex-1' : ''}>
+              <Segmented
+                label="Filtrer les matchs"
+                value={filter}
+                onChange={choose}
+                fit="content"
+                options={filterOptions(scoped)}
+              />
+            </View>
+            {teams.length > 0 || places.length > 0 ? (
+              <View className="flex-row gap-3">
+                {teams.length > 0 ? (
+                  <View className={wide ? 'w-56' : 'min-w-0 flex-1'}>
+                    <FilterSelect
+                      label="Équipe"
+                      icon="team"
+                      options={teams}
+                      value={scope.team}
+                      allValue={ALL_SCOPE.team}
+                      searchPlaceholder="Chercher une équipe"
+                      onChange={(team) => narrow({ team })}
+                    />
+                  </View>
+                ) : null}
+                {places.length > 0 ? (
+                  <View className={wide ? 'w-56' : 'min-w-0 flex-1'}>
+                    <FilterSelect
+                      label="Lieu"
+                      icon="pin"
+                      options={places}
+                      value={scope.place}
+                      allValue={ALL_SCOPE.place}
+                      searchPlaceholder="Chercher un lieu"
+                      onChange={(place) => narrow({ place })}
+                    />
+                  </View>
+                ) : null}
+              </View>
+            ) : null}
+          </View>
+          {filtered ? (
+            <View className="flex-row items-center justify-between gap-3">
+              <Text accessibilityLiveRegion="polite" className="font-body text-sm text-ink-muted">
+                {shown.length} match{shown.length > 1 ? 's' : ''} sur {matches.length}
+              </Text>
+              <Pressable
+                accessibilityRole="button"
+                onPress={clear}
+                hitSlop={8}
+                className="min-h-9 flex-row items-center gap-1.5 rounded-full px-3 active:bg-raised"
+              >
+                <Icon name="close" size={14} color={colors.brand} strokeWidth={2.6} />
+                <Text className="font-body-semibold text-sm text-brand">Effacer les filtres</Text>
+              </Pressable>
+            </View>
           ) : null}
         </View>
       }
@@ -113,7 +162,7 @@ export function PlayedMatches({ matches }: { matches: readonly MyMatch[] }) {
           ) : null}
           {months.map((month, index) => {
             // The latest month opens by itself; with a filter on, every month does.
-            const byDefault = view !== 'all|all|all' || index === 0;
+            const byDefault = filtered || index === 0;
             const key = `${view}:${month.key}`;
             const open = toggled.has(key) ? !byDefault : byDefault;
             return (

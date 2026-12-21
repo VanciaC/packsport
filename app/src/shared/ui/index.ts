@@ -17,6 +17,7 @@ export { Dialog } from './Dialog';
 export { EqualGrid } from './EqualGrid';
 export { FacePile, type Face } from './FacePile';
 export { FinalBadge } from './FinalBadge';
+export { FilterSelect, type FilterOption } from './FilterSelect';
 export { FlipCard } from './FlipCard';
 export { Collapse } from './Collapse';
 export { Fold } from './Fold';

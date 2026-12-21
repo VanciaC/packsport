@@ -49,7 +49,7 @@ export function inScope(match: MatchLike, scope: Scope): boolean {
 }
 
 /**
- * The choices of one filter, the most played first, each with how many matches: "Tous" and then
+ * The choices of one filter, the most played first, each with how many matches: `all` and then
  * the values; "Sans équipe" or "Sans lieu" last. Empty when there is only one value: no filter
  * to offer.
  */
@@ -74,19 +74,19 @@ function options(
   ];
 }
 
-/** "Toutes", then each team I played for; nothing when all my matches share one. */
+/** "Toutes les équipes", then each team I played for; nothing when all my matches share one. */
 export function teamOptions(matches: readonly MatchLike[]): ScopeOption[] {
   return options(
     matches.map((match) => {
       const team = myTeam(match);
       return team ? { key: team.id, label: team.name } : { key: 'none', label: '' };
     }),
-    'Toutes',
+    'Toutes les équipes',
     'Sans équipe',
   );
 }
 
-/** "Tous", then each place, as first written; nothing when all my matches share one. */
+/** "Tous les lieux", then each place, as first written; nothing when all my matches share one. */
 export function placeOptions(matches: readonly MatchLike[]): ScopeOption[] {
   return options(
     matches.map((match) => {
@@ -95,7 +95,7 @@ export function placeOptions(matches: readonly MatchLike[]): ScopeOption[] {
         ? { key, label: match.location!.trim().replace(/\s+/g, ' ') }
         : { key: 'none', label: '' };
     }),
-    'Tous',
+    'Tous les lieux',
     'Sans lieu',
   );
 }
