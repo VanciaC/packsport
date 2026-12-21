@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
-import { PlayerActions, StatBudget } from './StatEntry';
+import { PlayerActions, StatBudget, StatCounter } from './StatEntry';
 
 const budget = [
   { code: 'GOALS', used: 3, total: 10 },
@@ -9,20 +9,30 @@ const budget = [
 const labelOf = (code: string) => (code === 'GOALS' ? 'Buts' : 'Passes déc.');
 
 describe('StatBudget', () => {
-  it('is the switch between the stats on a phone, the picked one checked (#344)', async () => {
-    const onSelect = jest.fn();
-    await render(
-      <StatBudget budget={budget} labelOf={labelOf} selected="GOALS" onSelect={onSelect} />,
-    );
-    expect(screen.getByRole('radio', { name: /Buts/, checked: true })).toBeTruthy();
-    await fireEvent.press(screen.getByRole('radio', { name: /Passes déc\./, checked: false }));
-    expect(onSelect).toHaveBeenCalledWith('ASSISTS');
-  });
-
-  it('only shows the budget without onSelect, as on a wide window', async () => {
+  it('says what is given out of the goals of the side, for each stat', async () => {
     await render(<StatBudget budget={budget} labelOf={labelOf} />);
-    expect(screen.queryAllByRole('radio')).toHaveLength(0);
     expect(screen.getByText('Buts')).toBeTruthy();
+    expect(screen.getByText('Passes déc.')).toBeTruthy();
+    expect(screen.queryAllByRole('radio')).toHaveLength(0);
+  });
+});
+
+describe('StatCounter', () => {
+  it('counts one stat of one player, up to what is left', async () => {
+    const onChange = jest.fn();
+    await render(
+      <StatCounter
+        code="ASSISTS"
+        label="Passes déc."
+        player="Hugo"
+        value={1}
+        max={2}
+        stacked
+        onChange={onChange}
+      />,
+    );
+    await fireEvent.press(screen.getByLabelText('Passes déc. de Hugo : un de plus'));
+    expect(onChange).toHaveBeenCalledWith(2);
   });
 });
 

@@ -30,7 +30,7 @@ export function Stepper({
   max?: number;
   /**
    * lg: the score of a side; md: a player's stat; sm: a dense table of stats; touch: a player's
-   * one stat on a phone (#344), buttons of 44 px, the size a finger needs.
+   * stat on a phone (#344), buttons 44 px high for a finger, narrow so two fit side by side.
    */
   size?: 'sm' | 'md' | 'lg' | 'touch';
   /**
@@ -54,7 +54,7 @@ export function Stepper({
 
   return (
     <View
-      className={`flex-row items-center ${tight ? 'gap-1' : big ? 'gap-3' : 'gap-1.5'} ${disabled ? 'opacity-50' : ''}`}
+      className={`flex-row items-center ${touch ? '' : tight ? 'gap-1' : big ? 'gap-3' : 'gap-1.5'} ${disabled ? 'opacity-50' : ''}`}
     >
       <StepButton
         sign="−"
@@ -103,7 +103,7 @@ export function Stepper({
               : size === 'sm'
                 ? 'h-8 w-8 text-xl'
                 : touch
-                  ? 'h-11 w-9 text-3xl'
+                  ? 'h-11 w-8 text-2xl'
                   : 'h-10 w-10 text-2xl'
         }`}
       />
@@ -141,7 +141,7 @@ function StepButton({
   big: boolean;
   /** A big button narrowed for a phone. */
   tight: boolean;
-  /** 44 px, for a finger on a phone. */
+  /** 44 px high, for a finger on a phone. */
   touch: boolean;
   small: boolean;
   quiet: boolean;
@@ -161,7 +161,7 @@ function StepButton({
         accessibilityLabel={label}
         disabled={disabled}
         onPress={onPress}
-        className={`items-center justify-center rounded-md ${tight ? 'h-10 w-9' : big ? 'h-12 w-12' : small ? 'h-7 w-7' : touch ? 'h-11 w-11' : 'h-9 w-9'} ${
+        className={`items-center justify-center rounded-md ${tight ? 'h-10 w-9' : big ? 'h-12 w-12' : small ? 'h-7 w-7' : touch ? 'h-11 w-9' : 'h-9 w-9'} ${
           quiet
             ? 'border border-line bg-raised active:border-brand'
             : plus

@@ -242,9 +242,6 @@ function Sheet({
   };
   // The side of the last stats save: its error shows on that panel only, not on both (#45).
   const [statsSide, setStatsSide] = useState<Side | null>(null);
-  // #344: on a phone, one stat at a time, picked on the budget above the players.
-  const [pickedStat, setPickedStat] = useState<string | null>(null);
-  const phoneStat = statCodes.find(({ code }) => code === pickedStat) ?? statCodes[0];
   const saveStats = async (side: Side) => {
     setStatsSide(side);
     const error = await recordStats
@@ -475,8 +472,6 @@ function Sheet({
                 labelOf={(code) =>
                   statLabel(code, statCodes.find((stat) => stat.code === code)?.name)
                 }
-                selected={wide ? undefined : phoneStat?.code}
-                onSelect={wide || statCodes.length < 2 ? undefined : setPickedStat}
               />
             ) : null}
             {/* #373: everyone at once, before the rows: no need to ask them one by one. */}
@@ -594,19 +589,6 @@ function Sheet({
                       </View>
                     </PlayerLink>
                     {wide ? actions : null}
-                    {editable && !wide && !answering ? (
-                      // #344: on a phone, the stat picked above, one counter a finger can press.
-                      phoneStat ? (
-                        <Stepper
-                          label={`${statLabel(phoneStat.code, phoneStat.name)} de ${player.displayName ?? ''}`}
-                          value={line?.stats[phoneStat.code] ?? null}
-                          onChange={(value) => setStat(player.id ?? '', phoneStat.code, value)}
-                          max={statMax(phoneStat.code, lines, player.id ?? '', scored ?? 0)}
-                          size="touch"
-                          quiet
-                        />
-                      ) : null
-                    ) : null}
                   </View>
                   {answering && fit ? (
                     <DeclaredAnswer
@@ -617,14 +599,16 @@ function Sheet({
                       overText={fit.overText}
                       onCorrect={() => correct(playerId, fit.fitted)}
                     />
-                  ) : editable && wide ? (
-                    // #294: one labelled tile per stat, side by side under the name.
+                  ) : editable ? (
+                    // #294: one labelled tile per stat, side by side under the name: on a phone too,
+                    // where one stat at a time made the assists easy to forget.
                     <View className="flex-row gap-2">
                       {statCodes.map(({ code, name }) => (
                         <StatCounter
                           key={code}
                           code={code}
-                          label={statShortLabel(code, name)}
+                          label={wide ? statShortLabel(code, name) : statLabel(code, name)}
+                          stacked={!wide}
                           player={player.displayName ?? ''}
                           value={line?.stats[code] ?? null}
                           onChange={(value) => setStat(player.id ?? '', code, value)}
@@ -632,7 +616,7 @@ function Sheet({
                         />
                       ))}
                     </View>
-                  ) : editable ? null : (
+                  ) : (
                     <View className="flex-row items-center gap-2">
                       {statCodes.map(({ code }) => (
                         <View key={code} className={STAT_COLUMN}>
@@ -643,7 +627,7 @@ function Sheet({
                       ))}
                     </View>
                   )}
-                  {/* On a phone under the name, which the counter already squeezes. */}
+                  {/* On a phone under the counters: the name keeps its line. */}
                   {wide ? null : actions}
                 </View>
               );
