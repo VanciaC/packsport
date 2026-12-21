@@ -125,27 +125,37 @@ export function StatCounter({
 
 /**
  * What else the manager can do for a player whose stats they don't know (#373): ask the player,
- * or say nobody knows. Small neutral pills: they repeat on every row, so they stay behind the
- * counters and the one button that saves.
+ * or say nobody knows. Slanted blocks like every button of the app, but neutral: they repeat on
+ * every row, so they stay behind the one button that saves. Once asked, "Demande envoyée" takes
+ * the button's place, so it never seems to be missing.
  */
 export function PlayerActions({
   player,
+  asked = false,
   asking,
   onAsk,
   onForget,
 }: {
   player: string;
+  /** Asked already, no answer yet. */
+  asked?: boolean;
   /** A request is being sent. */
   asking: boolean;
   /** Undefined when the player can't be asked: a guest, already asked, or oneself. */
   onAsk?: () => void;
   onForget: () => void;
 }) {
+  const { colors } = useTheme();
   return (
-    <View className="flex-row gap-2">
-      {onAsk ? (
+    <View className="flex-row flex-wrap items-center gap-2">
+      {asked ? (
+        <View className="min-h-9 flex-row items-center gap-1.5 pr-1">
+          <Icon name="check" size={14} color={colors.success} strokeWidth={3} />
+          <Text className="font-body-semibold text-xs text-success">Demande envoyée</Text>
+        </View>
+      ) : onAsk ? (
         <Action
-          label="Lui demander"
+          label="Demander ses stats"
           icon="send"
           spoken={`Demander ses stats à ${player}`}
           disabled={asking}
@@ -177,14 +187,18 @@ function Action({
       accessibilityLabel={spoken}
       disabled={disabled}
       onPress={onPress}
-      // 32 px high, 44 px for a finger.
-      hitSlop={{ top: 6, bottom: 6 }}
-      className={`min-h-8 flex-row items-center gap-1.5 rounded-full border border-line px-3 active:bg-raised ${
+      // 36 px high, 44 px for a finger.
+      hitSlop={{ top: 4, bottom: 4 }}
+      style={{ transform: [{ skewX: '-8deg' }] }}
+      className={`min-h-9 justify-center rounded-md border border-ink-muted bg-raised px-3 active:border-brand ${
         disabled ? 'opacity-50' : ''
       }`}
     >
-      {icon ? <Icon name={icon} size={13} color={colors['ink-muted']} /> : null}
-      <Text className="font-body-semibold text-xs text-ink-muted">{label}</Text>
+      {/* The text upright in its slanted block, as in Button. */}
+      <View style={{ transform: [{ skewX: '8deg' }] }} className="flex-row items-center gap-1.5">
+        {icon ? <Icon name={icon} size={14} color={colors.ink} strokeWidth={2.5} /> : null}
+        <Text className="font-display-bold text-sm uppercase tracking-wider text-ink">{label}</Text>
+      </View>
     </Pressable>
   );
 }

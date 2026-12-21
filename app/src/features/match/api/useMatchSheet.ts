@@ -133,7 +133,7 @@ export function useAnswerDeclaration(matchId: string) {
 
 /**
  * #373: the manager of a side asks some of its players for their stats (POST
- * /api/matches/{id}/stat-requests), one with "Lui demander", the rest with "Demander aux N
+ * /api/matches/{id}/stat-requests), one with "Demander ses stats", the rest with "Demander aux N
  * joueurs restants".
  */
 export function useAskStats(matchId: string) {

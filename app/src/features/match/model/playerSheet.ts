@@ -34,7 +34,7 @@ export function rowStatus(
     case 'empty':
       return player.guest ? 'Invité, sans l’app : remplis pour lui' : null;
     case 'asked':
-      return 'Demande envoyée, en attente…';
+      return 'En attente de sa réponse';
     case 'declared':
       return `${player.name} a répondu`;
     case 'filled':

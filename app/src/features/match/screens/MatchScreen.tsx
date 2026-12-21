@@ -530,6 +530,7 @@ function Sheet({
                 editable && (state === 'empty' || state === 'asked') ? (
                   <PlayerActions
                     player={player.displayName ?? ''}
+                    asked={state === 'asked'}
                     asking={ask.isPending}
                     onAsk={
                       askable.some((candidate) => candidate.id === playerId)
@@ -763,17 +764,22 @@ function Sheet({
       )}
       {/* #373: rating never waits for the stats. */}
       {locked && match.mySide && statsOpen ? (
-        <Button
-          label="Noter les joueurs · pas besoin d’attendre les stats"
-          icon="star"
-          // This match straight away, not the list.
-          onPress={() =>
-            router.push({
-              pathname: '/rate',
-              params: { match: match.id!, ...focusParams(undefined) },
-            })
-          }
-        />
+        <View className="gap-2">
+          <Button
+            label="Noter les joueurs"
+            icon="star"
+            // This match straight away, not the list.
+            onPress={() =>
+              router.push({
+                pathname: '/rate',
+                params: { match: match.id!, ...focusParams(undefined) },
+              })
+            }
+          />
+          <Text className="text-center font-body text-xs text-ink-muted">
+            Pas besoin d’attendre les stats : tu peux les compléter après.
+          </Text>
+        </View>
       ) : null}
       {/* #350, #373: a player who does not manage their side gives their own stats. */}
       {myId && match.mySide && !manages.has(match.mySide) && savedScore && statsOpen ? (

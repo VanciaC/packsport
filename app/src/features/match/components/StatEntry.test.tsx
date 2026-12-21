@@ -41,4 +41,10 @@ describe('PlayerActions', () => {
     await render(<PlayerActions player="Hugo" asking={false} onForget={jest.fn()} />);
     expect(screen.queryByLabelText('Demander ses stats à Hugo')).toBeNull();
   });
+
+  it('says the request is sent in place of the button, once asked', async () => {
+    await render(<PlayerActions player="Hugo" asked asking={false} onForget={jest.fn()} />);
+    expect(screen.getByText('Demande envoyée')).toBeTruthy();
+    expect(screen.queryByLabelText('Demander ses stats à Hugo')).toBeNull();
+  });
 });
