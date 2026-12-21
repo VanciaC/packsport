@@ -1,4 +1,4 @@
-import { isIos, keyBytes, pushSupport, type PushEnvironment } from './pushSupport';
+import { isIos, keyBytes, pushSupport, type PushEnvironment, offersPush } from './pushSupport';
 
 const chrome: PushEnvironment = {
   os: 'web',
@@ -71,5 +71,19 @@ describe('keyBytes', () => {
     const bytes = keyBytes(key);
     expect(bytes.length).toBe(65);
     expect(bytes[0]).toBe(4);
+  });
+});
+
+describe('offersPush (#405)', () => {
+  it('offers where the switch works, or the app can be installed first', () => {
+    expect(offersPush('ready', false, true)).toBe(true);
+    expect(offersPush('install-first', false, true)).toBe(true);
+  });
+
+  it('does not once on, after a refusal, or where nothing can be received or sent', () => {
+    expect(offersPush('ready', true, true)).toBe(false);
+    expect(offersPush('blocked', false, true)).toBe(false);
+    expect(offersPush('hidden', false, true)).toBe(false);
+    expect(offersPush('ready', false, false)).toBe(false);
   });
 });

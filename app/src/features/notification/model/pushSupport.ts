@@ -38,6 +38,15 @@ export function pushSupport(env: PushEnvironment): PushSupport {
 }
 
 /**
+ * Whether to offer turning pushes on (#405): the section of "Réglages" has something to do there
+ * (the switch, or on an iPhone how to install the app), and they are not on yet. Not after a
+ * refusal, which only the browser's settings can undo, nor while the server sends none.
+ */
+export function offersPush(support: PushSupport, on: boolean, serverSends: boolean): boolean {
+  return serverSends && !on && (support === 'ready' || support === 'install-first');
+}
+
+/**
  * iPhone, iPod, or an iPad: since iPadOS 13 an iPad says it is a Mac, and only its touch screen
  * tells them apart.
  */
